@@ -288,7 +288,7 @@ enum AppNotificationScheduler {
             ].filter { $0 > 0 }.sorted().removingDuplicates()
             let spent = transactions
                 .filter { $0.budget === budget && $0.date.isInSameMonth(as: now, calendar: calendar) }
-                .reduce(Decimal.zero) { $0 + $1.budgetImpact }
+                .reduce(Decimal.zero) { $0 + budget.budgetImpact(for: $1) }
             let progress = NSDecimalNumber(decimal: spent / budget.limit).doubleValue * 100
 
             for threshold in thresholds where progress >= Double(threshold) {

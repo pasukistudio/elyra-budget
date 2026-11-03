@@ -161,6 +161,11 @@ final class CloudKitSyncMonitor {
     private static func detailedErrorDescription(_ error: Error?) -> String {
         guard let error else { return "Unbekannter iCloud-Fehler." }
 
+        if let underlying = CloudKitSharedAreaService.underlyingCloudKitError(in: error),
+           underlying.code == .quotaExceeded {
+            return "Der iCloud-Speicher ist voll. Gib iCloud-Speicher frei oder erweitere deinen Speicherplan, damit die Synchronisierung wieder funktioniert."
+        }
+
         guard let cloudKitError = error as? CKError else {
             return error.localizedDescription
         }

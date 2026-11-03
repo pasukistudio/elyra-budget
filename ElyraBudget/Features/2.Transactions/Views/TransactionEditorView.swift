@@ -156,6 +156,11 @@ struct TransactionEditorView: View {
                     .zIndex(2)
                 }
             }
+            #if os(macOS)
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 24)
+            #endif
             .background(editorBackground)
             .navigationTitle(
                 transaction == nil
@@ -419,6 +424,8 @@ struct TransactionEditorView: View {
         var deletedSavingsContributionID: UUID?
         if let existingTransaction =
             transaction {
+            let receiptChanged = existingTransaction.receiptFilename != receiptFilename
+                || existingTransaction.receiptData != receiptData
             existingTransaction.title =
                 cleanedTitle
 
@@ -435,6 +442,11 @@ struct TransactionEditorView: View {
 
             existingTransaction.receiptFilename = receiptFilename
             existingTransaction.receiptData = receiptData
+            if receiptChanged {
+                existingTransaction.receiptRecordName = receiptData != nil || receiptFilename != nil
+                    ? "receipt-\(existingTransaction.id.uuidString)"
+                    : nil
+            }
 
             existingTransaction.type =
                 selectedType
@@ -522,6 +534,13 @@ struct TransactionEditorView: View {
             )
             newTransaction.receiptFilename = receiptFilename
             newTransaction.receiptData = receiptData
+            newTransaction.receiptRecordName = receiptData != nil || receiptFilename != nil
+                ? "receipt-\(newTransaction.id.uuidString)"
+                : nil
+
+            // Insert before applying the round-up so the transaction and its
+            // automatic savings contribution are committed together.
+            modelContext.insert(newTransaction)
 
             do {
                 try TransactionRoundUpService.applyIfNeeded(
@@ -529,15 +548,23 @@ struct TransactionEditorView: View {
                     group: effectiveGroup,
                     savingsGoals: savingsGoals,
                     contributions: savingsContributions,
-                    modelContext: modelContext
+                    modelContext: modelContext,
+                    persistImmediately: false
                 )
             } catch {
                 saveErrorMessage = "Die Buchung konnte nicht aufgerundet werden."
                 return
             }
 
-            modelContext.insert(
-                newTransaction
+        }
+
+        if let deletedSavingsContributionID,
+           let groupID = effectiveGroup?.id {
+            CloudKitSharedAreaService.prepareDeletion(
+                key: deletedSavingsContributionID.uuidString,
+                kind: .contribution,
+                groupID: groupID,
+                modelContext: modelContext
             )
         }
 
@@ -545,7 +572,7 @@ struct TransactionEditorView: View {
             try modelContext.save()
             if let deletedSavingsContributionID,
                let groupID = effectiveGroup?.id {
-                CloudKitSharedAreaService.recordDeletion(
+                CloudKitSharedAreaService.finalizeDeletion(
                     key: deletedSavingsContributionID.uuidString,
                     kind: .contribution,
                     groupID: groupID
@@ -553,6 +580,7 @@ struct TransactionEditorView: View {
             }
             dismiss()
         } catch {
+            modelContext.rollback()
             AppLogger.persistence.error(
                 "Buchung konnte nicht gespeichert werden: \(error)"
             )

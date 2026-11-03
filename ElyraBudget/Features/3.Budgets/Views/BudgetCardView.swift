@@ -24,7 +24,7 @@ struct BudgetCardView: View {
 
     private var progress: Double {
         guard budget.limit > 0 else { return 0 }
-        return min(max(NSDecimalNumber(decimal: spentAmount).doubleValue / NSDecimalNumber(decimal: budget.limit).doubleValue, 0), 1)
+        return spentAmount.progress(of: budget.limit)
     }
 
     private var remainingAmount: Decimal? {
@@ -100,12 +100,20 @@ struct BudgetCardView: View {
             }
         }
         .padding(16)
-        .background(cardBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(cardBackground, in: RoundedRectangle(cornerRadius: cardCornerRadius, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: cardCornerRadius, style: .continuous)
                 .stroke(.primary.opacity(0.07), lineWidth: 1)
         }
-        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: cardCornerRadius, style: .continuous))
+    }
+
+    private var cardCornerRadius: CGFloat {
+        #if os(macOS)
+        return 12
+        #else
+        return 18
+        #endif
     }
 
     @ViewBuilder

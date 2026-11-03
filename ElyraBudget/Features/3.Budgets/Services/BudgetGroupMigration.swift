@@ -25,7 +25,12 @@ enum BudgetGroupMigration {
         }
 
         if didChange {
-            try modelContext.save()
+            do {
+                try modelContext.save()
+            } catch {
+                modelContext.rollback()
+                throw error
+            }
         }
     }
 
@@ -40,7 +45,12 @@ enum BudgetGroupMigration {
 
         group.isArchived = false
         group.updatedAt = .now
-        try modelContext.save()
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
     }
 
     @discardableResult
@@ -95,7 +105,12 @@ enum BudgetGroupMigration {
         }
 
         if didChange {
-            try modelContext.save()
+            do {
+                try modelContext.save()
+            } catch {
+                modelContext.rollback()
+                throw error
+            }
         }
 
         return group

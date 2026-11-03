@@ -194,6 +194,7 @@ struct MonthlyBudgetEditorView: View {
             try modelContext.save()
             dismiss()
         } catch {
+            modelContext.rollback()
             saveErrorMessage = "Das Monatsbudget konnte nicht gespeichert werden."
         }
     }

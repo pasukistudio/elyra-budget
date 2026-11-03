@@ -173,18 +173,21 @@ final class ProAccessManager {
 
         // Recalculate the entitlement from StoreKit instead of keeping a stale
         // in-memory value after a restore, revocation, or account change.
-        hasPro = false
-
-        for productID in Self.productIDs {
+        // Compute first and assign once. Setting `hasPro = false` up front
+        // made the UI (and on macOS the full-screen Pro gate) flicker on
+        // every refresh.
+        var entitled = false
+        search: for productID in Self.productIDs {
             for await result in StoreKit.Transaction.currentEntitlements(for: productID) {
                 guard case .verified(let transaction) = result else { continue }
                 if transaction.productID == productID,
                    transaction.revocationDate == nil {
-                    hasPro = true
-                    return
+                    entitled = true
+                    break search
                 }
             }
         }
+        hasPro = entitled
         #endif
     }
 

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import SwiftData
 
@@ -22,6 +23,24 @@ struct FixedCostOccurrence: Identifiable {
     let status: FixedCostOccurrenceStatus
 
     var id: String { dueDate.ISO8601Format() }
+}
+
+/// Builds stable UUIDs from a name. Two devices that book the same fixed
+/// cost occurrence independently therefore create records with the same ID,
+/// which the shared-area merge collapses into one instead of duplicating the
+/// booking.
+enum DeterministicID {
+    static func uuid(for name: String) -> UUID {
+        var bytes = Array(SHA256.hash(data: Data(name.utf8)).prefix(16))
+        bytes[6] = (bytes[6] & 0x0F) | 0x50 // version 5 style
+        bytes[8] = (bytes[8] & 0x3F) | 0x80 // RFC 4122 variant
+        return UUID(uuid: (
+            bytes[0], bytes[1], bytes[2], bytes[3],
+            bytes[4], bytes[5], bytes[6], bytes[7],
+            bytes[8], bytes[9], bytes[10], bytes[11],
+            bytes[12], bytes[13], bytes[14], bytes[15]
+        ))
+    }
 }
 
 enum FixedCostScheduler {
@@ -51,14 +70,20 @@ enum FixedCostScheduler {
                     dueDate: dueDate,
                     savingsGoals: savingsGoals,
                     automatic: true,
-                    modelContext: modelContext
+                    modelContext: modelContext,
+                    calendar: calendar
                 )
                 existing.insert(marker)
             }
         }
 
         guard modelContext.hasChanges else { return }
-        try modelContext.save()
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
     }
 
     static func book(
@@ -67,14 +92,33 @@ enum FixedCostScheduler {
         savingsGoals: [SavingsGoal],
         modelContext: ModelContext
     ) throws {
+        let fixedCostID = fixedCost.id
+        let existingTransactions = try modelContext.fetch(
+            FetchDescriptor<Transaction>(
+                predicate: #Predicate { $0.fixedCostID == fixedCostID }
+            )
+        )
+        let dueMarker = marker(for: fixedCost.id, date: dueDate)
+        guard !existingTransactions.contains(where: {
+            transactionMarker(for: $0, calendar: .autoupdatingCurrent) == dueMarker
+        }) else {
+            return
+        }
+
         createBooking(
             for: fixedCost,
             dueDate: dueDate,
             savingsGoals: savingsGoals,
             automatic: false,
-            modelContext: modelContext
+            modelContext: modelContext,
+            calendar: .autoupdatingCurrent
         )
-        try modelContext.save()
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
     }
 
     private static func createBooking(
@@ -82,8 +126,10 @@ enum FixedCostScheduler {
         dueDate: Date,
         savingsGoals: [SavingsGoal],
         automatic: Bool,
-        modelContext: ModelContext
+        modelContext: ModelContext,
+        calendar: Calendar
     ) {
+        let occurrenceKey = marker(for: fixedCost.id, date: dueDate, calendar: calendar)
         let linkedGoal = savingsGoals.first {
             !$0.isArchived && $0.type == .goal && $0.fixedCost === fixedCost
         }
@@ -100,6 +146,7 @@ enum FixedCostScheduler {
                 occurrenceDate: dueDate,
                 goal: linkedGoal
             )
+            contribution.id = DeterministicID.uuid(for: "fixedcost-redemption|" + occurrenceKey)
             redemption = contribution
             modelContext.insert(contribution)
         }
@@ -113,6 +160,7 @@ enum FixedCostScheduler {
             budget: fixedCost.budget,
             group: fixedCost.group ?? fixedCost.budget?.group
         )
+        transaction.id = DeterministicID.uuid(for: "fixedcost-booking|" + occurrenceKey)
         transaction.fixedCostID = fixedCost.id
         transaction.fixedCostOccurrenceDate = dueDate
         transaction.fixedCostBookingAutomatic = automatic

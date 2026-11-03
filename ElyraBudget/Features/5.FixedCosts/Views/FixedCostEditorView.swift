@@ -170,6 +170,11 @@ struct FixedCostEditorView: View {
                     .zIndex(2)
                 }
             }
+            #if os(macOS)
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 24)
+            #endif
             .navigationTitle(fixedCost == nil ? "Neue Fixkosten" : "Fixkosten bearbeiten")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -295,6 +300,7 @@ struct FixedCostEditorView: View {
 
             dismiss()
         } catch {
+            modelContext.rollback()
             saveErrorMessage = error.localizedDescription
         }
     }

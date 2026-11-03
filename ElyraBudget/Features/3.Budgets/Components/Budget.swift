@@ -94,7 +94,7 @@ final class Budget {
         (transactions ?? []).reduce(
             Decimal.zero
         ) { result, transaction in
-            result + transaction.budgetImpact
+            result + budgetImpact(for: transaction)
         }
     }
 
@@ -106,8 +106,18 @@ final class Budget {
 
     func spentAmount(in month: Date, calendar: Calendar = .current) -> Decimal {
         transactions(in: month, calendar: calendar).reduce(.zero) {
-            $0 + $1.budgetImpact
+            $0 + budgetImpact(for: $1)
         }
+    }
+
+    /// Returns the portion of a transaction that consumes this budget. Fixed
+    /// costs can be displayed in the transaction history without consuming a
+    /// budget when the user disables "Fixkosten anrechnen" for that budget.
+    func budgetImpact(for transaction: Transaction) -> Decimal {
+        guard includesFixedCosts || transaction.fixedCostID == nil else {
+            return 0
+        }
+        return transaction.budgetImpact
     }
 
     var remainingAmount: Decimal? {

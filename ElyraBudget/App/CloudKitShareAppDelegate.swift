@@ -8,6 +8,31 @@ import UIKit
 final class CloudKitShareAppDelegate: NSObject, UIApplicationDelegate {
     func application(
         _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        application.registerForRemoteNotifications()
+        return true
+    }
+
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        // Pushes of SwiftData's own CloudKit mirroring are handled by the
+        // system; only react to the subscriptions registered for shared areas.
+        guard let notification = CKNotification(fromRemoteNotificationDictionary: userInfo),
+              let subscriptionID = notification.subscriptionID,
+              CloudKitSharedAreaService.isSharedAreaSubscription(subscriptionID) else {
+            completionHandler(.noData)
+            return
+        }
+        NotificationCenter.default.post(name: .elyraSharedAreaRemoteChange, object: nil)
+        completionHandler(.newData)
+    }
+
+    func application(
+        _ application: UIApplication,
         configurationForConnecting connectingSceneSession: UISceneSession,
         options: UIScene.ConnectionOptions
     ) -> UISceneConfiguration {

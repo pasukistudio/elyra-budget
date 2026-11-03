@@ -81,7 +81,6 @@ struct ProUpgradeView: View {
             benefit("Detaillierte Prognosen", systemImage: "chart.line.uptrend.xyaxis")
             benefit("CSV- und PDF-Export", systemImage: "doc.richtext")
             benefit("CSV-Import", systemImage: "square.and.arrow.down")
-            benefit("Face ID-/Touch-ID-Sperre", systemImage: "faceid")
             benefit("Statistiken und Monatsberichte", systemImage: "chart.xyaxis.line")
             benefit("Belege an Buchungen", systemImage: "paperclip")
             benefit("Wiederkehrende Buchungen erkennen", systemImage: "arrow.triangle.2.circlepath")

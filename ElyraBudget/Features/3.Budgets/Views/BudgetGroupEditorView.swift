@@ -2,339 +2,6 @@ import SwiftData
 import SwiftUI
 import os
 
-struct BudgetGroupMenu: View {
-    @Binding var selection: BudgetGroup?
-    let groups: [BudgetGroup]
-    let add: () -> Void
-    let manage: () -> Void
-    let settings: () -> Void
-
-    init(
-        selection: Binding<BudgetGroup?>,
-        groups: [BudgetGroup],
-        add: @escaping () -> Void = {},
-        manage: @escaping () -> Void,
-        settings: @escaping () -> Void = {}
-    ) {
-        _selection = selection
-        self.groups = groups
-        self.add = add
-        self.manage = manage
-        self.settings = settings
-    }
-
-    var body: some View {
-        Menu {
-            if !groups.isEmpty {
-                ForEach(groups) { group in
-                    Button {
-                        selection = group
-                    } label: {
-                        Label {
-                            Text(group.name)
-                        } icon: {
-                            Image(systemName: group.iconName)
-                        }
-                    }
-                }
-            }
-
-            if !groups.isEmpty {
-                Divider()
-            }
-            Button(action: add) {
-                Label("Neuen Bereich hinzufügen", systemImage: "plus")
-            }
-            Button(action: manage) {
-                Label("Bereiche verwalten", systemImage: "slider.horizontal.3")
-            }
-
-            Button(action: settings) {
-                Label("Einstellungen", systemImage: "gearshape")
-            }
-        } label: {
-            Image(systemName: selection?.iconName ?? "person.2.fill")
-            .foregroundStyle(
-                selection.map { Color(hexString: $0.iconColorHex) } ?? .secondary
-            )
-        }
-        .accessibilityLabel(selection?.name ?? "Bereich auswählen")
-    }
-}
-
-struct BudgetGroupManagementView: View {
-    @Binding var selectedGroup: BudgetGroup?
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.modelContext) private var modelContext
-    @Environment(ProAccessManager.self) private var proAccess
-
-    @Query(
-        filter: #Predicate<BudgetGroup> { !$0.isArchived },
-        sort: [
-            SortDescriptor<BudgetGroup>(\.sortOrder),
-            SortDescriptor<BudgetGroup>(\.createdAt)
-        ]
-    ) private var groups: [BudgetGroup]
-
-    @Query(
-        filter: #Predicate<BudgetGroup> { $0.isArchived },
-        sort: [SortDescriptor<BudgetGroup>(\.updatedAt, order: .reverse)]
-    ) private var archivedGroups: [BudgetGroup]
-
-    @State private var sharingGroup: BudgetGroup?
-    @State private var showingProUpgrade = false
-    @State private var groupPendingDeletion: BudgetGroup?
-    @State private var saveErrorMessage: String?
-
-    init(selectedGroup: Binding<BudgetGroup?> = .constant(nil)) {
-        _selectedGroup = selectedGroup
-    }
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section("Budgetbereiche") {
-                    ForEach(groups) { group in
-                        HStack(spacing: 12) {
-                            IconBadgeView(
-                                iconName: group.iconName,
-                                color: Color(hexString: group.iconColorHex),
-                                size: 34
-                            )
-                            Text(group.name)
-                                .foregroundStyle(.primary)
-                            Spacer()
-
-                            Menu {
-                                Button {
-                                    if proAccess.hasPro {
-                                        sharingGroup = group
-                                    } else {
-                                        showingProUpgrade = true
-                                    }
-                                } label: {
-                                    Label("Bereich teilen", systemImage: "person.2.badge.plus")
-                                }
-
-                                Button {
-                                    guard groups.count > 1 else { return }
-                                    archive(group)
-                                } label: {
-                                    Label("Archivieren", systemImage: "archivebox")
-                                }
-                                .disabled(groups.count == 1)
-
-                                Button(role: .destructive) {
-                                    groupPendingDeletion = group
-                                } label: {
-                                    Label("Bereich löschen", systemImage: "trash")
-                                }
-                                .disabled(groups.count == 1)
-                            } label: {
-                                Image(systemName: "ellipsis.circle")
-                                    .foregroundStyle(.secondary)
-                            }
-                            .accessibilityLabel("Optionen für \(group.name)")
-                        }
-                        .contentShape(Rectangle())
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button {
-                                guard groups.count > 1 else { return }
-                                archive(group)
-                            } label: {
-                                Label("Archivieren", systemImage: "archivebox")
-                            }
-                            .tint(.orange)
-                            .disabled(groups.count == 1)
-                        }
-                    }
-                    .onMove { source, destination in
-                        var reordered = groups
-                        reordered.move(fromOffsets: source, toOffset: destination)
-                        for (index, group) in reordered.enumerated() {
-                            group.sortOrder = index
-                            group.updatedAt = .now
-                        }
-                        do {
-                            try modelContext.save()
-                        } catch {
-                            saveErrorMessage = "Die Reihenfolge konnte nicht gespeichert werden."
-                        }
-                    }
-                    if groups.count == 1 {
-                        Text("Der letzte aktive Bereich kann nicht archiviert werden.")
-                    }
-                }
-
-                if !archivedGroups.isEmpty {
-                    Section("Archivierte Bereiche") {
-                        ForEach(archivedGroups) { group in
-                            HStack(spacing: 12) {
-                                IconBadgeView(
-                                    iconName: group.iconName,
-                                    color: Color(hexString: group.iconColorHex),
-                                    size: 34
-                                )
-                                Text(group.name)
-                                    .foregroundStyle(.secondary)
-                                Spacer()
-                                Button("Wiederherstellen") {
-                                    restore(group)
-                                }
-                                .buttonStyle(.borderless)
-                                .foregroundStyle(.tint)
-                                Button {
-                                    groupPendingDeletion = group
-                                } label: {
-                                    Image(systemName: "trash")
-                                }
-                                .buttonStyle(.borderless)
-                                .foregroundStyle(.red)
-                                .accessibilityLabel("\(group.name) löschen")
-                            }
-                        }
-                    }
-                }
-            }
-            #if os(iOS)
-            .environment(\.editMode, .constant(.active))
-            #endif
-            .navigationTitle("Budgetbereiche")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") { dismiss() }
-                }
-            }
-            .sheet(item: $sharingGroup) { group in
-                NavigationStack {
-                    CloudKitSharingView(group: group)
-                        .ignoresSafeArea()
-                        .navigationTitle("Bereich teilen")
-                        #if os(iOS)
-                        .navigationBarTitleDisplayMode(.inline)
-                        #endif
-                }
-            }
-            .sheet(isPresented: $showingProUpgrade) {
-                ProUpgradeView(feature: "Geteilte Budgetbereiche")
-            }
-            .alert(
-                "Bereich löschen?",
-                isPresented: Binding(
-                    get: { groupPendingDeletion != nil },
-                    set: { if !$0 { groupPendingDeletion = nil } }
-                )
-            ) {
-                Button("Bereich löschen", role: .destructive) {
-                    guard let group = groupPendingDeletion else { return }
-                    delete(group)
-                    groupPendingDeletion = nil
-                }
-                Button("Abbrechen", role: .cancel) {
-                    groupPendingDeletion = nil
-                }
-            } message: {
-                Text("Der Bereich \(groupPendingDeletion?.name ?? "") und alle darin enthaltenen Daten werden dauerhaft gelöscht.")
-            }
-            .saveErrorAlert(message: $saveErrorMessage)
-        }
-    }
-
-    private func archive(_ group: BudgetGroup) {
-        guard groups.count > 1 else {
-            saveErrorMessage = "Mindestens ein Budgetbereich muss aktiv bleiben."
-            return
-        }
-
-        group.isArchived = true
-        group.updatedAt = .now
-        do {
-            try modelContext.save()
-        } catch {
-            saveErrorMessage = "Der Budgetbereich konnte nicht archiviert werden."
-        }
-    }
-
-    private func delete(_ group: BudgetGroup) {
-        guard !groups.isEmpty else {
-            saveErrorMessage = "Mindestens ein Budgetbereich muss aktiv bleiben."
-            return
-        }
-
-        let groupID = group.id
-        var deletedRecords: [(String, SharedBudgetAreaRecordKind)] = []
-        deletedRecords += (group.monthlyAllocations ?? []).map {
-            (CloudKitSharedAreaService.allocationKey(for: $0.monthStart), .allocation)
-        }
-        deletedRecords += (group.budgets ?? []).map { ($0.id.uuidString, .budget) }
-        deletedRecords += (group.fixedCosts ?? []).map { ($0.id.uuidString, .fixedCost) }
-        deletedRecords += (group.savingsGoals ?? []).flatMap { goal in
-            [(goal.id.uuidString, SharedBudgetAreaRecordKind.savingsGoal)]
-                + (goal.contributions ?? []).map { ($0.id.uuidString, .contribution) }
-        }
-        deletedRecords += (group.transactions ?? []).map { ($0.id.uuidString, .transaction) }
-
-        for allocation in group.monthlyAllocations ?? [] {
-            modelContext.delete(allocation)
-        }
-        for contribution in (group.savingsGoals ?? []).flatMap({ $0.contributions ?? [] }) {
-            modelContext.delete(contribution)
-        }
-        for budget in group.budgets ?? [] {
-            modelContext.delete(budget)
-        }
-        for fixedCost in group.fixedCosts ?? [] {
-            modelContext.delete(fixedCost)
-        }
-        for savingsGoal in group.savingsGoals ?? [] {
-            modelContext.delete(savingsGoal)
-        }
-        for transaction in group.transactions ?? [] {
-            modelContext.delete(transaction)
-        }
-
-        if selectedGroup?.id == group.id {
-            selectedGroup = nil
-        }
-        modelContext.delete(group)
-
-        do {
-            try modelContext.save()
-            for (key, kind) in deletedRecords {
-                CloudKitSharedAreaService.recordDeletion(key: key, kind: kind, groupID: groupID)
-            }
-            if CloudKitSharedAreaService.isShared(groupID: groupID) {
-                CloudKitSharedAreaService.suppressSharedArea(groupID: groupID)
-                Task {
-                    do {
-                        try await CloudKitSharedAreaService.deleteSharedArea(groupID: groupID)
-                    } catch {
-                        AppLogger.persistence.error(
-                            "Geteilter Budgetbereich konnte nicht aus CloudKit gelöscht werden: \(error.localizedDescription)"
-                        )
-                    }
-                }
-            }
-        } catch {
-            saveErrorMessage = "Der Bereich konnte nicht gelöscht werden."
-        }
-    }
-
-    private func restore(_ group: BudgetGroup) {
-        group.isArchived = false
-        group.updatedAt = .now
-        group.sortOrder = groups.count
-        do {
-            try modelContext.save()
-        } catch {
-            saveErrorMessage = "Der Budgetbereich konnte nicht wiederhergestellt werden."
-        }
-    }
-}
-
 struct BudgetGroupEditorView: View {
     let group: BudgetGroup?
 
@@ -476,6 +143,12 @@ struct BudgetGroupEditorView: View {
                     PresetColorSelectionView(selection: $selectedColorHex)
                 }
             }
+            #if os(macOS)
+            .formStyle(.grouped)
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 24)
+            #endif
             .navigationTitle(group == nil ? "Neuer Bereich" : "Bereich bearbeiten")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -590,10 +263,19 @@ struct BudgetGroupEditorView: View {
             }
         }
 
+        if let deletedMonthlyAllocationKey {
+            CloudKitSharedAreaService.prepareDeletion(
+                key: deletedMonthlyAllocationKey,
+                kind: .allocation,
+                groupID: value.id,
+                modelContext: modelContext
+            )
+        }
+
         do {
             try modelContext.save()
             if let deletedMonthlyAllocationKey {
-                CloudKitSharedAreaService.recordDeletion(
+                CloudKitSharedAreaService.finalizeDeletion(
                     key: deletedMonthlyAllocationKey,
                     kind: .allocation,
                     groupID: value.id
@@ -601,6 +283,7 @@ struct BudgetGroupEditorView: View {
             }
             dismiss()
         } catch {
+            modelContext.rollback()
             saveErrorMessage = "Der Budgetbereich konnte nicht gespeichert werden."
         }
     }

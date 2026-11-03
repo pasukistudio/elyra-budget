@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        destination:
+          - "platform=iOS Simulator,name=iPhone 17 Pro"
+          - "platform=macOS"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: |
+          xcodebuild test \
+            -project ElyraBudget.xcodeproj \
+            -scheme ElyraBudget \
+            -destination "${{ matrix.destination }}" \
+            -only-testing:ElyraBudgetTests \
+            CODE_SIGNING_ALLOWED=NO

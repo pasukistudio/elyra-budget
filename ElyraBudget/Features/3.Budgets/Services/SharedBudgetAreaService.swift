@@ -8,32 +8,227 @@ final class CloudKitSharedAreaService {
     static let shared = CloudKitSharedAreaService()
 
     static let containerIdentifier = "iCloud.de.pasukistudio.elyrabudget"
-    private let container = CKContainer(identifier: containerIdentifier)
-    private let zoneID = CKRecordZone.ID(zoneName: "SharedBudgetAreas", ownerName: CKCurrentUserDefaultName)
-    private let sharedAreaPrefix = "elyraBudget.cloudKitSharedArea."
+    let container = CKContainer(identifier: containerIdentifier)
+    let zoneID = CKRecordZone.ID(zoneName: "SharedBudgetAreas", ownerName: CKCurrentUserDefaultName)
+    static let sharedAreaPrefix = "elyraBudget.cloudKitSharedArea."
+    private static let changeTagKeyPrefix = "elyraBudget.cloudKitSharedAreaChangeTag."
     private let sharedAreaOwnerPrefix = "elyraBudget.cloudKitSharedAreaOwner."
     private let sharedAreaLastSyncPrefix = "elyraBudget.cloudKitSharedAreaLastSync."
+    private static let tombstoneRetention: TimeInterval = 180 * 24 * 60 * 60
 
     private init() {}
 
-    static func recordDeletion(
+    /// Adds the tombstone to the same ModelContext transaction as the delete.
+    /// Call `finalizeDeletion` only after that transaction has been saved.
+    static func prepareDeletion(
+        key: String,
+        kind: SharedBudgetAreaRecordKind,
+        groupID: UUID,
+        modelContext: ModelContext
+    ) {
+        guard isShared(groupID: groupID) else { return }
+        prepareDeletion(
+            SharedBudgetAreaTombstone(key: key, kind: kind, deletedAt: .now),
+            groupID: groupID,
+            modelContext: modelContext
+        )
+    }
+
+    static func finalizeDeletion(
         key: String,
         kind: SharedBudgetAreaRecordKind,
         groupID: UUID
     ) {
-        SharedBudgetAreaDeletionStore.record(
+        guard isShared(groupID: groupID) else { return }
+        finalizeDeletion(
             SharedBudgetAreaTombstone(key: key, kind: kind, deletedAt: .now),
-            for: groupID
+            groupID: groupID
         )
     }
 
+    private static func prepareDeletion(
+        _ tombstone: SharedBudgetAreaTombstone,
+        groupID: UUID,
+        modelContext: ModelContext
+    ) {
+        do {
+            let records = try modelContext.fetch(
+                    FetchDescriptor<SharedBudgetAreaTombstoneRecord>(
+                        predicate: #Predicate {
+                            $0.groupID == groupID
+                            && $0.key == tombstone.key
+                            && $0.kindRawValue == tombstone.kind.rawValue
+                        }
+                    )
+            )
+            if let existing = records.max(by: { $0.deletedAt < $1.deletedAt }) {
+                if tombstone.deletedAt > existing.deletedAt {
+                    existing.deletedAt = tombstone.deletedAt
+                }
+            } else {
+                modelContext.insert(
+                    SharedBudgetAreaTombstoneRecord(
+                        groupID: groupID,
+                        key: tombstone.key,
+                        kind: tombstone.kind,
+                        deletedAt: tombstone.deletedAt
+                    )
+                )
+            }
+        } catch {
+            AppLogger.persistence.error("Lokaler Lösch-Tombstone konnte nicht gespeichert werden: \(error.localizedDescription)")
+            // Keep a tombstone in the same context even if the lookup failed.
+            // The surrounding save then either persists the deletion and its
+            // tombstone together or fails without finalizing the in-memory
+            // deletion marker.
+            modelContext.insert(
+                SharedBudgetAreaTombstoneRecord(
+                    groupID: groupID,
+                    key: tombstone.key,
+                    kind: tombstone.kind,
+                    deletedAt: tombstone.deletedAt
+                )
+            )
+        }
+    }
+
+    private static func finalizeDeletion(
+        _ tombstone: SharedBudgetAreaTombstone,
+        groupID: UUID
+    ) {
+        SharedBudgetAreaDeletionStore.record(tombstone, for: groupID)
+    }
+
+    /// Rehydrates local deletion metadata from the synchronized SwiftData
+    /// store before a snapshot is created.
+    static func hydrateDeletionStore(modelContext: ModelContext) {
+        do {
+            let records = try modelContext.fetch(FetchDescriptor<SharedBudgetAreaTombstoneRecord>())
+            for record in records.sorted(by: { $0.deletedAt < $1.deletedAt }) {
+                guard let kind = SharedBudgetAreaRecordKind(rawValue: record.kindRawValue) else { continue }
+                SharedBudgetAreaDeletionStore.record(
+                    SharedBudgetAreaTombstone(key: record.key, kind: kind, deletedAt: record.deletedAt),
+                    for: record.groupID
+                )
+            }
+        } catch {
+            AppLogger.persistence.error("Shared-Area-Löschinformationen konnten nicht geladen werden: \(error.localizedDescription)")
+        }
+    }
+
+    /// Removes duplicate tombstones and tombstones for shared areas that have
+    /// been gone for a long time. Active shared areas retain all tombstones so
+    /// an offline participant cannot resurrect a deleted record.
+    static func cleanupDeletionStore(modelContext: ModelContext) {
+        let cutoff = Date().addingTimeInterval(-tombstoneRetention)
+        do {
+            let records = try modelContext.fetch(FetchDescriptor<SharedBudgetAreaTombstoneRecord>())
+            var newestByKey: [String: SharedBudgetAreaTombstoneRecord] = [:]
+            var groupsWithoutRetainedTombstones = Set<UUID>()
+            var changed = false
+
+            for record in records {
+                if !isShared(groupID: record.groupID), record.deletedAt < cutoff {
+                    modelContext.delete(record)
+                    changed = true
+                    continue
+                }
+
+                let key = "\(record.groupID.uuidString)|\(record.kindRawValue)|\(record.key)"
+                if let existing = newestByKey[key] {
+                    if existing.deletedAt >= record.deletedAt {
+                        modelContext.delete(record)
+                    } else {
+                        modelContext.delete(existing)
+                        newestByKey[key] = record
+                    }
+                    changed = true
+                } else {
+                    newestByKey[key] = record
+                }
+            }
+
+            for groupID in Set(records.map(\.groupID)) {
+                let remaining = records.filter {
+                    $0.groupID == groupID && $0.deletedAt >= cutoff
+                }
+                if remaining.isEmpty && !isShared(groupID: groupID) {
+                    groupsWithoutRetainedTombstones.insert(groupID)
+                }
+            }
+
+            if changed { try modelContext.save() }
+            for groupID in groupsWithoutRetainedTombstones {
+                SharedBudgetAreaDeletionStore.remove(for: groupID)
+            }
+            hydrateDeletionStore(modelContext: modelContext)
+        } catch {
+            modelContext.rollback()
+            AppLogger.persistence.error("Shared-Area-Löschinformationen konnten nicht bereinigt werden: \(error.localizedDescription)")
+        }
+    }
+
+    static func markSharedAreaUnavailable(groupID: UUID) {
+        clearSharedAreaMetadata(for: groupID)
+        clearPendingDeletion(for: groupID)
+        clearUnavailableFailureCount(for: groupID)
+    }
+
+    /// Returns true only after repeated not-found responses. CloudKit can
+    /// briefly report an unavailable zone while a share is still converging;
+    /// one transient response must not hide a user's shared budget.
+    static func noteSharedAreaUnavailable(groupID: UUID) -> Bool {
+        let key = sharedAreaUnavailableKey(for: groupID)
+        let count = UserDefaults.standard.integer(forKey: key) + 1
+        UserDefaults.standard.set(count, forKey: key)
+        return count >= 3
+    }
+
     static func allocationKey(for monthStart: Date) -> String {
+        monthKey(for: monthStart)
+    }
+
+    /// Kept only for reading tombstones written by older app versions.
+    static func legacyAllocationKey(for monthStart: Date) -> String {
         let normalized = Calendar.current.dateInterval(of: .month, for: monthStart)?.start ?? monthStart
         return String(normalized.timeIntervalSince1970)
     }
 
+    /// A locale-independent logical key for merging month allocations. The
+    /// creator's calendar determines the logical month once; that key then
+    /// travels in the payload and is used by every receiving device.
+    static func monthKey(for date: Date, calendar: Calendar = .current) -> String {
+        let components = calendar.dateComponents([.year, .month], from: date)
+        return String(format: "%04d-%02d", components.year ?? 0, components.month ?? 0)
+    }
+
+    /// Produces a date that remains in the same logical month worldwide.
+    /// Noon UTC avoids falling into the previous or next month for all
+    /// currently supported civil time zones.
+    static func canonicalMonthStart(for monthKey: String) -> Date? {
+        let components = monthKey.split(separator: "-", omittingEmptySubsequences: false)
+        guard components.count == 2,
+              let year = Int(components[0]),
+              let month = Int(components[1]),
+              (1...12).contains(month) else {
+            return nil
+        }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        return calendar.date(from: DateComponents(year: year, month: month, day: 1, hour: 12))
+    }
+
     static func isShared(groupID: UUID) -> Bool {
         UserDefaults.standard.bool(forKey: "elyraBudget.cloudKitSharedArea." + groupID.uuidString)
+    }
+
+    /// Returns whether this device owns the shared CloudKit area. Areas created
+    /// before ownership metadata was stored are treated as owned locally, which
+    /// matches the existing deletion behaviour for those legacy areas.
+    static func isSharedAreaOwner(groupID: UUID) -> Bool {
+        guard isShared(groupID: groupID) else { return false }
+        let ownerName = UserDefaults.standard.string(forKey: sharedAreaOwnerKeyStatic(for: groupID))
+        return ownerName == nil || ownerName == CKCurrentUserDefaultName
     }
 
     /// Marks an intentionally removed shared area as suppressed immediately.
@@ -42,6 +237,7 @@ final class CloudKitSharedAreaService {
     static func suppressSharedArea(groupID: UUID) {
         let ownerName = UserDefaults.standard.string(forKey: sharedAreaOwnerKeyStatic(for: groupID))
         clearSharedAreaMetadata(for: groupID)
+        clearUnavailableFailureCount(for: groupID)
         if let ownerName {
             UserDefaults.standard.set(ownerName, forKey: sharedAreaOwnerKeyStatic(for: groupID))
         }
@@ -49,6 +245,36 @@ final class CloudKitSharedAreaService {
             true,
             forKey: "elyraBudget.cloudKitSharedAreaPendingDeletion." + groupID.uuidString
         )
+    }
+
+    /// Disconnects restored local data from old sharing metadata without
+    /// deleting anything from CloudKit. A restore must not silently publish
+    /// restored records into an existing shared area.
+    static func isolateSharedAreasAfterRestore(restoredGroupIDs: Set<UUID>) {
+        let defaults = UserDefaults.standard
+        let previousSharedIDs = defaults.dictionaryRepresentation().keys.compactMap { key -> UUID? in
+            guard key.hasPrefix(Self.sharedAreaPrefix) else { return nil }
+            return UUID(uuidString: String(key.dropFirst(Self.sharedAreaPrefix.count)))
+        }
+
+        for groupID in Set(previousSharedIDs).union(restoredGroupIDs) {
+            clearSharedAreaMetadata(for: groupID)
+            clearPendingDeletion(for: groupID)
+            clearUnavailableFailureCount(for: groupID)
+            SharedBudgetAreaDeletionStore.remove(for: groupID)
+        }
+
+        let tombstonePrefix = "elyraBudget.cloudKitSharedAreaTombstones."
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(tombstonePrefix) {
+            defaults.removeObject(forKey: key)
+        }
+
+        // A pending invitation belongs to the pre-restore local state and
+        // must not be imported into the restored store automatically.
+        defaults.removeObject(forKey: "elyraBudget.pendingCloudKitShare.recordName")
+        defaults.removeObject(forKey: "elyraBudget.pendingCloudKitShare.zoneName")
+        defaults.removeObject(forKey: "elyraBudget.pendingCloudKitShare.ownerName")
+        defaults.removeObject(forKey: "elyraBudget.pendingCloudKitShare.failed")
     }
 
     static func retryPendingSharedAreaDeletions() async {
@@ -100,8 +326,8 @@ final class CloudKitSharedAreaService {
         if let shareReference = root.share {
             recordIDs.append(shareReference.recordID)
         }
-        _ = try await shared.retryingCloudKitOperation {
-            try await database.modifyRecords(saving: [], deleting: recordIDs)
+        try await shared.retryingCloudKitOperation {
+            try await deleteRecordsChecked(recordIDs, in: database)
         }
         clearSharedAreaMetadata(for: groupID)
         clearPendingDeletion(for: groupID)
@@ -125,6 +351,7 @@ final class CloudKitSharedAreaService {
         defaults.removeObject(forKey: "elyraBudget.cloudKitSharedArea." + groupID.uuidString)
         defaults.removeObject(forKey: sharedAreaOwnerKeyStatic(for: groupID))
         defaults.removeObject(forKey: "elyraBudget.cloudKitSharedAreaLastSync." + groupID.uuidString)
+        defaults.removeObject(forKey: changeTagKeyPrefix + groupID.uuidString)
         defaults.set(true, forKey: "elyraBudget.cloudKitSharedAreaSuppressed." + groupID.uuidString)
     }
 
@@ -132,6 +359,14 @@ final class CloudKitSharedAreaService {
         UserDefaults.standard.removeObject(
             forKey: "elyraBudget.cloudKitSharedAreaPendingDeletion." + groupID.uuidString
         )
+    }
+
+    private static func sharedAreaUnavailableKey(for groupID: UUID) -> String {
+        "elyraBudget.cloudKitSharedAreaUnavailable." + groupID.uuidString
+    }
+
+    private static func clearUnavailableFailureCount(for groupID: UUID) {
+        UserDefaults.standard.removeObject(forKey: sharedAreaUnavailableKey(for: groupID))
     }
 
     func prepareShare(for group: BudgetGroup) async throws -> CKShare {
@@ -181,10 +416,14 @@ final class CloudKitSharedAreaService {
 
         let syncDate = Date()
         root["updatedAt"] = syncDate as CKRecordValue
-        _ = try await database.modifyRecords(saving: [root, share], deleting: [])
+        let receiptRecords = try makeReceiptRecords(for: group, snapshot: snapshot, root: root)
+        defer { cleanupReceiptRecords(receiptRecords) }
+        try await Self.saveRecordsChecked([root, share], in: database)
+        try await Self.saveReceiptRecordsChecked(receiptRecords, in: database)
         UserDefaults.standard.set(true, forKey: sharedAreaKey(for: group.id))
         UserDefaults.standard.set(zoneID.ownerName, forKey: sharedAreaOwnerKey(for: group.id))
         setLastSyncDate(syncDate, for: group.id)
+        await registerChangeSubscriptionsIfNeeded()
         return share
     }
 
@@ -207,6 +446,15 @@ final class CloudKitSharedAreaService {
             remoteSnapshot.merged(with: SharedBudgetAreaSnapshot(group: $0))
         } ?? remoteSnapshot
         let group = try snapshot.apply(to: modelContext)
+        guard await hydrateReceiptAssets(
+            for: snapshot,
+            group: group,
+            modelContext: modelContext,
+            database: container.sharedCloudDatabase,
+            zoneID: rootRecordID.zoneID
+        ) else {
+            throw SharedBudgetAreaError.receiptHydrationIncomplete
+        }
         UserDefaults.standard.removeObject(
             forKey: "elyraBudget.cloudKitSharedAreaSuppressed." + group.id.uuidString
         )
@@ -216,7 +464,6 @@ final class CloudKitSharedAreaService {
             forKey: sharedAreaOwnerKey(for: group.id)
         )
         setLastSyncDate(record["updatedAt"] as? Date ?? .now, for: group.id)
-        try modelContext.save()
         return group
     }
 
@@ -252,13 +499,21 @@ final class CloudKitSharedAreaService {
             remoteSnapshot.merged(with: SharedBudgetAreaSnapshot(group: $0))
         } ?? remoteSnapshot
         let group = try snapshot.apply(to: modelContext)
+        guard await hydrateReceiptAssets(
+            for: snapshot,
+            group: group,
+            modelContext: modelContext,
+            database: container.sharedCloudDatabase,
+            zoneID: recordID.zoneID
+        ) else {
+            throw SharedBudgetAreaError.receiptHydrationIncomplete
+        }
         defaults.removeObject(
             forKey: "elyraBudget.cloudKitSharedAreaSuppressed." + group.id.uuidString
         )
         defaults.set(true, forKey: sharedAreaKey(for: group.id))
         defaults.set(ownerName, forKey: sharedAreaOwnerKey(for: group.id))
         setLastSyncDate(record["updatedAt"] as? Date ?? .now, for: group.id)
-        try modelContext.save()
         clearPendingShareDefaults()
         return group
     }
@@ -328,12 +583,23 @@ final class CloudKitSharedAreaService {
                         zone.zoneID.ownerName,
                         forKey: sharedAreaOwnerKey(for: groupID)
                     )
-                    setLastSyncDate(record["updatedAt"] as? Date ?? .now, for: groupID)
+                    // Do not advance the sync cursor before the normal pull
+                    // path has merged this remote snapshot. Otherwise the
+                    // next pull sees an equal timestamp and skips the import.
                     importedGroups.append(existingGroup)
                     continue
                 }
 
                 let group = try snapshot.apply(to: modelContext)
+                guard await hydrateReceiptAssets(
+                    for: snapshot,
+                    group: group,
+                    modelContext: modelContext,
+                    database: database,
+                    zoneID: zone.zoneID
+                ) else {
+                    throw SharedBudgetAreaError.receiptHydrationIncomplete
+                }
                 UserDefaults.standard.set(true, forKey: sharedAreaKey(for: group.id))
                 UserDefaults.standard.set(
                     zone.zoneID.ownerName,
@@ -355,6 +621,7 @@ final class CloudKitSharedAreaService {
         let record = try await retryingCloudKitOperation {
             try await database.record(for: recordID)
         }
+        Self.clearUnavailableFailureCount(for: group.id)
         try await upload(group: group, record: record, database: database)
     }
 
@@ -364,6 +631,28 @@ final class CloudKitSharedAreaService {
     ) async throws {
         guard UserDefaults.standard.bool(forKey: sharedAreaKey(for: group.id)) else { return }
         let (database, recordID) = databaseAndRecordID(for: group.id)
+
+        // The sync loop runs every few seconds. Ask CloudKit for the small
+        // `updatedAt` field only and skip the download of the whole payload
+        // (up to ~900 KB) when neither side has changed.
+        let probe = try await retryingCloudKitOperation {
+            try await Self.probeRoot(recordID: recordID, in: database)
+        }
+        Self.clearUnavailableFailureCount(for: group.id)
+        let storedChangeTag = changeTag(for: group.id)
+        // The server's change tag is the authoritative signal that the record
+        // changed. Comparing `updatedAt` against a local date depends on the
+        // device clocks: a participant whose clock runs behind would write an
+        // older `updatedAt` and their edits would be skipped as "not newer".
+        if let probe,
+           let probedUpdatedAt = probe.updatedAt,
+           let probedTag = probe.changeTag,
+           probedTag == storedChangeTag,
+           latestLocalModification(for: group) <= probedUpdatedAt.addingTimeInterval(0.5),
+           !hasPendingReceiptHydration(for: group) {
+            return
+        }
+
         let record = try await retryingCloudKitOperation {
             try await database.record(for: recordID)
         }
@@ -377,7 +666,25 @@ final class CloudKitSharedAreaService {
         }
 
         if let lastSyncDate,
+           record.recordChangeTag == storedChangeTag,
            remoteUpdatedAt <= lastSyncDate.addingTimeInterval(0.5) {
+            // Older app versions could persist the cursor before loading
+            // receipt assets. Revisit the payload while a local transaction
+            // still has a receipt reference but no bytes, so existing users
+            // recover without needing a new remote edit.
+            if hasPendingReceiptHydration(for: group),
+               let data = record["payload"] as? Data {
+                let snapshot = try SharedBudgetAreaSnapshot.decode(data)
+                guard await hydrateReceiptAssets(
+                    for: snapshot,
+                    group: group,
+                    modelContext: modelContext,
+                    database: database,
+                    zoneID: recordID.zoneID
+                ) else {
+                    throw SharedBudgetAreaError.receiptHydrationIncomplete
+                }
+            }
             return
         }
 
@@ -387,7 +694,15 @@ final class CloudKitSharedAreaService {
         let remoteSnapshot = try SharedBudgetAreaSnapshot.decode(data)
         let mergedSnapshot = remoteSnapshot.merged(with: SharedBudgetAreaSnapshot(group: group))
         _ = try mergedSnapshot.apply(to: modelContext)
-        setLastSyncDate(remoteUpdatedAt, for: group.id)
+        guard await hydrateReceiptAssets(
+            for: mergedSnapshot,
+            group: group,
+            modelContext: modelContext,
+            database: database,
+            zoneID: recordID.zoneID
+        ) else {
+            throw SharedBudgetAreaError.receiptHydrationIncomplete
+        }
 
         // If this device had records that were not part of the remote
         // snapshot, publish the merged result so both users converge on the
@@ -401,13 +716,30 @@ final class CloudKitSharedAreaService {
                 groupID: group.id,
                 groupName: mergedSnapshot.group.name,
                 record: mergedRecord,
-                database: database
+                database: database,
+                group: group
             )
+        } else {
+            setLastSyncDate(remoteUpdatedAt, for: group.id)
+            setChangeTag(record.recordChangeTag, for: group.id)
         }
     }
 
+    private func changeTagKey(for groupID: UUID) -> String {
+        Self.changeTagKeyPrefix + groupID.uuidString
+    }
+
+    private func changeTag(for groupID: UUID) -> String? {
+        UserDefaults.standard.string(forKey: changeTagKey(for: groupID))
+    }
+
+    private func setChangeTag(_ tag: String?, for groupID: UUID) {
+        guard let tag else { return }
+        UserDefaults.standard.set(tag, forKey: changeTagKey(for: groupID))
+    }
+
     private func sharedAreaKey(for groupID: UUID) -> String {
-        sharedAreaPrefix + groupID.uuidString
+        Self.sharedAreaPrefix + groupID.uuidString
     }
 
     private func sharedAreaOwnerKey(for groupID: UUID) -> String {
@@ -458,6 +790,12 @@ final class CloudKitSharedAreaService {
         return latest
     }
 
+    private func hasPendingReceiptHydration(for group: BudgetGroup) -> Bool {
+        (group.transactions ?? []).contains {
+            $0.receiptRecordName != nil && $0.receiptData == nil
+        }
+    }
+
     private func upload(
         group: BudgetGroup,
         record: CKRecord,
@@ -476,7 +814,8 @@ final class CloudKitSharedAreaService {
             groupID: group.id,
             groupName: mergedSnapshot.group.name,
             record: record,
-            database: database
+            database: database,
+            group: group
         )
     }
 
@@ -485,7 +824,8 @@ final class CloudKitSharedAreaService {
         groupID: UUID,
         groupName: String,
         record: CKRecord,
-        database: CKDatabase
+        database: CKDatabase,
+        group: BudgetGroup
     ) async throws {
         var candidate = record
         var candidateSnapshot = snapshot
@@ -497,9 +837,29 @@ final class CloudKitSharedAreaService {
             candidate["updatedAt"] = syncDate as CKRecordValue
 
             do {
-                _ = try await retryingCloudKitOperation {
-                    try await database.modifyRecords(saving: [candidate], deleting: [])
+                let receiptRecords = try makeReceiptRecords(
+                    for: group,
+                    snapshot: candidateSnapshot,
+                    root: candidate
+                )
+                defer { cleanupReceiptRecords(receiptRecords) }
+                // Receipts first: they are immutable and idempotent. If they
+                // fail, the root record is not touched and the whole upload is
+                // retried. Writing the root first could leave a payload that
+                // references receipts which never reached the server.
+                try await retryingCloudKitOperation {
+                    try await Self.saveReceiptRecordsChecked(receiptRecords, in: database)
                 }
+                let savedRecords = try await retryingCloudKitOperation {
+                    try await Self.saveRecordsChecked([candidate], in: database)
+                }
+                setChangeTag(savedRecords[candidate.recordID]?.recordChangeTag, for: groupID)
+                try await cleanupRemovedReceiptAssetReferences(
+                    for: candidateSnapshot,
+                    group: group,
+                    database: database,
+                    zoneID: candidate.recordID.zoneID
+                )
                 setLastSyncDate(syncDate, for: groupID)
                 return
             } catch let error as CKError where error.code == .serverRecordChanged && attempt < 4 {
@@ -516,6 +876,155 @@ final class CloudKitSharedAreaService {
                 }
                 candidate = serverRecord
             }
+        }
+
+        throw SharedBudgetAreaError.conflictRetryLimitExceeded
+    }
+
+    private func makeReceiptRecords(
+        for group: BudgetGroup,
+        snapshot: SharedBudgetAreaSnapshot,
+        root: CKRecord
+    ) throws -> [CKRecord] {
+        var records: [CKRecord] = []
+        for item in snapshot.transactions {
+            guard let receiptRecordName = item.receiptRecordName,
+                  let transaction = (group.transactions ?? []).first(where: { $0.id == item.id }),
+                  let receiptData = transaction.receiptData else { continue }
+
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("elyra-receipt-\(item.id.uuidString)")
+            try receiptData.write(to: url, options: .atomic)
+            let record = CKRecord(
+                recordType: "SharedBudgetReceipt",
+                recordID: CKRecord.ID(recordName: receiptRecordName, zoneID: root.recordID.zoneID)
+            )
+            record.parent = CKRecord.Reference(record: root, action: .deleteSelf)
+            record["transactionID"] = item.id.uuidString as CKRecordValue
+            record["asset"] = CKAsset(fileURL: url)
+            records.append(record)
+        }
+        return records
+    }
+
+    private func hydrateReceiptAssets(
+        for snapshot: SharedBudgetAreaSnapshot,
+        group: BudgetGroup,
+        modelContext: ModelContext,
+        database: CKDatabase,
+        zoneID: CKRecordZone.ID
+    ) async -> Bool {
+        var didChange = false
+        var didFail = false
+        for item in snapshot.transactions {
+            guard item.receiptRecordName != nil,
+                  let transaction = (group.transactions ?? []).first(where: { $0.id == item.id }) else { continue }
+            let recordID = CKRecord.ID(
+                recordName: item.receiptRecordName!,
+                zoneID: zoneID
+            )
+            do {
+                let record = try await retryingCloudKitOperation {
+                    try await database.record(for: recordID)
+                }
+                guard let asset = record["asset"] as? CKAsset,
+                      let fileURL = asset.fileURL,
+                      let data = try? Data(contentsOf: fileURL) else {
+                    didFail = true
+                    continue
+                }
+                transaction.receiptData = data
+                didChange = true
+            } catch let error as CKError where error.code == .unknownItem {
+                // The payload can outlive an asset during a cleanup race or
+                // after an older installation already removed the record.
+                // Keep the stable reference so another device can recreate
+                // the asset, but do not block the complete shared-area sync.
+                AppLogger.persistence.error(
+                    "CloudKit-Beleg-Record fehlt weiterhin: \(error.localizedDescription)"
+                )
+            } catch {
+                didFail = true
+                AppLogger.persistence.error(
+                    "CloudKit-Beleg konnte nicht geladen werden: \(error.localizedDescription)"
+                )
+            }
+        }
+        if didChange {
+            do {
+                try modelContext.save()
+            } catch {
+                modelContext.rollback()
+                AppLogger.persistence.error(
+                    "Receipt-Daten konnten nach der CloudKit-Hydration nicht gespeichert werden: \(error.localizedDescription)"
+                )
+                return false
+            }
+        }
+        return !didFail
+    }
+
+    /// Receipt records are children of the shared root and are therefore
+    /// deleted automatically with it. When only the receipt is removed, the
+    /// payload no longer references its deterministic child record. Delete
+    /// those records only in the owner's private zone; participants must never
+    /// attempt to mutate the shared zone.
+    private func cleanupRemovedReceiptAssetReferences(
+        for snapshot: SharedBudgetAreaSnapshot,
+        group: BudgetGroup,
+        database: CKDatabase,
+        zoneID: CKRecordZone.ID
+    ) async throws {
+        guard zoneID.ownerName == CKCurrentUserDefaultName else { return }
+
+        let deletedTransactionIDs = Set(
+            (snapshot.tombstones ?? [])
+                .filter { $0.kind == .transaction }
+                .compactMap { UUID(uuidString: $0.key) }
+        )
+        let tombstonedReceiptIDs = deletedTransactionIDs.map {
+            CKRecord.ID(
+                recordName: "receipt-\($0.uuidString)",
+                zoneID: zoneID
+            )
+        }
+        let removedReceiptIDs = (group.transactions ?? [])
+            .filter { transaction in
+                !deletedTransactionIDs.contains(transaction.id)
+                    && snapshot.transactions.first(where: { $0.id == transaction.id })?.receiptRecordName == nil
+                    && transaction.receiptData == nil
+                    && transaction.receiptFilename == nil
+            }
+            .map {
+                CKRecord.ID(
+                    recordName: "receipt-\($0.id.uuidString)",
+                    zoneID: zoneID
+                )
+            }
+        let deletedReceiptIDs = Array(
+            Set(tombstonedReceiptIDs + removedReceiptIDs)
+        )
+
+        guard !deletedReceiptIDs.isEmpty else { return }
+        var existingIDs: [CKRecord.ID] = []
+        for recordID in deletedReceiptIDs {
+            do {
+                _ = try await database.record(for: recordID)
+                existingIDs.append(recordID)
+            } catch let error as CKError where error.code == .unknownItem {
+                continue
+            }
+        }
+        guard !existingIDs.isEmpty else { return }
+        try await retryingCloudKitOperation {
+            try await Self.deleteRecordsChecked(existingIDs, in: database)
+        }
+    }
+
+    private func cleanupReceiptRecords(_ records: [CKRecord]) {
+        for record in records {
+            guard let asset = record["asset"] as? CKAsset, let fileURL = asset.fileURL else { continue }
+            try? FileManager.default.removeItem(at: fileURL)
         }
     }
 
@@ -560,19 +1069,82 @@ final class CloudKitSharedAreaService {
         }
     }
 
-    private static func isRetryableCloudKitError(_ error: CKError) -> Bool {
-        switch error.code {
-        case .networkUnavailable,
-             .networkFailure,
-             .serviceUnavailable,
-             .requestRateLimited,
-             .zoneBusy,
-             .zoneNotFound,
-             .unknownItem:
-            return true
-        default:
-            return false
+    /// `CKDatabase.modifyRecords` only throws for operation-level failures.
+    /// Per-record failures (for example `.quotaExceeded` or
+    /// `.serverRecordChanged`) are returned in `saveResults`, so they must be
+    /// inspected explicitly. Otherwise a full iCloud storage is swallowed and
+    /// the app wrongly records the upload as successful.
+    @discardableResult
+    private static func saveRecordsChecked(
+        _ records: [CKRecord],
+        in database: CKDatabase,
+        savePolicy: CKModifyRecordsOperation.RecordSavePolicy = .ifServerRecordUnchanged
+    ) async throws -> [CKRecord.ID: CKRecord] {
+        guard !records.isEmpty else { return [:] }
+        let result = try await database.modifyRecords(
+            saving: records,
+            deleting: [],
+            savePolicy: savePolicy
+        )
+        var failures: [CKError] = []
+        var saved: [CKRecord.ID: CKRecord] = [:]
+        for (recordID, saveResult) in result.saveResults {
+            switch saveResult {
+            case .success(let record):
+                saved[recordID] = record
+            case .failure(let error):
+                failures.append((error as? CKError) ?? CKError(.internalError))
+            }
         }
+        guard !failures.isEmpty else { return saved }
+        // Sibling records of an atomic batch report `.batchRequestFailed`;
+        // surface the record that actually caused the failure.
+        let meaningful = failures.filter { $0.code != .batchRequestFailed }
+        let preferred = meaningful.first(where: { $0.code == .quotaExceeded })
+            ?? meaningful.first(where: { $0.code == .serverRecordChanged })
+            ?? meaningful.first
+            ?? failures[0]
+        throw preferred
+    }
+    /// Fetches only the `updatedAt` key plus the server-assigned change tag of
+    /// the shared-area root record.
+    private static func probeRoot(
+        recordID: CKRecord.ID,
+        in database: CKDatabase
+    ) async throws -> (updatedAt: Date?, changeTag: String?)? {
+        let results = try await database.records(for: [recordID], desiredKeys: ["updatedAt"])
+        guard let result = results[recordID] else { return nil }
+        let record = try result.get()
+        return (record["updatedAt"] as? Date, record.recordChangeTag)
+    }
+
+    /// Deletes records and surfaces per-record failures. A record that is
+    /// already gone (`.unknownItem`) counts as deleted.
+    private static func deleteRecordsChecked(
+        _ recordIDs: [CKRecord.ID],
+        in database: CKDatabase
+    ) async throws {
+        guard !recordIDs.isEmpty else { return }
+        let result = try await database.modifyRecords(saving: [], deleting: recordIDs)
+        var failures: [CKError] = []
+        for (_, deleteResult) in result.deleteResults {
+            if case .failure(let error) = deleteResult {
+                let ckError = (error as? CKError) ?? CKError(.internalError)
+                if ckError.code != .unknownItem { failures.append(ckError) }
+            }
+        }
+        let meaningful = failures.filter { $0.code != .batchRequestFailed }
+        if let failure = meaningful.first ?? failures.first { throw failure }
+    }
+
+    /// Receipt records are immutable and re-created on every upload. Saving
+    /// them with `.allKeys` avoids a bogus `.serverRecordChanged` conflict for
+    /// receipts that already exist on the server.
+    private static func saveReceiptRecordsChecked(
+        _ records: [CKRecord],
+        in database: CKDatabase
+    ) async throws {
+        _ = try await saveRecordsChecked(records, in: database, savePolicy: .allKeys)
     }
 }
 
@@ -580,673 +1152,8 @@ extension Notification.Name {
     static let elyraBudgetCloudKitShareAccepted = Notification.Name(
         "elyraBudget.cloudKitShareAccepted"
     )
-}
-
-enum SharedBudgetAreaRecordKind: String, Codable {
-    case allocation
-    case budget
-    case transaction
-    case fixedCost
-    case savingsGoal
-    case contribution
-}
-
-struct SharedBudgetAreaTombstone: Codable, Hashable {
-    let key: String
-    let kind: SharedBudgetAreaRecordKind
-    let deletedAt: Date
-}
-
-private enum SharedBudgetAreaDeletionStore {
-    private static let prefix = "elyraBudget.cloudKitSharedAreaTombstones."
-
-    static func record(_ tombstone: SharedBudgetAreaTombstone, for groupID: UUID) {
-        var tombstones = load(for: groupID)
-        tombstones.removeAll { $0.key == tombstone.key && $0.kind == tombstone.kind }
-        tombstones.append(tombstone)
-        if let data = try? JSONEncoder().encode(tombstones) {
-            UserDefaults.standard.set(data, forKey: prefix + groupID.uuidString)
-        }
-    }
-
-    static func load(for groupID: UUID) -> [SharedBudgetAreaTombstone] {
-        guard let data = UserDefaults.standard.data(forKey: prefix + groupID.uuidString),
-              let tombstones = try? JSONDecoder().decode([SharedBudgetAreaTombstone].self, from: data) else {
-            return []
-        }
-        return tombstones
-    }
-
-    static func latestDate(for groupID: UUID) -> Date? {
-        load(for: groupID).map(\.deletedAt).max()
-    }
-}
-
-enum SharedBudgetAreaError: LocalizedError {
-    case unsupportedPayload
-    case invalidShareRecord
-
-    var errorDescription: String? {
-        switch self {
-        case .unsupportedPayload:
-            return "Die geteilten Bereichsdaten konnten nicht gelesen werden."
-        case .invalidShareRecord:
-            return "Der geteilte Budgetbereich ist nicht gültig und konnte nicht geöffnet werden."
-        }
-    }
-}
-
-struct SharedBudgetAreaSnapshot: Codable {
-    struct Group: Codable {
-        let id: UUID
-        let name: String
-        let iconName: String
-        let iconColorHex: String
-        let sortOrder: Int
-        let isArchived: Bool
-        let createdAt: Date
-        let updatedAt: Date
-        let standardMonthlyBudget: Decimal
-        let greenBudgetThreshold: Int?
-        let orangeBudgetThreshold: Int?
-        // Optional for backwards compatibility with older shared payloads.
-        let roundUpTransactionsEnabled: Bool?
-        let roundUpReserveID: UUID?
-    }
-
-    struct Allocation: Codable {
-        let monthStart: Date
-        let amount: Decimal
-        let createdAt: Date
-        let updatedAt: Date
-    }
-
-    struct Budget: Codable {
-        let id: UUID
-        let name: String
-        let iconName: String
-        let iconColorHex: String
-        let limit: Decimal
-        let includesFixedCosts: Bool
-        let sortOrder: Int
-        let isArchived: Bool
-        let createdAt: Date
-        let updatedAt: Date
-    }
-
-    struct Transaction: Codable {
-        let id: UUID
-        let title: String
-        let amount: Decimal
-        let date: Date
-        let note: String
-        let typeRawValue: String
-        let fixedCostID: UUID?
-        let fixedCostOccurrenceDate: Date?
-        let fixedCostBookingAutomatic: Bool?
-        let savingsGoalCoveredAmount: Decimal?
-        let savingsGoalID: UUID?
-        let savingsGoalOccurrenceDate: Date?
-        let savingsContributionID: UUID?
-        let budgetID: UUID?
-        // Optional keeps snapshots created by older app versions readable.
-        let updatedAt: Date?
-        let receiptFilename: String?
-        let receiptData: Data?
-        let roundUpOriginalAmount: Decimal?
-        let roundUpSavingsContributionID: UUID?
-        let createdAt: Date?
-    }
-
-    struct FixedCost: Codable {
-        let id: UUID
-        let title: String
-        let amount: Decimal
-        let frequencyRawValue: String
-        let scheduleRawValue: String
-        let anchorDate: Date
-        let configurationEffectiveDate: Date?
-        let dayOfMonth: Int
-        let automaticBooking: Bool
-        let reminderEnabled: Bool
-        let isPaused: Bool
-        let pauseUntil: Date?
-        let note: String
-        let createdAt: Date
-        let updatedAt: Date
-        let budgetID: UUID?
-    }
-
-    struct SavingsGoal: Codable {
-        let id: UUID
-        let name: String
-        let typeRawValue: String
-        let targetAmount: Decimal?
-        let targetDate: Date?
-        let contributionAmount: Decimal
-        let frequencyRawValue: String
-        let scheduleRawValue: String
-        let anchorDate: Date
-        let dayOfMonth: Int
-        let automaticBooking: Bool
-        let note: String
-        let iconName: String
-        let iconColorHex: String
-        let sortOrder: Int
-        let isArchived: Bool
-        let createdAt: Date
-        let updatedAt: Date
-        let budgetID: UUID?
-        let fixedCostID: UUID?
-    }
-
-    struct Contribution: Codable {
-        let id: UUID
-        let amount: Decimal
-        let date: Date
-        // Optional keeps snapshots created before contribution timestamps readable.
-        let updatedAt: Date?
-        let note: String
-        let automatic: Bool
-        let occurrenceDate: Date?
-        let transactionID: UUID?
-        let goalID: UUID
-    }
-
-    let group: Group
-    let allocations: [Allocation]
-    let budgets: [Budget]
-    let transactions: [Transaction]
-    let fixedCosts: [FixedCost]
-    let savingsGoals: [SavingsGoal]
-    let contributions: [Contribution]
-    // Optional keeps snapshots created before tombstones were introduced readable.
-    let tombstones: [SharedBudgetAreaTombstone]?
-
-    init(group: BudgetGroup) {
-        self.group = Group(
-            id: group.id,
-            name: group.name,
-            iconName: group.iconName,
-            iconColorHex: group.iconColorHex,
-            sortOrder: group.sortOrder,
-            isArchived: group.isArchived,
-            createdAt: group.createdAt,
-            updatedAt: group.updatedAt,
-            standardMonthlyBudget: group.standardMonthlyBudget,
-            greenBudgetThreshold: group.greenBudgetThreshold,
-            orangeBudgetThreshold: group.orangeBudgetThreshold,
-            roundUpTransactionsEnabled: group.roundUpTransactionsEnabled,
-            roundUpReserveID: group.roundUpReserveID
-        )
-        self.allocations = (group.monthlyAllocations ?? []).map {
-            Allocation(
-                monthStart: $0.monthStart,
-                amount: $0.amount,
-                createdAt: $0.createdAt,
-                updatedAt: $0.updatedAt
-            )
-        }
-        let groupBudgets = group.budgets ?? []
-        self.budgets = groupBudgets.map {
-            Budget(
-                id: $0.id,
-                name: $0.name,
-                iconName: $0.iconName,
-                iconColorHex: $0.iconColorHex,
-                limit: $0.limit,
-                includesFixedCosts: $0.includesFixedCosts,
-                sortOrder: $0.sortOrder,
-                isArchived: $0.isArchived,
-                createdAt: $0.createdAt,
-                updatedAt: $0.updatedAt
-            )
-        }
-        self.transactions = (group.transactions ?? []).map {
-            Transaction(
-                id: $0.id,
-                title: $0.title,
-                amount: $0.amount,
-                date: $0.date,
-                note: $0.note,
-                typeRawValue: $0.typeRawValue,
-                fixedCostID: $0.fixedCostID,
-                fixedCostOccurrenceDate: $0.fixedCostOccurrenceDate,
-                fixedCostBookingAutomatic: $0.fixedCostBookingAutomatic,
-                savingsGoalCoveredAmount: $0.savingsGoalCoveredAmount,
-                savingsGoalID: $0.savingsGoalID,
-                savingsGoalOccurrenceDate: $0.savingsGoalOccurrenceDate,
-                savingsContributionID: $0.savingsContributionID,
-                budgetID: $0.budget?.id,
-                updatedAt: $0.updatedAt,
-                receiptFilename: $0.receiptFilename,
-                receiptData: $0.receiptData,
-                roundUpOriginalAmount: $0.roundUpOriginalAmount,
-                roundUpSavingsContributionID: $0.roundUpSavingsContributionID,
-                createdAt: $0.createdAt
-            )
-        }
-        self.fixedCosts = (group.fixedCosts ?? []).map {
-            FixedCost(
-                id: $0.id,
-                title: $0.title,
-                amount: $0.amount,
-                frequencyRawValue: $0.frequencyRawValue,
-                scheduleRawValue: $0.scheduleRawValue,
-                anchorDate: $0.anchorDate,
-                configurationEffectiveDate: $0.configurationEffectiveDate,
-                dayOfMonth: $0.dayOfMonth,
-                automaticBooking: $0.automaticBooking,
-                reminderEnabled: $0.reminderEnabled,
-                isPaused: $0.isPaused,
-                pauseUntil: $0.pauseUntil,
-                note: $0.note,
-                createdAt: $0.createdAt,
-                updatedAt: $0.updatedAt,
-                budgetID: $0.budget?.id
-            )
-        }
-        self.savingsGoals = (group.savingsGoals ?? []).map {
-            SavingsGoal(
-                id: $0.id,
-                name: $0.name,
-                typeRawValue: $0.typeRawValue,
-                targetAmount: $0.targetAmount,
-                targetDate: $0.targetDate,
-                contributionAmount: $0.contributionAmount,
-                frequencyRawValue: $0.frequencyRawValue,
-                scheduleRawValue: $0.scheduleRawValue,
-                anchorDate: $0.anchorDate,
-                dayOfMonth: $0.dayOfMonth,
-                automaticBooking: $0.automaticBooking,
-                note: $0.note,
-                iconName: $0.iconName,
-                iconColorHex: $0.iconColorHex,
-                sortOrder: $0.sortOrder,
-                isArchived: $0.isArchived,
-                createdAt: $0.createdAt,
-                updatedAt: $0.updatedAt,
-                budgetID: $0.budget?.id,
-                fixedCostID: $0.fixedCost?.id
-            )
-        }
-        self.contributions = (group.savingsGoals ?? []).flatMap { goal in
-            (goal.contributions ?? []).map {
-                Contribution(
-                    id: $0.id,
-                    amount: $0.amount,
-                    date: $0.date,
-                    updatedAt: $0.updatedAt,
-                    note: $0.note,
-                    automatic: $0.automatic,
-                    occurrenceDate: $0.occurrenceDate,
-                    transactionID: $0.transactionID,
-                    goalID: goal.id
-                )
-            }
-        }
-        let liveKeys: Set<String> = Set(
-            (group.monthlyAllocations ?? []).map {
-                "allocation:\(CloudKitSharedAreaService.allocationKey(for: $0.monthStart))"
-            }
-            + (group.budgets ?? []).map { "budget:\($0.id.uuidString)" }
-            + (group.transactions ?? []).map { "transaction:\($0.id.uuidString)" }
-            + (group.fixedCosts ?? []).map { "fixedCost:\($0.id.uuidString)" }
-            + (group.savingsGoals ?? []).map { "savingsGoal:\($0.id.uuidString)" }
-            + (group.savingsGoals ?? []).flatMap { goal in
-                (goal.contributions ?? []).map { "contribution:\($0.id.uuidString)" }
-            }
-        )
-        // A failed local save can leave a deleted object in the context. Do
-        // not publish its tombstone while the object is still present.
-        self.tombstones = SharedBudgetAreaDeletionStore.load(for: group.id).filter {
-            !liveKeys.contains("\($0.kind.rawValue):\($0.key)")
-        }
-    }
-
-    private init(
-        group: Group,
-        allocations: [Allocation],
-        budgets: [Budget],
-        transactions: [Transaction],
-        fixedCosts: [FixedCost],
-        savingsGoals: [SavingsGoal],
-        contributions: [Contribution],
-        tombstones: [SharedBudgetAreaTombstone]
-    ) {
-        self.group = group
-        self.allocations = allocations
-        self.budgets = budgets
-        self.transactions = transactions
-        self.fixedCosts = fixedCosts
-        self.savingsGoals = savingsGoals
-        self.contributions = contributions
-        self.tombstones = tombstones
-    }
-
-    private var effectiveTombstones: [SharedBudgetAreaTombstone] {
-        tombstones ?? []
-    }
-
-    /// Merges two complete snapshots without losing records created on the
-    /// other device. `self` is the remote snapshot and `other` is local.
-    /// Records with the same identifier use the newest modification date;
-    /// local data wins ties so a just-created local record is retained.
-    func merged(with other: SharedBudgetAreaSnapshot) -> SharedBudgetAreaSnapshot {
-        let mergedGroup = other.group.updatedAt >= group.updatedAt ? other.group : group
-        let mergedTombstones = Self.mergeTombstones(
-            remote: effectiveTombstones,
-            local: other.effectiveTombstones
-        )
-
-        return SharedBudgetAreaSnapshot(
-            group: mergedGroup,
-            allocations: Self.merge(
-                remote: allocations,
-                local: other.allocations,
-                key: { $0.monthStart },
-                modified: { $0.updatedAt }
-            ).filter { !Self.isDeleted($0.monthStart, kind: .allocation, tombstones: mergedTombstones, modified: $0.updatedAt) },
-            budgets: Self.merge(
-                remote: budgets,
-                local: other.budgets,
-                key: { $0.id },
-                modified: { $0.updatedAt }
-            ).filter { !Self.isDeleted($0.id.uuidString, kind: .budget, tombstones: mergedTombstones, modified: $0.updatedAt) },
-            transactions: Self.merge(
-                remote: transactions,
-                local: other.transactions,
-                key: { $0.id },
-                modified: { $0.updatedAt ?? $0.date }
-            ).filter { !Self.isDeleted($0.id.uuidString, kind: .transaction, tombstones: mergedTombstones, modified: $0.updatedAt ?? $0.date) },
-            fixedCosts: Self.merge(
-                remote: fixedCosts,
-                local: other.fixedCosts,
-                key: { $0.id },
-                modified: { $0.updatedAt }
-            ).filter { !Self.isDeleted($0.id.uuidString, kind: .fixedCost, tombstones: mergedTombstones, modified: $0.updatedAt) },
-            savingsGoals: Self.merge(
-                remote: savingsGoals,
-                local: other.savingsGoals,
-                key: { $0.id },
-                modified: { $0.updatedAt }
-            ).filter { !Self.isDeleted($0.id.uuidString, kind: .savingsGoal, tombstones: mergedTombstones, modified: $0.updatedAt) },
-            contributions: Self.merge(
-                remote: contributions,
-                local: other.contributions,
-                key: { $0.id },
-                modified: { $0.updatedAt ?? $0.date }
-            ).filter { !Self.isDeleted($0.id.uuidString, kind: .contribution, tombstones: mergedTombstones, modified: $0.updatedAt ?? $0.date) },
-            tombstones: mergedTombstones
-        )
-    }
-
-    private static func mergeTombstones(
-        remote: [SharedBudgetAreaTombstone],
-        local: [SharedBudgetAreaTombstone]
-    ) -> [SharedBudgetAreaTombstone] {
-        var merged: [String: SharedBudgetAreaTombstone] = [:]
-        for tombstone in remote + local {
-            let key = tombstone.kind.rawValue + ":" + tombstone.key
-            if merged[key]?.deletedAt ?? .distantPast <= tombstone.deletedAt {
-                merged[key] = tombstone
-            }
-        }
-        return merged.values.sorted { $0.deletedAt < $1.deletedAt }
-    }
-
-    private static func isDeleted(
-        _ key: String,
-        kind: SharedBudgetAreaRecordKind,
-        tombstones: [SharedBudgetAreaTombstone],
-        modified: Date
-    ) -> Bool {
-        guard let tombstone = tombstones.last(where: { $0.key == key && $0.kind == kind }) else {
-            return false
-        }
-        return tombstone.deletedAt >= modified
-    }
-
-    private static func isDeleted(
-        _ monthStart: Date,
-        kind: SharedBudgetAreaRecordKind,
-        tombstones: [SharedBudgetAreaTombstone],
-        modified: Date
-    ) -> Bool {
-        let key = String((Calendar.current.dateInterval(of: .month, for: monthStart)?.start ?? monthStart).timeIntervalSince1970)
-        return isDeleted(key, kind: kind, tombstones: tombstones, modified: modified)
-    }
-
-    private static func merge<Item, Key: Hashable>(
-        remote: [Item],
-        local: [Item],
-        key: (Item) -> Key,
-        modified: (Item) -> Date
-    ) -> [Item] {
-        var merged = Dictionary(uniqueKeysWithValues: remote.map { (key($0), $0) })
-
-        for item in local {
-            guard let existing = merged[key(item)] else {
-                merged[key(item)] = item
-                continue
-            }
-            if modified(item) >= modified(existing) {
-                merged[key(item)] = item
-            }
-        }
-
-        return merged.values.sorted {
-            String(describing: key($0)) < String(describing: key($1))
-        }
-    }
-
-    func encodedData() throws -> Data {
-        try JSONEncoder().encode(self)
-    }
-
-    static func decode(_ data: Data) throws -> SharedBudgetAreaSnapshot {
-        return try JSONDecoder().decode(Self.self, from: data)
-    }
-
-    func apply(to modelContext: ModelContext) throws -> BudgetGroup {
-        let groupID = self.group.id
-        let group = try modelContext.fetch(FetchDescriptor<BudgetGroup>(predicate: #Predicate { $0.id == groupID })).first ?? BudgetGroup()
-        group.id = self.group.id
-        group.name = self.group.name
-        group.iconName = self.group.iconName
-        group.iconColorHex = self.group.iconColorHex
-        group.sortOrder = self.group.sortOrder
-        group.isArchived = self.group.isArchived
-        group.createdAt = self.group.createdAt
-        group.updatedAt = self.group.updatedAt
-        group.standardMonthlyBudget = self.group.standardMonthlyBudget
-        group.greenBudgetThreshold = self.group.greenBudgetThreshold ?? 70
-        group.orangeBudgetThreshold = self.group.orangeBudgetThreshold ?? 100
-        group.roundUpTransactionsEnabled = self.group.roundUpTransactionsEnabled ?? false
-        group.roundUpReserveID = self.group.roundUpReserveID
-        if group.modelContext == nil { modelContext.insert(group) }
-
-        for tombstone in effectiveTombstones {
-            switch tombstone.kind {
-            case .allocation:
-                for allocation in (group.monthlyAllocations ?? []) where
-                    CloudKitSharedAreaService.allocationKey(for: allocation.monthStart) == tombstone.key &&
-                    tombstone.deletedAt >= allocation.updatedAt {
-                    modelContext.delete(allocation)
-                }
-            case .budget:
-                for budget in (group.budgets ?? []) where
-                    budget.id.uuidString == tombstone.key && tombstone.deletedAt >= budget.updatedAt {
-                    modelContext.delete(budget)
-                }
-            case .transaction:
-                for transaction in (group.transactions ?? []) where
-                    transaction.id.uuidString == tombstone.key && tombstone.deletedAt >= transaction.updatedAt {
-                    modelContext.delete(transaction)
-                }
-            case .fixedCost:
-                for fixedCost in (group.fixedCosts ?? []) where
-                    fixedCost.id.uuidString == tombstone.key && tombstone.deletedAt >= fixedCost.updatedAt {
-                    modelContext.delete(fixedCost)
-                }
-            case .savingsGoal:
-                for goal in (group.savingsGoals ?? []) where
-                    goal.id.uuidString == tombstone.key && tombstone.deletedAt >= goal.updatedAt {
-                    modelContext.delete(goal)
-                }
-            case .contribution:
-                for goal in (group.savingsGoals ?? []) {
-                    for contribution in (goal.contributions ?? []) where
-                        contribution.id.uuidString == tombstone.key && tombstone.deletedAt >= contribution.updatedAt {
-                        modelContext.delete(contribution)
-                    }
-                }
-            }
-        }
-
-        // Never replace the complete child graph on a pull. A replacement
-        // would delete receipts and locally-created records when the other
-        // device uploads an older snapshot. Update by stable IDs instead and
-        // keep records absent from an older payload until an explicit delete
-        // protocol exists.
-        var budgetMap = Dictionary(uniqueKeysWithValues: (group.budgets ?? []).map { ($0.id, $0) })
-        for item in budgets {
-            let budget = budgetMap[item.id] ?? ElyraBudget.Budget(group: group)
-            budget.id = item.id
-            budget.name = item.name
-            budget.iconName = item.iconName
-            budget.iconColorHex = item.iconColorHex
-            budget.limit = item.limit
-            budget.includesFixedCosts = item.includesFixedCosts
-            budget.group = group
-            budget.sortOrder = item.sortOrder
-            budget.isArchived = item.isArchived
-            budget.createdAt = item.createdAt
-            budget.updatedAt = item.updatedAt
-            if budget.modelContext == nil { modelContext.insert(budget) }
-            budgetMap[item.id] = budget
-        }
-
-        for item in allocations {
-            let normalizedMonth = Calendar.current.dateInterval(of: .month, for: item.monthStart)?.start ?? item.monthStart
-            let allocation = (group.monthlyAllocations ?? []).first {
-                let existingMonth = Calendar.current.dateInterval(of: .month, for: $0.monthStart)?.start ?? $0.monthStart
-                return existingMonth == normalizedMonth
-            } ?? BudgetGroupMonthlyAllocation(monthStart: normalizedMonth, amount: item.amount, group: group)
-            allocation.group = group
-            allocation.monthStart = normalizedMonth
-            allocation.amount = item.amount
-            allocation.createdAt = item.createdAt
-            allocation.updatedAt = item.updatedAt
-            if allocation.modelContext == nil { modelContext.insert(allocation) }
-        }
-
-        var fixedCostMap = Dictionary(uniqueKeysWithValues: (group.fixedCosts ?? []).map { ($0.id, $0) })
-        for item in fixedCosts {
-            let fixedCost = fixedCostMap[item.id] ?? ElyraBudget.FixedCost(group: group)
-            fixedCost.id = item.id
-            fixedCost.title = item.title
-            fixedCost.amount = item.amount
-            fixedCost.frequencyRawValue = item.frequencyRawValue
-            fixedCost.scheduleRawValue = item.scheduleRawValue
-            fixedCost.anchorDate = item.anchorDate
-            fixedCost.configurationEffectiveDate = item.configurationEffectiveDate
-            fixedCost.dayOfMonth = item.dayOfMonth
-            fixedCost.automaticBooking = item.automaticBooking
-            fixedCost.reminderEnabled = item.reminderEnabled
-            fixedCost.isPaused = item.isPaused
-            fixedCost.pauseUntil = item.pauseUntil
-            fixedCost.note = item.note
-            fixedCost.budget = item.budgetID.flatMap { budgetMap[$0] }
-            fixedCost.group = group
-            fixedCost.createdAt = item.createdAt
-            fixedCost.updatedAt = item.updatedAt
-            if fixedCost.modelContext == nil { modelContext.insert(fixedCost) }
-            fixedCostMap[item.id] = fixedCost
-        }
-
-        var goalMap = Dictionary(uniqueKeysWithValues: (group.savingsGoals ?? []).map { ($0.id, $0) })
-        for item in savingsGoals {
-            let goal = goalMap[item.id] ?? ElyraBudget.SavingsGoal(group: group)
-            goal.id = item.id
-            goal.name = item.name
-            goal.typeRawValue = item.typeRawValue
-            goal.targetAmount = item.targetAmount
-            goal.targetDate = item.targetDate
-            goal.contributionAmount = item.contributionAmount
-            goal.frequencyRawValue = item.frequencyRawValue
-            goal.scheduleRawValue = item.scheduleRawValue
-            goal.anchorDate = item.anchorDate
-            goal.dayOfMonth = item.dayOfMonth
-            goal.automaticBooking = item.automaticBooking
-            goal.note = item.note
-            goal.iconName = item.iconName
-            goal.iconColorHex = item.iconColorHex
-            goal.sortOrder = item.sortOrder
-            goal.isArchived = item.isArchived
-            goal.budget = item.budgetID.flatMap { budgetMap[$0] }
-            goal.fixedCost = item.fixedCostID.flatMap { fixedCostMap[$0] }
-            goal.group = group
-            goal.createdAt = item.createdAt
-            goal.updatedAt = item.updatedAt
-            if goal.modelContext == nil { modelContext.insert(goal) }
-            goalMap[item.id] = goal
-        }
-
-        for item in contributions {
-            guard let goal = goalMap[item.goalID] else { continue }
-            let contribution = (goal.contributions ?? []).first { $0.id == item.id }
-                ?? SavingsContribution(amount: item.amount, goal: goal)
-            contribution.id = item.id
-            contribution.amount = item.amount
-            contribution.date = item.date
-            contribution.updatedAt = item.updatedAt ?? item.date
-            contribution.note = item.note
-            contribution.automatic = item.automatic
-            contribution.occurrenceDate = item.occurrenceDate
-            contribution.goal = goal
-            contribution.transactionID = item.transactionID
-            if contribution.modelContext == nil { modelContext.insert(contribution) }
-        }
-
-        for item in transactions {
-            let transaction = (group.transactions ?? []).first { $0.id == item.id }
-                ?? ElyraBudget.Transaction(group: group)
-            transaction.id = item.id
-            transaction.title = item.title
-            transaction.amount = item.amount
-            transaction.date = item.date
-            transaction.note = item.note
-            transaction.typeRawValue = item.typeRawValue
-            transaction.budget = item.budgetID.flatMap { budgetMap[$0] }
-            transaction.group = group
-            transaction.fixedCostID = item.fixedCostID
-            transaction.fixedCostOccurrenceDate = item.fixedCostOccurrenceDate
-            transaction.fixedCostBookingAutomatic = item.fixedCostBookingAutomatic
-            transaction.savingsGoalCoveredAmount = item.savingsGoalCoveredAmount
-            transaction.savingsGoalID = item.savingsGoalID
-            transaction.savingsGoalOccurrenceDate = item.savingsGoalOccurrenceDate
-            transaction.savingsContributionID = item.savingsContributionID
-            // Older payloads do not contain these fields. Keep the local
-            // value in that case instead of interpreting a missing field as
-            // an instruction to erase a receipt or round-up relation.
-            if item.updatedAt != nil {
-                transaction.receiptFilename = item.receiptFilename
-                transaction.receiptData = item.receiptData
-            }
-            // `updatedAt == nil` identifies a legacy payload. Current
-            // snapshots must be allowed to clear an optional round-up link;
-            // otherwise a deletion on one device survives on the other.
-            if item.updatedAt != nil {
-                transaction.roundUpOriginalAmount = item.roundUpOriginalAmount
-                transaction.roundUpSavingsContributionID = item.roundUpSavingsContributionID
-            }
-            transaction.createdAt = item.createdAt ?? transaction.createdAt
-            transaction.updatedAt = item.updatedAt ?? item.date
-            if transaction.modelContext == nil { modelContext.insert(transaction) }
-        }
-
-        try modelContext.save()
-        return group
-    }
+    /// Posted when CloudKit reports a change in a shared budget area.
+    static let elyraSharedAreaRemoteChange = Notification.Name(
+        "elyraBudget.sharedAreaRemoteChange"
+    )
 }

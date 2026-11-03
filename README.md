@@ -106,12 +106,7 @@ The project focuses on a modern SwiftUI architecture that can be reused across i
 
 - Advanced statistics and financial trends
 - Improved charts and visual reports
-- CSV import and export
-- Home-screen widgets
 - Additional backup and export options
-- Multiple budgets
-- Shared household budgets
-- App protection with Face ID or passcode
 - App Store release
 
 The roadmap may change as development continues.

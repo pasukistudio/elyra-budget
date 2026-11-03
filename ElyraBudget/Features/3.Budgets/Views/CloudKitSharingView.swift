@@ -10,6 +10,7 @@ struct CloudKitSharingView: View {
 
     @State private var share: CKShare?
     @State private var errorMessage: String?
+    @State private var isPreparingShare = false
 
     var body: some View {
         Group {
@@ -19,16 +20,23 @@ struct CloudKitSharingView: View {
                     title: group.name,
                     errorMessage: $errorMessage
                 )
-            } else {
+            } else if isPreparingShare {
                 ProgressView("Freigabe wird vorbereitet …")
+            } else {
+                ContentUnavailableView {
+                    Label("Freigabe konnte nicht vorbereitet werden", systemImage: "exclamationmark.icloud")
+                } description: {
+                    Text("Prüfe deine iCloud-Verbindung und versuche es erneut.")
+                } actions: {
+                    Button("Erneut versuchen") {
+                        prepareShare()
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
             }
         }
         .task {
-            do {
-                share = try await CloudKitSharedAreaService.shared.prepareShare(for: group)
-            } catch {
-                errorMessage = error.localizedDescription
-            }
+            prepareShare()
         }
         .alert("Bereich konnte nicht geteilt werden", isPresented: Binding(
             get: { errorMessage != nil },
@@ -37,6 +45,21 @@ struct CloudKitSharingView: View {
             Button("OK") { errorMessage = nil }
         } message: {
             Text(errorMessage ?? "Unbekannter Fehler")
+        }
+    }
+
+    private func prepareShare() {
+        guard !isPreparingShare else { return }
+        isPreparingShare = true
+        errorMessage = nil
+
+        Task {
+            do {
+                share = try await CloudKitSharedAreaService.shared.prepareShare(for: group)
+            } catch {
+                errorMessage = CloudKitSharedAreaService.userMessage(for: error, groupID: nil)
+            }
+            isPreparingShare = false
         }
     }
 }
@@ -123,7 +146,7 @@ struct CloudKitSharingView: View {
                             let share = try await CloudKitSharedAreaService.shared.prepareShare(for: group)
                             shareURL = share.url
                         } catch {
-                            errorMessage = error.localizedDescription
+                            errorMessage = CloudKitSharedAreaService.userMessage(for: error, groupID: nil)
                         }
                     }
                 }

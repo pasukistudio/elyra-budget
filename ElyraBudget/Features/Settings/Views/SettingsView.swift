@@ -42,6 +42,12 @@ struct SettingsView: View {
                 developerSection
             #endif
         }
+        #if os(macOS)
+        .formStyle(.grouped)
+        .frame(maxWidth: 820)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 24)
+        #endif
         .navigationTitle("Einstellungen")
 
         #if os(iOS)
@@ -93,7 +99,7 @@ struct SettingsView: View {
                     pendingBackupData = nil
                 }
             } message: {
-                Text("Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Dieser Schritt kann nicht rückgängig gemacht werden.")
+                Text("Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Bestehende iCloud-Daten werden nicht gelöscht; wiederhergestellte geteilte Bereiche müssen anschließend bewusst neu geteilt werden.")
             }
     }
 
@@ -133,6 +139,37 @@ struct SettingsView: View {
                     .foregroundStyle(.red)
                 Button("Fehler ausblenden") {
                     cloudKitSyncMonitor.clearError()
+                }
+            }
+
+            if cloudKitSyncMonitor.sharedStatus != .idle {
+                Divider()
+
+                HStack(spacing: 12) {
+                    Label(
+                        "Geteilte Bereiche: \(cloudKitSyncMonitor.sharedStatus.title)",
+                        systemImage: cloudKitSyncMonitor.sharedStatus.systemImage
+                    )
+                    Spacer()
+                    if cloudKitSyncMonitor.sharedStatus == .syncing {
+                        ProgressView()
+                    }
+                }
+
+                if let sharedLastSyncDate = cloudKitSyncMonitor.sharedLastSyncDate {
+                    LabeledContent("Geteilte Bereiche aktualisiert") {
+                        Text(sharedLastSyncDate, format: .dateTime.day().month().year().hour().minute())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                if let sharedErrorMessage = cloudKitSyncMonitor.sharedErrorMessage {
+                    Text(sharedErrorMessage)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                    Button("Fehler für geteilte Bereiche ausblenden") {
+                        cloudKitSyncMonitor.clearSharedError()
+                    }
                 }
             }
         }
@@ -474,6 +511,7 @@ struct SettingsView: View {
         do {
             try modelContext.save()
         } catch {
+            modelContext.rollback()
             AppLogger.persistence.error(
                 "UserSettings konnten nicht gespeichert werden: \(error)"
             )
@@ -528,7 +566,7 @@ struct SettingsView: View {
     .environment(ProAccessManager())
     .environment(CloudKitSyncMonitor(environment: ["ELYRA_BUDGET_USE_CLOUDKIT": "NO"]))
     .modelContainer(
-        for: UserSettings.self,
+        for: [UserSettings.self, SharedBudgetAreaTombstoneRecord.self],
         inMemory: true
     )
 }
@@ -543,7 +581,7 @@ struct SettingsView: View {
     .environment(proAccess)
     .environment(CloudKitSyncMonitor(environment: ["ELYRA_BUDGET_USE_CLOUDKIT": "NO"]))
     .modelContainer(
-        for: UserSettings.self,
+        for: [UserSettings.self, SharedBudgetAreaTombstoneRecord.self],
         inMemory: true
     )
 }

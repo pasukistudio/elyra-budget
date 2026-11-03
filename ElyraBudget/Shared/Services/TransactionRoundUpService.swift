@@ -24,7 +24,6 @@ enum TransactionRoundUpService {
         for transaction in transactions where transaction.effectiveGroup === group {
             if let deletedContributionID = try apply(
                 to: transaction,
-                group: group,
                 reserve: reserve,
                 contributions: contributions,
                 modelContext: modelContext
@@ -34,8 +33,14 @@ enum TransactionRoundUpService {
         }
 
         guard modelContext.hasChanges else { return }
-        try modelContext.save()
-        recordDeletions(deletedContributionIDs, groupID: group.id)
+        prepareDeletions(deletedContributionIDs, groupID: group.id, modelContext: modelContext)
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
+        finalizeDeletions(deletedContributionIDs, groupID: group.id)
     }
 
     static func applyIfNeeded(
@@ -43,7 +48,8 @@ enum TransactionRoundUpService {
         group: BudgetGroup?,
         savingsGoals: [SavingsGoal],
         contributions: [SavingsContribution],
-        modelContext: ModelContext
+        modelContext: ModelContext,
+        persistImmediately: Bool = true
     ) throws {
         guard let group,
               group.roundUpTransactionsEnabled,
@@ -57,16 +63,20 @@ enum TransactionRoundUpService {
         )
         let deletedContributionID = try apply(
             to: transaction,
-            group: group,
             reserve: reserve,
             contributions: contributions,
             modelContext: modelContext
         )
-        guard modelContext.hasChanges else { return }
-        try modelContext.save()
-        if let deletedContributionID {
-            recordDeletions([deletedContributionID], groupID: group.id)
+        guard persistImmediately, modelContext.hasChanges else { return }
+        let deletedIDs = deletedContributionID.map { [$0] } ?? []
+        prepareDeletions(deletedIDs, groupID: group.id, modelContext: modelContext)
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            throw error
         }
+        finalizeDeletions(deletedIDs, groupID: group.id)
     }
 
     static func applyAllIfNeeded(
@@ -76,24 +86,63 @@ enum TransactionRoundUpService {
         contributions: [SavingsContribution],
         modelContext: ModelContext
     ) throws {
+        var reservesByGroupID: [UUID: SavingsGoal] = [:]
+        var deletedContributionIDsByGroupID: [UUID: [UUID]] = [:]
+
         for transaction in transactions {
             let group = transaction.effectiveGroup
-            guard let group, groups.contains(where: { $0 === group }) else { continue }
-            try applyIfNeeded(
+            guard let group,
+                  group.roundUpTransactionsEnabled,
+                  groups.contains(where: { $0 === group }) else {
+                continue
+            }
+
+            let reserve = reservesByGroupID[group.id] ?? reserve(
+                for: group,
+                in: savingsGoals,
+                modelContext: modelContext
+            )
+            reservesByGroupID[group.id] = reserve
+
+            if let deletedContributionID = try apply(
                 to: transaction,
-                group: group,
-                savingsGoals: savingsGoals,
+                reserve: reserve,
                 contributions: contributions,
+                modelContext: modelContext
+            ) {
+                deletedContributionIDsByGroupID[group.id, default: []]
+                    .append(deletedContributionID)
+            }
+        }
+        guard modelContext.hasChanges else { return }
+        for (groupID, ids) in deletedContributionIDsByGroupID {
+            prepareDeletions(ids, groupID: groupID, modelContext: modelContext)
+        }
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
+        for (groupID, ids) in deletedContributionIDsByGroupID {
+            finalizeDeletions(ids, groupID: groupID)
+        }
+    }
+
+    private static func prepareDeletions(_ ids: [UUID], groupID: UUID, modelContext: ModelContext) {
+        for id in ids {
+            CloudKitSharedAreaService.prepareDeletion(
+                key: id.uuidString,
+                kind: .contribution,
+                groupID: groupID,
                 modelContext: modelContext
             )
         }
-        guard modelContext.hasChanges else { return }
-        try modelContext.save()
     }
 
-    private static func recordDeletions(_ ids: [UUID], groupID: UUID) {
+    private static func finalizeDeletions(_ ids: [UUID], groupID: UUID) {
         for id in ids {
-            CloudKitSharedAreaService.recordDeletion(
+            CloudKitSharedAreaService.finalizeDeletion(
                 key: id.uuidString,
                 kind: .contribution,
                 groupID: groupID
@@ -103,7 +152,6 @@ enum TransactionRoundUpService {
 
     private static func apply(
         to transaction: Transaction,
-        group: BudgetGroup,
         reserve: SavingsGoal,
         contributions: [SavingsContribution],
         modelContext: ModelContext
@@ -125,9 +173,17 @@ enum TransactionRoundUpService {
         NSDecimalRound(&roundedAmount, &originalAmount, 0, .up)
         let difference = roundedAmount - originalAmount
 
-        transaction.amount = roundedAmount
-        transaction.roundUpOriginalAmount = difference > 0 ? originalAmount : nil
-        transaction.updatedAt = .now
+        // Only write when something actually changes. This runs on every app
+        // start and foreground; unconditional writes would bump `updatedAt`
+        // on every round-up transaction each time, trigger a CloudKit export
+        // and let this device override the other participant's newer edits.
+        let newOriginalAmount: Decimal? = difference > 0 ? originalAmount : nil
+        if transaction.amount != roundedAmount
+            || transaction.roundUpOriginalAmount != newOriginalAmount {
+            transaction.amount = roundedAmount
+            transaction.roundUpOriginalAmount = newOriginalAmount
+            transaction.updatedAt = .now
+        }
 
         guard difference > 0 else {
             return removeExistingContribution(
@@ -139,11 +195,17 @@ enum TransactionRoundUpService {
 
         if let contributionID = transaction.roundUpSavingsContributionID,
            let existing = contributions.first(where: { $0.id == contributionID }) {
-            existing.amount = difference
-            existing.date = transaction.date
-            existing.updatedAt = .now
-            existing.note = "Aufrundung für \(transaction.title)"
-            existing.goal = reserve
+            let note = "Aufrundung für \(transaction.title)"
+            if existing.amount != difference
+                || existing.date != transaction.date
+                || existing.note != note
+                || existing.goal !== reserve {
+                existing.amount = difference
+                existing.date = transaction.date
+                existing.updatedAt = .now
+                existing.note = note
+                existing.goal = reserve
+            }
         } else {
             let contribution = SavingsContribution(
                 amount: difference,
@@ -158,7 +220,6 @@ enum TransactionRoundUpService {
             modelContext.insert(contribution)
         }
 
-        _ = group
         return nil
     }
 

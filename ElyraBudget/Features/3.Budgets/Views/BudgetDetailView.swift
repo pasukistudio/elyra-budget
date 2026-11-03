@@ -55,6 +55,11 @@ struct BudgetDetailView: View {
             .padding(.horizontal, 17)
             .padding(.top, 14)
             .padding(.bottom, 40)
+            #if os(macOS)
+            .frame(maxWidth: 1_120)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 28)
+            #endif
         }
         .scrollIndicators(.hidden)
         .background(pageBackground)
@@ -365,7 +370,7 @@ struct BudgetDetailView: View {
 
     private var occupiedAmount: Decimal {
         monthTransactions.reduce(.zero) { result, transaction in
-            result + transaction.budgetImpact
+            result + budget.budgetImpact(for: transaction)
         }
     }
 
@@ -469,9 +474,11 @@ struct BudgetDetailView: View {
         if !linkedContributionIDs.isEmpty {
             do {
                 let contributions = try modelContext.fetch(
-                    FetchDescriptor<SavingsContribution>()
+                    FetchDescriptor<SavingsContribution>(
+                        predicate: #Predicate { linkedContributionIDs.contains($0.id) }
+                    )
                 )
-                for contribution in contributions where linkedContributionIDs.contains(contribution.id) {
+                for contribution in contributions {
                     deletedContributionIDs.insert(contribution.id)
                     modelContext.delete(contribution)
                 }
@@ -479,21 +486,41 @@ struct BudgetDetailView: View {
                 AppLogger.persistence.error(
                     "Verknüpfte Sparbeiträge konnten nicht geladen werden: \(error)"
                 )
+                modelContext.rollback()
+                transactionToDelete = nil
+                return
             }
         }
         modelContext.delete(transaction)
+
+        if let groupID {
+            for contributionID in deletedContributionIDs {
+                CloudKitSharedAreaService.prepareDeletion(
+                    key: contributionID.uuidString,
+                    kind: .contribution,
+                    groupID: groupID,
+                    modelContext: modelContext
+                )
+            }
+            CloudKitSharedAreaService.prepareDeletion(
+                key: transaction.id.uuidString,
+                kind: .transaction,
+                groupID: groupID,
+                modelContext: modelContext
+            )
+        }
 
         do {
             try modelContext.save()
             if let groupID {
                 for contributionID in deletedContributionIDs {
-                    CloudKitSharedAreaService.recordDeletion(
+                    CloudKitSharedAreaService.finalizeDeletion(
                         key: contributionID.uuidString,
                         kind: .contribution,
                         groupID: groupID
                     )
                 }
-                CloudKitSharedAreaService.recordDeletion(
+                CloudKitSharedAreaService.finalizeDeletion(
                     key: transaction.id.uuidString,
                     kind: .transaction,
                     groupID: groupID
@@ -504,6 +531,8 @@ struct BudgetDetailView: View {
             AppLogger.persistence.error(
                 "Buchung konnte nicht gelöscht werden: \(error)"
             )
+            modelContext.rollback()
+            transactionToDelete = nil
         }
     }
 

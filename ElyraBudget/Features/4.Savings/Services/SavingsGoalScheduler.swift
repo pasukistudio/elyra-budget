@@ -40,6 +40,10 @@ enum SavingsGoalScheduler {
                     budget: goal.budget,
                     group: goal.group ?? goal.budget?.group
                 )
+                // Stable IDs let two devices that book the same occurrence
+                // independently converge on one record when they sync.
+                contribution.id = DeterministicID.uuid(for: "savings-contribution|" + marker)
+                transaction.id = DeterministicID.uuid(for: "savings-booking|" + marker)
                 transaction.savingsGoalID = goal.id
                 transaction.savingsGoalOccurrenceDate = occurrenceDate
                 transaction.savingsContributionID = contribution.id
@@ -51,7 +55,12 @@ enum SavingsGoalScheduler {
         }
 
         guard modelContext.hasChanges else { return }
-        try modelContext.save()
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
     }
 
     static func marker(

@@ -11,10 +11,9 @@ struct ElyraBudgetApp: App {
     #endif
 
     @State private var proAccess = ProAccessManager()
-    @State private var appLockManager = AppLockManager()
     @State private var cloudKitSyncMonitor = CloudKitSyncMonitor()
 
-    private let sharedModelContainer: ModelContainer = {
+    private let containerResult: Result<ModelContainer, Error> = {
         let schema = Schema([
             UserSettings.self,
             BudgetGroup.self,
@@ -23,7 +22,8 @@ struct ElyraBudgetApp: App {
             Transaction.self,
             FixedCost.self,
             SavingsGoal.self,
-            SavingsContribution.self
+            SavingsContribution.self,
+            SharedBudgetAreaTombstoneRecord.self
         ])
 
         let processInfo = ProcessInfo.processInfo
@@ -51,19 +51,19 @@ struct ElyraBudgetApp: App {
         }
 
         do {
-            return try ModelContainer(
+            return .success(try ModelContainer(
                 for: schema,
                 configurations: [configuration]
-            )
+            ))
         } catch {
             AppLogger.persistence.error(
                 "CloudKit-ModelContainer konnte nicht erstellt werden: \(error.localizedDescription)"
             )
             // Never silently switch to a new local store here. That would
             // make the app appear empty and any subsequent edits would stay
-            // outside CloudKit. Failing closed protects the existing store
-            // and makes the configuration problem visible instead.
-            fatalError("ModelContainer konnte nicht erstellt werden: \(error)")
+            // outside CloudKit. Failing closed protects the existing store;
+            // the app shows a recovery screen instead of crashing at launch.
+            return .failure(error)
         }
     }()
 
@@ -121,12 +121,20 @@ struct ElyraBudgetApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .dismissKeyboardOnTap()
-                .environment(proAccess)
-                .environment(appLockManager)
-                .environment(cloudKitSyncMonitor)
+            switch containerResult {
+            case .success(let container):
+                ContentView()
+                    .dismissKeyboardOnTap()
+                    .environment(proAccess)
+                    .environment(cloudKitSyncMonitor)
+                    .modelContainer(container)
+            case .failure(let error):
+                StoreFailureView(error: error)
+            }
         }
-        .modelContainer(sharedModelContainer)
+        #if os(macOS)
+        .defaultSize(width: 1_260, height: 820)
+        .windowToolbarStyle(.unified)
+        #endif
     }
 }

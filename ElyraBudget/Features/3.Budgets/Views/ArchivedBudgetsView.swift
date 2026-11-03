@@ -239,12 +239,20 @@ struct ArchivedBudgetsView: View {
     ) {
         let groupID = budget.group?.id
         modelContext.delete(budget)
+        if let groupID {
+            CloudKitSharedAreaService.prepareDeletion(
+                key: budget.id.uuidString,
+                kind: .budget,
+                groupID: groupID,
+                modelContext: modelContext
+            )
+        }
 
         if saveChanges(
             errorMessage:
                 "Budget konnte nicht gelöscht werden"
         ), let groupID {
-            CloudKitSharedAreaService.recordDeletion(
+            CloudKitSharedAreaService.finalizeDeletion(
                 key: budget.id.uuidString,
                 kind: .budget,
                 groupID: groupID
@@ -264,6 +272,7 @@ struct ArchivedBudgetsView: View {
             try modelContext.save()
             return true
         } catch {
+            modelContext.rollback()
             AppLogger.persistence.error(
                 "\(errorMessage): \(error)"
             )

@@ -41,6 +41,11 @@ struct BudgetManagementView: View {
                     budgetList
                 }
             }
+            #if os(macOS)
+            .frame(maxWidth: 900)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 24)
+            #endif
             .navigationTitle("Budgets verwalten")
 
             #if os(iOS)
@@ -401,9 +406,8 @@ struct BudgetManagementView: View {
         guard targetIndex != sourceIndex else {
             resetDragState()
 
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 0.12
-            ) {
+            Task {
+                try? await Task.sleep(for: .milliseconds(120))
                 finishingBudgetID = nil
             }
 
@@ -438,9 +442,8 @@ struct BudgetManagementView: View {
                 "Budget-Reihenfolge konnte nicht gespeichert werden"
         )
 
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 0.15
-        ) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(150))
             finishingBudgetID = nil
         }
     }
@@ -536,7 +539,6 @@ struct BudgetManagementView: View {
         updateSortOrder(
             for: remainingBudgets
         )
-
         saveChanges(
             errorMessage:
                 "Budget konnte nicht archiviert werden"
@@ -561,11 +563,20 @@ struct BudgetManagementView: View {
             for: remainingBudgets
         )
 
+        if let groupID {
+            CloudKitSharedAreaService.prepareDeletion(
+                key: budget.id.uuidString,
+                kind: .budget,
+                groupID: groupID,
+                modelContext: modelContext
+            )
+        }
+
         if saveChanges(
             errorMessage:
                 "Budget konnte nicht gelöscht werden"
         ), let groupID {
-            CloudKitSharedAreaService.recordDeletion(
+            CloudKitSharedAreaService.finalizeDeletion(
                 key: budget.id.uuidString,
                 kind: .budget,
                 groupID: groupID
@@ -601,6 +612,7 @@ struct BudgetManagementView: View {
             try modelContext.save()
             return true
         } catch {
+            modelContext.rollback()
             AppLogger.persistence.error(
                 "\(errorMessage): \(error)"
             )

@@ -212,6 +212,8 @@ struct FixedCostsView: View {
         .listStyle(.insetGrouped)
         #else
         .listStyle(.inset)
+        .frame(maxWidth: 1_120)
+        .frame(maxWidth: .infinity)
         #endif
     }
 
@@ -257,10 +259,18 @@ struct FixedCostsView: View {
     private func delete(_ fixedCost: FixedCost) {
         let groupID = fixedCost.group?.id
         modelContext.delete(fixedCost)
+        if let groupID {
+            CloudKitSharedAreaService.prepareDeletion(
+                key: fixedCost.id.uuidString,
+                kind: .fixedCost,
+                groupID: groupID,
+                modelContext: modelContext
+            )
+        }
         do {
             try modelContext.save()
             if let groupID {
-                CloudKitSharedAreaService.recordDeletion(
+                CloudKitSharedAreaService.finalizeDeletion(
                     key: fixedCost.id.uuidString,
                     kind: .fixedCost,
                     groupID: groupID
@@ -268,6 +278,7 @@ struct FixedCostsView: View {
             }
             rescheduleNotifications()
         } catch {
+            modelContext.rollback()
             saveErrorMessage = error.localizedDescription
         }
         fixedCostToDelete = nil
@@ -294,7 +305,10 @@ struct FixedCostsView: View {
             }
             rescheduleNotifications()
         }
-        catch { saveErrorMessage = error.localizedDescription }
+        catch {
+            modelContext.rollback()
+            saveErrorMessage = error.localizedDescription
+        }
     }
 
     private func rescheduleNotifications() {
@@ -463,5 +477,5 @@ private struct FixedCostHistoryView: View {
 
 #Preview {
     FixedCostsView()
-        .modelContainer(for: [UserSettings.self, BudgetGroup.self, BudgetGroupMonthlyAllocation.self, Budget.self, Transaction.self, FixedCost.self], inMemory: true)
+        .modelContainer(for: [UserSettings.self, BudgetGroup.self, BudgetGroupMonthlyAllocation.self, Budget.self, Transaction.self, FixedCost.self, SharedBudgetAreaTombstoneRecord.self], inMemory: true)
 }

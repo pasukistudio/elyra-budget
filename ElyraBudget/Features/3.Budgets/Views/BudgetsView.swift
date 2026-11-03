@@ -144,7 +144,13 @@ struct BudgetsView: View {
                     }
                 }
             }
+            #if os(macOS)
+            .frame(maxWidth: 1_120, alignment: .leading)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 20)
+            #else
             .padding()
+            #endif
         }
     }
 
@@ -217,6 +223,7 @@ struct BudgetsView: View {
         do {
             try modelContext.save()
         } catch {
+            modelContext.rollback()
             AppLogger.persistence.error(
                 "Budget konnte nicht archiviert werden: \(error)"
             )
@@ -231,11 +238,19 @@ struct BudgetsView: View {
     ) {
         let groupID = budget.group?.id
         modelContext.delete(budget)
+        if let groupID {
+            CloudKitSharedAreaService.prepareDeletion(
+                key: budget.id.uuidString,
+                kind: .budget,
+                groupID: groupID,
+                modelContext: modelContext
+            )
+        }
 
         do {
             try modelContext.save()
             if let groupID {
-                CloudKitSharedAreaService.recordDeletion(
+                CloudKitSharedAreaService.finalizeDeletion(
                     key: budget.id.uuidString,
                     kind: .budget,
                     groupID: groupID
@@ -246,6 +261,7 @@ struct BudgetsView: View {
             AppLogger.persistence.error(
                 "Budget konnte nicht gelöscht werden: \(error)"
             )
+            modelContext.rollback()
             saveErrorMessage = "Das Budget konnte nicht gelöscht werden."
         }
     }

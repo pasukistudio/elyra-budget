@@ -1,0 +1,223 @@
+import Charts
+import SwiftData
+import SwiftUI
+
+// Berechnete Werte der Übersicht (Monatsbudget, Ausgaben, Schwellen).
+extension OverviewView {
+    var visibleBudgets: [Budget] {
+        budgets.filter { budget in
+            selectedGroup == nil || budget.group === selectedGroup
+        }
+    }
+
+    var visibleTransactions: [Transaction] {
+        transactions.filter { transaction in
+            selectedGroup == nil || transaction.effectiveGroup === selectedGroup
+        }
+    }
+
+    var currentMonth: Date { selectedDate }
+
+    var monthlyLimit: Decimal {
+        if let selectedGroup {
+            return effectiveMonthlyBudget(for: selectedGroup)
+        }
+
+        var total = budgetGroups.reduce(into: Decimal.zero) { result, group in
+            result += effectiveMonthlyBudget(for: group)
+        }
+
+        total += visibleBudgets
+            .filter { $0.group == nil }
+            .reduce(into: Decimal.zero) { $0 += $1.limit }
+        return total
+    }
+
+    func effectiveMonthlyBudget(for group: BudgetGroup) -> Decimal {
+        let configured = group.monthlyBudget(for: currentMonth)
+        guard configured <= 0 else { return configured }
+
+        return budgets
+            .filter { $0.group === group }
+            .reduce(into: Decimal.zero) { $0 += $1.limit }
+    }
+
+    var monthlyUsed: Decimal {
+        visibleTransactions
+            .filter { $0.date.isInSameMonth(as: currentMonth) }
+            .reduce(into: Decimal.zero) { result, transaction in
+                result += transaction.budget?.budgetImpact(for: transaction)
+                    ?? transaction.budgetImpact
+            }
+    }
+
+    var monthlyAvailable: Decimal {
+        monthlyLimit - monthlyUsed
+    }
+
+    var monthlyProgress: Double {
+        guard monthlyLimit > 0 else { return 0 }
+        return min(
+            max(
+                NSDecimalNumber(decimal: monthlyUsed).doubleValue
+                    / NSDecimalNumber(decimal: monthlyLimit).doubleValue,
+                0
+            ),
+            1
+        )
+    }
+
+    var statusColor: Color {
+        switch monthlyProgress {
+        case 0 ..< greenThreshold: return .green
+        case greenThreshold ..< orangeThreshold: return .orange
+        default: return .red
+        }
+    }
+
+    var statusTitle: LocalizedStringKey {
+        switch monthlyProgress {
+        case 0 ..< greenThreshold: return "Im grünen Bereich"
+        case greenThreshold ..< orangeThreshold: return "Achte auf dein Budget"
+        default: return "Budget überschritten"
+        }
+    }
+
+    var greenThreshold: Double {
+        Double(selectedGroup?.greenBudgetThreshold ?? profiles.first?.greenBudgetThreshold ?? 70) / 100
+    }
+
+    var orangeThreshold: Double {
+        Double(selectedGroup?.orangeBudgetThreshold ?? profiles.first?.orangeBudgetThreshold ?? 100) / 100
+    }
+
+    var monthlyExpenseTransactions: [Transaction] {
+        visibleTransactions.filter {
+            $0.date.isInSameMonth(as: currentMonth)
+                && $0.type == .expense
+        }
+    }
+
+    var todayTransactions: [Transaction] {
+        return visibleTransactions
+            .filter {
+                return $0.date.isInSameMonth(as: selectedDate)
+            }
+            .sorted { $0.date > $1.date }
+    }
+
+    var budgetSpendings: [OverviewBudgetSpending] {
+        visibleBudgets
+            .map { budget in
+                OverviewBudgetSpending(
+                    name: budget.name,
+                    amount: budgetUsage(for: budget),
+                    color: Color(hexString: budget.iconColorHex)
+                )
+            }
+            .filter { $0.amount > 0 }
+            .sorted { $0.amount > $1.amount }
+    }
+
+    func budgetUsage(for budget: Budget) -> Decimal {
+        visibleTransactions
+            .filter {
+                $0.budget === budget
+                    && $0.date.isInSameMonth(as: currentMonth)
+            }
+            .reduce(.zero) { $0 + budget.budgetImpact(for: $1) }
+    }
+
+    var monthInterval: DateInterval {
+        Calendar.autoupdatingCurrent.dateInterval(of: .month, for: currentMonth)
+            ?? DateInterval(start: currentMonth, duration: 0)
+    }
+
+    var visibleFixedCosts: [FixedCostDueItem] {
+        let bookedOccurrences = Set(
+            transactions.compactMap { transaction -> String? in
+                guard let fixedCostID = transaction.fixedCostID,
+                      let occurrenceDate = transaction.fixedCostOccurrenceDate else {
+                    return nil
+                }
+                return FixedCostScheduler.marker(for: fixedCostID, date: occurrenceDate)
+            }
+        )
+
+        return fixedCosts
+            .filter { cost in
+                (selectedGroup == nil || cost.group === selectedGroup)
+                    && cost.createdAt <= monthInterval.end
+            }
+            .flatMap { cost in
+                cost.occurrenceDates(
+                    from: monthInterval.start,
+                    through: monthInterval.end
+                )
+                .filter { occurrenceDate in
+                    let isBooked = bookedOccurrences.contains(
+                        FixedCostScheduler.marker(for: cost.id, date: occurrenceDate)
+                    )
+                    return !isBooked
+                }
+                .map { FixedCostDueItem(fixedCost: cost, dueDate: $0) }
+            }
+            .sorted { $0.dueDate < $1.dueDate }
+    }
+
+    var visibleSavingsGoals: [SavingsGoal] {
+        savingsGoals.filter { goal in
+            (selectedGroup == nil || goal.group === selectedGroup)
+                && goal.createdAt <= monthInterval.end
+        }
+    }
+
+    var overviewBudgets: [Budget] {
+        Array(visibleBudgets.sorted { lhs, rhs in
+            let lhsUsage = budgetUsage(for: lhs)
+            let rhsUsage = budgetUsage(for: rhs)
+            let lhsIsOverLimit = lhs.limit > 0 && lhsUsage >= lhs.limit
+            let rhsIsOverLimit = rhs.limit > 0 && rhsUsage >= rhs.limit
+            let lhsProgress = lhs.limit > 0
+                ? NSDecimalNumber(decimal: lhsUsage / lhs.limit).doubleValue
+                : 0
+            let rhsProgress = rhs.limit > 0
+                ? NSDecimalNumber(decimal: rhsUsage / rhs.limit).doubleValue
+                : 0
+
+            if lhsIsOverLimit != rhsIsOverLimit {
+                return lhsIsOverLimit
+            }
+            if lhsProgress != rhsProgress {
+                return lhsProgress > rhsProgress
+            }
+            if lhsUsage != rhsUsage {
+                return lhsUsage > rhsUsage
+            }
+            return lhs.sortOrder < rhs.sortOrder
+        }.prefix(3))
+    }
+
+    var overviewSavingsGoals: [SavingsGoal] {
+        Array(visibleSavingsGoals.sorted { lhs, rhs in
+            let lhsHasDate = lhs.targetDate != nil
+            let rhsHasDate = rhs.targetDate != nil
+            if lhsHasDate != rhsHasDate {
+                return lhsHasDate
+            }
+            if let lhsDate = lhs.targetDate, let rhsDate = rhs.targetDate, lhsDate != rhsDate {
+                return lhsDate < rhsDate
+            }
+            if lhs.visualProgress != rhs.visualProgress {
+                return lhs.visualProgress < rhs.visualProgress
+            }
+            return lhs.sortOrder < rhs.sortOrder
+        }.prefix(3))
+    }
+
+    var totalSaved: Decimal {
+        visibleSavingsGoals.reduce(.zero) { result, goal in
+            result + goal.savedAmount(asOf: monthInterval.end.addingTimeInterval(-1))
+        }
+    }
+}

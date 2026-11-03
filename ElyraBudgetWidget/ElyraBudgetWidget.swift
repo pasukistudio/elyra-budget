@@ -2,7 +2,11 @@ import Foundation
 import SwiftUI
 import WidgetKit
 
+#if DEBUG
+private let widgetAppGroup = "group.de.pasukistudio.elyrabudget.dev"
+#else
 private let widgetAppGroup = "group.de.pasukistudio.elyrabudget"
+#endif
 private let widgetSnapshotKey = "elyraBudget.widget.snapshot"
 
 private struct WidgetSnapshot: Codable {

@@ -139,36 +139,22 @@ final class FixedCost {
     }
 
     private func nextOccurrence(after date: Date, calendar: Calendar) -> Date? {
-        switch frequency {
-        case .daily:
-            return calendar.date(byAdding: .day, value: 1, to: date)
-        case .weekly:
-            return calendar.date(byAdding: .day, value: 7, to: date)
-        case .monthly, .quarterly, .halfYearly, .yearly:
-            guard let months = frequency.months else { return nil }
-            guard let nextMonth = calendar.date(byAdding: .month, value: months, to: date) else { return nil }
-            return scheduledDate(in: nextMonth, calendar: calendar)
-        }
+        RecurrenceCalendar.nextOccurrence(
+            after: date,
+            frequency: frequency,
+            schedule: schedule,
+            dayOfMonth: dayOfMonth,
+            calendar: calendar
+        )
     }
 
     private func firstOccurrenceDate(calendar: Calendar) -> Date {
-        guard frequency.months != nil else {
-            return calendar.startOfDay(for: anchorDate)
-        }
-        return scheduledDate(in: anchorDate, calendar: calendar)
-            ?? calendar.startOfDay(for: anchorDate)
-    }
-
-    private func scheduledDate(in date: Date, calendar: Calendar) -> Date? {
-        guard let interval = calendar.dateInterval(of: .month, for: date) else { return nil }
-        let start = interval.start
-        let day: Int
-        switch schedule {
-        case .firstDayOfMonth: day = 1
-        case .middleOfMonth: day = 15
-        case .lastDayOfMonth: day = calendar.component(.day, from: interval.end.addingTimeInterval(-1))
-        case .fixedDay: day = min(max(dayOfMonth, 1), calendar.range(of: .day, in: .month, for: start)?.count ?? dayOfMonth)
-        }
-        return calendar.date(bySetting: .day, value: day, of: start)
+        RecurrenceCalendar.firstOccurrence(
+            anchorDate: anchorDate,
+            frequency: frequency,
+            schedule: schedule,
+            dayOfMonth: dayOfMonth,
+            calendar: calendar
+        )
     }
 }
