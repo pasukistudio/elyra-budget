@@ -17,7 +17,6 @@ final class AccountService {
     private(set) var isSignedIn = false
     private(set) var isWorking = false
     var errorMessage: String?
-    private(set) var syncSummary: String?
 
     private var nonce: String?
     private var client: SupabaseClient { BackendClient.shared }
@@ -78,22 +77,24 @@ final class AccountService {
         }
     }
 
-    /// Manual sync, only while the sync is being built.
-    func sync(_ context: ModelContext) async {
-        syncSummary = nil
+    /// Syncs first, so the area exists on the server.
+    func invite(to group: BudgetGroup, context: ModelContext) async -> String? {
+        var code: String?
         await perform {
-            let user = try await client.auth.session.user.id
-            let store = SyncStateStore(user: user)
-            try context.save()
-            let report = try await SyncEngine(
-                context: context,
-                backend: SupabaseSyncBackend(),
-                loadState: store.load,
-                saveState: store.save
-            ).sync()
-            syncSummary = (["Hochgeladen \(report.uploaded), gelöscht \(report.deletedRemotely), empfangen \(report.received)"]
-                + report.problems).joined(separator: "\n")
+            await SyncCoordinator.shared.sync(context)
+            code = try await HouseholdInvitation.create(for: group.id)
         }
+        return code
+    }
+
+    func join(code: String, context: ModelContext) async -> Bool {
+        let joined = await perform {
+            try await HouseholdInvitation.accept(code)
+        }
+        if joined {
+            await SyncCoordinator.shared.sync(context)
+        }
+        return joined
     }
 
     @discardableResult

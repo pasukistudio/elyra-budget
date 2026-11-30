@@ -12,6 +12,16 @@ struct AccountView: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.modelContext) private var modelContext
+    @Query(sort: \BudgetGroup.name) private var groups: [BudgetGroup]
+    @AppStorage(SyncCoordinator.automaticKey) private var automaticSync = false
+    @State private var coordinator = SyncCoordinator.shared
+    @State private var invitation: Invitation?
+    @State private var joinCode = ""
+
+    private struct Invitation {
+        let area: String
+        let code: String
+    }
 
     private var cleanedEmail: String {
         email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -22,6 +32,7 @@ struct AccountView: View {
             if account.isSignedIn {
                 signedInSection
                 syncSection
+                sharingSection
             } else {
                 appleSection
                 emailSection
@@ -56,10 +67,12 @@ struct AccountView: View {
 
     private var syncSection: some View {
         Section {
-            Button("Jetzt abgleichen") {
-                Task { await account.sync(modelContext) }
+            Button(coordinator.isRunning ? "Gleicht ab …" : "Jetzt abgleichen") {
+                Task { await coordinator.sync(modelContext) }
             }
-            if let summary = account.syncSummary {
+            .disabled(coordinator.isRunning)
+            Toggle("Automatisch abgleichen", isOn: $automaticSync)
+            if let summary = coordinator.lastSummary {
                 Text(summary)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -67,7 +80,46 @@ struct AccountView: View {
         } header: {
             Text("Abgleich (Test)")
         } footer: {
-            Text("Lädt alle Bereiche dieser Test-App in dein Supabase-Projekt. Nur mit Testdaten verwenden.")
+            Text("Lädt alle Bereiche dieser Test-App in dein Supabase-Projekt. Automatisch heißt: beim Öffnen und Verlassen der App. Nur mit Testdaten verwenden.")
+        }
+    }
+
+    private var sharingSection: some View {
+        Section {
+            ForEach(groups) { group in
+                Button("Einladen zu „\(group.name)“") {
+                    Task {
+                        if let code = await account.invite(to: group, context: modelContext) {
+                            invitation = Invitation(area: group.name, code: code)
+                        }
+                    }
+                }
+            }
+            if let invitation {
+                LabeledContent("Code für \(invitation.area)") {
+                    Text(invitation.code)
+                        .font(.body.monospaced())
+                        .textSelection(.enabled)
+                }
+                ShareLink("Code teilen", item: invitation.code)
+            }
+            TextField("Einladungscode", text: $joinCode)
+                .autocorrectionDisabled()
+                #if os(iOS)
+                .textInputAutocapitalization(.characters)
+                #endif
+            Button("Mit Code beitreten") {
+                Task {
+                    if await account.join(code: joinCode, context: modelContext) {
+                        joinCode = ""
+                    }
+                }
+            }
+            .disabled(HouseholdInvitation.normalize(joinCode).count != 12)
+        } header: {
+            Text("Teilen (Test)")
+        } footer: {
+            Text("Ein Code gilt sieben Tage und für eine Person. Einladen kann nur, wer den Bereich angelegt hat.")
         }
     }
 

@@ -224,6 +224,12 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, newPhase in
             handleScenePhaseChange(newPhase)
         }
+        #if DEBUG
+        .task(id: scenePhase) {
+            guard scenePhase != .inactive else { return }
+            await SyncCoordinator.shared.syncAutomatically(modelContext)
+        }
+        #endif
         .onChange(of: selectedBudgetGroup?.id) { _, newID in
             persistedSelectedBudgetGroupID = newID?.uuidString ?? ""
         }

@@ -14,3 +14,20 @@ extension ElyraBudgetTests {
     }
 }
 #endif
+
+#if DEBUG
+extension ElyraBudgetTests {
+    @Test func invitationCodesAreReadableAndHashedLikeTheDatabase() {
+        let code = HouseholdInvitation.makeCode()
+        #expect(code.count == 14)
+        #expect(HouseholdInvitation.normalize(code).count == 12)
+        #expect(!code.contains("0") && !code.contains("O"))
+        #expect(HouseholdInvitation.makeCode() != code)
+        #expect(
+            HouseholdInvitation.hash(" abcd-efgh jklm ")
+                == HouseholdInvitation.hash("ABCDEFGHJKLM")
+        )
+        #expect(HouseholdInvitation.hash("ABCDEFGHJKLM").count == 64)
+    }
+}
+#endif

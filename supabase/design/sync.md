@@ -77,6 +77,11 @@ zweites Gerät sind gegen die echte Datenbank noch nicht geprüft.
 `ElyraBudgetTests+History.swift` hält den Versuch mit dem SwiftData-Verlauf
 fest, falls wir ihn später doch brauchen.
 
+Teilen: Einladungscode (12 Zeichen, nur der Hash liegt in der Datenbank) und
+Beitreten unter *Konto (Test)*. Automatischer Abgleich beim Öffnen und
+Verlassen ist per Schalter wählbar. Mit einem zweiten Konto noch nicht
+geprüft.
+
 ## Tests, bevor es jemand benutzt
 
 Zwei Geräte ändern dasselbe; Löschen gegen Ändern; Abbruch mitten im
