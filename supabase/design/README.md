@@ -12,6 +12,9 @@
 
 ## Entscheidungen
 
+- **Anmeldung:** "Mit Apple anmelden" und E-Mail mit Einmal-Code. Für den
+  echten Betrieb braucht der Mailversand einen eigenen SMTP-Dienst. Anonyme
+  Anmeldungen bleiben in diesem Projekt aus.
 - **Eigenes Supabase-Projekt** für die Finanzdaten, EU-Region, getrennt vom
   Feedback. Das Feedback wird danach separat neu geordnet.
 - **Haushalt statt Besitzer-Speicher:** Ein Budgetbereich ist ein Haushalt mit
@@ -58,8 +61,6 @@ Das ist beim Zusammenführen mit Konten zu beachten.
 
 ## Offen
 
-- Anmeldung: nur "Mit Apple anmelden" oder auch E-Mail? Android braucht eine
-  Möglichkeit ohne Apple-Gerät.
 - Konto löschen (von Apple und Google verlangt): Was passiert mit einem
   Haushalt, dessen Besitzer geht?
 - Besitzer wechseln innerhalb eines Haushalts.
