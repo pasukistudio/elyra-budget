@@ -1,4 +1,4 @@
-# Free und Pro (Vorschlag, noch nicht entschieden)
+# Free und Pro
 
 Ziel: Pro bietet einen spürbaren Mehrwert und wird angeboten, wenn er gerade
 nützt. Kein Zwang, keine Mengenbegrenzungen im Alltag.
@@ -9,18 +9,28 @@ Pro: Statistiken und Monatsberichte, Sparprognosen im Detail, CSV- und
 PDF-Export, CSV-Import, Belege, wiederkehrende Buchungen erkennen, Bereiche
 teilen, eigene Farben. Alles andere ist frei und unbegrenzt.
 
-## Vorschlag
+## Entschieden (30.11.2026)
+
+- **CSV-Import bleibt Pro.**
+- **Teilen:** Nur eine Person zahlt, die eingeladene nichts.
+- **Das Abo bekommt eine kostenlose Testphase** (Länge offen).
 
 **Frei:** Buchungen, Budgets, Bereiche, Fixkosten, Sparziele (unbegrenzt),
-Mitteilungen, Datensicherung, Abgleich der eigenen Geräte, **Einladung
-annehmen**, CSV-Import (hilft beim Einstieg).
+Mitteilungen, Datensicherung, Einladung annehmen.
 
-**Pro:** Bereiche teilen (die eingeladene Person zahlt nichts), Statistiken und
-Monatsberichte, Prognosen samt Prognose-Mitteilungen, Export, Belege, Erkennen
-wiederkehrender Buchungen, eigene Farben.
+**Pro:** Bereiche teilen, Statistiken und Monatsberichte, Prognosen, CSV-Import,
+Export, Belege, Erkennen wiederkehrender Buchungen, eigene Farben.
 
-Zu entscheiden: CSV-Import frei? Abgleich eigener Geräte frei (Vorschlag: ja,
-heute ist er es über iCloud auch)?
+## Noch offen
+
+- Abgleich der eigenen Geräte frei? Empfehlung: ja. Heute ist er über iCloud
+  frei; ihn beim Umstieg kostenpflichtig zu machen, wäre ein Zwang.
+- Endet das Pro der teilenden Person: Empfehlung: der gemeinsame Haushalt läuft
+  weiter, nur neue Einladungen brauchen Pro.
+- Prognose-Mitteilungen zu Pro? Empfehlung: ja.
+- Länge der Testphase. Empfehlung: 14 Tage, damit ein Monatswechsel
+  wahrscheinlich hineinfällt.
+- Heute prüft nur die App, ob Pro vorliegt, nicht der Server.
 
 ## Zum Kaufen einladen statt drängen
 
