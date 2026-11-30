@@ -25,6 +25,17 @@ Stand: 30.11.2026
 
 ## Fehler in der App
 
+_Aus Code-Durchsicht (30.11.2026), noch nicht nachgestellt oder behoben:_
+
+- [ ] CSV-Import liest englisch geschriebene Beträge falsch ("1,234.56" wird
+      1,23456).
+- [ ] Onboarding liest ein Monatsbudget mit Punkt als Dezimalzeichen falsch
+      ("1800.50" wird 180050).
+- [ ] Pro: Eine Rückerstattung eines Produkts schaltet Pro ab, auch wenn noch
+      ein anderes gültig ist (bis zur nächsten Prüfung).
+- [ ] Kaufseite: Fußnote zu iPad und Mac ist veraltet.
+- [ ] Prognose-Mitteilungen sind frei, die Prognose selbst ist Pro.
+
 - [x] Gelöschte automatische Buchungen entstehen nicht mehr neu (Feld
       `skippedOccurrences`).
 - [ ] **Vor dem nächsten TestFlight- oder App-Store-Build:** das iCloud-Schema
