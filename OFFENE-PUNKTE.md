@@ -1,0 +1,30 @@
+# Offene Punkte
+
+Stand: 30.11.2026
+
+## Vor einer Veröffentlichung Pflicht
+
+- [ ] **Konto in der App löschen können** (von Apple und Google verlangt). Dazu
+      entscheiden: Was passiert mit einem Haushalt, dessen Besitzer geht?
+      Vorschlag: an ein verbleibendes Mitglied übergeben.
+- [ ] Datenschutzangaben im App Store und Datenschutzerklärung um Supabase
+      ergänzen, später auch um PowerSync und den Mailversand.
+- [ ] Auftragsverarbeitungsvertrag mit Supabase, bevor echte Daten anderer
+      Personen hineinkommen.
+- [ ] Datensicherung klären: Die kostenlose Stufe zeigt "No backups".
+- [ ] Eigenen Mailversand (SMTP) einrichten, danach beide E-Mail-Vorlagen auf
+      `{{ .Token }}` umstellen. Bis dahin geht die E-Mail-Anmeldung nicht.
+
+## Für die aktuelle iCloud-Version
+
+- [ ] Mit zwei Geräten und Konten testen: Sync geteilter Bereiche und "Auf mein
+      iCloud-Konto verschieben".
+- [ ] Im CloudKit Dashboard prüfen, ob `SharedBudgetArea` und
+      `SharedBudgetReceipt` (mit abfragbarem `recordName`) in Production sind.
+
+## Später
+
+- [ ] Feedback neu ordnen (die bisherige Tabelle erlaubt nur anonyme Sitzungen).
+- [ ] Profil mit Anzeigename bei der Anmeldung anlegen.
+- [ ] Beim Datenumzug Einträge ohne Budgetbereich einem Haushalt zuordnen.
+- [ ] Web-App für Android-Nutzer am PC; eigene Mac-App erst nach iOS und Android.
