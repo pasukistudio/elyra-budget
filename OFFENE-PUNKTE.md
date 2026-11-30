@@ -30,8 +30,6 @@ Stand: 30.11.2026
 - [x] Lifetime auf 74,99 € und 14 Tage Testphase für beide Abos eingerichtet.
 - [ ] In App Store Connect: neue Fassung der "Paid Applications Schedule"
       annehmen (nur Kontoinhaber).
-- [ ] Prüfen, ob Abos und Lifetime absichtlich nur in 1 von 175 Ländern
-      verfügbar sind.
 
 ## Fehler in der App
 
@@ -67,6 +65,8 @@ Stand: 30.11.2026
 
 ## Später
 
+- [ ] Weitere Märkte (vorerst nur Deutschland): Verfügbarkeit für App, Abos
+      und Lifetime erweitern, vorher Sprachen, Preise und Rechtstexte prüfen.
 - [ ] Feedback neu ordnen (die bisherige Tabelle erlaubt nur anonyme Sitzungen).
 - [ ] Profil mit Anzeigename bei der Anmeldung anlegen.
 - [ ] Beim Datenumzug Einträge ohne Budgetbereich einem Haushalt zuordnen.

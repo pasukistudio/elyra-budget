@@ -50,7 +50,8 @@ testen".
 
 Monatlich 2,99 € und jährlich 24,99 € (unverändert), Lifetime 74,99 € (vorher
 59,99 €). Beide Abos haben 2 Wochen kostenlos als Einführungsangebot, ohne
-Enddatum. Abos und Lifetime sind nur in 1 von 175 Ländern verfügbar.
+Enddatum. App, Abos und Lifetime gibt es vorerst
+bewusst nur in Deutschland; weitere Märkte folgen später.
 
 ## Zum Kaufen einladen statt drängen
 
