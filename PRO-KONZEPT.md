@@ -19,6 +19,9 @@ teilen, eigene Farben. Alles andere ist frei und unbegrenzt.
   behalten ihre Daten, nichts wird gelöscht; mit Pro läuft der Abgleich weiter
   und führt zusammen.
 - **Jedes Mitglied darf zahlen** und hält damit das Teilen aufrecht.
+- **Lifetime bleibt, aber teurer** (Richtwert: etwa drei Jahre Abo). Wer ihn
+  schon hat, behält alles. Preis in App Store Connect einstellen; vorher die
+  Serverkosten nachrechnen.
 - Dafür muss der Server den Pro-Status kennen (Prüfung der Käufe bei Apple,
   später Google).
 
@@ -30,8 +33,6 @@ Export, Belege, Erkennen wiederkehrender Buchungen, eigene Farben.
 
 ## Noch offen
 
-- Lifetime-Kauf weiter anbieten, obwohl beim Teilen laufende Kosten anfallen?
-  Wer ihn schon hat, behält alles.
 - Prognose-Mitteilungen zu Pro? Empfehlung: ja.
 - Länge der Testphase. Empfehlung: 14 Tage, damit ein Monatswechsel
   wahrscheinlich hineinfällt.
