@@ -63,6 +63,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         let amountChanged = transaction.amount != draft.amount
         let dateChanged = transaction.date != draft.date
         var deletedContributionID: UUID?
+        let previousOccurrences = Occurrences(transaction)
 
         transaction.title = draft.title
         transaction.amount = draft.amount
@@ -125,6 +126,10 @@ struct SwiftDataTransactionRepository: TransactionRepository {
             transaction.roundUpOriginalAmount = nil
         }
 
+        // An edit can detach the booking from its occurrence (other type or
+        // date). Without a note the scheduler would book that day again.
+        try skip(previousOccurrences, unlessStillCoveredBy: transaction)
+
         transaction.updatedAt = .now
         try applyRoundUp(to: transaction, group: draft.group, roundUp: roundUp, persistImmediately: true)
 
@@ -171,6 +176,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
                 throw TransactionRepositoryError.linkedContributionsUnavailable(error)
             }
         }
+        try skip(Occurrences(transaction), unlessStillCoveredBy: nil)
         modelContext.delete(transaction)
 
         if let groupID {
@@ -189,6 +195,50 @@ struct SwiftDataTransactionRepository: TransactionRepository {
                 CloudKitSharedAreaService.finalizeDeletion(key: key, kind: .contribution, groupID: groupID)
             }
             CloudKitSharedAreaService.finalizeDeletion(key: transactionKey, kind: .transaction, groupID: groupID)
+        }
+    }
+
+    /// The automatic occurrences a booking stands for.
+    private struct Occurrences {
+        var fixedCostID: UUID?
+        var fixedCostDate: Date?
+        var bookedAutomatically: Bool
+        var savingsGoalID: UUID?
+        var savingsGoalDate: Date?
+
+        init(_ transaction: Transaction) {
+            fixedCostID = transaction.fixedCostID
+            fixedCostDate = transaction.fixedCostOccurrenceDate
+            bookedAutomatically = transaction.fixedCostBookingAutomatic == true
+            savingsGoalID = transaction.savingsGoalID
+            savingsGoalDate = transaction.savingsGoalOccurrenceDate
+        }
+    }
+
+    private func skip(_ old: Occurrences, unlessStillCoveredBy transaction: Transaction?) throws {
+        let now = transaction.map(Occurrences.init)
+        func sameDay(_ a: Date?, _ b: Date?) -> Bool {
+            a.map { SkippedOccurrences.key(for: $0) } == b.map { SkippedOccurrences.key(for: $0) }
+        }
+
+        if let id = old.fixedCostID, let date = old.fixedCostDate,
+           !(now?.fixedCostID == id && sameDay(now?.fixedCostDate, date)),
+           let cost = try modelContext.fetch(
+               FetchDescriptor<FixedCost>(predicate: #Predicate { $0.id == id })
+           ).first,
+           // A manually booked occurrence becomes due again; that is wanted.
+           old.bookedAutomatically || cost.automaticBooking {
+            cost.skippedOccurrences = SkippedOccurrences.adding(date, to: cost.skippedOccurrences)
+            cost.updatedAt = .now
+        }
+
+        if let id = old.savingsGoalID, let date = old.savingsGoalDate,
+           !(now?.savingsGoalID == id && sameDay(now?.savingsGoalDate, date)),
+           let goal = try modelContext.fetch(
+               FetchDescriptor<SavingsGoal>(predicate: #Predicate { $0.id == id })
+           ).first {
+            goal.skippedOccurrences = SkippedOccurrences.adding(date, to: goal.skippedOccurrences)
+            goal.updatedAt = .now
         }
     }
 

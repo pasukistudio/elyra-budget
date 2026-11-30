@@ -103,6 +103,8 @@ struct FixedCostBackup: Codable {
     let groupID: UUID?
     let createdAt: Date
     let updatedAt: Date
+    // Optional: backups from older versions do not carry it.
+    var skippedOccurrences: String? = nil
 }
 
 struct SavingsGoalBackup: Codable {
@@ -127,6 +129,8 @@ struct SavingsGoalBackup: Codable {
     let fixedCostID: UUID?
     let createdAt: Date
     let updatedAt: Date
+    // Optional: backups from older versions do not carry it.
+    var skippedOccurrences: String? = nil
 }
 
 struct ContributionBackup: Codable {
@@ -304,6 +308,7 @@ enum ElyraBudgetBackupService {
             fixedCost.isPaused = item.isPaused
             fixedCost.pauseUntil = item.pauseUntil
             fixedCost.note = item.note
+            fixedCost.skippedOccurrences = item.skippedOccurrences ?? ""
             fixedCost.createdAt = item.createdAt
             fixedCost.updatedAt = item.updatedAt
             modelContext.insert(fixedCost)
@@ -328,6 +333,7 @@ enum ElyraBudgetBackupService {
             goal.id = item.id
             goal.dayOfMonth = item.dayOfMonth
             goal.note = item.note
+            goal.skippedOccurrences = item.skippedOccurrences ?? ""
             goal.iconName = item.iconName
             goal.iconColorHex = item.iconColorHex
             goal.sortOrder = item.sortOrder
@@ -595,6 +601,7 @@ private extension FixedCostBackup {
         groupID = fixedCost.group?.id
         createdAt = fixedCost.createdAt
         updatedAt = fixedCost.updatedAt
+        skippedOccurrences = fixedCost.skippedOccurrences
     }
 }
 
@@ -621,6 +628,7 @@ private extension SavingsGoalBackup {
         fixedCostID = goal.fixedCost?.id
         createdAt = goal.createdAt
         updatedAt = goal.updatedAt
+        skippedOccurrences = goal.skippedOccurrences
     }
 }
 

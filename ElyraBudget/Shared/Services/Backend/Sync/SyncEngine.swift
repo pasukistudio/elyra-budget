@@ -37,11 +37,14 @@ struct SyncReport: Equatable {
 
 enum SyncError: Error, LocalizedError, Equatable {
     case tooManyDeletions(household: String, count: Int)
+    case householdBelongsToSomeoneElse
 
     var errorDescription: String? {
         switch self {
         case .tooManyDeletions(let household, let count):
             return "Abgleich von „\(household)“ angehalten: \(count) Einträge würden auf einmal gelöscht."
+        case .householdBelongsToSomeoneElse:
+            return "Dieser Bereich wurde schon von jemand anderem angelegt. Lass dir einen Einladungscode geben und tritt bei."
         }
     }
 }
@@ -86,8 +89,12 @@ struct SyncEngine {
                     try await push(id, existsRemotely: true, state: &state, report: &report)
                 }
                 try await pull(id, state: &state, report: &report)
-            } catch let error as SyncError {
-                report.problems.append(error.localizedDescription)
+            } catch let error as CancellationError {
+                throw error
+            } catch {
+                // One failing area must not keep the others from syncing.
+                let name = (try? mapping.groups().first { $0.id == id }?.name) ?? "Unbekannt"
+                report.problems.append("„\(name)“: \(error.localizedDescription)")
             }
         }
         return report

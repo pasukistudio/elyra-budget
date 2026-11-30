@@ -16,6 +16,8 @@ final class SavingsGoal {
     var dayOfMonth: Int = 1
     var automaticBooking: Bool = false
     var note: String = ""
+    /// See `SkippedOccurrences`.
+    var skippedOccurrences: String = ""
     var iconName: String = "banknote"
     var iconColorHex: String = "#34C759"
     var sortOrder: Int = 0

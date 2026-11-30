@@ -89,6 +89,8 @@ struct SharedBudgetAreaSnapshot: Codable {
         let createdAt: Date
         let updatedAt: Date
         let budgetID: UUID?
+        // Optional: snapshots from older versions do not carry it.
+        var skippedOccurrences: String? = nil
     }
 
     struct SavingsGoal: Codable {
@@ -112,6 +114,7 @@ struct SharedBudgetAreaSnapshot: Codable {
         let updatedAt: Date
         let budgetID: UUID?
         let fixedCostID: UUID?
+        var skippedOccurrences: String? = nil
     }
 
     struct Contribution: Codable {
@@ -228,7 +231,8 @@ struct SharedBudgetAreaSnapshot: Codable {
                 note: $0.note,
                 createdAt: $0.createdAt,
                 updatedAt: $0.updatedAt,
-                budgetID: $0.budget?.id
+                budgetID: $0.budget?.id,
+                skippedOccurrences: $0.skippedOccurrences
             )
         }
         self.savingsGoals = (group.savingsGoals ?? []).map {
@@ -252,7 +256,8 @@ struct SharedBudgetAreaSnapshot: Codable {
                 createdAt: $0.createdAt,
                 updatedAt: $0.updatedAt,
                 budgetID: $0.budget?.id,
-                fixedCostID: $0.fixedCost?.id
+                fixedCostID: $0.fixedCost?.id,
+                skippedOccurrences: $0.skippedOccurrences
             )
         }
         self.contributions = (group.savingsGoals ?? []).flatMap { goal in
@@ -605,6 +610,7 @@ struct SharedBudgetAreaSnapshot: Codable {
             fixedCost.isPaused = item.isPaused
             fixedCost.pauseUntil = item.pauseUntil
             fixedCost.note = item.note
+            if let skipped = item.skippedOccurrences { fixedCost.skippedOccurrences = skipped }
             fixedCost.budget = item.budgetID.flatMap { budgetMap[$0] }
             fixedCost.group = group
             fixedCost.createdAt = item.createdAt
@@ -628,6 +634,7 @@ struct SharedBudgetAreaSnapshot: Codable {
             goal.dayOfMonth = item.dayOfMonth
             goal.automaticBooking = item.automaticBooking
             goal.note = item.note
+            if let skipped = item.skippedOccurrences { goal.skippedOccurrences = skipped }
             goal.iconName = item.iconName
             goal.iconColorHex = item.iconColorHex
             goal.sortOrder = item.sortOrder

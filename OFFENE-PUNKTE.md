@@ -25,15 +25,12 @@ Stand: 30.11.2026
 
 ## Fehler in der App
 
-_Auf Wunsch zurückgestellt (30.11.2026), kommt später dran._
-
-- [ ] **Gelöschte automatische Buchungen entstehen neu** (Sparziele und
-      Fixkosten). Die Planer prüfen nur vorhandene Buchungen und legen eine
-      gelöschte beim nächsten Start wieder an. Unabhängig von iCloud; beim
-      eigenen Abgleich würde es hin und her gehen.
-      **Entschieden (30.11.2026):** Behebung zusammen mit dem Umstieg auf
-      Supabase, **bevor** echte Daten damit abgeglichen werden. Bis dahin beim
-      betroffenen Sparziel oder der Fixkoste das automatische Buchen ausschalten.
+- [x] Gelöschte automatische Buchungen entstehen nicht mehr neu (Feld
+      `skippedOccurrences`).
+- [ ] **Vor dem nächsten TestFlight- oder App-Store-Build:** das iCloud-Schema
+      mit dem neuen Feld nach Production übertragen (CloudKit Dashboard,
+      "Deploy Schema Changes"). Vorher einmal mit dem Debug-Build starten,
+      damit das Feld in Development entsteht.
 
 ## Eigener Abgleich
 

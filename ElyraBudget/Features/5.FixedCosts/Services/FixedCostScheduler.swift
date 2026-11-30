@@ -63,7 +63,9 @@ enum FixedCostScheduler {
 
             for dueDate in fixedCost.occurrenceDates(through: date, calendar: calendar) {
                 let marker = marker(for: fixedCost.id, date: dueDate, calendar: calendar)
-                guard !existing.contains(marker) else { continue }
+                guard !existing.contains(marker),
+                      !SkippedOccurrences.contains(dueDate, in: fixedCost.skippedOccurrences, calendar: calendar)
+                else { continue }
 
                 createBooking(
                     for: fixedCost,
@@ -192,6 +194,7 @@ enum FixedCostScheduler {
                         !existing.contains(
                             marker(for: fixedCost.id, date: $0, calendar: calendar)
                         )
+                            && !SkippedOccurrences.contains($0, in: fixedCost.skippedOccurrences, calendar: calendar)
                     }
                     .map { FixedCostDueItem(fixedCost: fixedCost, dueDate: $0) }
             }

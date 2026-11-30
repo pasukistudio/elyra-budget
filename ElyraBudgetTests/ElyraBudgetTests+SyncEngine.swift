@@ -12,6 +12,8 @@ private final class FakeSyncServer: SyncBackend {
     var counters: [String: Int] = [:]
     var uploads = 0
     var failUploadsOf: SyncTable?
+    /// Households another account owns; creating them fails.
+    var foreignHouseholds: Set<String> = []
 
     struct Offline: Error {}
 
@@ -32,6 +34,9 @@ private final class FakeSyncServer: SyncBackend {
     }
 
     func createHousehold(_ row: SyncRow) async throws {
+        if foreignHouseholds.contains(row.string("id") ?? "") {
+            throw SyncError.householdBelongsToSomeoneElse
+        }
         try store(row, in: .households)
     }
 
@@ -192,7 +197,8 @@ extension ElyraBudgetTests {
         let first = try FakeDevice(server: server)
         try first.fill()
         server.failUploadsOf = .transactions
-        await #expect(throws: FakeSyncServer.Offline.self) { try await first.sync() }
+        let interrupted = try await first.sync()
+        #expect(!interrupted.problems.isEmpty)
 
         server.failUploadsOf = nil
         try await first.sync()
@@ -220,6 +226,22 @@ extension ElyraBudgetTests {
 
         #expect(try first.all(BudgetGroup.self).first?.name == "Haushalt")
         #expect(try stale.all(Budget.self).first?.limit == 700)
+    }
+
+    @Test func syncContinuesWithOtherAreasWhenOneFails() async throws {
+        let server = FakeSyncServer()
+        let device = try FakeDevice(server: server)
+        let foreign = BudgetGroup(name: "Von Sophie")
+        let own = BudgetGroup(name: "Meins")
+        device.context.insert(foreign)
+        device.context.insert(own)
+        server.foreignHouseholds = [SyncFormat.key(foreign.id)]
+
+        let report = try await device.sync()
+
+        #expect(report.problems.count == 1)
+        #expect(server.tables[.households]?[SyncFormat.key(own.id)] != nil)
+        #expect(server.tables[.households]?[SyncFormat.key(foreign.id)] == nil)
     }
 
     @Test func syncRefusesToEmptyTheServer() async throws {

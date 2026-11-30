@@ -19,6 +19,8 @@ final class FixedCost {
     var isPaused: Bool = false
     var pauseUntil: Date?
     var note: String = ""
+    /// See `SkippedOccurrences`.
+    var skippedOccurrences: String = ""
     var budget: Budget?
     @Relationship(
         deleteRule: .nullify,

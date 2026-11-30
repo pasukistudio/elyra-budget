@@ -20,7 +20,9 @@ enum SavingsGoalScheduler {
 
             for occurrenceDate in goal.occurrenceDates(through: date, calendar: calendar) {
                 let marker = marker(for: goal.id, date: occurrenceDate, calendar: calendar)
-                guard !existing.contains(marker) else { continue }
+                guard !existing.contains(marker),
+                      !SkippedOccurrences.contains(occurrenceDate, in: goal.skippedOccurrences, calendar: calendar)
+                else { continue }
 
                 let contribution = SavingsContribution(
                     amount: goal.contributionAmount,

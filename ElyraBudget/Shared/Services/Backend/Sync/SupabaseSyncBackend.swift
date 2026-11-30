@@ -45,9 +45,15 @@ struct SupabaseSyncBackend: SyncBackend {
     func createHousehold(_ row: SyncRow) async throws {
         // A plain insert: the membership only exists after the database
         // trigger ran, so the new row cannot be returned yet.
-        try await client.from(SyncTable.households.rawValue)
-            .insert(row, returning: .minimal)
-            .execute()
+        do {
+            try await client.from(SyncTable.households.rawValue)
+                .insert(row, returning: .minimal)
+                .execute()
+        } catch let error as PostgrestError where error.code == "23505" {
+            // Duplicate key: someone else, for example the person this area
+            // was shared with via iCloud, already created it.
+            throw SyncError.householdBelongsToSomeoneElse
+        }
     }
 
     func upsert(_ rows: [SyncRow], into table: SyncTable) async throws {

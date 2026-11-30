@@ -18,6 +18,7 @@ struct AccountView: View {
     @State private var invitation: Invitation?
     @State private var joinCode = ""
     @State private var confirmingDeletion = false
+    @State private var check: TransferCheck.Result?
 
     private struct Invitation {
         let area: String
@@ -39,6 +40,8 @@ struct AccountView: View {
                 appleSection
                 emailSection
             }
+
+            checkSection
 
             if let message = account.errorMessage {
                 Section {
@@ -122,6 +125,41 @@ struct AccountView: View {
             Text("Teilen (Test)")
         } footer: {
             Text("Ein Code gilt sieben Tage und für eine Person. Einladen kann nur, wer den Bereich angelegt hat.")
+        }
+    }
+
+    private var checkSection: some View {
+        Section {
+            Button("Daten prüfen") {
+                do {
+                    check = try TransferCheck.run(modelContext)
+                } catch {
+                    account.errorMessage = error.localizedDescription
+                }
+            }
+            if let check {
+                ForEach(check.areas, id: \.name) { area in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(area.name).font(.headline)
+                        Text("\(area.transactions) Buchungen (Summe \(area.transactionSum.formatted())), \(area.budgets) Budgets, \(area.fixedCosts) Fixkosten, \(area.savingsGoals) Sparziele, \(area.contributions) Beiträge (Summe \(area.contributionSum.formatted()))")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                if check.problems.isEmpty {
+                    Label("Keine Probleme gefunden", systemImage: "checkmark.circle")
+                        .foregroundStyle(.green)
+                } else {
+                    ForEach(check.problems, id: \.self) { problem in
+                        Label(problem, systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.orange)
+                    }
+                }
+            }
+        } header: {
+            Text("Vorabprüfung (Test)")
+        } footer: {
+            Text("Liest nur. Die Zahlen dienen zum Vergleich vor und nach der Übertragung.")
         }
     }
 

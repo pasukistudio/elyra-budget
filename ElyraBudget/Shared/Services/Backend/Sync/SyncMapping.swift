@@ -80,7 +80,8 @@ struct SyncMapping {
                 "reminder_enabled": .bool(cost.reminderEnabled),
                 "is_paused": .bool(cost.isPaused),
                 "pause_until": F.day(cost.pauseUntil),
-                "note": .string(cost.note)
+                "note": .string(cost.note),
+                "skipped_occurrences": .string(cost.skippedOccurrences)
             ])
         }
         for goal in group.savingsGoals ?? [] {
@@ -101,7 +102,8 @@ struct SyncMapping {
                 "icon_name": .string(goal.iconName),
                 "icon_color_hex": .string(goal.iconColorHex),
                 "sort_order": .int(goal.sortOrder),
-                "is_archived": .bool(goal.isArchived)
+                "is_archived": .bool(goal.isArchived),
+                "skipped_occurrences": .string(goal.skippedOccurrences)
             ])
             for item in goal.contributions ?? [] {
                 add(.contributions, item.id, [
@@ -222,6 +224,7 @@ struct SyncMapping {
             value.isPaused = row.bool("is_paused") ?? false
             value.pauseUntil = F.date(fromDay: row.string("pause_until"))
             value.note = row.string("note") ?? ""
+            value.skippedOccurrences = row.string("skipped_occurrences") ?? ""
         case .savingsGoals:
             let value = try goal(id) ?? insert(SavingsGoal()) { $0.id = id }
             value.group = owner
@@ -238,6 +241,7 @@ struct SyncMapping {
             value.dayOfMonth = row.int("day_of_month") ?? 1
             value.automaticBooking = row.bool("automatic_booking") ?? false
             value.note = row.string("note") ?? ""
+            value.skippedOccurrences = row.string("skipped_occurrences") ?? ""
             value.iconName = row.string("icon_name") ?? value.iconName
             value.iconColorHex = row.string("icon_color_hex") ?? value.iconColorHex
             value.sortOrder = row.int("sort_order") ?? 0
