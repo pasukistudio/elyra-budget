@@ -1,0 +1,20 @@
+# ENTWURF für PowerSync. Vor dem Einsatz gegen die aktuelle Dokumentation
+# prüfen. Jedes Gerät erhält nur Haushalte, in denen die Person Mitglied ist.
+bucket_definitions:
+  own:
+    parameters: SELECT request.user_id() AS user_id
+    data:
+      - SELECT * FROM profiles WHERE id = bucket.user_id
+      - SELECT * FROM user_settings WHERE id = bucket.user_id
+
+  household:
+    parameters: SELECT household_id FROM household_members WHERE user_id = request.user_id()
+    data:
+      - SELECT * FROM households WHERE id = bucket.household_id
+      - SELECT * FROM household_members WHERE household_id = bucket.household_id
+      - SELECT * FROM monthly_allocations WHERE household_id = bucket.household_id
+      - SELECT * FROM budgets WHERE household_id = bucket.household_id
+      - SELECT * FROM fixed_costs WHERE household_id = bucket.household_id
+      - SELECT * FROM savings_goals WHERE household_id = bucket.household_id
+      - SELECT * FROM savings_contributions WHERE household_id = bucket.household_id
+      - SELECT * FROM transactions WHERE household_id = bucket.household_id
