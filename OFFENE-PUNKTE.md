@@ -49,8 +49,10 @@ Stand: 30.11.2026
       `swift scripts/appstore/compose.swift`.
 - [ ] Screenshots in den Entwurf 1.5.1 hochladen. Ein Bild zum gemeinsamen
       Haushalt fehlt noch (braucht echtes Teilen).
-- [ ] Neue Beschreibung (`AppStore/beschreibung.txt`) in den Entwurf eintragen;
-      den iCloud-Text mit der Umstellung anpassen.
+- [x] Neue Beschreibung (`AppStore/beschreibung.txt`) im Entwurf 1.5.1.
+- [ ] "Neues in dieser Version" für 1.5.1 schreiben (steht noch der Text von
+      1.5.0).
+- [ ] Beschreibung mit der Umstellung anpassen (iCloud).
 
 ## Fehler in der App
 
