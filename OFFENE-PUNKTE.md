@@ -27,8 +27,11 @@ Stand: 30.11.2026
 
 - [ ] Käufe auf dem Server prüfen, damit "Pause nach 7 Tagen" beim Teilen
       wirkt (`SharingAccess`).
+- [x] Lifetime auf 74,99 € und 14 Tage Testphase für beide Abos eingerichtet.
 - [ ] In App Store Connect: neue Fassung der "Paid Applications Schedule"
-      annehmen (nur Kontoinhaber), Preise anpassen, Testphase einrichten.
+      annehmen (nur Kontoinhaber).
+- [ ] Prüfen, ob Abos und Lifetime absichtlich nur in 1 von 175 Ländern
+      verfügbar sind.
 
 ## Fehler in der App
 

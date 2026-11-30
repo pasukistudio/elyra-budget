@@ -13,7 +13,7 @@ teilen, eigene Farben. Alles andere ist frei und unbegrenzt.
 
 - **CSV-Import bleibt Pro.**
 - **Teilen:** Nur eine Person zahlt, die eingeladene nichts.
-- **Das Abo bekommt eine kostenlose Testphase** (Länge offen).
+- **Das Abo bekommt eine kostenlose Testphase** von 14 Tagen.
 - **Der Abgleich der eigenen Geräte bleibt frei.**
 - **Pro endet beim Teilen:** 7 Tage Kulanz, danach pausiert das Teilen. Alle
   behalten ihre Daten, nichts wird gelöscht; mit Pro läuft der Abgleich weiter
@@ -33,15 +33,11 @@ Export, Belege, Erkennen wiederkehrender Buchungen, eigene Farben.
 
 ## Noch offen
 
-- Prognose-Mitteilungen zu Pro? Empfehlung: ja.
-- Länge der Testphase. Empfehlung: 14 Tage, damit ein Monatswechsel
-  wahrscheinlich hineinfällt.
 - Heute prüft nur die App, ob Pro vorliegt, nicht der Server.
 
 ## Stand der Umsetzung (30.11.2026)
 
-Gebaut: Vergleich Frei/Pro auf der Kaufseite, Anzeige der Testphase (sobald in
-App Store Connect eingerichtet), Vorschau statt Sperre bei Statistik und
+Gebaut: Vergleich Frei/Pro auf der Kaufseite, Anzeige der Testphase, Vorschau statt Sperre bei Statistik und
 Prognose, Hinweis in der ersten Monatswoche, Prognose-Mitteilungen nur mit Pro,
 Einladen nur mit Pro. Die Regel "7 Tage Kulanz, dann Pause" ist als
 `SharingAccess` samt Test vorhanden, aber **noch nicht wirksam**: Dafür muss der
@@ -52,8 +48,9 @@ testen".
 
 ## Preise in App Store Connect (Stand 30.11.2026, Deutschland)
 
-Monatlich 2,99 €, jährlich 24,99 €, Lifetime 59,99 €. Noch nicht geändert.
-Abos und Lifetime sind nur in 1 von 175 Ländern verfügbar.
+Monatlich 2,99 € und jährlich 24,99 € (unverändert), Lifetime 74,99 € (vorher
+59,99 €). Beide Abos haben 2 Wochen kostenlos als Einführungsangebot, ohne
+Enddatum. Abos und Lifetime sind nur in 1 von 175 Ländern verfügbar.
 
 ## Zum Kaufen einladen statt drängen
 
