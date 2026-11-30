@@ -35,6 +35,19 @@ Stand: 30.11.2026
 - [ ] In App Store Connect: neue Fassung der "Paid Applications Schedule"
       annehmen (nur Kontoinhaber).
 
+## Store-Seite
+
+- [x] Werbetext geändert (30.11.2026).
+- [ ] Neue Version anlegen und eintragen (erst möglich, wenn der Vertrag für
+      bezahlte Apps angenommen ist):
+      Untertitel `Fixkosten, Sparen, Gemeinsam`, Keywords
+      `ausgaben,einnahmen,finanzen,planer,geld,paare,familie,wg,haushaltskasse,sparziel,kosten,tracker,abo`.
+- [ ] Zweite Keyword-Liste über "Englisch (UK)" prüfen.
+- [ ] Erst später um eine Bewertung bitten (heute beim zweiten Start).
+- [ ] Neue Screenshots: größere Schrift, bessere Beispieldaten, Teilen und
+      Statistiken zeigen.
+- [ ] Beschreibung: Testphase nennen; iCloud-Text mit der Umstellung anpassen.
+
 ## Fehler in der App
 
 - [x] Beträge aus CSV und Onboarding werden in deutscher und englischer
