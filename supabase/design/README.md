@@ -61,6 +61,9 @@ Das ist beim Zusammenführen mit Konten zu beachten.
 
 ## Offen
 
+- E-Mail-Code: Die Vorlagen "Confirm sign up" und "Magic link or OTP" lassen
+  sich erst mit eigenem SMTP-Versand ändern. Danach muss beide Vorlagen
+  `{{ .Token }}` enthalten.
 - Konto löschen (von Apple und Google verlangt): Was passiert mit einem
   Haushalt, dessen Besitzer geht?
 - Besitzer wechseln innerhalb eines Haushalts.
