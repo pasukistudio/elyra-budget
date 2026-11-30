@@ -463,8 +463,6 @@ enum ElyraBudgetBackupService {
         let budgetIDs = Set(backup.budgets.map(\.id))
         let fixedCostIDs = Set(backup.fixedCosts.map(\.id))
         let savingsGoalIDs = Set(backup.savingsGoals.map(\.id))
-        let contributionIDs = Set(backup.contributions.map(\.id))
-        let transactionIDs = Set(backup.transactions.map(\.id))
         var allocationKeys = Set<String>()
         for allocation in backup.allocations {
             let key = "\(allocation.groupID.uuidString)|\(CloudKitSharedAreaService.allocationKey(for: allocation.monthStart))"
@@ -473,6 +471,11 @@ enum ElyraBudgetBackupService {
             }
         }
 
+        // Only real relationships are validated. The plain UUIDs on transactions
+        // and contributions (fixed cost, savings goal, contribution, booking)
+        // are history links that legitimately outlive their target, for example
+        // after a fixed cost is deleted. Rejecting them would make the app's own
+        // backups unrestorable.
         guard backup.allocations.allSatisfy({ groupIDs.contains($0.groupID) }),
               backup.budgets.allSatisfy({ $0.groupID.map(groupIDs.contains) ?? true }),
               backup.fixedCosts.allSatisfy({
@@ -485,16 +488,11 @@ enum ElyraBudgetBackupService {
                       && ($0.fixedCostID.map(fixedCostIDs.contains) ?? true)
               }),
               backup.contributions.allSatisfy({
-                  ($0.goalID.map(savingsGoalIDs.contains) ?? true)
-                      && ($0.transactionID.map(transactionIDs.contains) ?? true)
+                  $0.goalID.map(savingsGoalIDs.contains) ?? true
               }),
               backup.transactions.allSatisfy({
                   ($0.groupID.map(groupIDs.contains) ?? true)
                       && ($0.budgetID.map(budgetIDs.contains) ?? true)
-                      && ($0.fixedCostID.map(fixedCostIDs.contains) ?? true)
-                      && ($0.savingsGoalID.map(savingsGoalIDs.contains) ?? true)
-                      && ($0.savingsContributionID.map(contributionIDs.contains) ?? true)
-                      && ($0.roundUpSavingsContributionID.map(contributionIDs.contains) ?? true)
               }) else {
             throw ElyraBudgetBackupError.invalidFile
         }
