@@ -48,8 +48,8 @@ Stand: 30.11.2026
 - [x] Neue Screenshots erzeugt (`AppStore/Screenshots`, nicht im Git). Erneut:
       Testlauf `ElyraBudgetScreenshotTests` mit `ELYRA_SCREENSHOTS=1`, danach
       `swift scripts/appstore/compose.swift`.
-- [ ] Screenshots in den Entwurf 1.5.2 hochladen. Ein Bild zum gemeinsamen
-      Haushalt fehlt noch (braucht echtes Teilen).
+- [x] Screenshots in den Entwurf 1.5.2 hochgeladen (30.11.2026).
+- [ ] Ein Bild zum gemeinsamen Haushalt fehlt noch (braucht echtes Teilen).
 - [x] Neue Beschreibung (`AppStore/beschreibung.txt`) im Entwurf (jetzt 1.5.2).
 - [x] "Neues in dieser Version" geschrieben (`AppStore/neues-1.5.2.txt`).
 - [ ] Beschreibung mit der Umstellung anpassen (iCloud).
