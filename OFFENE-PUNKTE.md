@@ -23,7 +23,8 @@ Stand: 30.11.2026
       mit Übergangszeit; Backup automatisch
       (`supabase/design/umstellung-nutzer.md`).
 - [x] Hinweise und Assistent gebaut (Debug-Build).
-- [ ] Assistent mit echter Anmeldung auf zwei Geräten durchspielen.
+- [x] Assistent mit echter Anmeldung auf zwei Geräten durchgespielt, inklusive
+      Bereinigung doppelter Buchungen (30.11.2026).
 - [ ] Prüfen, ob die iCloud-Spiegelung und der neue Abgleich sich bei mehreren
       eigenen Geräten vertragen.
 
@@ -74,8 +75,10 @@ Stand: 30.11.2026
 
 ## Eigener Abgleich
 
-- [ ] Versuch mit dem SwiftData-Verlauf, dann bauen (`supabase/design/sync.md`).
-- [ ] Mit zwei Geräten testen, bevor jemand echte Daten abgleicht.
+- [x] Versuch mit dem SwiftData-Verlauf, danach eigener Abgleich gebaut
+      (`supabase/design/sync.md`).
+- [x] Mit zwei Geräten getestet, auch mit einer Kopie echter Daten
+      (30.11.2026).
 - [ ] Bei starkem Wachstum PowerSync neu bewerten.
 
 ## Für die aktuelle iCloud-Version
