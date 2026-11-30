@@ -11,6 +11,7 @@
   30.11.2026 angelegt; `check-sync.sql` prüft 9 Fälle, alle waren erfüllt.
 - Live-Meldungen (`realtime.sql`) sind seit dem 30.11.2026 für die sieben
   Datentabellen eingeschaltet.
+- Konto löschen (`delete-account.sql`) ist angelegt, 6 Prüffälle erfüllt.
 - `check-access.sql` wurde danach in Fall 10 angepasst und seither nicht erneut
   ausgeführt.
 - Die App verbindet sich noch nicht mit diesem Projekt.

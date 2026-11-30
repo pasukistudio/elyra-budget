@@ -6,9 +6,9 @@ Stand: 30.11.2026
 
 - [ ] Beim Konto-Löschen auch die Apple-Anmeldung widerrufen (Apple verlangt
       das; braucht eine Server-Funktion mit einem Apple-Schlüssel).
-- [ ] **Konto in der App löschen können** (von Apple und Google verlangt). Dazu
-      entscheiden: Was passiert mit einem Haushalt, dessen Besitzer geht?
-      Vorschlag: an ein verbleibendes Mitglied übergeben.
+- [x] Konto in der App löschen: gebaut und in der Datenbank angelegt
+      (Test-App). Geteilte Bereiche gehen an das dienstälteste Mitglied. Vor
+      der Veröffentlichung einmal echt durchspielen.
 - [ ] Datenschutzangaben im App Store und Datenschutzerklärung um Supabase
       ergänzen, später auch um den Mailversand.
 - [ ] Auftragsverarbeitungsvertrag mit Supabase, bevor echte Daten anderer

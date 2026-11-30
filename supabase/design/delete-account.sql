@@ -1,5 +1,6 @@
--- Konto löschen. Teil 1 legt die Funktion an, Teil 2 prüft sie mit
--- erfundenen Nutzern und bricht absichtlich ab, damit nichts davon bleibt.
+-- Konto löschen. Teil 1 legt die Funktion an (am 30.11.2026 ausgeführt),
+-- Teil 2 prüft sie mit erfundenen Nutzern und bricht absichtlich ab, damit
+-- nichts davon bleibt. Alle 6 Fälle waren erfüllt.
 begin;
 
 -- Haushalte mit weiteren Mitgliedern gehen an das dienstälteste Mitglied,
