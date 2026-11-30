@@ -60,9 +60,13 @@ begin
     r := r || ' | 8 B sieht nach Einladung genau einen=' || (n = 1);
     insert into public.budgets (id, household_id, name) values (gen_random_uuid(), h, 'Gemeinsam');
     r := r || ' | 9 B darf danach schreiben=true';
-    delete from public.households where id = h;
-    get diagnostics n = row_count;
-    r := r || ' | 10 Mitglied kann Haushalt nicht loeschen=' || (n = 0);
+    -- Seit sync.sql ist hartes Löschen ganz entzogen.
+    begin
+        delete from public.households where id = h;
+        get diagnostics n = row_count;
+        r := r || ' | 10 Mitglied kann Haushalt nicht loeschen=' || (n = 0);
+    exception when others then r := r || ' | 10 Mitglied kann Haushalt nicht loeschen=true';
+    end;
     begin
         perform public.accept_invitation('geheim');
         r := r || ' | 11 Code nur einmal=false';

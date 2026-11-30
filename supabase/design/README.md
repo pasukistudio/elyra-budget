@@ -7,7 +7,9 @@
 - `schema.sql` ist seit dem 30.11.2026 angelegt.
 - `check-access.sql` prüft 13 Fälle der Zugriffsregeln und speichert nichts.
   Alle 13 waren erfüllt.
-- Abgleich: wird selbst gebaut, siehe `sync.md`. `sync.sql` ist noch nicht
+- Abgleich: wird selbst gebaut, siehe `sync.md`. `sync.sql` ist seit dem
+  30.11.2026 angelegt; `check-sync.sql` prüft 9 Fälle, alle waren erfüllt.
+- `check-access.sql` wurde danach in Fall 10 angepasst und seither nicht erneut
   ausgeführt.
 - Die App verbindet sich noch nicht mit diesem Projekt.
 

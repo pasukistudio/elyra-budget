@@ -1,5 +1,5 @@
--- ENTWURF, noch nicht ausgeführt. Ergänzt schema.sql um das, was der eigene
--- Abgleich braucht (siehe sync.md).
+-- Ergänzt schema.sql um das, was der eigene Abgleich braucht (siehe sync.md).
+-- Am 30.11.2026 einmalig ausgeführt. Nicht erneut ausführen.
 
 begin;
 
@@ -9,6 +9,8 @@ create table private.household_counters (
     household_id uuid primary key,
     seq bigint not null default 0
 );
+-- Ohne Regeln: Zugriff nur über die Funktionen mit "security definer".
+alter table private.household_counters enable row level security;
 
 -- Vergibt die nächste Nummer des Haushalts. Die gesperrte Zählerzeile sorgt
 -- dafür, dass Nummern in Vergabereihenfolge sichtbar werden.
