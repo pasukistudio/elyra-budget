@@ -15,6 +15,13 @@ Stand: 30.11.2026
 - [ ] Eigenen Mailversand (SMTP) einrichten, danach beide E-Mail-Vorlagen auf
       `{{ .Token }}` umstellen. Bis dahin geht die E-Mail-Anmeldung nicht.
 
+## Fehler in der App
+
+- [ ] **Gelöschte automatische Buchungen entstehen neu** (Sparziele und
+      Fixkosten). Die Planer prüfen nur vorhandene Buchungen und legen eine
+      gelöschte beim nächsten Start wieder an. Unabhängig von iCloud; beim
+      eigenen Abgleich würde es hin und her gehen.
+
 ## Eigener Abgleich
 
 - [ ] Versuch mit dem SwiftData-Verlauf, dann bauen (`supabase/design/sync.md`).
