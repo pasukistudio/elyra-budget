@@ -172,6 +172,11 @@ struct ProUpgradeView: View {
             .buttonStyle(.borderless)
             .disabled(proAccess.isRestoringPurchases)
 
+            #if STOREKIT_DIAGNOSTICS
+            NavigationLink("Kaufdiagnose") { StoreDiagnosticsView() }
+                .font(.footnote)
+            #endif
+
             if let days = proAccess.selectedTrialDays, let product = proAccess.selectedProduct {
                 Text("\(days) Tage kostenlos, danach \(product.displayPrice). Während der Testphase jederzeit kündbar.")
                     .font(.footnote)

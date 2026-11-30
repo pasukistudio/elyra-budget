@@ -119,6 +119,16 @@ final class ProAccessManager {
     var selectedTrialDays: Int? { trialDays[selectedPlan.productID] }
     private(set) var isRestoringPurchases = false
     var purchaseError: String?
+    #if STOREKIT_DIAGNOSTICS
+    /// What happened during this launch, shown on the diagnostics screen.
+    private(set) var storeEvents: [String] = []
+    #endif
+
+    private func record(_ event: @autoclosure () -> String) {
+        #if STOREKIT_DIAGNOSTICS
+        storeEvents.append("\(Date.now.formatted(date: .omitted, time: .standard)) \(event())")
+        #endif
+    }
 
     var selectedProduct: Product? {
         products[selectedPlan.productID]
@@ -227,8 +237,41 @@ final class ProAccessManager {
                 }
             }
         }
+        if !entitled {
+            entitled = await latestTransactionGrantsPro()
+        }
+        record("Prüfung: Pro \(entitled ? "ja" : "nein")")
         hasPro = entitled
         #endif
+    }
+
+    /// StoreKit sometimes lists no current entitlement although a valid
+    /// purchase exists, so the newest transaction per product counts too.
+    @MainActor
+    private func latestTransactionGrantsPro() async -> Bool {
+        for plan in ProProductPlan.allCases {
+            guard case .verified(let transaction) = await StoreKit.Transaction.latest(for: plan.productID) else { continue }
+            if Self.grantsPro(
+                plan: plan,
+                revoked: transaction.revocationDate != nil,
+                upgraded: transaction.isUpgraded,
+                expires: transaction.expirationDate,
+                now: .now
+            ) {
+                record("Freigeschaltet über den letzten Kauf (\(plan.rawValue))")
+                return true
+            }
+        }
+        return false
+    }
+
+    nonisolated static func grantsPro(
+        plan: ProProductPlan, revoked: Bool, upgraded: Bool, expires: Date?, now: Date
+    ) -> Bool {
+        guard !revoked, !upgraded else { return false }
+        if plan == .lifetime { return true }
+        guard let expires else { return false }
+        return expires > now
     }
 
     @MainActor
@@ -259,16 +302,19 @@ final class ProAccessManager {
             switch result {
             case .success(let verification):
                 let transaction = try checkVerified(verification)
+                record("Kauf bestätigt: \(transaction.productID), bis \(transaction.expirationDate?.formatted() ?? "unbegrenzt")")
                 hasPro = true
                 await transaction.finish()
             case .userCancelled:
-                break
+                record("Kauf: abgebrochen")
             case .pending:
+                record("Kauf: wartet auf Bestätigung")
                 purchaseError = "Der Kauf wartet noch auf Bestätigung."
             @unknown default:
                 purchaseError = "Der Kauf konnte nicht abgeschlossen werden."
             }
         } catch {
+            record("Kauf fehlgeschlagen: \(String(reflecting: error))")
             purchaseError = error.localizedDescription
         }
     }
@@ -283,7 +329,12 @@ final class ProAccessManager {
             try await AppStore.sync()
             await refreshEntitlement()
         } catch {
-            purchaseError = error.localizedDescription
+            record("Wiederherstellen fehlgeschlagen: \(String(reflecting: error))")
+            // The purchases on this device may be enough even so.
+            await refreshEntitlement()
+            if !hasPro {
+                purchaseError = error.localizedDescription
+            }
         }
     }
 
