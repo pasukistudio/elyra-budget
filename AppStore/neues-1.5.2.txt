@@ -1,4 +1,4 @@
-Neu in 1.5.1:
+Neu in 1.5.2:
 • Pro erst ansehen, dann entscheiden: Vorschau auf Statistiken und Prognosen, ein Vergleich mit der kostenlosen Version und 14 Tage Testphase für die Abos
 • Geteilte Budgetbereiche gleichen zuverlässiger ab
 • Eingeladene können einen geteilten Bereich in ihr eigenes iCloud-Konto übernehmen

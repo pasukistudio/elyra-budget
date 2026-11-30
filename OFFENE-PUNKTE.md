@@ -40,7 +40,7 @@ Stand: 30.11.2026
 - [x] Werbetext geändert (30.11.2026).
 - [x] Entwurf 1.5.1 angelegt, neue Keywords und Untertitel
       `Fixkosten, Sparen, Gemeinsam` eingetragen (30.11.2026).
-- [ ] 1.5.1 fertigstellen ("Neues in dieser Version", Build wählen) und zur
+- [ ] 1.5.2 fertigstellen ("Neues in dieser Version", Build wählen) und zur
       Prüfung einreichen. Erst dann wirken Untertitel und Keywords.
 - [ ] Zweite Keyword-Liste über "Englisch (UK)" prüfen.
 - [x] Um eine Bewertung wird erst nach 5 Tagen, 5 Starts und 8 Buchungen
@@ -48,11 +48,10 @@ Stand: 30.11.2026
 - [x] Neue Screenshots erzeugt (`AppStore/Screenshots`, nicht im Git). Erneut:
       Testlauf `ElyraBudgetScreenshotTests` mit `ELYRA_SCREENSHOTS=1`, danach
       `swift scripts/appstore/compose.swift`.
-- [ ] Screenshots in den Entwurf 1.5.1 hochladen. Ein Bild zum gemeinsamen
+- [ ] Screenshots in den Entwurf 1.5.2 hochladen. Ein Bild zum gemeinsamen
       Haushalt fehlt noch (braucht echtes Teilen).
-- [x] Neue Beschreibung (`AppStore/beschreibung.txt`) im Entwurf 1.5.1.
-- [ ] "Neues in dieser Version" für 1.5.1 schreiben (steht noch der Text von
-      1.5.0).
+- [x] Neue Beschreibung (`AppStore/beschreibung.txt`) im Entwurf (jetzt 1.5.2).
+- [x] "Neues in dieser Version" geschrieben (`AppStore/neues-1.5.2.txt`).
 - [ ] Beschreibung mit der Umstellung anpassen (iCloud).
 
 ## Fehler in der App
