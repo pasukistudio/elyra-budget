@@ -40,6 +40,14 @@ extension ContentView {
         }
     }
 
+    func removeDuplicateRecords() {
+        do {
+            try DuplicateRecordCleaner.run(in: modelContext)
+        } catch {
+            AppLogger.persistence.error("Doppelte Datensätze konnten nicht bereinigt werden: \(error)")
+        }
+    }
+
     func processRoundUps() {
         do {
             let allTransactions = try modelContext.fetch(FetchDescriptor<Transaction>())

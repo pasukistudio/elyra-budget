@@ -40,7 +40,7 @@ extension CloudKitSharedAreaService {
             if isSharedAreaOwner(groupID: groupID) {
                 return "Dein iCloud-Speicher ist voll. Geteilte Bereiche belegen den Speicher der Person, die sie geteilt hat – das bist du. Gib iCloud-Speicher frei oder erweitere deinen Speicherplan."
             }
-            return "Der iCloud-Speicher der Person, die diesen Bereich geteilt hat, ist voll. Geteilte Daten zählen zu deren Speicher. Bitte sie, iCloud-Speicher freizugeben – oder teile den Bereich künftig über das Konto mit freiem Speicher."
+            return "Der iCloud-Speicher der Person, die diesen Bereich geteilt hat, ist voll. Geteilte Daten zählen zu deren Speicher. Bitte sie, iCloud-Speicher freizugeben – oder verschiebe den Bereich auf dein Konto (Bereiche verwalten ▸ ⋯ ▸ „Auf mein iCloud-Konto verschieben“)."
         case .notAuthenticated:
             return "Du bist nicht bei iCloud angemeldet. Melde dich in den iPhone-Einstellungen an und aktiviere iCloud für Elyra Budget."
         case .limitExceeded:

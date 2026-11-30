@@ -220,6 +220,7 @@ extension ContentView {
 
     @MainActor
     func runPostBootstrapStartupWork() async {
+        removeDuplicateRecords()
         migrateBudgetStatusThresholds()
         migrateLocalReceiptsToSyncableData()
         if cloudKitSyncMonitor.isCloudKitEnabled {

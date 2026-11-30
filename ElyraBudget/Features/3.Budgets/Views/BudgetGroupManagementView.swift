@@ -22,6 +22,8 @@ struct BudgetGroupManagementView: View {
     ) private var archivedGroups: [BudgetGroup]
 
     @State private var sharingGroup: BudgetGroup?
+    @State private var takeOverGroup: BudgetGroup?
+    @State private var groupPendingTakeOver: BudgetGroup?
     @State private var showingProUpgrade = false
     @State private var groupPendingDeletion: BudgetGroup?
     @State private var saveErrorMessage: String?
@@ -54,6 +56,17 @@ struct BudgetGroupManagementView: View {
                                     }
                                 } label: {
                                     Label("Bereich teilen", systemImage: "person.2.badge.plus")
+                                }
+
+                                if isSharedAreaParticipant(group) {
+                                    Button {
+                                        groupPendingTakeOver = group
+                                    } label: {
+                                        Label(
+                                            "Auf mein iCloud-Konto verschieben",
+                                            systemImage: "icloud.and.arrow.up"
+                                        )
+                                    }
                                 }
 
                                 Button {
@@ -163,6 +176,38 @@ struct BudgetGroupManagementView: View {
                         .navigationBarTitleDisplayMode(.inline)
                         #endif
                 }
+            }
+            .sheet(item: $takeOverGroup) { group in
+                NavigationStack {
+                    CloudKitSharingView(group: group, takeOverOwnership: true)
+                        .ignoresSafeArea()
+                        .navigationTitle("Auf mein Konto verschieben")
+                        #if os(iOS)
+                        .navigationBarTitleDisplayMode(.inline)
+                        #endif
+                }
+            }
+            .alert(
+                "Auf dein iCloud-Konto verschieben?",
+                isPresented: Binding(
+                    get: { groupPendingTakeOver != nil },
+                    set: { if !$0 { groupPendingTakeOver = nil } }
+                )
+            ) {
+                Button("Verschieben") {
+                    guard proAccess.hasPro else {
+                        groupPendingTakeOver = nil
+                        showingProUpgrade = true
+                        return
+                    }
+                    takeOverGroup = groupPendingTakeOver
+                    groupPendingTakeOver = nil
+                }
+                Button("Abbrechen", role: .cancel) {
+                    groupPendingTakeOver = nil
+                }
+            } message: {
+                Text("Der Bereich wird danach in deinem iCloud-Speicher abgelegt und zählt zu deinem Speicherplatz. Lade die andere Person anschließend erneut ein. Sobald sie die Einladung annimmt, wird ihr alter Bereich gelöscht und ihr Speicher frei. Bis dahin wird nicht zwischen euch synchronisiert. Deine Daten bleiben erhalten.")
             }
             .sheet(isPresented: $showingProUpgrade) {
                 ProUpgradeView(feature: "Geteilte Budgetbereiche")

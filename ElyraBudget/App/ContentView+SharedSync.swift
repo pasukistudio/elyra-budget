@@ -27,7 +27,24 @@ extension ContentView {
     @MainActor
     func handleScenePhaseChange(_ newPhase: ScenePhase) {
         if newPhase == .background {
+            #if os(iOS)
+            // Without a background task iOS may suspend the app within
+            // seconds and the final upload would be cut off.
+            var taskID = UIBackgroundTaskIdentifier.invalid
+            taskID = UIApplication.shared.beginBackgroundTask(withName: "shared-area-upload") {
+                UIApplication.shared.endBackgroundTask(taskID)
+                taskID = .invalid
+            }
+            Task {
+                await uploadSharedAreasIfNeeded()
+                if taskID != .invalid {
+                    UIApplication.shared.endBackgroundTask(taskID)
+                    taskID = .invalid
+                }
+            }
+            #else
             Task { await uploadSharedAreasIfNeeded() }
+            #endif
             return
         }
         guard newPhase == .active else { return }

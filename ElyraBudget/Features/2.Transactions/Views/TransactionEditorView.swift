@@ -210,7 +210,7 @@ struct TransactionEditorView: View {
                     guard let url = try result.get().first else { return }
                     let filename = try TransactionReceiptService.importFile(from: url)
                     receiptFilename = filename
-                    receiptData = TransactionReceiptService.data(for: filename)
+                    receiptData = TransactionReceiptService.syncableData(for: filename)
                 } catch {
                     saveErrorMessage = "Der Beleg konnte nicht gespeichert werden."
                 }

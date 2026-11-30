@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import CloudKit
 import SwiftData
@@ -352,6 +353,7 @@ final class CloudKitSharedAreaService {
         defaults.removeObject(forKey: sharedAreaOwnerKeyStatic(for: groupID))
         defaults.removeObject(forKey: "elyraBudget.cloudKitSharedAreaLastSync." + groupID.uuidString)
         defaults.removeObject(forKey: changeTagKeyPrefix + groupID.uuidString)
+        defaults.removeObject(forKey: "elyraBudget.cloudKitReceiptDigests." + groupID.uuidString)
         defaults.set(true, forKey: "elyraBudget.cloudKitSharedAreaSuppressed." + groupID.uuidString)
     }
 
@@ -416,15 +418,101 @@ final class CloudKitSharedAreaService {
 
         let syncDate = Date()
         root["updatedAt"] = syncDate as CKRecordValue
-        let receiptRecords = try makeReceiptRecords(for: group, snapshot: snapshot, root: root)
+        let (receiptRecords, receiptDigestUpdates) = try makeReceiptRecords(
+            for: group,
+            snapshot: snapshot,
+            root: root
+        )
         defer { cleanupReceiptRecords(receiptRecords) }
+        // The share's root must exist before children can reference it as
+        // parent, so here the root is saved first. Hydration tolerates the
+        // short window in which a receipt record is still missing.
         try await Self.saveRecordsChecked([root, share], in: database)
         try await Self.saveReceiptRecordsChecked(receiptRecords, in: database)
+        storeReceiptDigests(receiptDigestUpdates, for: group.id)
         UserDefaults.standard.set(true, forKey: sharedAreaKey(for: group.id))
         UserDefaults.standard.set(zoneID.ownerName, forKey: sharedAreaOwnerKey(for: group.id))
         setLastSyncDate(syncDate, for: group.id)
         await registerChangeSubscriptionsIfNeeded()
         return share
+    }
+
+    // MARK: - Ownership transfer
+
+    private static func ownershipTransferKey(for groupID: UUID) -> String {
+        "elyraBudget.cloudKitOwnershipTransfer." + groupID.uuidString
+    }
+
+    /// True for a shared zone that belongs to the previous owner of an area
+    /// this device has taken over. Discovery must not switch back to it.
+    static func isReplacedOwnerZone(ownerName: String, for groupID: UUID) -> Bool {
+        UserDefaults.standard.string(forKey: ownershipTransferKey(for: groupID)) == ownerName
+    }
+
+    /// Moves a shared area to this account: the area is stored in this
+    /// account's iCloud and counts against its storage. Useful when the
+    /// current owner's iCloud storage is full. Call before `prepareShare`;
+    /// afterwards the other person has to accept a new invitation, which
+    /// also frees the storage of the old area.
+    func beginOwnershipTransfer(group: BudgetGroup, modelContext: ModelContext) async throws {
+        let groupID = group.id
+        guard Self.isShared(groupID: groupID), !Self.isSharedAreaOwner(groupID: groupID) else { return }
+        let defaults = UserDefaults.standard
+        let previousOwner = defaults.string(forKey: sharedAreaOwnerKey(for: groupID))
+
+        // Start from the newest server state so the new area is complete.
+        do {
+            try await pullSharedArea(group: group, modelContext: modelContext)
+        } catch {
+            // A full owner storage only blocks uploads; the data was applied.
+            guard Self.underlyingCloudKitError(in: error)?.code == .quotaExceeded else { throw error }
+        }
+
+        if let previousOwner {
+            defaults.set(previousOwner, forKey: Self.ownershipTransferKey(for: groupID))
+        }
+        defaults.removeObject(forKey: changeTagKey(for: groupID))
+        defaults.removeObject(forKey: receiptDigestsKey(for: groupID))
+        resumeUploads(for: groupID)
+    }
+
+    /// Called when this device accepts an area owned by somebody else. If this
+    /// device used to own the same area, its old copy is removed from this
+    /// account's iCloud so the storage is freed. Failures are logged only:
+    /// the new area works without it.
+    private func retireOwnedAreaIfReplaced(groupID: UUID, newOwnerName: String) async {
+        let defaults = UserDefaults.standard
+        let previousOwner = defaults.string(forKey: sharedAreaOwnerKey(for: groupID))
+        let wasOwner = Self.isShared(groupID: groupID)
+            && (previousOwner == nil || previousOwner == CKCurrentUserDefaultName)
+        guard newOwnerName != CKCurrentUserDefaultName else { return }
+        if wasOwner {
+            let database = container.privateCloudDatabase
+            let recordID = CKRecord.ID(recordName: groupID.uuidString, zoneID: zoneID)
+            do {
+                let root = try await retryingCloudKitOperation {
+                    try await database.record(for: recordID)
+                }
+                var ids = [recordID]
+                if let shareReference = root.share { ids.append(shareReference.recordID) }
+                try await retryingCloudKitOperation {
+                    try await Self.deleteRecordsChecked(ids, in: database)
+                }
+            } catch let error as CKError where error.code == .unknownItem {
+                // Already gone.
+            } catch {
+                AppLogger.persistence.error(
+                    "Alter geteilter Bereich konnte nicht entfernt werden: \(error.localizedDescription)"
+                )
+            }
+        }
+        if previousOwner != newOwnerName {
+            defaults.removeObject(forKey: changeTagKey(for: groupID))
+            defaults.removeObject(forKey: sharedAreaLastSyncKey(for: groupID))
+            defaults.removeObject(forKey: receiptDigestsKey(for: groupID))
+        }
+        defaults.removeObject(forKey: Self.ownershipTransferKey(for: groupID))
+        resumeUploads(for: groupID)
     }
 
     func importAcceptedShare(
@@ -455,6 +543,10 @@ final class CloudKitSharedAreaService {
         ) else {
             throw SharedBudgetAreaError.receiptHydrationIncomplete
         }
+        await retireOwnedAreaIfReplaced(
+            groupID: group.id,
+            newOwnerName: rootRecordID.zoneID.ownerName
+        )
         UserDefaults.standard.removeObject(
             forKey: "elyraBudget.cloudKitSharedAreaSuppressed." + group.id.uuidString
         )
@@ -508,6 +600,7 @@ final class CloudKitSharedAreaService {
         ) else {
             throw SharedBudgetAreaError.receiptHydrationIncomplete
         }
+        await retireOwnedAreaIfReplaced(groupID: group.id, newOwnerName: ownerName)
         defaults.removeObject(
             forKey: "elyraBudget.cloudKitSharedAreaSuppressed." + group.id.uuidString
         )
@@ -572,12 +665,21 @@ final class CloudKitSharedAreaService {
                 ) {
                     continue
                 }
+                // After taking over an area, the previous owner's zone stays
+                // visible until that person accepts the new invitation.
+                if Self.isReplacedOwnerZone(ownerName: zone.zoneID.ownerName, for: groupID) {
+                    continue
+                }
                 let existingGroup = try modelContext.fetch(
                     FetchDescriptor<BudgetGroup>(
                         predicate: #Predicate { $0.id == groupID }
                     )
                 ).first
                 if let existingGroup {
+                    await retireOwnedAreaIfReplaced(
+                        groupID: groupID,
+                        newOwnerName: zone.zoneID.ownerName
+                    )
                     UserDefaults.standard.set(true, forKey: sharedAreaKey(for: groupID))
                     UserDefaults.standard.set(
                         zone.zoneID.ownerName,
@@ -586,7 +688,10 @@ final class CloudKitSharedAreaService {
                     // Do not advance the sync cursor before the normal pull
                     // path has merged this remote snapshot. Otherwise the
                     // next pull sees an equal timestamp and skips the import.
-                    importedGroups.append(existingGroup)
+                    // Known areas are not returned: callers switch the
+                    // selection to returned groups, which must only happen
+                    // for areas that were newly imported.
+                    _ = existingGroup
                     continue
                 }
 
@@ -610,7 +715,52 @@ final class CloudKitSharedAreaService {
             }
         }
 
+        await markOwnedSharedAreasOnThisDevice(modelContext: modelContext)
         return importedGroups
+    }
+
+    /// The "shared" flag lives in UserDefaults and is therefore per device.
+    /// A second device of the owner never ran `prepareShare`, so it would
+    /// treat the area as private: deletions would create no tombstones and
+    /// removing the area would leave the CloudKit record and share behind.
+    /// Recover the flag from the owner's own zone. Data itself arrives through
+    /// the normal SwiftData mirroring, so nothing is imported here.
+    private func markOwnedSharedAreasOnThisDevice(modelContext: ModelContext) async {
+        let database = container.privateCloudDatabase
+        let query = CKQuery(recordType: "SharedBudgetArea", predicate: NSPredicate(value: true))
+        let matches: [(CKRecord.ID, Result<CKRecord, Error>)]
+        do {
+            (matches, _) = try await retryingCloudKitOperation {
+                try await database.records(matching: query, inZoneWith: zoneID)
+            }
+        } catch {
+            // No zone yet means this account never shared anything.
+            if let ckError = Self.underlyingCloudKitError(in: error),
+               ckError.code == .zoneNotFound || ckError.code == .unknownItem {
+                return
+            }
+            AppLogger.persistence.error(
+                "Eigene geteilte Bereiche konnten nicht geprüft werden: \(error.localizedDescription)"
+            )
+            return
+        }
+
+        for (_, result) in matches {
+            guard case .success(let record) = result,
+                  let groupID = UUID(uuidString: record.recordID.recordName) else { continue }
+            let defaults = UserDefaults.standard
+            if defaults.bool(forKey: "elyraBudget.cloudKitSharedAreaSuppressed." + groupID.uuidString)
+                || defaults.bool(forKey: "elyraBudget.cloudKitSharedAreaPendingDeletion." + groupID.uuidString)
+                || Self.isShared(groupID: groupID) {
+                continue
+            }
+            let exists = (try? modelContext.fetchCount(
+                FetchDescriptor<BudgetGroup>(predicate: #Predicate { $0.id == groupID })
+            )) ?? 0
+            guard exists > 0 else { continue }
+            defaults.set(true, forKey: sharedAreaKey(for: groupID))
+            defaults.set(CKCurrentUserDefaultName, forKey: sharedAreaOwnerKey(for: groupID))
+        }
     }
 
     func updateSharedArea(
@@ -623,6 +773,36 @@ final class CloudKitSharedAreaService {
         }
         Self.clearUnavailableFailureCount(for: group.id)
         try await upload(group: group, record: record, database: database)
+    }
+
+    /// While the owner's iCloud storage is full every upload fails. Retrying
+    /// every 15 seconds only burns battery and quota requests, so uploads for
+    /// that area pause for a while. Pulling continues, and the stored error
+    /// keeps the failure visible to the user.
+    private static let uploadSuspensionInterval: TimeInterval = 15 * 60
+    private var uploadSuspensions: [UUID: (until: Date, error: Error)] = [:]
+    private var appliedWhileSuspended: [UUID: String] = [:]
+
+    private func throwIfUploadSuspended(for groupID: UUID) throws {
+        guard let suspension = uploadSuspensions[groupID] else { return }
+        if suspension.until > Date() {
+            throw suspension.error
+        }
+        uploadSuspensions[groupID] = nil
+    }
+
+    private func suspendUploadsIfStorageFull(_ error: Error, groupID: UUID) {
+        guard Self.underlyingCloudKitError(in: error)?.code == .quotaExceeded else { return }
+        uploadSuspensions[groupID] = (
+            Date().addingTimeInterval(Self.uploadSuspensionInterval),
+            error
+        )
+    }
+
+    /// Lets the user retry right away after freeing storage.
+    func resumeUploads(for groupID: UUID) {
+        uploadSuspensions[groupID] = nil
+        appliedWhileSuspended[groupID] = nil
     }
 
     func pullSharedArea(
@@ -640,6 +820,13 @@ final class CloudKitSharedAreaService {
         }
         Self.clearUnavailableFailureCount(for: group.id)
         let storedChangeTag = changeTag(for: group.id)
+        // Uploads are paused (owner's storage full) and nothing new arrived
+        // since the last time remote changes were applied: skip the download.
+        if uploadSuspensions[group.id].map({ $0.until > Date() }) == true,
+           let probedTag = probe?.changeTag,
+           appliedWhileSuspended[group.id] == probedTag {
+            try throwIfUploadSuspended(for: group.id)
+        }
         // The server's change tag is the authoritative signal that the record
         // changed. Comparing `updatedAt` against a local date depends on the
         // device clocks: a participant whose clock runs behind would write an
@@ -661,6 +848,26 @@ final class CloudKitSharedAreaService {
         let localModifiedAt = latestLocalModification(for: group)
 
         if localModifiedAt > remoteUpdatedAt.addingTimeInterval(0.5) {
+            // Take over what the server already has before pushing. If the
+            // upload fails (for example because the owner's iCloud storage is
+            // full), incoming changes must still reach this device.
+            if record.recordChangeTag != storedChangeTag,
+               let data = record["payload"] as? Data,
+               let remoteSnapshot = try? SharedBudgetAreaSnapshot.decode(data) {
+                let merged = remoteSnapshot.merged(with: SharedBudgetAreaSnapshot(group: group))
+                _ = try merged.apply(to: modelContext)
+                _ = await hydrateReceiptAssets(
+                    for: merged,
+                    group: group,
+                    modelContext: modelContext,
+                    database: database,
+                    zoneID: recordID.zoneID
+                )
+            }
+            if uploadSuspensions[group.id].map({ $0.until > Date() }) == true {
+                appliedWhileSuspended[group.id] = record.recordChangeTag
+            }
+            try throwIfUploadSuspended(for: group.id)
             try await upload(group: group, record: record, database: database)
             return
         }
@@ -779,13 +986,12 @@ final class CloudKitSharedAreaService {
             latest = date
         }
 
-        for contribution in (group.savingsGoals ?? []).flatMap({ $0.contributions ?? [] }) {
-            if contribution.date > latest {
-                latest = contribution.date
-            }
-            if contribution.updatedAt > latest {
-                latest = contribution.updatedAt
-            }
+        // Only `updatedAt` counts as a modification. `contribution.date` is
+        // user data and may lie in the future, which would otherwise make the
+        // local copy look newer than the server on every sync pass.
+        for contribution in (group.savingsGoals ?? []).flatMap({ $0.contributions ?? [] })
+        where contribution.updatedAt > latest {
+            latest = contribution.updatedAt
         }
         return latest
     }
@@ -837,7 +1043,7 @@ final class CloudKitSharedAreaService {
             candidate["updatedAt"] = syncDate as CKRecordValue
 
             do {
-                let receiptRecords = try makeReceiptRecords(
+                let (receiptRecords, receiptDigestUpdates) = try makeReceiptRecords(
                     for: group,
                     snapshot: candidateSnapshot,
                     root: candidate
@@ -850,6 +1056,7 @@ final class CloudKitSharedAreaService {
                 try await retryingCloudKitOperation {
                     try await Self.saveReceiptRecordsChecked(receiptRecords, in: database)
                 }
+                storeReceiptDigests(receiptDigestUpdates, for: groupID)
                 let savedRecords = try await retryingCloudKitOperation {
                     try await Self.saveRecordsChecked([candidate], in: database)
                 }
@@ -875,22 +1082,39 @@ final class CloudKitSharedAreaService {
                     candidateSnapshot = remoteSnapshot.merged(with: candidateSnapshot)
                 }
                 candidate = serverRecord
+            } catch {
+                suspendUploadsIfStorageFull(error, groupID: groupID)
+                throw error
             }
         }
 
         throw SharedBudgetAreaError.conflictRetryLimitExceeded
     }
 
+    /// Builds receipt records for attachments the server does not have yet.
+    /// A SHA-256 digest per receipt is remembered after a successful upload,
+    /// so editing one transaction no longer re-uploads every receipt image.
     private func makeReceiptRecords(
         for group: BudgetGroup,
         snapshot: SharedBudgetAreaSnapshot,
         root: CKRecord
-    ) throws -> [CKRecord] {
+    ) throws -> (records: [CKRecord], digests: [String: String]) {
+        let known = receiptDigests(for: group.id)
+        let transactionsByID = Dictionary(
+            (group.transactions ?? []).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
         var records: [CKRecord] = []
+        var digests: [String: String] = [:]
         for item in snapshot.transactions {
             guard let receiptRecordName = item.receiptRecordName,
-                  let transaction = (group.transactions ?? []).first(where: { $0.id == item.id }),
+                  let transaction = transactionsByID[item.id],
                   let receiptData = transaction.receiptData else { continue }
+
+            let digest = SHA256.hash(data: receiptData)
+                .map { String(format: "%02x", $0) }
+                .joined()
+            if known[receiptRecordName] == digest { continue }
 
             let url = FileManager.default.temporaryDirectory
                 .appendingPathComponent("elyra-receipt-\(item.id.uuidString)")
@@ -903,8 +1127,30 @@ final class CloudKitSharedAreaService {
             record["transactionID"] = item.id.uuidString as CKRecordValue
             record["asset"] = CKAsset(fileURL: url)
             records.append(record)
+            digests[receiptRecordName] = digest
         }
-        return records
+        return (records, digests)
+    }
+
+    private func receiptDigestsKey(for groupID: UUID) -> String {
+        "elyraBudget.cloudKitReceiptDigests." + groupID.uuidString
+    }
+
+    private func receiptDigests(for groupID: UUID) -> [String: String] {
+        UserDefaults.standard.dictionary(forKey: receiptDigestsKey(for: groupID)) as? [String: String] ?? [:]
+    }
+
+    private func storeReceiptDigests(_ digests: [String: String], for groupID: UUID) {
+        guard !digests.isEmpty else { return }
+        var all = receiptDigests(for: groupID)
+        all.merge(digests) { _, new in new }
+        UserDefaults.standard.set(all, forKey: receiptDigestsKey(for: groupID))
+    }
+
+    private func forgetReceiptDigest(_ recordName: String, for groupID: UUID) {
+        var all = receiptDigests(for: groupID)
+        guard all.removeValue(forKey: recordName) != nil else { return }
+        UserDefaults.standard.set(all, forKey: receiptDigestsKey(for: groupID))
     }
 
     private func hydrateReceiptAssets(
@@ -940,6 +1186,7 @@ final class CloudKitSharedAreaService {
                 // after an older installation already removed the record.
                 // Keep the stable reference so another device can recreate
                 // the asset, but do not block the complete shared-area sync.
+                forgetReceiptDigest(item.receiptRecordName!, for: group.id)
                 AppLogger.persistence.error(
                     "CloudKit-Beleg-Record fehlt weiterhin: \(error.localizedDescription)"
                 )

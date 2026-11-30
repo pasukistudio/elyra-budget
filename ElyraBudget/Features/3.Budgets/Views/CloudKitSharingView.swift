@@ -1,5 +1,6 @@
 import CloudKit
 import os
+import SwiftData
 import SwiftUI
 
 #if os(iOS)
@@ -7,6 +8,10 @@ import UIKit
 
 struct CloudKitSharingView: View {
     let group: BudgetGroup
+    /// Move an area owned by somebody else to this account first.
+    var takeOverOwnership = false
+
+    @Environment(\.modelContext) private var modelContext
 
     @State private var share: CKShare?
     @State private var errorMessage: String?
@@ -55,6 +60,12 @@ struct CloudKitSharingView: View {
 
         Task {
             do {
+                if takeOverOwnership {
+                    try await CloudKitSharedAreaService.shared.beginOwnershipTransfer(
+                        group: group,
+                        modelContext: modelContext
+                    )
+                }
                 share = try await CloudKitSharedAreaService.shared.prepareShare(for: group)
             } catch {
                 errorMessage = CloudKitSharedAreaService.userMessage(for: error, groupID: nil)
@@ -119,6 +130,10 @@ private struct CloudKitShareController: UIViewControllerRepresentable {
 #if os(macOS)
 struct CloudKitSharingView: View {
     let group: BudgetGroup
+    /// Move an area owned by somebody else to this account first.
+    var takeOverOwnership = false
+
+    @Environment(\.modelContext) private var modelContext
 
     @State private var shareURL: URL?
     @State private var errorMessage: String?
@@ -143,6 +158,12 @@ struct CloudKitSharingView: View {
                 Button("Freigabe vorbereiten") {
                     Task {
                         do {
+                            if takeOverOwnership {
+                                try await CloudKitSharedAreaService.shared.beginOwnershipTransfer(
+                                    group: group,
+                                    modelContext: modelContext
+                                )
+                            }
                             let share = try await CloudKitSharedAreaService.shared.prepareShare(for: group)
                             shareURL = share.url
                         } catch {

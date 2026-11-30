@@ -6,6 +6,9 @@
 //
 
 import Foundation
+#if canImport(UIKit)
+import UIKit
+#endif
 import CloudKit
 import CoreData
 import SwiftData
@@ -225,5 +228,70 @@ extension ElyraBudgetTests {
         #expect(records.first?.groupID == groupID)
         #expect(records.first?.key == "deleted-transaction")
         #expect(records.first?.kindRawValue == SharedBudgetAreaRecordKind.transaction.rawValue)
+    }
+}
+
+@MainActor
+extension ElyraBudgetTests {
+    @Test func duplicateCleanerMergesChildrenIntoNewestCopy() throws {
+        let container = try ModelContainer(
+            for: Schema([
+                UserSettings.self, BudgetGroup.self, BudgetGroupMonthlyAllocation.self,
+                Budget.self, Transaction.self, FixedCost.self, SavingsGoal.self,
+                SavingsContribution.self, SharedBudgetAreaTombstoneRecord.self
+            ]),
+            configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
+        )
+        let context = container.mainContext
+
+        let older = BudgetGroup(name: "Alt", iconName: "person.fill")
+        older.updatedAt = Date(timeIntervalSince1970: 100)
+        let newer = BudgetGroup(name: "Neu", iconName: "person.fill")
+        newer.id = older.id
+        newer.updatedAt = Date(timeIntervalSince1970: 200)
+        context.insert(older)
+        context.insert(newer)
+
+        let budget = Budget(name: "Essen", iconName: "cart.fill", iconColorHex: "#FF9500", limit: 100, group: older)
+        context.insert(budget)
+        try context.save()
+
+        let removed = try DuplicateRecordCleaner.run(in: context)
+
+        let groups = try context.fetch(FetchDescriptor<BudgetGroup>())
+        #expect(removed == 1)
+        #expect(groups.count == 1)
+        #expect(groups.first?.name == "Neu")
+        #expect(budget.group === groups.first)
+    }
+}
+
+extension ElyraBudgetTests {
+    @Test func receiptImagesAreDownscaledForSync() throws {
+        #if canImport(UIKit)
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 3_000, height: 2_000))
+        let original = renderer.jpegData(withCompressionQuality: 1) { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 3_000, height: 2_000))
+        }
+        let reduced = try #require(
+            TransactionReceiptService.downscaledImageData(original, maxPixelSize: 1_600, quality: 0.7)
+        )
+        #expect(reduced.count < original.count)
+        #endif
+        #expect(TransactionReceiptService.downscaledImageData(Data("%PDF-1.4".utf8), maxPixelSize: 1_600, quality: 0.7) == nil)
+    }
+}
+
+extension ElyraBudgetTests {
+    @Test func replacedOwnerZoneIsRecognizedAfterOwnershipTransfer() {
+        let groupID = UUID()
+        let key = "elyraBudget.cloudKitOwnershipTransfer." + groupID.uuidString
+        defer { UserDefaults.standard.removeObject(forKey: key) }
+
+        #expect(!CloudKitSharedAreaService.isReplacedOwnerZone(ownerName: "_sophie", for: groupID))
+        UserDefaults.standard.set("_sophie", forKey: key)
+        #expect(CloudKitSharedAreaService.isReplacedOwnerZone(ownerName: "_sophie", for: groupID))
+        #expect(!CloudKitSharedAreaService.isReplacedOwnerZone(ownerName: "_other", for: groupID))
     }
 }
