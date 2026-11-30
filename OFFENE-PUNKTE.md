@@ -21,6 +21,9 @@ Stand: 30.11.2026
       Fixkosten). Die Planer prüfen nur vorhandene Buchungen und legen eine
       gelöschte beim nächsten Start wieder an. Unabhängig von iCloud; beim
       eigenen Abgleich würde es hin und her gehen.
+      **Entschieden (30.11.2026):** Behebung zusammen mit dem Umstieg auf
+      Supabase, **bevor** echte Daten damit abgeglichen werden. Bis dahin beim
+      betroffenen Sparziel oder der Fixkoste das automatische Buchen ausschalten.
 
 ## Eigener Abgleich
 
