@@ -256,29 +256,15 @@ struct FixedCostsView: View {
         )
     }
 
+    private var repository: any FixedCostRepository {
+        SwiftDataFixedCostRepository(modelContext: modelContext)
+    }
+
     private func delete(_ fixedCost: FixedCost) {
-        let groupID = fixedCost.group?.id
-        modelContext.delete(fixedCost)
-        if let groupID {
-            CloudKitSharedAreaService.prepareDeletion(
-                key: fixedCost.id.uuidString,
-                kind: .fixedCost,
-                groupID: groupID,
-                modelContext: modelContext
-            )
-        }
         do {
-            try modelContext.save()
-            if let groupID {
-                CloudKitSharedAreaService.finalizeDeletion(
-                    key: fixedCost.id.uuidString,
-                    kind: .fixedCost,
-                    groupID: groupID
-                )
-            }
+            try repository.delete(fixedCost)
             rescheduleNotifications()
         } catch {
-            modelContext.rollback()
             saveErrorMessage = error.localizedDescription
         }
         fixedCostToDelete = nil
@@ -286,27 +272,9 @@ struct FixedCostsView: View {
 
     private func book(_ item: FixedCostDueItem) {
         do {
-            try FixedCostScheduler.book(
-                fixedCost: item.fixedCost,
-                dueDate: item.dueDate,
-                savingsGoals: savingsGoals,
-                modelContext: modelContext
-            )
-            let allTransactions = try modelContext.fetch(FetchDescriptor<Transaction>())
-            let allContributions = try modelContext.fetch(FetchDescriptor<SavingsContribution>())
-            for transaction in allTransactions {
-                try TransactionRoundUpService.applyIfNeeded(
-                    to: transaction,
-                    group: transaction.effectiveGroup,
-                    savingsGoals: savingsGoals,
-                    contributions: allContributions,
-                    modelContext: modelContext
-                )
-            }
+            try repository.book(item, savingsGoals: savingsGoals)
             rescheduleNotifications()
-        }
-        catch {
-            modelContext.rollback()
+        } catch {
             saveErrorMessage = error.localizedDescription
         }
     }
@@ -315,12 +283,8 @@ struct FixedCostsView: View {
         var allFixedCosts = fixedCosts
         var allTransactions = transactions
         do {
-            allFixedCosts = try modelContext.fetch(
-                FetchDescriptor<FixedCost>(sortBy: [SortDescriptor(\.createdAt)])
-            )
-            allTransactions = try modelContext.fetch(
-                FetchDescriptor<Transaction>(sortBy: [SortDescriptor(\.date)])
-            )
+            allFixedCosts = try repository.allFixedCosts()
+            allTransactions = try repository.allTransactions()
         } catch {
             AppLogger.persistence.error(
                 "Daten für Fixkostenbenachrichtigungen konnten nicht geladen werden: \(error)"

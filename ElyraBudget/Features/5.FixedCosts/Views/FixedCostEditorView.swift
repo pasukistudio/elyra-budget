@@ -219,60 +219,29 @@ struct FixedCostEditorView: View {
             saveErrorMessage = "Das ausgewählte Budget gehört zu einem anderen Budgetbereich."
             return
         }
-        let value = fixedCost ?? FixedCost()
-        let normalizedAnchorDate = Calendar.autoupdatingCurrent.startOfDay(for: anchorDate)
-        let normalizedPauseDate = isPaused
-            ? Calendar.autoupdatingCurrent.startOfDay(for: pauseUntil)
-            : nil
-        let normalizedDayOfMonth = min(
-            max(Calendar.autoupdatingCurrent.component(.day, from: anchorDate), 1),
-            31
+        let draft = FixedCostDraft(
+            title: title,
+            amount: amount,
+            frequency: frequency,
+            schedule: schedule,
+            anchorDate: anchorDate,
+            automaticBooking: automaticBooking,
+            reminderEnabled: reminderEnabled,
+            isPaused: isPaused,
+            pauseUntil: pauseUntil,
+            note: note,
+            budget: selectedBudget,
+            group: effectiveGroup
         )
-        let configurationChanged = fixedCost.map {
-            $0.amount != abs(amount)
-                || $0.frequency != frequency
-                || $0.schedule != schedule
-                || $0.anchorDate != normalizedAnchorDate
-                || $0.dayOfMonth != normalizedDayOfMonth
-                || $0.automaticBooking != automaticBooking
-                || $0.reminderEnabled != reminderEnabled
-                || $0.isPaused != isPaused
-                || $0.pauseUntil != normalizedPauseDate
-                || $0.budget !== selectedBudget
-                || $0.group !== effectiveGroup
-        } ?? false
-        value.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        value.amount = abs(amount)
-        value.frequency = frequency
-        value.schedule = schedule
-        value.anchorDate = normalizedAnchorDate
-        value.dayOfMonth = normalizedDayOfMonth
-        if fixedCost == nil {
-            value.configurationEffectiveDate = normalizedAnchorDate
-        } else if configurationChanged {
-            value.configurationEffectiveDate = max(
-                Calendar.autoupdatingCurrent.startOfDay(for: .now),
-                normalizedAnchorDate
-            )
-        }
-        value.automaticBooking = automaticBooking
-        value.reminderEnabled = reminderEnabled
-        value.isPaused = isPaused
-        value.pauseUntil = normalizedPauseDate
-        value.note = note
-        value.budget = selectedBudget
-        value.group = effectiveGroup
-        value.updatedAt = .now
-        if fixedCost == nil { modelContext.insert(value) }
+        let repository: any FixedCostRepository = SwiftDataFixedCostRepository(modelContext: modelContext)
         do {
-            try modelContext.save()
+            let value = try repository.save(draft, to: fixedCost)
 
             if value.automaticBooking {
-                try FixedCostScheduler.processAutomaticBookings(
-                    fixedCosts: [value],
+                try repository.processAutomaticBookings(
+                    for: value,
                     savingsGoals: savingsGoals,
-                    transactions: transactions,
-                    modelContext: modelContext
+                    transactions: transactions
                 )
             }
 
@@ -283,9 +252,7 @@ struct FixedCostEditorView: View {
 
                 let allFixedCosts: [FixedCost]
                 do {
-                    allFixedCosts = try modelContext.fetch(
-                        FetchDescriptor<FixedCost>(sortBy: [SortDescriptor(\.createdAt)])
-                    )
+                    allFixedCosts = try repository.allFixedCosts()
                 } catch {
                     AppLogger.persistence.error(
                         "Fixkosten für die Benachrichtigungsplanung konnten nicht geladen werden: \(error)"
@@ -300,7 +267,6 @@ struct FixedCostEditorView: View {
 
             dismiss()
         } catch {
-            modelContext.rollback()
             saveErrorMessage = error.localizedDescription
         }
     }
