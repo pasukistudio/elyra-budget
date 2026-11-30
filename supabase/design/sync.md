@@ -19,25 +19,38 @@ PowerSync bleibt eine spätere Möglichkeit, wenn die App stark wächst.
 - Löschen heißt `deleted_at` setzen. Geräte erfahren so davon. Gelöschtes
   bleibt gelöscht, auch wenn ein anderes Gerät den Eintrag noch bearbeitet.
 
+## Wie Änderungen erkannt werden
+
+Das Gerät merkt sich je Datensatz einen Fingerabdruck des zuletzt abgeglichenen
+Stands (`SyncState`, eine Datei pro Konto). Abweichend vom ersten Entwurf wird
+dafür **nicht** der SwiftData-Verlauf genutzt: So bleiben die Datenmodelle und
+das iCloud-Schema unverändert, und jeder Schreibweg wird erfasst. Der Preis:
+Bei jedem Abgleich werden alle Daten gelesen.
+
+- Fingerabdruck weicht ab oder fehlt: hochladen.
+- Bekannt, aber lokal nicht mehr vorhanden: als gelöscht markieren.
+
 ## Hochladen
 
-1. Lokale Änderungen seit dem letzten Mal aus dem SwiftData-Verlauf lesen.
-2. Je Datensatz die ganze Zeile per `upsert` senden, Eltern vor Kindern:
-   Haushalt, Budgets, Fixkosten, Sparziele, Buchungen, Beiträge.
-   Der Haushalt selbst wird beim ersten Mal mit `insert` angelegt.
-3. Erst nach Erfolg die Verlaufsmarke weiterschieben. Bricht es ab, wird
-   derselbe Stand erneut gesendet.
+Je Datensatz die ganze Zeile per `upsert`, Eltern vor Kindern. Der Haushalt
+selbst wird beim ersten Mal mit `insert` angelegt. Jeder fertige Schritt wird
+gemerkt, ein Abbruch lässt sich wiederholen.
 
 ## Herunterladen
 
 1. Zählerstand `H` des Haushalts erfragen (`household_seq`).
 2. Je Tabelle alle Zeilen mit `change_seq > letzterStand` und `<= H` holen.
-3. In SwiftData übernehmen, als eigener Autor, damit die Übernahme nicht
-   wieder hochgeladen wird. Dann `H` als letzten Stand merken.
+3. In SwiftData übernehmen, Fingerabdrücke und `H` merken.
 
-Erst hochladen, dann herunterladen. Ausgelöst beim Öffnen, nach lokalen
-Änderungen und beim Wechsel in den Hintergrund. Live-Benachrichtigungen können
-später dazukommen.
+Erst hochladen, dann herunterladen. Beim **ersten** Kontakt mit einem Haushalt
+ist es umgekehrt, damit ein veralteter lokaler Stand den Server nicht
+überschreibt.
+
+## Schutzregeln
+
+- Ganze Haushalte löscht der Abgleich nie.
+- Sollen mehr als 20 und mehr als die Hälfte der Einträge gelöscht werden,
+  hält er an.
 
 ## Konflikte
 
@@ -51,30 +64,15 @@ Ein- und Auszahlungen sind eigene Zeilen und überschreiben sich nicht.
 Die Liste der eigenen Haushalte wird bei jedem Abgleich geholt. Wird man
 entfernt, endet der Abgleich; die lokale Kopie wird nicht still gelöscht.
 
-## Ergebnis des Versuchs (30.11.2026, Simulator)
+## Stand (30.11.2026)
 
-`ElyraBudgetTests+History.swift` prüft die Annahmen mit eigenen Testmodellen:
+Gebaut unter `ElyraBudget/Shared/Services/Backend/Sync`, nur im Debug-Build,
+Start über *Konto (Test) ▸ Jetzt abgleichen*. Getestet mit zwei Geräten gegen
+einen nachgebildeten Server (`ElyraBudgetTests+SyncEngine.swift`). Gegen die
+echte Datenbank noch nicht gelaufen.
 
-- Der Verlauf meldet Einfügen, Ändern und Löschen, auch Kaskaden und das
-  Leeren von Beziehungen.
-- Mit `@Attribute(.preserveValueOnDeletion)` auf `id` ist beim Löschen die UUID
-  bekannt.
-- Autoren sind unterscheidbar, und ab einer Verlaufsmarke wird nur Neues
-  geliefert.
-- Das funktioniert auch mit einem für CloudKit eingerichteten Speicher.
-- Ein bestehender Speicher öffnet nach dem Hinzufügen der Markierung weiter,
-  und auch ältere Datensätze melden beim Löschen ihre UUID.
-
-Damit braucht es keine eigene Warteschlange.
-
-Noch offen:
-
-- Unter welchem Autor importiert iCloud? Ohne angemeldetes Konto nicht prüfbar;
-  auf einem echten Gerät nachsehen.
-- Ändert die Markierung etwas am CloudKit-Schema? Vor dem ersten TestFlight-
-  Build mit den echten Modellen prüfen.
-- Ist die Verlaufsmarke abgelaufen, muss das Gerät alles neu abgleichen.
-  Den Verlauf nicht selbst löschen, iCloud nutzt ihn.
+`ElyraBudgetTests+History.swift` hält den Versuch mit dem SwiftData-Verlauf
+fest, falls wir ihn später doch brauchen.
 
 ## Tests, bevor es jemand benutzt
 

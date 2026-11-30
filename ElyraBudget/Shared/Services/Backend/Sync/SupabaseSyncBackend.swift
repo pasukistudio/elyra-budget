@@ -1,0 +1,90 @@
+#if DEBUG
+import Foundation
+import Supabase
+
+/// The sync backend against the Supabase project.
+@MainActor
+struct SupabaseSyncBackend: SyncBackend {
+    private let client = BackendClient.shared
+    private let pageSize = 1_000
+
+    func householdIDs() async throws -> [UUID] {
+        let user = try await client.auth.session.user.id
+        let rows: [SyncRow] = try await client.from("household_members")
+            .select("household_id")
+            .eq("user_id", value: SyncFormat.key(user))
+            .execute()
+            .value
+        return rows.compactMap { $0.uuid("household_id") }
+    }
+
+    func sequence(of household: UUID) async throws -> Int {
+        try await client
+            .rpc("household_seq", params: ["household": SyncFormat.key(household)])
+            .execute()
+            .value
+    }
+
+    func rows(_ table: SyncTable, household: UUID, after: Int, upTo: Int) async throws -> [SyncRow] {
+        var result: [SyncRow] = []
+        while true {
+            let page: [SyncRow] = try await client.from(table.rawValue)
+                .select()
+                .eq(table.householdColumn, value: SyncFormat.key(household))
+                .gt("change_seq", value: after)
+                .lte("change_seq", value: upTo)
+                .order("change_seq")
+                .range(from: result.count, to: result.count + pageSize - 1)
+                .execute()
+                .value
+            result += page
+            if page.count < pageSize { return result }
+        }
+    }
+
+    func createHousehold(_ row: SyncRow) async throws {
+        // A plain insert: the membership only exists after the database
+        // trigger ran, so the new row cannot be returned yet.
+        try await client.from(SyncTable.households.rawValue)
+            .insert(row, returning: .minimal)
+            .execute()
+    }
+
+    func upsert(_ rows: [SyncRow], into table: SyncTable) async throws {
+        try await client.from(table.rawValue)
+            .upsert(rows, returning: .minimal)
+            .execute()
+    }
+
+    func markDeleted(_ ids: [String], in table: SyncTable) async throws {
+        guard case .string(let now) = SyncFormat.timestamp(.now) else { return }
+        try await client.from(table.rawValue)
+            .update(["deleted_at": now], returning: .minimal)
+            .in("id", values: ids)
+            .execute()
+    }
+}
+
+/// Where the memory of the last sync is kept, one file per account.
+struct SyncStateStore {
+    let url: URL
+
+    init(user: UUID) {
+        url = URL.applicationSupportDirectory
+            .appending(path: "sync-state-\(SyncFormat.key(user)).json")
+    }
+
+    func load() -> SyncState {
+        guard let data = try? Data(contentsOf: url),
+              let state = try? JSONDecoder().decode(SyncState.self, from: data) else { return SyncState() }
+        return state
+    }
+
+    func save(_ state: SyncState) throws {
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        try JSONEncoder().encode(state).write(to: url, options: .atomic)
+    }
+}
+#endif

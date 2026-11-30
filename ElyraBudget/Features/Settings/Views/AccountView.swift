@@ -1,6 +1,7 @@
 // Not released yet: available in debug builds only.
 #if DEBUG
 import AuthenticationServices
+import SwiftData
 import SwiftUI
 
 struct AccountView: View {
@@ -10,6 +11,7 @@ struct AccountView: View {
     @State private var codeSent = false
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.modelContext) private var modelContext
 
     private var cleanedEmail: String {
         email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -19,6 +21,7 @@ struct AccountView: View {
         Form {
             if account.isSignedIn {
                 signedInSection
+                syncSection
             } else {
                 appleSection
                 emailSection
@@ -48,8 +51,23 @@ struct AccountView: View {
                     code = ""
                 }
             }
+        }
+    }
+
+    private var syncSection: some View {
+        Section {
+            Button("Jetzt abgleichen") {
+                Task { await account.sync(modelContext) }
+            }
+            if let summary = account.syncSummary {
+                Text(summary)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("Abgleich (Test)")
         } footer: {
-            Text("Deine Daten werden noch nicht übertragen.")
+            Text("Lädt alle Bereiche dieser Test-App in dein Supabase-Projekt. Nur mit Testdaten verwenden.")
         }
     }
 

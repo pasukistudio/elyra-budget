@@ -1,0 +1,243 @@
+import Foundation
+import SwiftData
+import Testing
+@testable import ElyraBudget
+
+#if DEBUG
+/// Behaves like the database: a counter per household, soft deletion, and
+/// deleted rows stay deleted.
+@MainActor
+private final class FakeSyncServer: SyncBackend {
+    var tables: [SyncTable: [String: SyncRow]] = [:]
+    var counters: [String: Int] = [:]
+    var uploads = 0
+    var failUploadsOf: SyncTable?
+
+    struct Offline: Error {}
+
+    func householdIDs() async throws -> [UUID] {
+        (tables[.households] ?? [:]).keys.compactMap(UUID.init(uuidString:))
+    }
+
+    func sequence(of household: UUID) async throws -> Int {
+        counters[SyncFormat.key(household)] ?? 0
+    }
+
+    func rows(_ table: SyncTable, household: UUID, after: Int, upTo: Int) async throws -> [SyncRow] {
+        (tables[table] ?? [:]).values.filter { row in
+            let sequence = row.int("change_seq") ?? 0
+            return row.string(table.householdColumn) == SyncFormat.key(household)
+                && sequence > after && sequence <= upTo
+        }
+    }
+
+    func createHousehold(_ row: SyncRow) async throws {
+        try store(row, in: .households)
+    }
+
+    func upsert(_ rows: [SyncRow], into table: SyncTable) async throws {
+        if failUploadsOf == table { throw Offline() }
+        for row in rows { try store(row, in: table) }
+    }
+
+    func markDeleted(_ ids: [String], in table: SyncTable) async throws {
+        for id in ids {
+            guard var row = tables[table]?[id] else { continue }
+            row["deleted_at"] = .string("2026-11-30T12:00:00Z")
+            try store(row, in: table)
+        }
+    }
+
+    private func store(_ row: SyncRow, in table: SyncTable) throws {
+        guard let id = row.string("id"), let household = row.string(table.householdColumn) else { return }
+        var merged = tables[table]?[id] ?? [:]
+        let deleted = merged["deleted_at"]
+        merged.merge(row) { _, new in new }
+        if let deleted, deleted != .null { merged["deleted_at"] = deleted }
+        counters[household, default: 0] += 1
+        merged["change_seq"] = .int(counters[household]!)
+        tables[table, default: [:]][id] = merged
+        uploads += 1
+    }
+}
+
+@MainActor
+private final class FakeDevice {
+    let container: ModelContainer
+    let server: FakeSyncServer
+    var state = SyncState()
+    var context: ModelContext { container.mainContext }
+
+    init(server: FakeSyncServer) throws {
+        self.server = server
+        container = try ModelContainer(
+            for: Schema([
+                UserSettings.self, BudgetGroup.self, BudgetGroupMonthlyAllocation.self,
+                Budget.self, Transaction.self, FixedCost.self, SavingsGoal.self,
+                SavingsContribution.self, SharedBudgetAreaTombstoneRecord.self
+            ]),
+            configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
+        )
+    }
+
+    @discardableResult
+    func sync() async throws -> SyncReport {
+        try context.save()
+        return try await SyncEngine(
+            context: context,
+            backend: server,
+            loadState: { self.state },
+            saveState: { self.state = $0 }
+        ).sync()
+    }
+
+    func all<Model: PersistentModel>(_ type: Model.Type) throws -> [Model] {
+        try context.fetch(FetchDescriptor<Model>())
+    }
+
+    /// An area with one of everything.
+    func fill() throws {
+        let group = BudgetGroup(name: "Haushalt")
+        context.insert(group)
+        let budget = Budget(name: "Essen", limit: 400, group: group)
+        context.insert(budget)
+        context.insert(Transaction(title: "Einkauf", amount: Decimal(string: "48.60")!, budget: budget, group: group))
+        let cost = FixedCost(title: "Miete", amount: 850, budget: budget, group: group)
+        context.insert(cost)
+        let goal = SavingsGoal(name: "Urlaub", targetAmount: 1_200, fixedCost: cost, group: group)
+        context.insert(goal)
+        context.insert(SavingsContribution(amount: 50, goal: goal))
+        context.insert(BudgetGroupMonthlyAllocation(monthStart: .now, amount: 900, group: group))
+        try context.save()
+    }
+}
+
+@MainActor
+extension ElyraBudgetTests {
+    private func pair() async throws -> (FakeSyncServer, FakeDevice, FakeDevice) {
+        let server = FakeSyncServer()
+        let first = try FakeDevice(server: server)
+        let second = try FakeDevice(server: server)
+        try first.fill()
+        try await first.sync()
+        try await second.sync()
+        return (server, first, second)
+    }
+
+    @Test func syncCopiesEverythingToASecondDevice() async throws {
+        let (_, _, second) = try await pair()
+
+        let group = try #require(second.all(BudgetGroup.self).first)
+        #expect(group.name == "Haushalt")
+        let transaction = try #require(second.all(Transaction.self).first)
+        #expect(transaction.amount == Decimal(string: "48.60"))
+        #expect(transaction.budget?.name == "Essen")
+        #expect(transaction.group === group)
+        #expect(try second.all(SavingsGoal.self).first?.fixedCost?.title == "Miete")
+        #expect(try second.all(SavingsContribution.self).first?.goal?.name == "Urlaub")
+        #expect(group.monthlyBudget(for: .now) == 900)
+    }
+
+    @Test func syncWithoutChangesUploadsNothing() async throws {
+        let (server, first, second) = try await pair()
+        try await first.sync()
+        let uploads = server.uploads
+
+        let one = try await first.sync()
+        let two = try await second.sync()
+
+        #expect(server.uploads == uploads)
+        #expect(one.uploaded == 0 && two.uploaded == 0, "\(one) \(two)")
+    }
+
+    @Test func syncTransfersEditsAndDeletions() async throws {
+        let (_, first, second) = try await pair()
+        let transaction = try #require(second.all(Transaction.self).first)
+        transaction.title = "Wocheneinkauf"
+        second.context.delete(try #require(second.all(SavingsGoal.self).first))
+        try await second.sync()
+        try await first.sync()
+
+        #expect(try first.all(Transaction.self).map(\.title) == ["Wocheneinkauf"])
+        #expect(try first.all(SavingsGoal.self).isEmpty)
+        #expect(try first.all(SavingsContribution.self).isEmpty)
+    }
+
+    @Test func syncKeepsDeletionAgainstLaterEdit() async throws {
+        let (_, first, second) = try await pair()
+        first.context.delete(try #require(first.all(Transaction.self).first))
+        try #require(second.all(Transaction.self).first).title = "noch bearbeitet"
+        try await first.sync()
+        try await second.sync()
+        try await first.sync()
+
+        #expect(try first.all(Transaction.self).isEmpty)
+        #expect(try second.all(Transaction.self).isEmpty)
+    }
+
+    @Test func syncConflictEndsWithTheSameValueOnBothDevices() async throws {
+        let (_, first, second) = try await pair()
+        try #require(first.all(Budget.self).first).limit = 500
+        try #require(second.all(Budget.self).first).limit = 600
+        try await first.sync()
+        try await second.sync()
+        try await first.sync()
+
+        #expect(try first.all(Budget.self).first?.limit == 600)
+        #expect(try second.all(Budget.self).first?.limit == 600)
+    }
+
+    @Test func syncResumesAfterInterruptedUpload() async throws {
+        let server = FakeSyncServer()
+        let first = try FakeDevice(server: server)
+        try first.fill()
+        server.failUploadsOf = .transactions
+        await #expect(throws: FakeSyncServer.Offline.self) { try await first.sync() }
+
+        server.failUploadsOf = nil
+        try await first.sync()
+        let second = try FakeDevice(server: server)
+        try await second.sync()
+
+        #expect(try second.all(Transaction.self).count == 1)
+        #expect(try second.all(Budget.self).count == 1)
+        #expect(try second.all(SavingsContribution.self).count == 1)
+    }
+
+    @Test func syncDoesNotLetAStaleCopyOverwriteTheServer() async throws {
+        let (server, first, _) = try await pair()
+        try #require(first.all(Budget.self).first).limit = 700
+        try await first.sync()
+
+        // A device with the same data but no memory of earlier syncs.
+        let stale = try FakeDevice(server: server)
+        let id = try #require(first.all(BudgetGroup.self).first).id
+        let group = BudgetGroup(name: "alter Stand")
+        group.id = id
+        stale.context.insert(group)
+        try await stale.sync()
+        try await first.sync()
+
+        #expect(try first.all(BudgetGroup.self).first?.name == "Haushalt")
+        #expect(try stale.all(Budget.self).first?.limit == 700)
+    }
+
+    @Test func syncRefusesToEmptyTheServer() async throws {
+        let (server, first, _) = try await pair()
+        let group = try #require(first.all(BudgetGroup.self).first)
+        for index in 0..<30 {
+            first.context.insert(Transaction(title: "T\(index)", amount: 1, group: group))
+        }
+        try await first.sync()
+        for transaction in try first.all(Transaction.self) {
+            first.context.delete(transaction)
+        }
+
+        let report = try await first.sync()
+
+        #expect(!report.problems.isEmpty)
+        #expect(report.deletedRemotely == 0)
+        #expect(server.tables[.transactions]?.values.contains { $0.isDeleted } == false)
+    }
+}
+#endif

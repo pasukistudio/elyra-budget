@@ -1,0 +1,119 @@
+#if DEBUG
+import Foundation
+
+/// One column value as it travels to and from the server.
+enum SyncValue: Codable, Equatable, Sendable {
+    case null
+    case bool(Bool)
+    case int(Int)
+    case number(Decimal)
+    case string(String)
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if container.decodeNil() {
+            self = .null
+        } else if let value = try? container.decode(Bool.self) {
+            self = .bool(value)
+        } else if let value = try? container.decode(Int.self) {
+            self = .int(value)
+        } else if let value = try? container.decode(Decimal.self) {
+            self = .number(value)
+        } else {
+            self = .string(try container.decode(String.self))
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .null: try container.encodeNil()
+        case .bool(let value): try container.encode(value)
+        case .int(let value): try container.encode(value)
+        case .number(let value): try container.encode(value)
+        case .string(let value): try container.encode(value)
+        }
+    }
+}
+
+typealias SyncRow = [String: SyncValue]
+
+/// The synced tables, parents before children.
+enum SyncTable: String, CaseIterable, Codable, Sendable {
+    case households
+    case budgets
+    case fixedCosts = "fixed_costs"
+    case savingsGoals = "savings_goals"
+    case transactions
+    case contributions = "savings_contributions"
+    case allocations = "monthly_allocations"
+
+    /// Column that names the household a row belongs to.
+    var householdColumn: String { self == .households ? "id" : "household_id" }
+}
+
+extension Dictionary where Key == String, Value == SyncValue {
+    func string(_ key: String) -> String? {
+        if case .string(let value) = self[key] { return value }
+        return nil
+    }
+
+    func uuid(_ key: String) -> UUID? { string(key).flatMap(UUID.init(uuidString:)) }
+
+    func bool(_ key: String) -> Bool? {
+        if case .bool(let value) = self[key] { return value }
+        return nil
+    }
+
+    func int(_ key: String) -> Int? {
+        if case .int(let value) = self[key] { return value }
+        return nil
+    }
+
+    func decimal(_ key: String) -> Decimal? {
+        switch self[key] {
+        case .number(let value): return value
+        case .int(let value): return Decimal(value)
+        case .string(let value): return Decimal(string: value, locale: Locale(identifier: "en_US"))
+        default: return nil
+        }
+    }
+
+    var isDeleted: Bool { string("deleted_at") != nil }
+}
+
+/// Conversions between model values and column values.
+enum SyncFormat {
+    static func value(_ string: String?) -> SyncValue { string.map(SyncValue.string) ?? .null }
+    static func value(_ uuid: UUID?) -> SyncValue { uuid.map { .string(key($0)) } ?? .null }
+    static func value(_ decimal: Decimal?) -> SyncValue { decimal.map(SyncValue.number) ?? .null }
+    static func value(_ bool: Bool?) -> SyncValue { bool.map(SyncValue.bool) ?? .null }
+
+    /// Postgres returns UUIDs in lowercase.
+    static func key(_ uuid: UUID) -> String { uuid.uuidString.lowercased() }
+
+    static func timestamp(_ date: Date) -> SyncValue {
+        .string(date.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
+    }
+
+    static func date(fromTimestamp text: String?) -> Date? {
+        guard let text else { return nil }
+        // Postgres sends microseconds and "+00:00"; both styles accept that.
+        return (try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(text))
+            ?? (try? Date.ISO8601FormatStyle().parse(text))
+    }
+
+    /// A calendar day in the device's time zone, not an instant.
+    static func day(_ date: Date?, calendar: Calendar = .current) -> SyncValue {
+        guard let date else { return .null }
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return .string(String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0))
+    }
+
+    static func date(fromDay text: String?, calendar: Calendar = .current) -> Date? {
+        let parts = (text ?? "").split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+    }
+}
+#endif

@@ -5,6 +5,7 @@ import CryptoKit
 import Foundation
 import Observation
 import Supabase
+import SwiftData
 import os
 
 /// Sign-in against the backend. Signing in changes nothing about the local
@@ -16,6 +17,7 @@ final class AccountService {
     private(set) var isSignedIn = false
     private(set) var isWorking = false
     var errorMessage: String?
+    private(set) var syncSummary: String?
 
     private var nonce: String?
     private var client: SupabaseClient { BackendClient.shared }
@@ -73,6 +75,24 @@ final class AccountService {
     func signOut() async {
         await perform {
             try await client.auth.signOut()
+        }
+    }
+
+    /// Manual sync, only while the sync is being built.
+    func sync(_ context: ModelContext) async {
+        syncSummary = nil
+        await perform {
+            let user = try await client.auth.session.user.id
+            let store = SyncStateStore(user: user)
+            try context.save()
+            let report = try await SyncEngine(
+                context: context,
+                backend: SupabaseSyncBackend(),
+                loadState: store.load,
+                saveState: store.save
+            ).sync()
+            syncSummary = (["Hochgeladen \(report.uploaded), gelöscht \(report.deletedRemotely), empfangen \(report.received)"]
+                + report.problems).joined(separator: "\n")
         }
     }
 

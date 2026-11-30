@@ -1,0 +1,307 @@
+#if DEBUG
+import Foundation
+import SwiftData
+
+/// Translates between SwiftData models and server rows. Receipts and device
+/// timestamps are not synced.
+@MainActor
+struct SyncMapping {
+    let context: ModelContext
+
+    private typealias F = SyncFormat
+
+    /// Allocations have no ID of their own; two devices must derive the same.
+    static func allocationID(household: UUID, month: Date, calendar: Calendar = .current) -> UUID {
+        let parts = calendar.dateComponents([.year, .month], from: month)
+        return DeterministicID.uuid(
+            for: "allocation|\(SyncFormat.key(household))|\(parts.year ?? 0)-\(parts.month ?? 0)"
+        )
+    }
+
+    // MARK: - Reading
+
+    func groups() throws -> [BudgetGroup] {
+        try context.fetch(FetchDescriptor<BudgetGroup>())
+    }
+
+    /// Every row of one household, by table and row key.
+    func rows(for group: BudgetGroup) -> [SyncTable: [String: SyncRow]] {
+        let household = group.id
+        var result: [SyncTable: [String: SyncRow]] = [:]
+        func add(_ table: SyncTable, _ id: UUID, _ row: SyncRow) {
+            var row = row
+            row["id"] = F.value(id)
+            if table != .households { row["household_id"] = F.value(household) }
+            result[table, default: [:]][F.key(id)] = row
+        }
+
+        add(.households, household, [
+            "name": .string(group.name),
+            "icon_name": .string(group.iconName),
+            "icon_color_hex": .string(group.iconColorHex),
+            "sort_order": .int(group.sortOrder),
+            "is_archived": .bool(group.isArchived),
+            "standard_monthly_budget": .number(group.standardMonthlyBudget),
+            "green_budget_threshold": .int(group.greenBudgetThreshold),
+            "orange_budget_threshold": .int(group.orangeBudgetThreshold),
+            "round_up_enabled": .bool(group.roundUpTransactionsEnabled),
+            "round_up_reserve_id": F.value(group.roundUpReserveID)
+        ])
+
+        let budgetIDs = Set((group.budgets ?? []).map(\.id))
+        let fixedCostIDs = Set((group.fixedCosts ?? []).map(\.id))
+        /// A reference into another household would be rejected by the server.
+        func budgetRef(_ budget: Budget?) -> SyncValue {
+            F.value(budget.map(\.id).flatMap { budgetIDs.contains($0) ? $0 : nil })
+        }
+
+        for budget in group.budgets ?? [] {
+            add(.budgets, budget.id, [
+                "name": .string(budget.name),
+                "icon_name": .string(budget.iconName),
+                "icon_color_hex": .string(budget.iconColorHex),
+                "spending_limit": .number(budget.limit),
+                "includes_fixed_costs": .bool(budget.includesFixedCosts),
+                "sort_order": .int(budget.sortOrder),
+                "is_archived": .bool(budget.isArchived)
+            ])
+        }
+        for cost in group.fixedCosts ?? [] {
+            add(.fixedCosts, cost.id, [
+                "budget_id": budgetRef(cost.budget),
+                "title": .string(cost.title),
+                "amount": .number(cost.amount),
+                "frequency": .string(cost.frequencyRawValue),
+                "schedule": .string(cost.scheduleRawValue),
+                "anchor_date": F.day(cost.anchorDate),
+                "configuration_effective_date": F.day(cost.configurationEffectiveDate),
+                "day_of_month": .int(cost.dayOfMonth),
+                "automatic_booking": .bool(cost.automaticBooking),
+                "reminder_enabled": .bool(cost.reminderEnabled),
+                "is_paused": .bool(cost.isPaused),
+                "pause_until": F.day(cost.pauseUntil),
+                "note": .string(cost.note)
+            ])
+        }
+        for goal in group.savingsGoals ?? [] {
+            add(.savingsGoals, goal.id, [
+                "budget_id": budgetRef(goal.budget),
+                "fixed_cost_id": F.value(goal.fixedCost.map(\.id).flatMap { fixedCostIDs.contains($0) ? $0 : nil }),
+                "name": .string(goal.name),
+                "type": .string(goal.typeRawValue),
+                "target_amount": F.value(goal.targetAmount),
+                "target_date": F.day(goal.targetDate),
+                "contribution_amount": .number(goal.contributionAmount),
+                "frequency": .string(goal.frequencyRawValue),
+                "schedule": .string(goal.scheduleRawValue),
+                "anchor_date": F.day(goal.anchorDate),
+                "day_of_month": .int(goal.dayOfMonth),
+                "automatic_booking": .bool(goal.automaticBooking),
+                "note": .string(goal.note),
+                "icon_name": .string(goal.iconName),
+                "icon_color_hex": .string(goal.iconColorHex),
+                "sort_order": .int(goal.sortOrder),
+                "is_archived": .bool(goal.isArchived)
+            ])
+            for item in goal.contributions ?? [] {
+                add(.contributions, item.id, [
+                    "savings_goal_id": F.value(goal.id),
+                    "amount": .number(item.amount),
+                    "booked_at": F.timestamp(item.date),
+                    "note": .string(item.note),
+                    "automatic": .bool(item.automatic),
+                    "occurrence_date": F.day(item.occurrenceDate),
+                    "transaction_id": F.value(item.transactionID)
+                ])
+            }
+        }
+        for item in group.transactions ?? [] {
+            add(.transactions, item.id, [
+                "budget_id": budgetRef(item.budget),
+                "title": .string(item.title),
+                "amount": .number(item.amount),
+                "booked_at": F.timestamp(item.date),
+                "note": .string(item.note),
+                "type": .string(item.typeRawValue),
+                "fixed_cost_id": F.value(item.fixedCostID),
+                "fixed_cost_occurrence_date": F.day(item.fixedCostOccurrenceDate),
+                "fixed_cost_booking_automatic": F.value(item.fixedCostBookingAutomatic),
+                "savings_goal_id": F.value(item.savingsGoalID),
+                "savings_goal_covered_amount": F.value(item.savingsGoalCoveredAmount),
+                "savings_goal_occurrence_date": F.day(item.savingsGoalOccurrenceDate),
+                "savings_contribution_id": F.value(item.savingsContributionID),
+                "round_up_original_amount": F.value(item.roundUpOriginalAmount),
+                "round_up_contribution_id": F.value(item.roundUpSavingsContributionID)
+            ])
+        }
+        for allocation in group.monthlyAllocations ?? [] {
+            add(.allocations, Self.allocationID(household: household, month: allocation.monthStart), [
+                "month": F.day(allocation.monthStart),
+                "amount": .number(allocation.amount)
+            ])
+        }
+        return result
+    }
+
+    // MARK: - Writing
+
+    private func first<Model: PersistentModel>(_ descriptor: FetchDescriptor<Model>) throws -> Model? {
+        try context.fetch(descriptor).first
+    }
+
+    private func group(_ id: UUID?) throws -> BudgetGroup? {
+        guard let id else { return nil }
+        return try first(FetchDescriptor<BudgetGroup>(predicate: #Predicate { $0.id == id }))
+    }
+
+    private func budget(_ id: UUID?) throws -> Budget? {
+        guard let id else { return nil }
+        return try first(FetchDescriptor<Budget>(predicate: #Predicate { $0.id == id }))
+    }
+
+    private func fixedCost(_ id: UUID?) throws -> FixedCost? {
+        guard let id else { return nil }
+        return try first(FetchDescriptor<FixedCost>(predicate: #Predicate { $0.id == id }))
+    }
+
+    private func goal(_ id: UUID?) throws -> SavingsGoal? {
+        guard let id else { return nil }
+        return try first(FetchDescriptor<SavingsGoal>(predicate: #Predicate { $0.id == id }))
+    }
+
+    private func transaction(_ id: UUID) throws -> Transaction? {
+        try first(FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == id }))
+    }
+
+    private func contribution(_ id: UUID) throws -> SavingsContribution? {
+        try first(FetchDescriptor<SavingsContribution>(predicate: #Predicate { $0.id == id }))
+    }
+
+    /// Creates or updates the model for a server row.
+    func apply(_ row: SyncRow, table: SyncTable) throws {
+        guard let id = row.uuid("id") else { return }
+        let owner = try group(row.uuid("household_id"))
+        if table != .households && owner == nil { return }
+
+        switch table {
+        case .households:
+            let value = try group(id) ?? insert(BudgetGroup()) { $0.id = id }
+            value.name = row.string("name") ?? value.name
+            value.iconName = row.string("icon_name") ?? value.iconName
+            value.iconColorHex = row.string("icon_color_hex") ?? value.iconColorHex
+            value.sortOrder = row.int("sort_order") ?? 0
+            value.isArchived = row.bool("is_archived") ?? false
+            value.standardMonthlyBudget = row.decimal("standard_monthly_budget") ?? 0
+            value.greenBudgetThreshold = row.int("green_budget_threshold") ?? 70
+            value.orangeBudgetThreshold = row.int("orange_budget_threshold") ?? 100
+            value.roundUpTransactionsEnabled = row.bool("round_up_enabled") ?? false
+            value.roundUpReserveID = row.uuid("round_up_reserve_id")
+        case .budgets:
+            let value = try budget(id) ?? insert(Budget(name: "")) { $0.id = id }
+            value.group = owner
+            value.name = row.string("name") ?? ""
+            value.iconName = row.string("icon_name") ?? value.iconName
+            value.iconColorHex = row.string("icon_color_hex") ?? value.iconColorHex
+            value.limit = row.decimal("spending_limit") ?? 0
+            value.includesFixedCosts = row.bool("includes_fixed_costs") ?? true
+            value.sortOrder = row.int("sort_order") ?? 0
+            value.isArchived = row.bool("is_archived") ?? false
+        case .fixedCosts:
+            let value = try fixedCost(id) ?? insert(FixedCost()) { $0.id = id }
+            value.group = owner
+            value.budget = try budget(row.uuid("budget_id"))
+            value.title = row.string("title") ?? ""
+            value.amount = row.decimal("amount") ?? 0
+            value.frequencyRawValue = row.string("frequency") ?? value.frequencyRawValue
+            value.scheduleRawValue = row.string("schedule") ?? value.scheduleRawValue
+            value.anchorDate = F.date(fromDay: row.string("anchor_date")) ?? value.anchorDate
+            value.configurationEffectiveDate = F.date(fromDay: row.string("configuration_effective_date"))
+            value.dayOfMonth = row.int("day_of_month") ?? 1
+            value.automaticBooking = row.bool("automatic_booking") ?? true
+            value.reminderEnabled = row.bool("reminder_enabled") ?? true
+            value.isPaused = row.bool("is_paused") ?? false
+            value.pauseUntil = F.date(fromDay: row.string("pause_until"))
+            value.note = row.string("note") ?? ""
+        case .savingsGoals:
+            let value = try goal(id) ?? insert(SavingsGoal()) { $0.id = id }
+            value.group = owner
+            value.budget = try budget(row.uuid("budget_id"))
+            value.fixedCost = try fixedCost(row.uuid("fixed_cost_id"))
+            value.name = row.string("name") ?? ""
+            value.typeRawValue = row.string("type") ?? value.typeRawValue
+            value.targetAmount = row.decimal("target_amount")
+            value.targetDate = F.date(fromDay: row.string("target_date"))
+            value.contributionAmount = row.decimal("contribution_amount") ?? 0
+            value.frequencyRawValue = row.string("frequency") ?? value.frequencyRawValue
+            value.scheduleRawValue = row.string("schedule") ?? value.scheduleRawValue
+            value.anchorDate = F.date(fromDay: row.string("anchor_date")) ?? value.anchorDate
+            value.dayOfMonth = row.int("day_of_month") ?? 1
+            value.automaticBooking = row.bool("automatic_booking") ?? false
+            value.note = row.string("note") ?? ""
+            value.iconName = row.string("icon_name") ?? value.iconName
+            value.iconColorHex = row.string("icon_color_hex") ?? value.iconColorHex
+            value.sortOrder = row.int("sort_order") ?? 0
+            value.isArchived = row.bool("is_archived") ?? false
+        case .transactions:
+            let value = try transaction(id) ?? insert(Transaction()) { $0.id = id }
+            value.group = owner
+            value.budget = try budget(row.uuid("budget_id"))
+            value.title = row.string("title") ?? ""
+            value.amount = row.decimal("amount") ?? 0
+            value.date = F.date(fromTimestamp: row.string("booked_at")) ?? value.date
+            value.note = row.string("note") ?? ""
+            value.typeRawValue = row.string("type") ?? value.typeRawValue
+            value.fixedCostID = row.uuid("fixed_cost_id")
+            value.fixedCostOccurrenceDate = F.date(fromDay: row.string("fixed_cost_occurrence_date"))
+            value.fixedCostBookingAutomatic = row.bool("fixed_cost_booking_automatic")
+            value.savingsGoalID = row.uuid("savings_goal_id")
+            value.savingsGoalCoveredAmount = row.decimal("savings_goal_covered_amount")
+            value.savingsGoalOccurrenceDate = F.date(fromDay: row.string("savings_goal_occurrence_date"))
+            value.savingsContributionID = row.uuid("savings_contribution_id")
+            value.roundUpOriginalAmount = row.decimal("round_up_original_amount")
+            value.roundUpSavingsContributionID = row.uuid("round_up_contribution_id")
+        case .contributions:
+            guard let goal = try goal(row.uuid("savings_goal_id")) else { return }
+            let value = try contribution(id) ?? insert(SavingsContribution(amount: 0)) { $0.id = id }
+            value.goal = goal
+            value.amount = row.decimal("amount") ?? 0
+            value.date = F.date(fromTimestamp: row.string("booked_at")) ?? value.date
+            value.note = row.string("note") ?? ""
+            value.automatic = row.bool("automatic") ?? false
+            value.occurrenceDate = F.date(fromDay: row.string("occurrence_date"))
+            value.transactionID = row.uuid("transaction_id")
+        case .allocations:
+            guard let owner, let month = F.date(fromDay: row.string("month")) else { return }
+            let value = owner.monthlyAllocation(for: month)
+                ?? insert(BudgetGroupMonthlyAllocation(monthStart: month, amount: 0)) { $0.group = owner }
+            value.amount = row.decimal("amount") ?? 0
+        }
+    }
+
+    private func insert<Model: PersistentModel>(_ model: Model, configure: (Model) -> Void) -> Model {
+        context.insert(model)
+        configure(model)
+        return model
+    }
+
+    /// Removes the local copy of a row another device deleted.
+    func delete(rowKey: String, table: SyncTable, household: UUID) throws {
+        guard let id = UUID(uuidString: rowKey) else { return }
+        switch table {
+        case .households:
+            // Never remove a whole area automatically.
+            return
+        case .budgets: if let value = try budget(id) { context.delete(value) }
+        case .fixedCosts: if let value = try fixedCost(id) { context.delete(value) }
+        case .savingsGoals: if let value = try goal(id) { context.delete(value) }
+        case .transactions: if let value = try transaction(id) { context.delete(value) }
+        case .contributions: if let value = try contribution(id) { context.delete(value) }
+        case .allocations:
+            for value in try group(household)?.monthlyAllocations ?? []
+            where Self.allocationID(household: household, month: value.monthStart) == id {
+                context.delete(value)
+            }
+        }
+    }
+}
+#endif
