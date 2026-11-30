@@ -7,7 +7,8 @@
 - `schema.sql` ist seit dem 30.11.2026 angelegt.
 - `check-access.sql` prüft 13 Fälle der Zugriffsregeln und speichert nichts.
   Alle 13 waren erfüllt.
-- PowerSync ist noch nicht eingerichtet, `sync-rules.yaml` ist ungetestet.
+- Abgleich: wird selbst gebaut, siehe `sync.md`. `sync.sql` ist noch nicht
+  ausgeführt.
 - Die App verbindet sich noch nicht mit diesem Projekt.
 
 ## Entscheidungen
@@ -22,12 +23,13 @@
 - **IDs bleiben:** Die UUIDs aus der App werden übernommen. Übertragen lässt
   sich damit beliebig oft, ohne Duplikate.
 - **Monatsbudgets** bekommen eine aus Haushalt und Monat abgeleitete ID.
-- **Wenige Constraints:** Eine abgelehnte Änderung kann die Upload-Warteschlange
-  eines Geräts blockieren. Deshalb keine zusätzlichen Eindeutigkeitsregeln;
+- **Wenige Constraints:** Eine abgelehnte Änderung kann das Hochladen eines
+  Geräts blockieren. Deshalb keine zusätzlichen Eindeutigkeitsregeln;
   Doppelbuchungen verhindern abgeleitete IDs.
 - **Serverzeit** in `updated_at`. Falsch gehende Geräteuhren spielen keine Rolle
   mehr. Bei gleichzeitigen Änderungen gewinnt der spätere Upload.
-- **Keine Löschmarkierungen** mehr nötig, PowerSync repliziert Löschungen.
+- **Löschmarkierungen** auf dem Server (`deleted_at`), damit andere Geräte
+  vom Löschen erfahren.
 
 ## Zuordnung
 

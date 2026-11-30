@@ -8,12 +8,18 @@ Stand: 30.11.2026
       entscheiden: Was passiert mit einem Haushalt, dessen Besitzer geht?
       Vorschlag: an ein verbleibendes Mitglied übergeben.
 - [ ] Datenschutzangaben im App Store und Datenschutzerklärung um Supabase
-      ergänzen, später auch um PowerSync und den Mailversand.
+      ergänzen, später auch um den Mailversand.
 - [ ] Auftragsverarbeitungsvertrag mit Supabase, bevor echte Daten anderer
       Personen hineinkommen.
 - [ ] Datensicherung klären: Die kostenlose Stufe zeigt "No backups".
 - [ ] Eigenen Mailversand (SMTP) einrichten, danach beide E-Mail-Vorlagen auf
       `{{ .Token }}` umstellen. Bis dahin geht die E-Mail-Anmeldung nicht.
+
+## Eigener Abgleich
+
+- [ ] Versuch mit dem SwiftData-Verlauf, dann bauen (`supabase/design/sync.md`).
+- [ ] Mit zwei Geräten testen, bevor jemand echte Daten abgleicht.
+- [ ] Bei starkem Wachstum PowerSync neu bewerten.
 
 ## Für die aktuelle iCloud-Version
 
