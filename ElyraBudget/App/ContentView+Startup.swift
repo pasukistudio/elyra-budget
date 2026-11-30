@@ -227,7 +227,6 @@ extension ContentView {
             await CloudKitSharedAreaService.shared.registerChangeSubscriptionsIfNeeded()
         }
         await pullSharedAreasIfNeeded()
-        writeWidgetSnapshot()
         registerAppLaunchIfNeeded()
         applyQuieterNotificationDefaultsIfNeeded()
         processAutomaticSavingsGoals()

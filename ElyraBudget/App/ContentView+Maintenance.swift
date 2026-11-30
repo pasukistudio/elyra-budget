@@ -7,18 +7,6 @@ import os
 
 // Automatische Buchungen, Migrationen und Benachrichtigungen beim Start.
 extension ContentView {
-    func writeWidgetSnapshot() {
-        guard proAccess.hasPro else {
-            WidgetSnapshotWriter.clear()
-            return
-        }
-        WidgetSnapshotWriter.write(
-            groups: budgetGroups,
-            currencyCode: appCurrencyCode,
-            month: selectedDate
-        )
-    }
-
     func processAutomaticFixedCosts() {
         do {
             try FixedCostScheduler.processAutomaticBookings(

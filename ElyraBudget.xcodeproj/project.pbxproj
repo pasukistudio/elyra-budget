@@ -7,8 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		60A48C010000000000000001 /* ElyraBudgetWidget.appex in CopyFiles */ = {isa = PBXBuildFile; fileRef = 60A48C020000000000000001 /* ElyraBudgetWidget.appex */; platformFilters = (iphonesimulator, ); settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		60A48C010000000000000002 /* ElyraBudgetWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60A48C030000000000000001 /* ElyraBudgetWidget.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -26,34 +24,15 @@
 			remoteGlobalIDString = 50A48CAC3022049E00A33848;
 			remoteInfo = ElyraBudget;
 		};
-		60A48C0B0000000000000001 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 50A48CA53022049E00A33848 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 60A48C0A0000000000000001;
-			remoteInfo = ElyraBudgetWidget;
-		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		60A48C050000000000000001 /* CopyFiles */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 13;
-			files = (
-				60A48C010000000000000001 /* ElyraBudgetWidget.appex in CopyFiles */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		50A48CAD3022049E00A33848 /* ElyraBudget.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ElyraBudget.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		50A48CBE302204A000A33848 /* ElyraBudgetTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ElyraBudgetTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		50A48CC8302204A000A33848 /* ElyraBudgetUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ElyraBudgetUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		60A48C020000000000000001 /* ElyraBudgetWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ElyraBudgetWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		60A48C030000000000000001 /* ElyraBudgetWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElyraBudgetWidget.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -116,7 +95,6 @@
 			isa = PBXGroup;
 			children = (
 				50A48CAF3022049E00A33848 /* ElyraBudget */,
-				60A48C040000000000000001 /* ElyraBudgetWidget */,
 				50A48CC1302204A000A33848 /* ElyraBudgetTests */,
 				50A48CCB302204A000A33848 /* ElyraBudgetUITests */,
 				50A48CAE3022049E00A33848 /* Products */,
@@ -127,19 +105,10 @@
 			isa = PBXGroup;
 			children = (
 				50A48CAD3022049E00A33848 /* ElyraBudget.app */,
-				60A48C020000000000000001 /* ElyraBudgetWidget.appex */,
 				50A48CBE302204A000A33848 /* ElyraBudgetTests.xctest */,
 				50A48CC8302204A000A33848 /* ElyraBudgetUITests.xctest */,
 			);
 			name = Products;
-			sourceTree = "<group>";
-		};
-		60A48C040000000000000001 /* ElyraBudgetWidget */ = {
-			isa = PBXGroup;
-			children = (
-				60A48C030000000000000001 /* ElyraBudgetWidget.swift */,
-			);
-			path = ElyraBudgetWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -152,12 +121,10 @@
 				50A48CA93022049E00A33848 /* Sources */,
 				50A48CAA3022049E00A33848 /* Frameworks */,
 				50A48CAB3022049E00A33848 /* Resources */,
-				60A48C050000000000000001 /* CopyFiles */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				60A48C0C0000000000000001 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				50A48CAF3022049E00A33848 /* ElyraBudget */,
@@ -215,22 +182,6 @@
 			productReference = 50A48CC8302204A000A33848 /* ElyraBudgetUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
-		60A48C0A0000000000000001 /* ElyraBudgetWidget */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 60A48C0D0000000000000001 /* Build configuration list for PBXNativeTarget "ElyraBudgetWidget" */;
-			buildPhases = (
-				60A48C060000000000000001 /* Sources */,
-				60A48C0E0000000000000001 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = ElyraBudgetWidget;
-			productName = ElyraBudgetWidget;
-			productReference = 60A48C020000000000000001 /* ElyraBudgetWidget.appex */;
-			productType = "com.apple.product-type.app-extension";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -252,9 +203,6 @@
 						CreatedOnToolsVersion = 26.6;
 						TestTargetID = 50A48CAC3022049E00A33848;
 					};
-					60A48C0A0000000000000001 = {
-						CreatedOnToolsVersion = 26.6;
-					};
 				};
 			};
 			buildConfigurationList = 50A48CA83022049E00A33848 /* Build configuration list for PBXProject "ElyraBudget" */;
@@ -275,7 +223,6 @@
 			projectRoot = "";
 			targets = (
 				50A48CAC3022049E00A33848 /* ElyraBudget */,
-				60A48C0A0000000000000001 /* ElyraBudgetWidget */,
 				50A48CBD302204A000A33848 /* ElyraBudgetTests */,
 				50A48CC7302204A000A33848 /* ElyraBudgetUITests */,
 			);
@@ -298,13 +245,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		50A48CC6302204A000A33848 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		60A48C0E0000000000000001 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -335,14 +275,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		60A48C060000000000000001 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				60A48C010000000000000002 /* ElyraBudgetWidget.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -355,14 +287,6 @@
 			isa = PBXTargetDependency;
 			target = 50A48CAC3022049E00A33848 /* ElyraBudget */;
 			targetProxy = 50A48CC9302204A000A33848 /* PBXContainerItemProxy */;
-		};
-		60A48C0C0000000000000001 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			platformFilters = (
-				iphonesimulator,
-			);
-			target = 60A48C0A0000000000000001 /* ElyraBudgetWidget */;
-			targetProxy = 60A48C0B0000000000000001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -709,15 +633,6 @@
 			};
 			name = Release;
 		};
-		50B1A306303F70FB0017240F /* TestFlight */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CURRENT_PROJECT_VERSION = "";
-				MARKETING_VERSION = "";
-				PRODUCT_NAME = ElyraBudgetWidget;
-			};
-			name = TestFlight;
-		};
 		50B1A307303F70FB0017240F /* TestFlight */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -731,49 +646,6 @@
 				PRODUCT_NAME = ElyraBudgetUITests;
 			};
 			name = TestFlight;
-		};
-		60A48C0F0000000000000001 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = ElyraBudgetWidget/ElyraBudgetWidgetDev.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1.5.0;
-				DEVELOPMENT_TEAM = N56UYFA4DD;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = ElyraBudgetWidget/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
-				MARKETING_VERSION = 1.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = de.pasukistudio.elyrabudget.dev.widget;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = auto;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SUPPORTS_MACCATALYST = NO;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Debug;
-		};
-		60A48C100000000000000001 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = ElyraBudgetWidget/ElyraBudgetWidget.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1.5.0;
-				DEVELOPMENT_TEAM = N56UYFA4DD;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = ElyraBudgetWidget/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
-				MARKETING_VERSION = 1.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = de.pasukistudio.elyrabudget.widget;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = auto;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SUPPORTS_MACCATALYST = NO;
-				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Release;
 		};
 		70A48CD3302204A000A33848 /* TestFlight */ = {
 			isa = XCBuildConfiguration;
@@ -879,16 +751,6 @@
 				50A48CDA302204A000A33848 /* Debug */,
 				50A48CDB302204A000A33848 /* Release */,
 				50B1A308303F70FB0017240F /* TestFlight */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		60A48C0D0000000000000001 /* Build configuration list for PBXNativeTarget "ElyraBudgetWidget" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				60A48C0F0000000000000001 /* Debug */,
-				60A48C100000000000000001 /* Release */,
-				50B1A306303F70FB0017240F /* TestFlight */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
