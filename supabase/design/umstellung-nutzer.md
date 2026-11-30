@@ -14,6 +14,17 @@ sie an die Hand nehmen. Allen muss klar sein, dass der Abgleich bald nur noch
 
 Version A kann früh erscheinen, auch bevor der Assistent fertig ist.
 
+**Übergang: eine Woche** ab Version B (entschieden am 30.11.2026, wenige
+Nutzer: höchstens 11, davon drei bekannt).
+
+Weil die Woche kurz ist und Geräte Versionen überspringen:
+
+- Version C enthält Hinweis und Assistent weiterhin. Wer direkt von der alten
+  Version auf C springt, wird genauso geführt.
+- Version C löscht keine lokalen Daten; umstellen geht auch Wochen später.
+- Mehrere Geräte oder gemeinsamer Haushalt: Bis alle umgestellt haben, kommen
+  Änderungen nicht an. Das sagt die App deutlich.
+
 ## Hinweis in der App
 
 - Beim ersten Start nach dem Update: eine Seite mit dem Warum, dem Zeitplan und
@@ -50,7 +61,6 @@ Dort nur anmelden. Der Assistent erkennt, dass das Konto schon Daten hat.
 
 ## Offen
 
-- Wie lang ist der Übergang? Vorschlag: mindestens drei Monate.
 - Bleibt die App ohne Konto nutzbar (ohne Abgleich)? Vorschlag: ja.
 - Prüfen, dass der lokale Bestand erhalten bleibt, wenn iCloud in Version C
   abgeschaltet wird.
