@@ -1,6 +1,6 @@
 Neu in 1.5.1:
 • Pro erst ansehen, dann entscheiden: Vorschau auf Statistiken und Prognosen, ein Vergleich mit der kostenlosen Version und 14 Tage Testphase für die Abos
-• Geteilte Budgetbereiche gleichen zuverlässiger ab, auch wenn der iCloud-Speicher voll ist oder war
+• Geteilte Budgetbereiche gleichen zuverlässiger ab
 • Eingeladene können einen geteilten Bereich in ihr eigenes iCloud-Konto übernehmen
 • Gelöschte automatische Buchungen werden nicht erneut angelegt
 • Beträge werden beim CSV-Import und beim Einrichten mit Komma und Punkt richtig gelesen
