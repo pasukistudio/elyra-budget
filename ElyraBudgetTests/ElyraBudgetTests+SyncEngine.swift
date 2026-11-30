@@ -14,6 +14,8 @@ private final class FakeSyncServer: SyncBackend {
     var failUploadsOf: SyncTable?
     /// Households another account owns; creating them fails.
     var foreignHouseholds: Set<String> = []
+    /// Runs once while a download is in progress.
+    var duringDownload: (() -> Void)?
 
     struct Offline: Error {}
 
@@ -26,7 +28,9 @@ private final class FakeSyncServer: SyncBackend {
     }
 
     func rows(_ table: SyncTable, household: UUID, after: Int, upTo: Int) async throws -> [SyncRow] {
-        (tables[table] ?? [:]).values.filter { row in
+        duringDownload?()
+        duringDownload = nil
+        return (tables[table] ?? [:]).values.filter { row in
             let sequence = row.int("change_seq") ?? 0
             return row.string(table.householdColumn) == SyncFormat.key(household)
                 && sequence > after && sequence <= upTo
@@ -226,6 +230,28 @@ extension ElyraBudgetTests {
 
         #expect(try first.all(BudgetGroup.self).first?.name == "Haushalt")
         #expect(try stale.all(Budget.self).first?.limit == 700)
+    }
+
+    @Test func syncKeepsEditsMadeWhileItIsRunning() async throws {
+        let (server, first, second) = try await pair()
+        let budget = try #require(first.all(Budget.self).first)
+        let transaction = try #require(first.all(Transaction.self).first)
+        budget.limit = 500
+        // While the upload of 500 is read back, the user keeps editing.
+        server.duringDownload = {
+            budget.limit = 650
+            first.context.delete(transaction)
+            try? first.context.save()
+        }
+
+        try await first.sync()
+        #expect(budget.limit == 650)
+        #expect(try first.all(Transaction.self).isEmpty)
+
+        try await first.sync()
+        try await second.sync()
+        #expect(try second.all(Budget.self).first?.limit == 650)
+        #expect(try second.all(Transaction.self).isEmpty)
     }
 
     @Test func syncContinuesWithOtherAreasWhenOneFails() async throws {

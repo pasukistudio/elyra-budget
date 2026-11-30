@@ -180,10 +180,22 @@ struct SyncEngine {
             incoming[table] = try await backend.rows(table, household: household, after: known.cursor, upTo: upTo)
         }
 
+        // Rows changed or deleted here since the last sync, for example while
+        // this download was running, are not overwritten. The next upload
+        // sends them. A deletion from the server still wins.
+        try context.save()
+        let before = try mapping.groups().first { $0.id == household }.map { mapping.rows(for: $0) } ?? [:]
+        func hasLocalChange(_ table: SyncTable, _ row: SyncRow) -> Bool {
+            guard let rowKey = row.string("id"),
+                  let synced = known.fingerprints["\(table.rawValue)/\(rowKey)"] else { return false }
+            guard let local = before[table]?[rowKey] else { return true }
+            return Self.fingerprint(local) != synced
+        }
+
         var applied: [(SyncTable, String)] = []
         do {
             for table in SyncTable.allCases {
-                for row in incoming[table] ?? [] where !row.isDeleted {
+                for row in incoming[table] ?? [] where !row.isDeleted && !hasLocalChange(table, row) {
                     try mapping.apply(row, table: table)
                     if let rowKey = row.string("id") { applied.append((table, rowKey)) }
                 }

@@ -30,6 +30,9 @@ Stand: 30.11.2026
 - [x] Eine Rückerstattung schaltet Pro nicht mehr ab, wenn noch ein anderes
       Produkt gültig ist.
 - [x] Veraltete Fußnote auf der Kaufseite entfernt.
+- [x] Abgleich: Änderungen während eines laufenden Abgleichs gingen verloren.
+- [x] Ausgelassene automatische Fixkosten standen weiter als geplant in
+      Übersicht und Verlauf.
 - [ ] Prognose-Mitteilungen sind frei, die Prognose selbst ist Pro (wird mit
       dem Free/Pro-Konzept entschieden).
 

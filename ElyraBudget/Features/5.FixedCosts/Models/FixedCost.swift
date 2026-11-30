@@ -110,7 +110,9 @@ final class FixedCost {
         var guardCounter = 0
 
         while occurrence <= endOfDay && guardCounter < 5000 {
-            if occurrence >= lowerBound, isActive(on: occurrence, calendar: calendar) {
+            if occurrence >= lowerBound,
+               isActive(on: occurrence, calendar: calendar),
+               !SkippedOccurrences.contains(occurrence, in: skippedOccurrences, calendar: calendar) {
                 occurrences.append(occurrence)
             }
             guardCounter += 1

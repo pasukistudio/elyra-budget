@@ -76,6 +76,8 @@ extension ElyraBudgetTests {
 
         #expect(try transactions().isEmpty)
         #expect(manual.skippedOccurrences.isEmpty)
+        // A deleted automatic booking is not shown as planned or due either.
+        #expect(automatic.occurrenceDates(through: .now).isEmpty)
         #expect(try FixedCostScheduler.pendingManualBookings(
             fixedCosts: [automatic, manual], transactions: transactions()
         ).map(\.fixedCost.title) == ["Strom"])
