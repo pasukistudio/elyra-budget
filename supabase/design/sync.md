@@ -51,14 +51,30 @@ Ein- und Auszahlungen sind eigene Zeilen und überschreiben sich nicht.
 Die Liste der eigenen Haushalte wird bei jedem Abgleich geholt. Wird man
 entfernt, endet der Abgleich; die lokale Kopie wird nicht still gelöscht.
 
-## Zuerst zu klären (kleiner Versuch vor dem Bau)
+## Ergebnis des Versuchs (30.11.2026, Simulator)
 
-- Liefert der SwiftData-Verlauf (`fetchHistory`) alle Schreibwege, auch
-  Löschungen mit erhaltener `id` (`preserveValueOnDeletion`)?
-- Verträgt sich das mit dem iCloud-gespiegelten Speicher, und lassen sich
-  dessen Importe am Autor unterscheiden?
+`ElyraBudgetTests+History.swift` prüft die Annahmen mit eigenen Testmodellen:
 
-Klappt das nicht, führt die Repository-Schicht eine eigene Warteschlange.
+- Der Verlauf meldet Einfügen, Ändern und Löschen, auch Kaskaden und das
+  Leeren von Beziehungen.
+- Mit `@Attribute(.preserveValueOnDeletion)` auf `id` ist beim Löschen die UUID
+  bekannt.
+- Autoren sind unterscheidbar, und ab einer Verlaufsmarke wird nur Neues
+  geliefert.
+- Das funktioniert auch mit einem für CloudKit eingerichteten Speicher.
+- Ein bestehender Speicher öffnet nach dem Hinzufügen der Markierung weiter,
+  und auch ältere Datensätze melden beim Löschen ihre UUID.
+
+Damit braucht es keine eigene Warteschlange.
+
+Noch offen:
+
+- Unter welchem Autor importiert iCloud? Ohne angemeldetes Konto nicht prüfbar;
+  auf einem echten Gerät nachsehen.
+- Ändert die Markierung etwas am CloudKit-Schema? Vor dem ersten TestFlight-
+  Build mit den echten Modellen prüfen.
+- Ist die Verlaufsmarke abgelaufen, muss das Gerät alles neu abgleichen.
+  Den Verlauf nicht selbst löschen, iCloud nutzt ihn.
 
 ## Tests, bevor es jemand benutzt
 
