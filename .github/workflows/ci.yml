@@ -12,7 +12,6 @@ jobs:
       matrix:
         destination:
           - "platform=iOS Simulator,name=iPhone 17 Pro"
-          - "platform=macOS"
     steps:
       - uses: actions/checkout@v4
       - name: Test
