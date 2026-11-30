@@ -153,6 +153,10 @@ struct SavingsManagementView: View {
         }
     }
 
+    private var repository: any SavingsRepository {
+        SwiftDataSavingsRepository(modelContext: modelContext)
+    }
+
     private func move(
         _ source: IndexSet,
         to destination: Int,
@@ -160,61 +164,25 @@ struct SavingsManagementView: View {
     ) {
         var reordered = items
         reordered.move(fromOffsets: source, toOffset: destination)
-        for (index, goal) in reordered.enumerated() {
-            goal.sortOrder = index
-            goal.updatedAt = .now
-        }
-
         do {
-            try modelContext.save()
+            try repository.reorder(reordered)
         } catch {
-            modelContext.rollback()
             saveErrorMessage = error.localizedDescription
         }
     }
 
     private func archive(_ goal: SavingsGoal) {
-        goal.isArchived = true
-        goal.updatedAt = .now
         do {
-            try modelContext.save()
+            try repository.setArchived(true, for: goal)
         } catch {
-            modelContext.rollback()
             saveErrorMessage = error.localizedDescription
         }
     }
 
     private func delete(_ goal: SavingsGoal) {
-        let groupID = goal.group?.id
-        let contributionIDs = (goal.contributions ?? []).map(\.id)
         do {
-            try SavingsGoalDeletionService.detachTransactions(
-                for: goal,
-                modelContext: modelContext
-            )
+            try repository.delete(goal)
         } catch {
-            modelContext.rollback()
-            saveErrorMessage = error.localizedDescription
-            goalToDelete = nil
-            return
-        }
-        modelContext.delete(goal)
-        if let groupID {
-            CloudKitSharedAreaService.prepareDeletion(key: goal.id.uuidString, kind: .savingsGoal, groupID: groupID, modelContext: modelContext)
-            for contributionID in contributionIDs {
-                CloudKitSharedAreaService.prepareDeletion(key: contributionID.uuidString, kind: .contribution, groupID: groupID, modelContext: modelContext)
-            }
-        }
-        do {
-            try modelContext.save()
-            if let groupID {
-                CloudKitSharedAreaService.finalizeDeletion(key: goal.id.uuidString, kind: .savingsGoal, groupID: groupID)
-                for contributionID in contributionIDs {
-                    CloudKitSharedAreaService.finalizeDeletion(key: contributionID.uuidString, kind: .contribution, groupID: groupID)
-                }
-            }
-        } catch {
-            modelContext.rollback()
             saveErrorMessage = error.localizedDescription
         }
         goalToDelete = nil

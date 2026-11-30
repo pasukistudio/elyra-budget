@@ -75,51 +75,24 @@ struct ArchivedSavingsView: View {
         )
     }
 
+    private var repository: any SavingsRepository {
+        SwiftDataSavingsRepository(modelContext: modelContext)
+    }
+
     private func restore(_ goal: SavingsGoal) {
-        goal.isArchived = false
-        goal.updatedAt = .now
-        saveChanges()
+        do {
+            try repository.setArchived(false, for: goal)
+        } catch {
+            saveErrorMessage = error.localizedDescription
+        }
     }
 
     private func delete(_ goal: SavingsGoal) {
-        let groupID = goal.group?.id
-        let contributionIDs = (goal.contributions ?? []).map(\.id)
         do {
-            try SavingsGoalDeletionService.detachTransactions(
-                for: goal,
-                modelContext: modelContext
-            )
+            try repository.delete(goal)
         } catch {
-            modelContext.rollback()
             saveErrorMessage = error.localizedDescription
-            goalToDelete = nil
-            return
-        }
-        modelContext.delete(goal)
-        if let groupID {
-            CloudKitSharedAreaService.prepareDeletion(key: goal.id.uuidString, kind: .savingsGoal, groupID: groupID, modelContext: modelContext)
-            for contributionID in contributionIDs {
-                CloudKitSharedAreaService.prepareDeletion(key: contributionID.uuidString, kind: .contribution, groupID: groupID, modelContext: modelContext)
-            }
-        }
-        if saveChanges(), let groupID {
-            CloudKitSharedAreaService.finalizeDeletion(key: goal.id.uuidString, kind: .savingsGoal, groupID: groupID)
-            for contributionID in contributionIDs {
-                CloudKitSharedAreaService.finalizeDeletion(key: contributionID.uuidString, kind: .contribution, groupID: groupID)
-            }
         }
         goalToDelete = nil
-    }
-
-    @discardableResult
-    private func saveChanges() -> Bool {
-        do {
-            try modelContext.save()
-            return true
-        } catch {
-            modelContext.rollback()
-            saveErrorMessage = error.localizedDescription
-            return false
-        }
     }
 }

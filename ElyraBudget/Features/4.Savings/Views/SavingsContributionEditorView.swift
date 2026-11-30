@@ -164,40 +164,18 @@ struct SavingsContributionEditorView: View {
             return
         }
 
-        if goal.group == nil {
-            goal.group = effectiveGroup
-        }
-
-        let contribution = SavingsContribution(
-            amount: signedAmount,
+        let draft = SavingsContributionDraft(
+            amount: amount,
+            isDeposit: kind == .deposit,
             date: date,
             note: note,
-            goal: goal
-        )
-
-        let transaction = Transaction(
-            title: goal.name,
-            amount: amount,
-            date: date,
-            note: note.isEmpty ? goal.note : note,
-            // A withdrawal returns money from the savings pot to the chosen
-            // budget. Recording it as a refund prevents it from being counted
-            // as a second expense after the original deposit.
-            type: kind == .deposit ? .expense : .refund,
             budget: selectedBudget,
             group: effectiveGroup
         )
-        transaction.savingsGoalID = goal.id
-        transaction.savingsContributionID = contribution.id
-        contribution.transactionID = transaction.id
-        modelContext.insert(contribution)
-        modelContext.insert(transaction)
-
         do {
-            try modelContext.save()
+            try SwiftDataSavingsRepository(modelContext: modelContext).add(draft, to: goal)
             dismiss()
         } catch {
-            modelContext.rollback()
             saveErrorMessage = error.localizedDescription
         }
     }

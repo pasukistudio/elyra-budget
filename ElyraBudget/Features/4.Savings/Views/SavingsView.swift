@@ -289,16 +289,16 @@ struct SavingsView: View {
         )
     }
 
+    private var repository: any SavingsRepository {
+        SwiftDataSavingsRepository(modelContext: modelContext)
+    }
+
     private func moveGoals(from source: IndexSet, to destination: Int) {
         var reordered = goals
         reordered.move(fromOffsets: source, toOffset: destination)
-        for (index, goal) in reordered.enumerated() {
-            goal.sortOrder = index
-            goal.updatedAt = .now
-        }
-        do { try modelContext.save() }
-        catch {
-            modelContext.rollback()
+        do {
+            try repository.reorder(reordered)
+        } catch {
             saveErrorMessage = error.localizedDescription
         }
     }
@@ -312,64 +312,26 @@ struct SavingsView: View {
     }
 
     private func migrateLegacyGoals() {
-        let legacyGoals = goals.filter { $0.type == .goal && $0.targetAmount == nil }
-        guard !legacyGoals.isEmpty else { return }
-
-        for goal in legacyGoals {
-            goal.type = .reserve
-            goal.updatedAt = .now
-        }
         do {
-            try modelContext.save()
+            try repository.migrateLegacyGoals(goals)
         } catch {
-            modelContext.rollback()
             AppLogger.persistence.error("Legacy-Sparziele konnten nicht migriert werden: \(error.localizedDescription)")
         }
     }
 
     private func archive(_ goal: SavingsGoal) {
-        goal.isArchived = true
-        goal.updatedAt = .now
-        do { try modelContext.save() }
-        catch {
-            modelContext.rollback()
+        do {
+            try repository.setArchived(true, for: goal)
+        } catch {
             saveErrorMessage = error.localizedDescription
         }
         goalToArchive = nil
     }
 
     private func delete(_ goal: SavingsGoal) {
-        let groupID = goal.group?.id
-        let contributionIDs = (goal.contributions ?? []).map(\.id)
         do {
-            try SavingsGoalDeletionService.detachTransactions(
-                for: goal,
-                modelContext: modelContext
-            )
+            try repository.delete(goal)
         } catch {
-            modelContext.rollback()
-            saveErrorMessage = error.localizedDescription
-            goalToDelete = nil
-            return
-        }
-        modelContext.delete(goal)
-        if let groupID {
-            CloudKitSharedAreaService.prepareDeletion(key: goal.id.uuidString, kind: .savingsGoal, groupID: groupID, modelContext: modelContext)
-            for contributionID in contributionIDs {
-                CloudKitSharedAreaService.prepareDeletion(key: contributionID.uuidString, kind: .contribution, groupID: groupID, modelContext: modelContext)
-            }
-        }
-        do {
-            try modelContext.save()
-            if let groupID {
-                CloudKitSharedAreaService.finalizeDeletion(key: goal.id.uuidString, kind: .savingsGoal, groupID: groupID)
-                for contributionID in contributionIDs {
-                    CloudKitSharedAreaService.finalizeDeletion(key: contributionID.uuidString, kind: .contribution, groupID: groupID)
-                }
-            }
-        }
-        catch {
-            modelContext.rollback()
             saveErrorMessage = error.localizedDescription
         }
         goalToDelete = nil

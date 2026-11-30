@@ -441,41 +441,31 @@ struct SavingsGoalEditorView: View {
             return
         }
 
-        let value = goal ?? SavingsGoal()
-        value.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        value.type = type
-        value.iconName = selectedIcon
-        value.iconColorHex = selectedColorHex
-        value.targetAmount = type == .goal ? abs(targetAmount ?? 0) : nil
-        value.targetDate = type == .goal && hasTargetDate
-            ? Calendar.autoupdatingCurrent.startOfDay(for: targetDate)
-            : nil
-        value.contributionAmount = abs(contributionAmount ?? 0)
-        value.frequency = frequency
-        value.schedule = schedule
-        value.anchorDate = Calendar.autoupdatingCurrent.startOfDay(for: anchorDate)
-        value.dayOfMonth = min(max(Calendar.autoupdatingCurrent.component(.day, from: anchorDate), 1), 31)
-        value.automaticBooking = automaticBooking
-        value.note = note
-        value.budget = selectedBudget
-        value.fixedCost = type == .goal ? selectedFixedCost : nil
-        value.group = effectiveGroup
-        value.updatedAt = .now
-
-        if goal == nil { modelContext.insert(value) }
-
+        let draft = SavingsGoalDraft(
+            name: name,
+            type: type,
+            iconName: selectedIcon,
+            iconColorHex: selectedColorHex,
+            targetAmount: targetAmount,
+            targetDate: hasTargetDate ? targetDate : nil,
+            contributionAmount: contributionAmount,
+            frequency: frequency,
+            schedule: schedule,
+            anchorDate: anchorDate,
+            automaticBooking: automaticBooking,
+            note: note,
+            budget: selectedBudget,
+            fixedCost: selectedFixedCost,
+            group: effectiveGroup
+        )
+        let repository: any SavingsRepository = SwiftDataSavingsRepository(modelContext: modelContext)
         do {
-            try modelContext.save()
+            let value = try repository.save(draft, to: goal)
             if value.automaticBooking {
-                try SavingsGoalScheduler.processAutomaticBookings(
-                    goals: [value],
-                    transactions: transactions,
-                    modelContext: modelContext
-                )
+                try repository.processAutomaticBookings(for: value, transactions: transactions)
             }
             dismiss()
         } catch {
-            modelContext.rollback()
             saveErrorMessage = error.localizedDescription
         }
     }
