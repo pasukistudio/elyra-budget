@@ -1,0 +1,56 @@
+# Die Umstellung aus Sicht der Nutzer (Entwurf)
+
+Vorgabe: Nutzer machen kein Backup und lesen keine Anleitungen. Die App muss
+sie an die Hand nehmen. Allen muss klar sein, dass der Abgleich bald nur noch
+über Supabase läuft.
+
+## Drei Versionen
+
+| Version | Inhalt | Nutzer müssen |
+|---|---|---|
+| A: Ankündigung | Hinweis in der App, was sich ändert und ab wann | nichts |
+| B: Übergang | iCloud läuft weiter, Umstellung mit Assistent | umstellen, wann sie wollen |
+| C: Abschluss | iCloud-Abgleich entfernt | nichts; wer nicht umgestellt hat, behält die Daten auf dem Gerät und kann später umstellen |
+
+Version A kann früh erscheinen, auch bevor der Assistent fertig ist.
+
+## Hinweis in der App
+
+- Beim ersten Start nach dem Update: eine Seite mit dem Warum, dem Zeitplan und
+  zwei Knöpfen, "Jetzt umstellen" (ab Version B) und "Später".
+- Danach ein dauerhafter, kleiner Hinweis in Übersicht und Einstellungen, bis
+  umgestellt ist. Kurz vor Ende des Übergangs erneut als Seite.
+- Dieselbe Information in den App-Store-Versionshinweisen.
+
+## Assistent (Version B)
+
+1. Was passiert: Daten werden **kopiert**, nichts wird gelöscht. Wo sie liegen
+   (EU), Link zur Datenschutzerklärung.
+2. Gerät allein oder mehrere Geräte oder gemeinsamer Haushalt? Davon hängen die
+   nächsten Texte ab.
+3. Anmelden (Apple oder E-Mail).
+4. Die App sichert selbst, ohne Zutun. Die Sicherung bleibt auffindbar.
+5. Prüfen und übertragen, mit Fortschritt. Abbruch ist ungefährlich.
+6. Nachzählen: "142 Buchungen, 6 Budgets, 3 Sparziele übertragen" - oder
+   verständlich sagen, was nicht ging; dann bleibt alles beim Alten.
+7. Fertig, und was als Nächstes zu tun ist (zweites Gerät, Einladung).
+
+## Gemeinsamer Haushalt
+
+- Wer den Haushalt angelegt hat, stellt zuerst um und bekommt den
+  Einladungscode mit einem fertigen Text zum Weiterschicken.
+- Die andere Person wählt im Assistenten "Ich wurde eingeladen" und legt den
+  Haushalt nicht selbst an.
+- Klar sagen: Solange nur eine Person umgestellt hat, seht ihr die Änderungen
+  der anderen nicht.
+
+## Zweites Gerät derselben Person
+
+Dort nur anmelden. Der Assistent erkennt, dass das Konto schon Daten hat.
+
+## Offen
+
+- Wie lang ist der Übergang? Vorschlag: mindestens drei Monate.
+- Bleibt die App ohne Konto nutzbar (ohne Abgleich)? Vorschlag: ja.
+- Prüfen, dass der lokale Bestand erhalten bleibt, wenn iCloud in Version C
+  abgeschaltet wird.

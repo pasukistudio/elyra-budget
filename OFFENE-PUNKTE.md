@@ -17,6 +17,12 @@ Stand: 30.11.2026
 - [ ] Eigenen Mailversand (SMTP) einrichten, danach beide E-Mail-Vorlagen auf
       `{{ .Token }}` umstellen. Bis dahin geht die E-Mail-Anmeldung nicht.
 
+## Umstellung für bestehende Nutzer
+
+- [ ] Nutzer in der App ankündigen, anleiten und durch die Umstellung führen,
+      mit Übergangszeit; Backup automatisch
+      (`supabase/design/umstellung-nutzer.md`).
+
 ## Fehler in der App
 
 _Auf Wunsch zurückgestellt (30.11.2026), kommt später dran._

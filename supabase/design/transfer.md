@@ -45,6 +45,10 @@ Vorher mit Sophie absprechen.
 5. Nachzählen je Bereich: Anzahl je Art und Summe der Beträge.
 6. Erst dann gilt Supabase als führend.
 
+## Führung der Nutzer
+
+Siehe `umstellung-nutzer.md`.
+
 ## Rückweg
 
 Solange iCloud-Daten und Sicherung bestehen: abmelden, Abgleich aus, notfalls
