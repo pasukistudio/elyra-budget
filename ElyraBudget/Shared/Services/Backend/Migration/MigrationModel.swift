@@ -22,8 +22,9 @@ enum MigrationSituation: String, CaseIterable, Identifiable {
     }
 }
 
-/// The steps of the assistant. Nothing local is ever removed, so stopping at
-/// any point and starting again is safe.
+/// The steps of the assistant. Local entries are only removed after the
+/// transfer has been verified, so stopping at any point and starting again is
+/// safe.
 @MainActor
 @Observable
 final class MigrationModel {
@@ -53,6 +54,12 @@ final class MigrationModel {
     private(set) var backupURL: URL?
     var situation = MigrationSituation.oneDevice
     var errorMessage: String?
+    /// Duplicate bookings the transfer will remove from this device.
+    private(set) var duplicateCount = 0
+
+    /// In a shared household entries must not stay on one device only, or the
+    /// two would show different figures for good.
+    var removesLocalOnly: Bool { situation == .sharedOwner || situation == .invited }
 
     private let context: ModelContext
     private let dependencies: Dependencies
@@ -116,17 +123,27 @@ final class MigrationModel {
         }
     }
 
-    /// `upload` false keeps the listed entries on this device only.
+    /// `upload` false takes the listed entries off this device in a shared
+    /// household and otherwise keeps them on this device only.
     func resolve(upload: Bool) async {
         guard case .review(let entries) = step else { return }
         await work {
             if !upload {
-                var state = try dependencies.loadState()
-                state.held = (state.held ?? []).union(entries.map(\.id))
-                try dependencies.saveState(state)
+                try setAside(entries, remove: removesLocalOnly)
             }
             try await transfer()
         }
+    }
+
+    /// Set aside entries are not uploaded. Those to remove stay until the end.
+    private func setAside(_ entries: [MigrationCheck.LocalOnly], remove: Bool) throws {
+        guard !entries.isEmpty else { return }
+        var state = try dependencies.loadState()
+        state.held = (state.held ?? []).union(entries.map(\.id))
+        if remove {
+            state.obsolete = (state.obsolete ?? []).union(entries.map(\.id))
+        }
+        try dependencies.saveState(state)
     }
 
     func retry() {
@@ -137,10 +154,15 @@ final class MigrationModel {
     private func reviewOrTransfer() async throws {
         let check = MigrationCheck(context: context, backend: dependencies.backend)
         let entries = try await check.localOnly(state: dependencies.loadState())
-        if entries.isEmpty {
+        let duplicates = entries.filter(\.isDuplicate)
+        let others = entries.filter { !$0.isDuplicate }
+        // Remembered in the state, so a failed transfer does not forget them.
+        try setAside(duplicates, remove: true)
+        duplicateCount = try dependencies.loadState().obsolete?.count ?? 0
+        if others.isEmpty {
             try await transfer()
         } else {
-            step = .review(entries)
+            step = .review(others)
         }
     }
 
@@ -167,15 +189,23 @@ final class MigrationModel {
             step = .failed(report.problems)
             return
         }
-        let verification = try await MigrationCheck(context: context, backend: dependencies.backend)
-            .verify(held: latest.held ?? [])
+        let check = MigrationCheck(context: context, backend: dependencies.backend)
+        let verification = try await check.verify(held: latest.held ?? [])
         guard verification.problems.isEmpty else {
             step = .failed(verification.problems)
             return
         }
+        // From here on the earlier sync is off and cannot bring entries back.
         dependencies.defaults.set(true, forKey: SwitchStage.completedKey)
+        var counts = verification.counts
+        if let obsolete = latest.obsolete, !obsolete.isEmpty {
+            counts.removed = try check.removeLocally(obsolete)
+            latest.held?.subtract(obsolete)
+            latest.obsolete = nil
+            try dependencies.saveState(latest)
+        }
         dependencies.defaults.set(true, forKey: SyncCoordinator.automaticKey)
-        step = .done(verification.counts)
+        step = .done(counts)
     }
 
     private func work(_ operation: () async throws -> Void) async {

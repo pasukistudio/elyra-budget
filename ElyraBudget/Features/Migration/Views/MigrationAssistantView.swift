@@ -6,6 +6,7 @@ import SwiftUI
 
 /// Leads through the switch, one step per screen.
 struct MigrationAssistantView: View {
+    @Environment(\.appCurrencyCode) private var currencyCode
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(ProAccessManager.self) private var proAccess
@@ -81,7 +82,7 @@ struct MigrationAssistantView: View {
         switch model.step {
         case .intro:
             Section("Was passiert") {
-                Label("Deine Daten werden in dein Konto kopiert. Auf dem Gerät und in iCloud wird nichts gelöscht.", systemImage: "doc.on.doc")
+                Label("Deine Daten werden in dein Konto kopiert. Doppelt gebuchte Einträge werden dabei bereinigt.", systemImage: "doc.on.doc")
                 Label("Gespeichert wird in der EU (Frankfurt).", systemImage: "globe.europe.africa")
                 Label("Vorher sichert die App deine Daten selbst.", systemImage: "externaldrive.badge.checkmark")
                 Link("Datenschutz", destination: URL(string: "https://pasukistudio.de/datenschutz/")!)
@@ -149,18 +150,35 @@ struct MigrationAssistantView: View {
         case .review(let entries):
             Section {
                 ForEach(entries) { entry in
-                    Text(entry.title).font(.footnote)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.title)
+                        if let detail = detail(of: entry) {
+                            Text(detail).foregroundStyle(.secondary)
+                        }
+                    }
+                    .font(.footnote)
                 }
             } header: {
                 Text("Nur auf diesem Gerät")
             } footer: {
-                Text("Diese Einträge fehlen im Konto. Vielleicht wurden sie auf einem anderen Gerät gelöscht.")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Diese Einträge fehlen im Konto. Vielleicht wurden sie auf einem anderen Gerät gelöscht.")
+                    if model.removesLocalOnly {
+                        Text("„Vom Gerät entfernen“ übernimmt den Stand aus dem Konto. Die Einträge bleiben in der Sicherung.")
+                    }
+                    if model.duplicateCount > 0 {
+                        Text("Doppelt gebuchte Einträge sind hier nicht aufgeführt (\(model.duplicateCount)). Sie werden entfernt, es gilt der Eintrag aus dem Konto.")
+                    }
+                }
             }
             Section {
                 Button("Auch übertragen") {
                     Task { await model.resolve(upload: true) }
                 }
-                Button("Nur auf diesem Gerät lassen") {
+                Button(
+                    model.removesLocalOnly ? "Vom Gerät entfernen" : "Nur auf diesem Gerät lassen",
+                    role: model.removesLocalOnly ? .destructive : nil
+                ) {
                     Task { await model.resolve(upload: false) }
                 }
             }
@@ -178,6 +196,9 @@ struct MigrationAssistantView: View {
                 Label("Umgestellt", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                 Text("Im Konto: \(counts.transactions) Buchungen, \(counts.budgets) Budgets, \(counts.fixedCosts) Fixkosten, \(counts.savingsGoals) Sparziele.")
+                if counts.removed > 0 {
+                    Text("Von diesem Gerät entfernt: \(counts.removed). Diese Einträge stehen in der Sicherung.")
+                }
             }
             nextSteps(model.situation)
             backupSection(model)
@@ -199,6 +220,15 @@ struct MigrationAssistantView: View {
             }
             backupSection(model)
         }
+    }
+
+    /// Date and amount, so entries with the same title can be told apart.
+    private func detail(of entry: MigrationCheck.LocalOnly) -> String? {
+        let parts = [
+            entry.date?.formatted(date: .numeric, time: .omitted),
+            entry.amount?.formatted(.currency(code: currencyCode))
+        ].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     @ViewBuilder

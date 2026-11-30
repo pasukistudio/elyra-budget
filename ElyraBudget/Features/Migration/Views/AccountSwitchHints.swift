@@ -113,7 +113,7 @@ struct AccountSwitchPageView: View {
                         .font(.title.bold())
                     Text("Elyra Budget gleicht künftig nicht mehr über iCloud ab, sondern über ein eigenes Konto. So funktioniert das Teilen zuverlässiger und später auch mit Android.")
                     Label(schedule, systemImage: "calendar")
-                    Label("Deine Daten werden kopiert. Es wird nichts gelöscht.", systemImage: "checkmark.shield")
+                    Label("Deine Daten werden kopiert. Vorher legt die App eine Sicherung an.", systemImage: "checkmark.shield")
                     Label("Gemeinsamer Haushalt oder mehrere Geräte: Änderungen kommen erst wieder an, wenn alle umgestellt haben.", systemImage: "person.2")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

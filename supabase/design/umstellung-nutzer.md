@@ -35,8 +35,8 @@ Weil die Woche kurz ist und Geräte Versionen überspringen:
 
 ## Assistent (Version B)
 
-1. Was passiert: Daten werden **kopiert**, nichts wird gelöscht. Wo sie liegen
-   (EU), Link zur Datenschutzerklärung.
+1. Was passiert: Daten werden **kopiert**, doppelt Gebuchtes wird bereinigt.
+   Wo sie liegen (EU), Link zur Datenschutzerklärung.
 2. Gerät allein oder mehrere Geräte oder gemeinsamer Haushalt? Davon hängen die
    nächsten Texte ab.
 3. Anmelden (Apple oder E-Mail).
@@ -54,6 +54,16 @@ Weil die Woche kurz ist und Geräte Versionen überspringen:
   Haushalt nicht selbst an.
 - Klar sagen: Solange nur eine Person umgestellt hat, seht ihr die Änderungen
   der anderen nicht.
+
+## Einträge, die nur auf einem Gerät liegen
+
+- Dieselbe Fixkosten- oder Sparbuchung zum selben Fälligkeitstag unter anderer
+  ID ist eine Dublette: Es gilt der Eintrag aus dem Konto, die Kopie auf dem
+  Gerät wird entfernt. Nichts wird als übersprungen vermerkt.
+- Alles andere wird mit Datum und Betrag aufgelistet. Im gemeinsamen Haushalt:
+  "Auch übertragen" oder "Vom Gerät entfernen", damit beide dasselbe sehen. Bei
+  eigenen Geräten: "Auch übertragen" oder "Nur auf diesem Gerät lassen".
+- Entfernt wird erst nach erfolgreichem Nachzählen. Die Sicherung behält alles.
 
 ## Zweites Gerät derselben Person
 
@@ -78,10 +88,15 @@ Zum Testen: Einstellungen > Entwicklung > "Umstellung testen" (A, B, C). Das
 Enddatum wird erst zur Veröffentlichung von Version B gesetzt
 (`SwitchStage.releaseDeadline`).
 
+Am 30.11.2026 mit echten Daten auf zwei iPhones durchgespielt (Test-App):
+Anmelden, Übertragen und Beitreten haben funktioniert. Dabei fielen doppelte
+Mietbuchungen auf, weil der alte Abgleich wegen vollem iCloud-Speicher stehen
+geblieben war. Die Bereinigung ist danach entstanden und bisher nur mit
+nachgebildetem Server getestet.
+
 Noch offen:
 
-- Mit echter Anmeldung auf einem Gerät durchspielen (bisher mit nachgebildetem
-  Server getestet).
+- Bereinigung der Dubletten auf einem Gerät durchspielen.
 - Datenschutzerklärung um Supabase ergänzen, bevor der Link genügt.
 - Die eigene iCloud-Spiegelung (SwiftData) läuft nach der Umstellung weiter.
   Bei mehreren eigenen Geräten prüfen, ob sich beide Abgleiche vertragen.

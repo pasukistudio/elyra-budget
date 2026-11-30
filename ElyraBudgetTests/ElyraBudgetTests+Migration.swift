@@ -125,6 +125,102 @@ extension ElyraBudgetTests {
         #expect(server.tables[.transactions]?.count == (upload ? 2 : 1))
     }
 
+    /// Both devices booked the same rent themselves, and one has an old entry.
+    private func sharedAreaWithDuplicates(on server: FakeSyncServer) async throws -> (first: FakeDevice, second: FakeDevice, cost: UUID) {
+        let first = try FakeDevice(server: server)
+        try first.fill()
+        let group = try #require(first.all(BudgetGroup.self).first)
+        let cost = try #require(first.all(FixedCost.self).first)
+        let due = Calendar.current.startOfDay(for: .now)
+        func booking(in area: BudgetGroup) -> Transaction {
+            let value = Transaction(title: "Miete", amount: 800, date: due, group: area)
+            value.fixedCostID = cost.id
+            value.fixedCostOccurrenceDate = due
+            value.fixedCostBookingAutomatic = true
+            return value
+        }
+        first.context.insert(booking(in: group))
+        try await first.sync()
+
+        let second = try FakeDevice(server: server)
+        let copy = BudgetGroup(name: group.name)
+        copy.id = group.id
+        second.context.insert(copy)
+        second.context.insert(booking(in: copy))
+        second.context.insert(Transaction(title: "Test", amount: 855, group: copy))
+        try second.context.save()
+        return (first, second, cost.id)
+    }
+
+    @Test func migrationRemovesDuplicateBookingsAndOnRequestTheRest() async throws {
+        let server = FakeSyncServer()
+        let shared = try await sharedAreaWithDuplicates(on: server)
+        let onServer = server.tables[.transactions]?.count
+        let model = assistant(for: shared.second, defaults: emptyDefaults())
+        model.situation = .invited
+
+        await run(model)
+        await model.skipJoin()
+        guard case .review(let entries) = model.step else {
+            Issue.record("expected a question, got \(model.step)")
+            return
+        }
+        #expect(entries.map(\.title) == ["Buchung: Test (Haushalt)"])
+        #expect(entries.first?.amount == 855)
+        #expect(model.duplicateCount == 1)
+        // Nothing is removed before the transfer is verified.
+        #expect(try shared.second.all(Transaction.self).count == 2)
+
+        await model.resolve(upload: false)
+        guard case .done(let counts) = model.step else {
+            Issue.record("expected success, got \(model.step)")
+            return
+        }
+        #expect(counts.removed == 2)
+        #expect(try shared.second.all(Transaction.self).map(\.id).sorted { $0.uuidString < $1.uuidString }
+            == shared.first.all(Transaction.self).map(\.id).sorted { $0.uuidString < $1.uuidString })
+        #expect(try shared.second.all(FixedCost.self).first?.skippedOccurrences == "")
+        #expect(shared.second.state.held?.isEmpty == true)
+
+        // Removing here must not remove or add anything in the account.
+        try await shared.second.sync()
+        #expect(server.tables[.transactions]?.count == onServer)
+    }
+
+    @Test func migrationStillRemovesDuplicatesAfterAFailedTransfer() async throws {
+        let server = FakeSyncServer()
+        let shared = try await sharedAreaWithDuplicates(on: server)
+        // Something new in the same area, so there is an upload that can fail.
+        let area = try #require(shared.second.all(BudgetGroup.self).first)
+        shared.second.context.insert(Budget(name: "Neu", group: area))
+        let model = assistant(for: shared.second, defaults: emptyDefaults())
+        model.situation = .invited
+        server.failUploadsOf = .budgets
+
+        await run(model)
+        await model.skipJoin()
+        await model.resolve(upload: true)
+        guard case .failed = model.step else {
+            Issue.record("expected a failure, got \(model.step)")
+            return
+        }
+        #expect(try shared.second.all(Transaction.self).contains { $0.fixedCostID == shared.cost })
+        let before = try shared.second.all(Transaction.self).count
+
+        server.failUploadsOf = nil
+        model.retry()
+        await model.backUpAndCheck()
+        await model.skipJoin()
+        if case .review = model.step { await model.resolve(upload: true) }
+        guard case .done(let counts) = model.step else {
+            Issue.record("expected success, got \(model.step)")
+            return
+        }
+        #expect(counts.removed == 1)
+        #expect(try shared.second.all(Transaction.self).count <= before)
+        #expect(try shared.second.all(Transaction.self).filter { $0.title == "Miete" }.count == 1)
+    }
+
     @Test func invitedPersonJoinsBeforeAnythingIsSent() async throws {
         let server = FakeSyncServer()
         let device = try FakeDevice(server: server)

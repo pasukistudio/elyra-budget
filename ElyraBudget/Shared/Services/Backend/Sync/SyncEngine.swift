@@ -28,6 +28,8 @@ struct SyncState: Codable, Equatable {
     var households: [String: Household] = [:]
     /// "table/rowKey" of entries the user chose to keep on this device only.
     var held: Set<String>?
+    /// Held entries to take off this device once the transfer is verified.
+    var obsolete: Set<String>?
 }
 
 struct SyncReport: Equatable {
