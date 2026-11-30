@@ -14,6 +14,7 @@ teilen, eigene Farben. Alles andere ist frei und unbegrenzt.
 - **CSV-Import bleibt Pro.**
 - **Teilen:** Nur eine Person zahlt, die eingeladene nichts.
 - **Das Abo bekommt eine kostenlose Testphase** (Länge offen).
+- **Der Abgleich der eigenen Geräte bleibt frei.**
 
 **Frei:** Buchungen, Budgets, Bereiche, Fixkosten, Sparziele (unbegrenzt),
 Mitteilungen, Datensicherung, Einladung annehmen.
@@ -23,10 +24,10 @@ Export, Belege, Erkennen wiederkehrender Buchungen, eigene Farben.
 
 ## Noch offen
 
-- Abgleich der eigenen Geräte frei? Empfehlung: ja. Heute ist er über iCloud
-  frei; ihn beim Umstieg kostenpflichtig zu machen, wäre ein Zwang.
-- Endet das Pro der teilenden Person: Empfehlung: der gemeinsame Haushalt läuft
-  weiter, nur neue Einladungen brauchen Pro.
+- Pro der teilenden Person endet: Der Haushalt darf **nicht** dauerhaft
+  weiterlaufen, sonst reicht ein einziger Monat. Vorschlag: 14 Tage Kulanz,
+  dann pausiert das Teilen; alle behalten ihre Daten auf dem Gerät, nichts wird
+  gelöscht. Braucht eine Prüfung auf dem Server.
 - Prognose-Mitteilungen zu Pro? Empfehlung: ja.
 - Länge der Testphase. Empfehlung: 14 Tage, damit ein Monatswechsel
   wahrscheinlich hineinfällt.
