@@ -441,6 +441,10 @@ struct SettingsView: View {
     #if DEBUG
         private var developerSection: some View {
             Section("Entwicklung") {
+                NavigationLink("Konto (Test)") {
+                    AccountView()
+                }
+
                 Toggle(
                     "Pro zum Testen aktivieren",
                     isOn: Binding(

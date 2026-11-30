@@ -279,4 +279,19 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         require(text(app, containing: "0,60"), app, "Rücklage 0,60")
         attach(app, "roundup-reserve")
     }
+
+    @MainActor
+    func testAccountScreenOffersAppleAndEmail() throws {
+        let app = launch()
+        tap(app.buttons["Bereich auswählen"].firstMatch, app, "Bereichsmenü")
+        tap(app.buttons["Einstellungen"].firstMatch, app, "Einstellungen")
+        let account = app.buttons["Konto (Test)"]
+        for _ in 0..<8 where !account.exists || !account.isHittable {
+            app.swipeUp()
+        }
+        tap(account, app, "Konto (Test)")
+        require(app.textFields["E-Mail-Adresse"], app, "E-Mail-Feld")
+        require(app.buttons["Code senden"], app, "Code senden")
+        attach(app, "account-screen")
+    }
 }

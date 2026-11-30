@@ -1,0 +1,111 @@
+// Not released yet: available in debug builds only.
+#if DEBUG
+import AuthenticationServices
+import CryptoKit
+import Foundation
+import Observation
+import Supabase
+import os
+
+/// Sign-in against the backend. Signing in changes nothing about the local
+/// data or the iCloud sync yet.
+@MainActor
+@Observable
+final class AccountService {
+    private(set) var email: String?
+    private(set) var isSignedIn = false
+    private(set) var isWorking = false
+    var errorMessage: String?
+
+    private var nonce: String?
+    private var client: SupabaseClient { BackendClient.shared }
+
+    /// Follows the stored session until the calling task is cancelled.
+    func observeSession() async {
+        for await (_, session) in client.auth.authStateChanges {
+            isSignedIn = session.map { !$0.isExpired } ?? false
+            email = session?.user.email
+        }
+    }
+
+    func prepare(_ request: ASAuthorizationAppleIDRequest) {
+        let value = Self.makeNonce()
+        nonce = value
+        request.requestedScopes = [.email]
+        request.nonce = Self.sha256(value)
+    }
+
+    func completeAppleSignIn(_ result: Result<ASAuthorization, Error>) async {
+        switch result {
+        case .failure(let error):
+            // Closing the sheet is not an error worth showing.
+            if (error as? ASAuthorizationError)?.code != .canceled {
+                report(error)
+            }
+        case .success(let authorization):
+            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+                  let data = credential.identityToken,
+                  let token = String(data: data, encoding: .utf8),
+                  let nonce else {
+                errorMessage = "Apple hat keine gültige Anmeldung geliefert."
+                return
+            }
+            await perform {
+                try await client.auth.signInWithIdToken(
+                    credentials: .init(provider: .apple, idToken: token, nonce: nonce)
+                )
+            }
+        }
+    }
+
+    func sendCode(to email: String) async -> Bool {
+        await perform {
+            try await client.auth.signInWithOTP(email: email)
+        }
+    }
+
+    func verify(code: String, email: String) async {
+        await perform {
+            try await client.auth.verifyOTP(email: email, token: code, type: .email)
+        }
+    }
+
+    func signOut() async {
+        await perform {
+            try await client.auth.signOut()
+        }
+    }
+
+    @discardableResult
+    private func perform(_ operation: () async throws -> Void) async -> Bool {
+        isWorking = true
+        errorMessage = nil
+        defer { isWorking = false }
+        do {
+            try await operation()
+            return true
+        } catch {
+            report(error)
+            return false
+        }
+    }
+
+    private func report(_ error: Error) {
+        AppLogger.persistence.error("Anmeldung fehlgeschlagen: \(error.localizedDescription)")
+        errorMessage = error.localizedDescription
+    }
+
+    /// Random value that ties Apple's token to this sign-in attempt.
+    static func makeNonce() -> String {
+        SymmetricKey(size: .bits256).withUnsafeBytes { bytes in
+            bytes.map { String(format: "%02x", $0) }.joined()
+        }
+    }
+
+    static func sha256(_ value: String) -> String {
+        SHA256.hash(data: Data(value.utf8))
+            .map { String(format: "%02x", $0) }
+            .joined()
+    }
+}
+#endif

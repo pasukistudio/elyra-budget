@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		7A5B0A000000000000000003 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 7A5B0A000000000000000002 /* Supabase */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -71,6 +72,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7A5B0A000000000000000003 /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -131,6 +133,7 @@
 			);
 			name = ElyraBudget;
 			packageProductDependencies = (
+				7A5B0A000000000000000002 /* Supabase */,
 			);
 			productName = ElyraBudget;
 			productReference = 50A48CAD3022049E00A33848 /* ElyraBudget.app */;
@@ -216,6 +219,7 @@
 			mainGroup = 50A48CA43022049E00A33848;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				7A5B0A000000000000000001 /* XCRemoteSwiftPackageReference "supabase-swift" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 50A48CAE3022049E00A33848 /* Products */;
@@ -756,6 +760,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		7A5B0A000000000000000001 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.55.8;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		7A5B0A000000000000000002 /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A5B0A000000000000000001 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 50A48CA53022049E00A33848 /* Project object */;
 }
