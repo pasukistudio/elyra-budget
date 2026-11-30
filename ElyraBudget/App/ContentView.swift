@@ -137,7 +137,9 @@ struct ContentView: View {
             BudgetGroupManagementView(selectedGroup: $selectedBudgetGroup)
         }
         .sheet(isPresented: $showingNewBudgetGroupEditor) {
-            BudgetGroupEditorView(group: nil)
+            BudgetGroupEditorView(group: nil) { createdGroup in
+                selectedBudgetGroup = createdGroup
+            }
         }
         .sheet(isPresented: $showingMonthlyBudgetPrompt) {
             MonthlyBudgetEditorView(

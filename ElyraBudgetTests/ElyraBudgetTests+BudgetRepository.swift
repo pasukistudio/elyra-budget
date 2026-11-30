@@ -1,0 +1,84 @@
+import Foundation
+import SwiftData
+import Testing
+@testable import ElyraBudget
+
+@MainActor
+extension ElyraBudgetTests {
+    private func budgetContainer() throws -> ModelContainer {
+        try ModelContainer(
+            for: Schema([
+                UserSettings.self, BudgetGroup.self, BudgetGroupMonthlyAllocation.self,
+                Budget.self, Transaction.self, FixedCost.self, SavingsGoal.self,
+                SavingsContribution.self, SharedBudgetAreaTombstoneRecord.self
+            ]),
+            configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
+        )
+    }
+
+    private func areaDraft(override: Decimal?) -> BudgetGroupDraft {
+        BudgetGroupDraft(
+            name: "Haushalt", iconName: "house.fill", iconColorHex: "#007AFF",
+            standardMonthlyBudget: 1_000, greenBudgetThreshold: 70, orangeBudgetThreshold: 100,
+            monthStart: Calendar.current.dateInterval(of: .month, for: .now)!.start,
+            monthlyOverride: override, roundUpTransactionsEnabled: false
+        )
+    }
+
+    private var noActivation: RoundUpActivationContext {
+        RoundUpActivationContext(transactions: [], savingsGoals: [], contributions: [])
+    }
+
+    @Test func budgetGroupRepositorySetsAndRemovesMonthlyOverride() throws {
+        let container = try budgetContainer()
+        let context = container.mainContext
+        let repository = SwiftDataBudgetGroupRepository(modelContext: context)
+
+        let group = try repository.save(areaDraft(override: 800), to: nil, roundUp: noActivation)
+        #expect(group.monthlyBudget(for: .now) == 800)
+
+        try repository.save(areaDraft(override: nil), to: group, roundUp: noActivation)
+        #expect(group.monthlyBudget(for: .now) == 1_000)
+        #expect(try context.fetch(FetchDescriptor<BudgetGroupMonthlyAllocation>()).isEmpty)
+    }
+
+    @Test func budgetGroupRepositoryDeleteRemovesEverythingInside() throws {
+        let container = try budgetContainer()
+        let context = container.mainContext
+        let groups = SwiftDataBudgetGroupRepository(modelContext: context)
+        let group = try groups.save(areaDraft(override: 800), to: nil, roundUp: noActivation)
+        try SwiftDataBudgetRepository(modelContext: context).save(
+            BudgetDraft(
+                name: "Essen", iconName: "cart.fill", iconColorHex: "#FF9500",
+                limit: 100, includesFixedCosts: true, group: group
+            ),
+            to: nil
+        )
+        context.insert(Transaction(title: "Einkauf", amount: 5, group: group))
+        try context.save()
+
+        try groups.delete(group)
+
+        #expect(try context.fetch(FetchDescriptor<BudgetGroup>()).isEmpty)
+        #expect(try context.fetch(FetchDescriptor<Budget>()).isEmpty)
+        #expect(try context.fetch(FetchDescriptor<Transaction>()).isEmpty)
+        #expect(try context.fetch(FetchDescriptor<BudgetGroupMonthlyAllocation>()).isEmpty)
+    }
+
+    @Test func budgetRepositoryRenumbersRemainingBudgets() throws {
+        let container = try budgetContainer()
+        let context = container.mainContext
+        let repository = SwiftDataBudgetRepository(modelContext: context)
+        let first = Budget(name: "A")
+        let second = Budget(name: "B")
+        second.sortOrder = 1
+        context.insert(first)
+        context.insert(second)
+        try context.save()
+
+        try repository.archive(first, remaining: [second])
+
+        #expect(first.isArchived)
+        #expect(second.sortOrder == 0)
+    }
+}

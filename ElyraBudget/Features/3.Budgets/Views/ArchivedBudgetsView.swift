@@ -210,14 +210,9 @@ struct ArchivedBudgetsView: View {
     private func restoreBudget(
         _ budget: Budget
     ) {
-        budget.isArchived = false
-        budget.sortOrder = nextSortOrder
-        budget.updatedAt = .now
-
-        saveChanges(
-            errorMessage:
-                "Budget konnte nicht wiederhergestellt werden"
-        )
+        perform("Budget konnte nicht wiederhergestellt werden") {
+            try repository.restore(budget, sortOrder: nextSortOrder)
+        }
     }
 
     private var nextSortOrder: Int {
@@ -237,47 +232,24 @@ struct ArchivedBudgetsView: View {
     private func deleteBudget(
         _ budget: Budget
     ) {
-        let groupID = budget.group?.id
-        modelContext.delete(budget)
-        if let groupID {
-            CloudKitSharedAreaService.prepareDeletion(
-                key: budget.id.uuidString,
-                kind: .budget,
-                groupID: groupID,
-                modelContext: modelContext
-            )
+        perform("Budget konnte nicht gelöscht werden") {
+            try repository.delete(budget, remaining: [])
         }
-
-        if saveChanges(
-            errorMessage:
-                "Budget konnte nicht gelöscht werden"
-        ), let groupID {
-            CloudKitSharedAreaService.finalizeDeletion(
-                key: budget.id.uuidString,
-                kind: .budget,
-                groupID: groupID
-            )
-        }
-
         budgetToDelete = nil
     }
 
     // MARK: - Speichern
 
-    @discardableResult
-    private func saveChanges(
-        errorMessage: String
-    ) -> Bool {
+    private var repository: any BudgetRepository {
+        SwiftDataBudgetRepository(modelContext: modelContext)
+    }
+
+    private func perform(_ errorMessage: String, _ write: () throws -> Void) {
         do {
-            try modelContext.save()
-            return true
+            try write()
         } catch {
-            modelContext.rollback()
-            AppLogger.persistence.error(
-                "\(errorMessage): \(error)"
-            )
+            AppLogger.persistence.error("\(errorMessage): \(error)")
             saveErrorMessage = errorMessage
-            return false
         }
     }
 

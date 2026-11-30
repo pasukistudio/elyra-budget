@@ -430,17 +430,12 @@ struct BudgetManagementView: View {
         animationTransaction.disablesAnimations = true
 
         withTransaction(animationTransaction) {
-            updateSortOrder(
-                for: reorderedBudgets
-            )
+            perform("Budget-Reihenfolge konnte nicht gespeichert werden") {
+                try repository.reorder(reorderedBudgets)
+            }
 
             resetDragState()
         }
-
-        saveChanges(
-            errorMessage:
-                "Budget-Reihenfolge konnte nicht gespeichert werden"
-        )
 
         Task {
             try? await Task.sleep(for: .milliseconds(150))
@@ -508,41 +503,17 @@ struct BudgetManagementView: View {
         )
     }
 
-    // MARK: - Reihenfolge speichern
-
-    private func updateSortOrder(
-        for reorderedBudgets: [Budget]
-    ) {
-        for (
-            index,
-            budget
-        ) in reorderedBudgets.enumerated() {
-            budget.sortOrder = index
-            budget.updatedAt = .now
-        }
-    }
-
     // MARK: - Archivieren
 
     private func archiveBudget(
         _ budget: Budget
     ) {
-        budget.isArchived = true
-        budget.updatedAt = .now
-
-        let remainingBudgets =
-            budgets.filter {
-                $0.persistentModelID !=
-                    budget.persistentModelID
-            }
-
-        updateSortOrder(
-            for: remainingBudgets
-        )
-        saveChanges(
-            errorMessage:
-                "Budget konnte nicht archiviert werden"
-        )
+        let remainingBudgets = budgets.filter {
+            $0.persistentModelID != budget.persistentModelID
+        }
+        perform("Budget konnte nicht archiviert werden") {
+            try repository.archive(budget, remaining: remainingBudgets)
+        }
     }
 
     // MARK: - Löschen
@@ -550,39 +521,12 @@ struct BudgetManagementView: View {
     private func deleteBudget(
         _ budget: Budget
     ) {
-        let groupID = budget.group?.id
-        let remainingBudgets =
-            budgets.filter {
-                $0.persistentModelID !=
-                    budget.persistentModelID
-            }
-
-        modelContext.delete(budget)
-
-        updateSortOrder(
-            for: remainingBudgets
-        )
-
-        if let groupID {
-            CloudKitSharedAreaService.prepareDeletion(
-                key: budget.id.uuidString,
-                kind: .budget,
-                groupID: groupID,
-                modelContext: modelContext
-            )
+        let remainingBudgets = budgets.filter {
+            $0.persistentModelID != budget.persistentModelID
         }
-
-        if saveChanges(
-            errorMessage:
-                "Budget konnte nicht gelöscht werden"
-        ), let groupID {
-            CloudKitSharedAreaService.finalizeDeletion(
-                key: budget.id.uuidString,
-                kind: .budget,
-                groupID: groupID
-            )
+        perform("Budget konnte nicht gelöscht werden") {
+            try repository.delete(budget, remaining: remainingBudgets)
         }
-
         budgetToDelete = nil
     }
 
@@ -604,20 +548,16 @@ struct BudgetManagementView: View {
 
     // MARK: - Speichern
 
-    @discardableResult
-    private func saveChanges(
-        errorMessage: String
-    ) -> Bool {
+    private var repository: any BudgetRepository {
+        SwiftDataBudgetRepository(modelContext: modelContext)
+    }
+
+    private func perform(_ errorMessage: String, _ write: () throws -> Void) {
         do {
-            try modelContext.save()
-            return true
+            try write()
         } catch {
-            modelContext.rollback()
-            AppLogger.persistence.error(
-                "\(errorMessage): \(error)"
-            )
+            AppLogger.persistence.error("\(errorMessage): \(error)")
             saveErrorMessage = errorMessage
-            return false
         }
     }
 

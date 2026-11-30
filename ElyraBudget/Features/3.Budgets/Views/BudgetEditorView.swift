@@ -375,33 +375,18 @@ struct BudgetEditorView: View {
             return
         }
 
-        if let existingBudget = budget {
-            existingBudget.name = cleanedName
-            existingBudget.iconName = selectedIcon
-            existingBudget.iconColorHex = selectedColorHex
-            existingBudget.limit = normalizedLimit
-            existingBudget.includesFixedCosts = includesFixedCosts
-            existingBudget.group = group
-            existingBudget.updatedAt = .now
-        } else {
-            let newBudget = Budget(
-                name: cleanedName,
-                iconName: selectedIcon,
-                iconColorHex: selectedColorHex,
-                limit: normalizedLimit,
-                includesFixedCosts: includesFixedCosts
-            )
-
-            newBudget.group = group
-
-            modelContext.insert(newBudget)
-        }
-
+        let draft = BudgetDraft(
+            name: cleanedName,
+            iconName: selectedIcon,
+            iconColorHex: selectedColorHex,
+            limit: normalizedLimit,
+            includesFixedCosts: includesFixedCosts,
+            group: group
+        )
         do {
-            try modelContext.save()
+            try SwiftDataBudgetRepository(modelContext: modelContext).save(draft, to: budget)
             dismiss()
         } catch {
-            modelContext.rollback()
             AppLogger.persistence.error(
                 "Budget konnte nicht gespeichert werden: \(error)"
             )

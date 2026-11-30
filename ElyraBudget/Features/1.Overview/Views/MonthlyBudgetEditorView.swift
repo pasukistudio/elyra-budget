@@ -174,27 +174,14 @@ struct MonthlyBudgetEditorView: View {
     }
 
     private func save() {
-        for group in editableGroups {
-            let amount = max(.zero, draftAmounts[group.id] ?? .zero)
-            if let allocation = group.monthlyAllocation(for: selectedDate) {
-                allocation.amount = amount
-                allocation.updatedAt = .now
-            } else {
-                let allocation = BudgetGroupMonthlyAllocation(
-                    monthStart: selectedDate,
-                    amount: amount,
-                    group: group
-                )
-                modelContext.insert(allocation)
-            }
-            group.updatedAt = .now
+        let amounts = editableGroups.map { group in
+            (group: group, amount: max(.zero, draftAmounts[group.id] ?? .zero))
         }
-
         do {
-            try modelContext.save()
+            try SwiftDataBudgetGroupRepository(modelContext: modelContext)
+                .setMonthlyBudgets(amounts, month: selectedDate)
             dismiss()
         } catch {
-            modelContext.rollback()
             saveErrorMessage = "Das Monatsbudget konnte nicht gespeichert werden."
         }
     }

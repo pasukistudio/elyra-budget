@@ -261,9 +261,7 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         tap(app.navigationBars.buttons["Speichern"], app, "Bereich speichern")
         attach(app, "roundup-group")
 
-        // A newly created area is not selected automatically.
-        tap(app.buttons["Bereich auswählen"].firstMatch, app, "Bereichsmenü")
-        tap(app.buttons["Rundung"].firstMatch, app, "Bereich Rundung")
+        // The new area is selected right away, so the booking below uses it.
 
         tap(app.tabBars.buttons["Buchungen"], app, "Tab Buchungen")
         tap(app.buttons["Buchungsaktionen"], app, "Buchungsaktionen")

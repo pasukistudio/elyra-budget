@@ -214,16 +214,16 @@ struct BudgetsView: View {
 
     // MARK: - Archivieren
 
+    private var repository: any BudgetRepository {
+        SwiftDataBudgetRepository(modelContext: modelContext)
+    }
+
     private func archiveBudget(
         _ budget: Budget
     ) {
-        budget.isArchived = true
-        budget.updatedAt = .now
-
         do {
-            try modelContext.save()
+            try repository.archive(budget, remaining: [])
         } catch {
-            modelContext.rollback()
             AppLogger.persistence.error(
                 "Budget konnte nicht archiviert werden: \(error)"
             )
@@ -236,32 +236,13 @@ struct BudgetsView: View {
     private func deleteBudget(
         _ budget: Budget
     ) {
-        let groupID = budget.group?.id
-        modelContext.delete(budget)
-        if let groupID {
-            CloudKitSharedAreaService.prepareDeletion(
-                key: budget.id.uuidString,
-                kind: .budget,
-                groupID: groupID,
-                modelContext: modelContext
-            )
-        }
-
         do {
-            try modelContext.save()
-            if let groupID {
-                CloudKitSharedAreaService.finalizeDeletion(
-                    key: budget.id.uuidString,
-                    kind: .budget,
-                    groupID: groupID
-                )
-            }
+            try repository.delete(budget, remaining: [])
             budgetToDelete = nil
         } catch {
             AppLogger.persistence.error(
                 "Budget konnte nicht gelöscht werden: \(error)"
             )
-            modelContext.rollback()
             saveErrorMessage = "Das Budget konnte nicht gelöscht werden."
         }
     }

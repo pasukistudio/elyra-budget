@@ -4,6 +4,7 @@ import os
 
 struct BudgetGroupEditorView: View {
     let group: BudgetGroup?
+    private let onCreate: (BudgetGroup) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -32,7 +33,12 @@ struct BudgetGroupEditorView: View {
 
     private let featuredIcons = CategoryIconLibrary.budgetFeatured
 
-    init(group: BudgetGroup?, selectedDate: Date = .now) {
+    init(
+        group: BudgetGroup?,
+        selectedDate: Date = .now,
+        onCreate: @escaping (BudgetGroup) -> Void = { _ in }
+    ) {
+        self.onCreate = onCreate
         self.group = group
         _name = State(initialValue: group?.name ?? "")
         _selectedIcon = State(initialValue: group?.iconName ?? "person.2.fill")
@@ -216,74 +222,34 @@ struct BudgetGroupEditorView: View {
         let cleanedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanedName.isEmpty else { return }
 
-        let value = group ?? BudgetGroup()
-        value.name = cleanedName
-        value.iconName = selectedIcon
-        value.iconColorHex = selectedColorHex
-        value.updatedAt = .now
-        value.standardMonthlyBudget = normalizedStandardMonthlyBudget
-        value.greenBudgetThreshold = greenBudgetThreshold
-        value.orangeBudgetThreshold = orangeBudgetThreshold
-        if group == nil {
-            value.sortOrder = 0
-            modelContext.insert(value)
-        }
-
         let monthStart = Calendar.current.dateInterval(of: .month, for: selectedMonth)?.start ?? selectedMonth
-        var deletedMonthlyAllocationKey: String?
-        if hasMonthlyOverride {
-            if let existing = value.monthlyAllocation(for: monthStart) {
-                existing.amount = normalizedMonthlyOverride
-                existing.updatedAt = .now
-            } else {
-                let allocation = BudgetGroupMonthlyAllocation(
-                    monthStart: monthStart,
-                    amount: normalizedMonthlyOverride,
-                    group: value
-                )
-                modelContext.insert(allocation)
-            }
-        } else if let existing = value.monthlyAllocation(for: monthStart) {
-            deletedMonthlyAllocationKey = CloudKitSharedAreaService.allocationKey(for: existing.monthStart)
-            modelContext.delete(existing)
-        }
-
-        if roundUpTransactionsEnabled {
-            do {
-                try TransactionRoundUpService.enable(
-                    for: value,
-                    transactions: transactions,
-                    savingsGoals: savingsGoals,
-                    contributions: savingsContributions,
-                    modelContext: modelContext
-                )
-            } catch {
-                saveErrorMessage = "Die Aufrundung konnte nicht aktiviert werden."
-                return
-            }
-        }
-
-        if let deletedMonthlyAllocationKey {
-            CloudKitSharedAreaService.prepareDeletion(
-                key: deletedMonthlyAllocationKey,
-                kind: .allocation,
-                groupID: value.id,
-                modelContext: modelContext
-            )
-        }
+        let draft = BudgetGroupDraft(
+            name: cleanedName,
+            iconName: selectedIcon,
+            iconColorHex: selectedColorHex,
+            standardMonthlyBudget: normalizedStandardMonthlyBudget,
+            greenBudgetThreshold: greenBudgetThreshold,
+            orangeBudgetThreshold: orangeBudgetThreshold,
+            monthStart: monthStart,
+            monthlyOverride: hasMonthlyOverride ? normalizedMonthlyOverride : nil,
+            roundUpTransactionsEnabled: roundUpTransactionsEnabled
+        )
+        let roundUp = RoundUpActivationContext(
+            transactions: transactions,
+            savingsGoals: savingsGoals,
+            contributions: savingsContributions
+        )
 
         do {
-            try modelContext.save()
-            if let deletedMonthlyAllocationKey {
-                CloudKitSharedAreaService.finalizeDeletion(
-                    key: deletedMonthlyAllocationKey,
-                    kind: .allocation,
-                    groupID: value.id
-                )
+            let saved = try SwiftDataBudgetGroupRepository(modelContext: modelContext)
+                .save(draft, to: group, roundUp: roundUp)
+            if group == nil {
+                onCreate(saved)
             }
             dismiss()
+        } catch BudgetGroupRepositoryError.roundUpActivationFailed {
+            saveErrorMessage = "Die Aufrundung konnte nicht aktiviert werden."
         } catch {
-            modelContext.rollback()
             saveErrorMessage = "Der Budgetbereich konnte nicht gespeichert werden."
         }
     }
