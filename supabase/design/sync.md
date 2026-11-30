@@ -68,8 +68,11 @@ entfernt, endet der Abgleich; die lokale Kopie wird nicht still gelöscht.
 
 Gebaut unter `ElyraBudget/Shared/Services/Backend/Sync`, nur im Debug-Build,
 Start über *Konto (Test) ▸ Jetzt abgleichen*. Getestet mit zwei Geräten gegen
-einen nachgebildeten Server (`ElyraBudgetTests+SyncEngine.swift`). Gegen die
-echte Datenbank noch nicht gelaufen.
+einen nachgebildeten Server (`ElyraBudgetTests+SyncEngine.swift`).
+
+Erster Lauf gegen die echte Datenbank am 30.11.2026 vom iPhone: 38 Einträge
+hochgeladen, der zweite Lauf übertrug nichts mehr. Ändern und Löschen sowie ein
+zweites Gerät sind gegen die echte Datenbank noch nicht geprüft.
 
 `ElyraBudgetTests+History.swift` hält den Versuch mit dem SwiftData-Verlauf
 fest, falls wir ihn später doch brauchen.
