@@ -40,8 +40,9 @@ Stand: 30.11.2026
 - [x] Werbetext geändert (30.11.2026).
 - [x] Entwurf 1.5.1 angelegt, neue Keywords und Untertitel
       `Fixkosten, Sparen, Gemeinsam` eingetragen (30.11.2026).
-- [ ] 1.5.2 fertigstellen ("Neues in dieser Version", Build wählen) und zur
-      Prüfung einreichen. Erst dann wirken Untertitel und Keywords.
+- [x] 1.5.2 zur Prüfung eingereicht (30.11.2026, Veröffentlichung manuell).
+- [ ] Nach der Freigabe 1.5.2 veröffentlichen. Erst dann wirken Untertitel und
+      Keywords.
 - [ ] Zweite Keyword-Liste über "Englisch (UK)" prüfen.
 - [x] Um eine Bewertung wird erst nach 5 Tagen, 5 Starts und 8 Buchungen
       gebeten (wirkt mit der nächsten Version).
