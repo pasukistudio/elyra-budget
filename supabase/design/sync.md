@@ -82,6 +82,10 @@ Beitreten unter *Konto (Test)*. Automatischer Abgleich beim Öffnen und
 Verlassen ist per Schalter wählbar. Mit einem zweiten Konto noch nicht
 geprüft.
 
+Solange die App offen ist und der Schalter an ist (`LiveSync`): Abgleich kurz
+nach jedem lokalen Speichern, bei Meldungen von Supabase Realtime (dafür
+`realtime.sql`) und als Rückfall alle 15 Sekunden.
+
 ## Tests, bevor es jemand benutzt
 
 Zwei Geräte ändern dasselbe; Löschen gegen Ändern; Abbruch mitten im

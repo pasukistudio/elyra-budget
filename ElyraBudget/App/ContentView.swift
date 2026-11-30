@@ -225,10 +225,7 @@ struct ContentView: View {
             handleScenePhaseChange(newPhase)
         }
         #if DEBUG
-        .task(id: scenePhase) {
-            guard scenePhase != .inactive else { return }
-            await SyncCoordinator.shared.syncAutomatically(modelContext)
-        }
+        .backendSync()
         #endif
         .onChange(of: selectedBudgetGroup?.id) { _, newID in
             persistedSelectedBudgetGroupID = newID?.uuidString ?? ""

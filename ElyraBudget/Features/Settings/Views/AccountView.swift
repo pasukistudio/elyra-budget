@@ -80,7 +80,7 @@ struct AccountView: View {
         } header: {
             Text("Abgleich (Test)")
         } footer: {
-            Text("Lädt alle Bereiche dieser Test-App in dein Supabase-Projekt. Automatisch heißt: beim Öffnen und Verlassen der App. Nur mit Testdaten verwenden.")
+            Text("Lädt alle Bereiche dieser Test-App in dein Supabase-Projekt. Automatisch heißt: laufend, solange die App offen ist, und beim Verlassen. Nur mit Testdaten verwenden.")
         }
     }
 
