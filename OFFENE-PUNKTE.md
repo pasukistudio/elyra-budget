@@ -32,16 +32,15 @@ Stand: 30.11.2026
 - [ ] Käufe auf dem Server prüfen, damit "Pause nach 7 Tagen" beim Teilen
       wirkt (`SharingAccess`).
 - [x] Lifetime auf 74,99 € und 14 Tage Testphase für beide Abos eingerichtet.
-- [ ] In App Store Connect: neue Fassung der "Paid Applications Schedule"
-      annehmen (nur Kontoinhaber).
+- [x] Neue Fassung der "Paid Applications Schedule" angenommen.
 
 ## Store-Seite
 
 - [x] Werbetext geändert (30.11.2026).
-- [ ] Neue Version anlegen und eintragen (erst möglich, wenn der Vertrag für
-      bezahlte Apps angenommen ist):
-      Untertitel `Fixkosten, Sparen, Gemeinsam`, Keywords
-      `ausgaben,einnahmen,finanzen,planer,geld,paare,familie,wg,haushaltskasse,sparziel,kosten,tracker,abo`.
+- [x] Entwurf 1.5.1 angelegt, neue Keywords und Untertitel
+      `Fixkosten, Sparen, Gemeinsam` eingetragen (30.11.2026).
+- [ ] 1.5.1 fertigstellen ("Neues in dieser Version", Build wählen) und zur
+      Prüfung einreichen. Erst dann wirken Untertitel und Keywords.
 - [ ] Zweite Keyword-Liste über "Englisch (UK)" prüfen.
 - [ ] Erst später um eine Bewertung bitten (heute beim zweiten Start).
 - [ ] Neue Screenshots: größere Schrift, bessere Beispieldaten, Teilen und
