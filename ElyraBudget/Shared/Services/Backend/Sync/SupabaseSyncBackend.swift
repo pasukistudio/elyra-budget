@@ -80,6 +80,10 @@ struct SyncStateStore {
         return state
     }
 
+    func remove() {
+        try? FileManager.default.removeItem(at: url)
+    }
+
     func save(_ state: SyncState) throws {
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true

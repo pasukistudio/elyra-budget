@@ -97,6 +97,19 @@ final class AccountService {
         return joined
     }
 
+    /// Removes the account and its own data on the server. Data on this device
+    /// stays. Shared areas pass to another member.
+    func deleteAccount() async {
+        await perform {
+            let user = try await client.auth.session.user.id
+            UserDefaults.standard.set(false, forKey: SyncCoordinator.automaticKey)
+            try await client.rpc("delete_account").execute()
+            SyncStateStore(user: user).remove()
+            // The server session is already gone with the account.
+            try? await client.auth.signOut(scope: .local)
+        }
+    }
+
     @discardableResult
     private func perform(_ operation: () async throws -> Void) async -> Bool {
         isWorking = true

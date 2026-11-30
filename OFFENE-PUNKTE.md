@@ -4,6 +4,8 @@ Stand: 30.11.2026
 
 ## Vor einer Veröffentlichung Pflicht
 
+- [ ] Beim Konto-Löschen auch die Apple-Anmeldung widerrufen (Apple verlangt
+      das; braucht eine Server-Funktion mit einem Apple-Schlüssel).
 - [ ] **Konto in der App löschen können** (von Apple und Google verlangt). Dazu
       entscheiden: Was passiert mit einem Haushalt, dessen Besitzer geht?
       Vorschlag: an ein verbleibendes Mitglied übergeben.
@@ -16,6 +18,8 @@ Stand: 30.11.2026
       `{{ .Token }}` umstellen. Bis dahin geht die E-Mail-Anmeldung nicht.
 
 ## Fehler in der App
+
+_Auf Wunsch zurückgestellt (30.11.2026), kommt später dran._
 
 - [ ] **Gelöschte automatische Buchungen entstehen neu** (Sparziele und
       Fixkosten). Die Planer prüfen nur vorhandene Buchungen und legen eine

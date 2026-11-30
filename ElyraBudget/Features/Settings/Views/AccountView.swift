@@ -17,6 +17,7 @@ struct AccountView: View {
     @State private var coordinator = SyncCoordinator.shared
     @State private var invitation: Invitation?
     @State private var joinCode = ""
+    @State private var confirmingDeletion = false
 
     private struct Invitation {
         let area: String
@@ -33,6 +34,7 @@ struct AccountView: View {
                 signedInSection
                 syncSection
                 sharingSection
+                deletionSection
             } else {
                 appleSection
                 emailSection
@@ -120,6 +122,27 @@ struct AccountView: View {
             Text("Teilen (Test)")
         } footer: {
             Text("Ein Code gilt sieben Tage und für eine Person. Einladen kann nur, wer den Bereich angelegt hat.")
+        }
+    }
+
+    private var deletionSection: some View {
+        Section {
+            Button("Konto löschen", role: .destructive) {
+                confirmingDeletion = true
+            }
+        } footer: {
+            Text("Löscht dein Konto und deine Bereiche auf dem Server. Geteilte Bereiche gehen an das andere Mitglied. Die Daten auf diesem Gerät bleiben.")
+        }
+        .alert("Konto wirklich löschen?", isPresented: $confirmingDeletion) {
+            Button("Konto löschen", role: .destructive) {
+                Task {
+                    await account.deleteAccount()
+                    invitation = nil
+                }
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Das lässt sich nicht rückgängig machen.")
         }
     }
 
