@@ -1,7 +1,14 @@
-# Datenmodell für den Wechsel von iCloud zu Supabase (Entwurf)
+# Datenmodell für den Wechsel von iCloud zu Supabase
 
-Nichts davon ist auf einem Server angelegt. `schema.sql` wurde noch nie
-ausgeführt.
+## Stand
+
+- Projekt `elyra-budget`, Region Frankfurt (`eu-central-1`),
+  `https://kebnrmyeyirwlpepqgxu.supabase.co`
+- `schema.sql` ist seit dem 30.11.2026 angelegt.
+- `check-access.sql` prüft 13 Fälle der Zugriffsregeln und speichert nichts.
+  Alle 13 waren erfüllt.
+- PowerSync ist noch nicht eingerichtet, `sync-rules.yaml` ist ungetestet.
+- Die App verbindet sich noch nicht mit diesem Projekt.
 
 ## Entscheidungen
 

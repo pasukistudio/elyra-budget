@@ -1,5 +1,5 @@
--- ENTWURF. Bewusst nicht unter migrations/, damit nichts versehentlich
--- ausgeführt wird. Voraussetzung: PostgreSQL 15 oder neuer.
+-- Datenmodell des Projekts "elyra-budget". Am 30.11.2026 einmalig ausgeführt.
+-- Nicht erneut ausführen; Änderungen kommen als neue Migrationen dazu.
 
 begin;
 
