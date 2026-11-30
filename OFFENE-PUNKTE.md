@@ -42,10 +42,15 @@ Stand: 30.11.2026
 - [ ] 1.5.1 fertigstellen ("Neues in dieser Version", Build wählen) und zur
       Prüfung einreichen. Erst dann wirken Untertitel und Keywords.
 - [ ] Zweite Keyword-Liste über "Englisch (UK)" prüfen.
-- [ ] Erst später um eine Bewertung bitten (heute beim zweiten Start).
-- [ ] Neue Screenshots: größere Schrift, bessere Beispieldaten, Teilen und
-      Statistiken zeigen.
-- [ ] Beschreibung: Testphase nennen; iCloud-Text mit der Umstellung anpassen.
+- [x] Um eine Bewertung wird erst nach 5 Tagen, 5 Starts und 8 Buchungen
+      gebeten (wirkt mit der nächsten Version).
+- [x] Neue Screenshots erzeugt (`AppStore/Screenshots`, nicht im Git). Erneut:
+      Testlauf `ElyraBudgetScreenshotTests` mit `ELYRA_SCREENSHOTS=1`, danach
+      `swift scripts/appstore/compose.swift`.
+- [ ] Screenshots in den Entwurf 1.5.1 hochladen. Ein Bild zum gemeinsamen
+      Haushalt fehlt noch (braucht echtes Teilen).
+- [ ] Neue Beschreibung (`AppStore/beschreibung.txt`) in den Entwurf eintragen;
+      den iCloud-Text mit der Umstellung anpassen.
 
 ## Fehler in der App
 

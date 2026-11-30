@@ -149,6 +149,12 @@ struct ContentView: View {
             )
         }
         .task {
+            #if DEBUG
+            // Only with the temporary store of a test run.
+            if !cloudKitSyncMonitor.isCloudKitEnabled {
+                DemoData.seedIfRequested(modelContext)
+            }
+            #endif
             if cloudKitSyncMonitor.isCloudKitEnabled {
                 CloudKitSharedAreaService.hydrateDeletionStore(modelContext: modelContext)
                 CloudKitSharedAreaService.cleanupDeletionStore(modelContext: modelContext)

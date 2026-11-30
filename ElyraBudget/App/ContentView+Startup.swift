@@ -254,10 +254,29 @@ extension ContentView {
         hasCountedCurrentLaunch = true
         appLaunchCount += 1
 
-        guard appLaunchCount == 2 else { return }
+        askForReviewIfUseful()
+    }
+
+    func askForReviewIfUseful() {
+        let defaults = UserDefaults.standard
+        if defaults.double(forKey: ReviewPrompt.firstSeenKey) == 0 {
+            defaults.set(Date.now.timeIntervalSince1970, forKey: ReviewPrompt.firstSeenKey)
+        }
+        guard ReviewPrompt.shouldAsk(
+            launches: appLaunchCount,
+            transactions: transactions.count,
+            firstSeen: defaults.double(forKey: ReviewPrompt.firstSeenKey),
+            lastAsked: defaults.double(forKey: ReviewPrompt.lastAskedKey)
+        ) else { return }
 
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(1))
+            try? await Task.sleep(for: .seconds(2))
+            // Never on top of another question.
+            guard !showingOnboarding,
+                  !showingReturningUserOnboardingPrompt,
+                  !showingMonthlyBudgetPrompt,
+                  scenePhase == .active else { return }
+            defaults.set(Date.now.timeIntervalSince1970, forKey: ReviewPrompt.lastAskedKey)
             requestReview()
         }
     }

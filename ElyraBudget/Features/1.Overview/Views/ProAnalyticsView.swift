@@ -116,7 +116,7 @@ struct ProAnalyticsView: View {
                             BarMark(x: .value("Betrag", NSDecimalNumber(decimal: category.amount).doubleValue), y: .value("Budget", category.name))
                                 .foregroundStyle(.tint)
                         }
-                        .frame(height: max(160, CGFloat(categorySpending.count * 42)))
+                        .frame(height: max(180, CGFloat(categorySpending.count * 58)))
                     }
                     .padding()
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
