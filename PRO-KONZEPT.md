@@ -15,6 +15,12 @@ teilen, eigene Farben. Alles andere ist frei und unbegrenzt.
 - **Teilen:** Nur eine Person zahlt, die eingeladene nichts.
 - **Das Abo bekommt eine kostenlose Testphase** (Länge offen).
 - **Der Abgleich der eigenen Geräte bleibt frei.**
+- **Pro endet beim Teilen:** 7 Tage Kulanz, danach pausiert das Teilen. Alle
+  behalten ihre Daten, nichts wird gelöscht; mit Pro läuft der Abgleich weiter
+  und führt zusammen.
+- **Jedes Mitglied darf zahlen** und hält damit das Teilen aufrecht.
+- Dafür muss der Server den Pro-Status kennen (Prüfung der Käufe bei Apple,
+  später Google).
 
 **Frei:** Buchungen, Budgets, Bereiche, Fixkosten, Sparziele (unbegrenzt),
 Mitteilungen, Datensicherung, Einladung annehmen.
@@ -24,10 +30,8 @@ Export, Belege, Erkennen wiederkehrender Buchungen, eigene Farben.
 
 ## Noch offen
 
-- Pro der teilenden Person endet: Der Haushalt darf **nicht** dauerhaft
-  weiterlaufen, sonst reicht ein einziger Monat. Vorschlag: 14 Tage Kulanz,
-  dann pausiert das Teilen; alle behalten ihre Daten auf dem Gerät, nichts wird
-  gelöscht. Braucht eine Prüfung auf dem Server.
+- Lifetime-Kauf weiter anbieten, obwohl beim Teilen laufende Kosten anfallen?
+  Wer ihn schon hat, behält alles.
 - Prognose-Mitteilungen zu Pro? Empfehlung: ja.
 - Länge der Testphase. Empfehlung: 14 Tage, damit ein Monatswechsel
   wahrscheinlich hineinfällt.
