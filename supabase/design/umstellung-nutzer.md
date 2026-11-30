@@ -91,12 +91,11 @@ Enddatum wird erst zur Veröffentlichung von Version B gesetzt
 Am 30.11.2026 mit echten Daten auf zwei iPhones durchgespielt (Test-App):
 Anmelden, Übertragen und Beitreten haben funktioniert. Dabei fielen doppelte
 Mietbuchungen auf, weil der alte Abgleich wegen vollem iCloud-Speicher stehen
-geblieben war. Die Bereinigung ist danach entstanden und bisher nur mit
-nachgebildetem Server getestet.
+geblieben war. Die danach gebaute Bereinigung wurde am selben Abend mit einem
+erneuten Beitritt auf einem iPhone geprüft und hat funktioniert.
 
 Noch offen:
 
-- Bereinigung der Dubletten auf einem Gerät durchspielen.
 - Datenschutzerklärung um Supabase ergänzen, bevor der Link genügt.
 - Die eigene iCloud-Spiegelung (SwiftData) läuft nach der Umstellung weiter.
   Bei mehreren eigenen Geräten prüfen, ob sich beide Abgleiche vertragen.
