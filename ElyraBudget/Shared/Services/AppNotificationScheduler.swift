@@ -24,7 +24,8 @@ enum AppNotificationScheduler {
         transactions: [Transaction],
         settings: UserSettings?,
         now: Date = .now,
-        calendar: Calendar = .autoupdatingCurrent
+        calendar: Calendar = .autoupdatingCurrent,
+        includesForecasts: Bool = true
     ) async {
         configureQuietHours(using: settings)
         await FixedCostNotificationScheduler.reschedule(
@@ -100,7 +101,7 @@ enum AppNotificationScheduler {
             )
         }
 
-        if settings?.forecastRiskNotificationsEnabled ?? true {
+        if includesForecasts, settings?.forecastRiskNotificationsEnabled ?? true {
             await scheduleForecastRisks(
                 goals: savingsGoals,
                 center: center,

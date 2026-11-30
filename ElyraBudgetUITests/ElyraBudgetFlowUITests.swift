@@ -294,4 +294,30 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         require(app.buttons["Code senden"], app, "Code senden")
         attach(app, "account-screen")
     }
+
+    @MainActor
+    func testFreeUsersSeeAPreviewAndAComparison() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing-skip-onboarding", "-elyraBudget.debug.showFreeVersion", "YES"]
+        app.launchEnvironment["ELYRA_BUDGET_USE_CLOUDKIT"] = "NO"
+        app.launch()
+
+        tap(app.tabBars.buttons["Sparen"], app, "Tab Sparen")
+        tap(app.buttons["Sparaktionen"], app, "Sparaktionen")
+        tap(app.buttons["Neues Sparziel"], app, "Neues Sparziel")
+        let name = app.textFields["Bezeichnung"]
+        tap(name, app, "Bezeichnung")
+        name.typeText("Vorschau")
+        let amount = app.textFields.element(boundBy: 1)
+        tap(amount, app, "Zielbetrag")
+        amount.typeText("500")
+        tap(app.navigationBars.buttons["Speichern"], app, "Speichern")
+        tap(text(app, containing: "Vorschau"), app, "Sparziel öffnen")
+        require(app.buttons["Mit Pro ansehen"], app, "Vorschau statt Sperre")
+        attach(app, "pro-teaser")
+
+        app.buttons["Mit Pro ansehen"].tap()
+        require(text(app, containing: "Haushalt teilen"), app, "Vergleich Frei und Pro")
+        attach(app, "pro-paywall")
+    }
 }

@@ -11,6 +11,7 @@ struct OverviewView: View {
     @State var dashboardPage = 0
     @State var showingAnalytics = false
     @State var showingProUpgrade = false
+    @AppStorage("elyraBudget.proReviewDismissedMonth") private var dismissedReviewMonth = ""
     @State var showingSelectedGroupEditor = false
 
     @Query(
@@ -58,10 +59,42 @@ struct OverviewView: View {
     )
     var profiles: [UserSettings]
 
+    /// A quiet offer at the start of a month, dismissible for good.
+    @ViewBuilder
+    private var monthReviewHint: some View {
+        if let key = ProMoments.monthReviewKey(
+            on: .now,
+            dismissed: dismissedReviewMonth,
+            hasPro: proAccess.hasPro
+        ) {
+            HStack(spacing: 12) {
+                Button {
+                    showingAnalytics = true
+                } label: {
+                    Label("Dein letzter Monat in Zahlen", systemImage: "sparkles")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    dismissedReviewMonth = key
+                } label: {
+                    Image(systemName: "xmark")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Hinweis ausblenden")
+            }
+            .padding(14)
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 greetingSection
+                monthReviewHint
                 #if os(macOS)
                 macDesktopDashboard
                 #else

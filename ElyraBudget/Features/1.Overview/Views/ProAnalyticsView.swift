@@ -57,7 +57,13 @@ struct ProAnalyticsView: View {
                 if proAccess.hasPro {
                     analyticsContent
                 } else {
-                    ProUpgradeView(feature: "Statistiken und Monatsberichte")
+                    ProTeaser(
+                        title: "Dein Monat in Zahlen",
+                        message: "Wohin dein Geld geht, was übrig bleibt und wie sich Budgets entwickeln.",
+                        feature: "Statistiken und Monatsberichte"
+                    ) {
+                        analyticsContent
+                    }
                 }
             }
             .navigationTitle("Statistiken")

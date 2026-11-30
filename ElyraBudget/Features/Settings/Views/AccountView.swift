@@ -11,6 +11,8 @@ struct AccountView: View {
     @State private var codeSent = false
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(ProAccessManager.self) private var proAccess
+    @State private var showingUpgrade = false
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \BudgetGroup.name) private var groups: [BudgetGroup]
     @AppStorage(SyncCoordinator.automaticKey) private var automaticSync = false
@@ -52,6 +54,9 @@ struct AccountView: View {
         }
         .disabled(account.isWorking)
         .navigationTitle("Konto (Test)")
+        .sheet(isPresented: $showingUpgrade) {
+            ProUpgradeView(feature: "Geteilte Budgetbereiche")
+        }
         .task {
             await account.observeSession()
         }
@@ -93,6 +98,11 @@ struct AccountView: View {
         Section {
             ForEach(groups) { group in
                 Button("Einladen zu „\(group.name)“") {
+                    // Inviting needs Pro; joining is free.
+                    guard proAccess.hasPro else {
+                        showingUpgrade = true
+                        return
+                    }
                     Task {
                         if let code = await account.invite(to: group, context: modelContext) {
                             invitation = Invitation(area: group.name, code: code)

@@ -14,7 +14,7 @@ struct NotificationSettingsSection: View {
                 notificationToggle("Sparziel erreicht", value: \.savingsGoalCompletionNotificationsEnabled, profile: profile)
                 notificationToggle("Fehlgeschlagene automatische Buchungen", value: \.automaticBookingFailureNotificationsEnabled, profile: profile)
                 notificationToggle("Monatlicher Finanzüberblick", value: \.monthlySummaryNotificationsEnabled, profile: profile)
-                notificationToggle("Sparziel-Prognose", value: \.forecastRiskNotificationsEnabled, profile: profile)
+                notificationToggle("Sparziel-Prognose (Pro)", value: \.forecastRiskNotificationsEnabled, profile: profile)
                 notificationToggle("Überfällige Fixkosten", value: \.overdueFixedCostNotificationsEnabled, profile: profile)
                 notificationToggle("iCloud wieder synchronisiert", value: \.syncRecoveryNotificationsEnabled, profile: profile)
                 notificationToggle("Ungewöhnlich hohe Ausgaben", value: \.unusualExpenseNotificationsEnabled, profile: profile)

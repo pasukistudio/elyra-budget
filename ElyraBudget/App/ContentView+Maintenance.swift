@@ -137,7 +137,8 @@ extension ContentView {
                 savingsGoals: savingsGoals,
                 budgets: currentBudgets,
                 transactions: currentTransactions,
-                settings: userSettings.first
+                settings: userSettings.first,
+                includesForecasts: proAccess.hasPro
             )
         }
     }

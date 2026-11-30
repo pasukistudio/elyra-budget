@@ -77,9 +77,17 @@ final class ProAccessManager {
 
     #if DEBUG
     private static let testingProKey = "elyraBudget.debug.proEnabled"
+    /// Shows the app as a free user sees it, although debug builds have Pro.
+    static let showFreeVersionKey = "elyraBudget.debug.showFreeVersion"
     #endif
 
     init() {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: Self.showFreeVersionKey) {
+            hasPro = false
+            return
+        }
+        #endif
         #if INTERNAL_PRO
         hasPro = true
         #else
@@ -105,6 +113,10 @@ final class ProAccessManager {
     private(set) var products: [String: Product] = [:]
     var selectedPlan: ProProductPlan = .yearly
     private(set) var isLoadingProduct = false
+    /// Free trial length per product, only if this account may still use it.
+    private(set) var trialDays: [String: Int] = [:]
+
+    var selectedTrialDays: Int? { trialDays[selectedPlan.productID] }
     private(set) var isRestoringPurchases = false
     var purchaseError: String?
 
@@ -142,6 +154,7 @@ final class ProAccessManager {
                 uniqueKeysWithValues: loadedProducts.map { ($0.id, $0) }
             )
             products = productsByID
+            await loadTrials(productsByID.values)
 
             if productsByID[selectedPlan.productID] == nil,
                let fallbackPlan = ProProductPlan.allCases.first(where: {
@@ -158,8 +171,35 @@ final class ProAccessManager {
         }
     }
 
+    /// Reads the free trial that is set up in App Store Connect.
+    @MainActor
+    private func loadTrials(_ loaded: some Collection<Product>) async {
+        var result: [String: Int] = [:]
+        for product in loaded {
+            guard let subscription = product.subscription,
+                  let offer = subscription.introductoryOffer,
+                  offer.paymentMode == .freeTrial,
+                  await subscription.isEligibleForIntroOffer else { continue }
+            let unitDays: Int = switch offer.period.unit {
+            case .day: 1
+            case .week: 7
+            case .month: 30
+            case .year: 365
+            @unknown default: 0
+            }
+            result[product.id] = unitDays * offer.period.value * offer.periodCount
+        }
+        trialDays = result
+    }
+
     @MainActor
     func refreshEntitlement() async {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: Self.showFreeVersionKey) {
+            hasPro = false
+            return
+        }
+        #endif
         #if INTERNAL_PRO
         hasPro = true
         return

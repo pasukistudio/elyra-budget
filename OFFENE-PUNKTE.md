@@ -23,6 +23,13 @@ Stand: 30.11.2026
       mit Übergangszeit; Backup automatisch
       (`supabase/design/umstellung-nutzer.md`).
 
+## Pro
+
+- [ ] Käufe auf dem Server prüfen, damit "Pause nach 7 Tagen" beim Teilen
+      wirkt (`SharingAccess`).
+- [ ] In App Store Connect: neue Fassung der "Paid Applications Schedule"
+      annehmen (nur Kontoinhaber), Preise anpassen, Testphase einrichten.
+
 ## Fehler in der App
 
 - [x] Beträge aus CSV und Onboarding werden in deutscher und englischer
@@ -33,8 +40,7 @@ Stand: 30.11.2026
 - [x] Abgleich: Änderungen während eines laufenden Abgleichs gingen verloren.
 - [x] Ausgelassene automatische Fixkosten standen weiter als geplant in
       Übersicht und Verlauf.
-- [ ] Prognose-Mitteilungen sind frei, die Prognose selbst ist Pro (wird mit
-      dem Free/Pro-Konzept entschieden).
+- [x] Prognose-Mitteilungen gehören jetzt zu Pro.
 
 - [x] Gelöschte automatische Buchungen entstehen nicht mehr neu (Feld
       `skippedOccurrences`).

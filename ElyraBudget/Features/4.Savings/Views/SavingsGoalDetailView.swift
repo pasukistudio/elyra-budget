@@ -83,15 +83,19 @@ struct SavingsGoalDetailView: View {
                                 .foregroundStyle(forecast.isOnTrack == false ? .orange : .secondary)
                         }
                     } else {
-                        Button {
-                            showingProUpgrade = true
-                        } label: {
-                            Label("Detaillierte Sparprognosen sind in Pro verfügbar.", systemImage: "lock.fill")
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                        ProTeaser(
+                            title: "Wann erreichst du dein Ziel?",
+                            message: "Pro rechnet es aus deinen Einzahlungen aus.",
+                            feature: "Detaillierte Sparprognosen"
+                        ) {
+                            VStack(spacing: 12) {
+                                LabeledContent("Monatlicher Sparbetrag", value: "000,00 €")
+                                LabeledContent("Benötigt bis zum Zieldatum", value: "000,00 €")
+                                LabeledContent("Voraussichtlich erreicht", value: "Monat 0000")
+                                LabeledContent("Einschätzung", value: "auf Kurs")
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 180)
                         }
-                        .buttonStyle(.plain)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
                     }
                 }
 

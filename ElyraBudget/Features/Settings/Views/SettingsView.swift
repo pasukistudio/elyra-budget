@@ -441,6 +441,15 @@ struct SettingsView: View {
     #if DEBUG
         private var developerSection: some View {
             Section("Entwicklung") {
+                Toggle("Free-Ansicht testen", isOn: Binding(
+                    get: { UserDefaults.standard.bool(forKey: ProAccessManager.showFreeVersionKey) },
+                    set: { value in
+                        UserDefaults.standard.set(value, forKey: ProAccessManager.showFreeVersionKey)
+                        proAccess.hasPro = !value
+                        Task { await proAccess.refreshEntitlement() }
+                    }
+                ))
+
                 NavigationLink("Konto (Test)") {
                     AccountView()
                 }

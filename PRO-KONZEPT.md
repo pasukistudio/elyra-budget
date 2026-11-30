@@ -38,6 +38,23 @@ Export, Belege, Erkennen wiederkehrender Buchungen, eigene Farben.
   wahrscheinlich hineinfällt.
 - Heute prüft nur die App, ob Pro vorliegt, nicht der Server.
 
+## Stand der Umsetzung (30.11.2026)
+
+Gebaut: Vergleich Frei/Pro auf der Kaufseite, Anzeige der Testphase (sobald in
+App Store Connect eingerichtet), Vorschau statt Sperre bei Statistik und
+Prognose, Hinweis in der ersten Monatswoche, Prognose-Mitteilungen nur mit Pro,
+Einladen nur mit Pro. Die Regel "7 Tage Kulanz, dann Pause" ist als
+`SharingAccess` samt Test vorhanden, aber **noch nicht wirksam**: Dafür muss der
+Server die Käufe prüfen.
+
+Free-Ansicht im Debug-Build: Einstellungen > Entwicklung > "Free-Ansicht
+testen".
+
+## Preise in App Store Connect (Stand 30.11.2026, Deutschland)
+
+Monatlich 2,99 €, jährlich 24,99 €, Lifetime 59,99 €. Noch nicht geändert.
+Abos und Lifetime sind nur in 1 von 175 Ländern verfügbar.
+
 ## Zum Kaufen einladen statt drängen
 
 - Statt Sperrschild eine echte Vorschau mit den eigenen Daten zeigen, etwa den
