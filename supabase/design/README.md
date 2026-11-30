@@ -5,6 +5,8 @@ ausgeführt.
 
 ## Entscheidungen
 
+- **Eigenes Supabase-Projekt** für die Finanzdaten, EU-Region, getrennt vom
+  Feedback. Das Feedback wird danach separat neu geordnet.
 - **Haushalt statt Besitzer-Speicher:** Ein Budgetbereich ist ein Haushalt mit
   Mitgliedern. Die Daten liegen beim Dienst, nicht im Speicher einer Person.
 - **IDs bleiben:** Die UUIDs aus der App werden übernommen. Übertragen lässt
@@ -42,16 +44,13 @@ ausgeführt.
 - Belege nutzt bisher niemand. `receipt_path` ist vorgesehen, der
   Speicher-Bucket fehlt noch.
 
-## Feedback-Funktion
+## Später: Feedback
 
-Die bestehende Feedback-Tabelle erlaubt neue Beiträge nur **anonymen**
-Sitzungen. Liegen Konten im selben Projekt, schlägt Feedback für angemeldete
-Nutzer fehl. Entweder ein eigenes Projekt für die Finanzdaten (Empfehlung,
-EU-Region) oder die Feedback-Regel anpassen.
+Die bestehende Feedback-Tabelle erlaubt neue Beiträge nur anonymen Sitzungen.
+Das ist beim Zusammenführen mit Konten zu beachten.
 
 ## Offen
 
-- Eigenes Supabase-Projekt oder das vorhandene?
 - Anmeldung: nur "Mit Apple anmelden" oder auch E-Mail? Android braucht eine
   Möglichkeit ohne Apple-Gerät.
 - Konto löschen (von Apple und Google verlangt): Was passiert mit einem
