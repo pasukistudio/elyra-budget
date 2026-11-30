@@ -105,11 +105,7 @@ extension OnboardingView {
     }
 
     var monthlyBudgetAmount: Decimal? {
-        let normalized = monthlyBudgetText
-            .replacingOccurrences(of: ".", with: "")
-            .replacingOccurrences(of: ",", with: ".")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        return Decimal(string: normalized, locale: Locale(identifier: "en_US"))
+        AmountParser.parse(monthlyBudgetText)
     }
 
     func fetchOrCreateDefaultGroup() -> BudgetGroup {

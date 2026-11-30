@@ -196,16 +196,10 @@ final class ProAccessManager {
         for await result in StoreKit.Transaction.updates {
             guard case .verified(let transaction) = result else { continue }
 
+            // One revoked product must not take Pro away while another one is
+            // still valid, so recompute from all entitlements.
             if Self.productIDs.contains(transaction.productID) {
-                #if DEBUG
-                if UserDefaults.standard.bool(forKey: Self.testingProKey) {
-                    hasPro = true
-                } else {
-                    hasPro = transaction.revocationDate == nil
-                }
-                #else
-                hasPro = transaction.revocationDate == nil
-                #endif
+                await refreshEntitlement()
             }
 
             await transaction.finish()

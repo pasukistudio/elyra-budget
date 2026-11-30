@@ -1,0 +1,37 @@
+import Foundation
+
+/// Reads amounts typed or exported in German ("1.234,56") or English
+/// ("1,234.56") notation.
+enum AmountParser {
+    nonisolated static func parse(_ text: String) -> Decimal? {
+        var value = text
+        for noise in ["€", "$", "£", "EUR", "USD", "GBP", "CHF", " ", "\u{00A0}", "\u{202F}", "'", "’"] {
+            value = value.replacingOccurrences(of: noise, with: "")
+        }
+        guard !value.isEmpty, value.allSatisfy({ "0123456789.,+-".contains($0) }),
+              value.contains(where: \.isNumber) else { return nil }
+
+        let separators = value.filter { $0 == "." || $0 == "," }
+        var decimalSeparator: Character?
+        if Set(separators).count == 2 {
+            // The one further right separates the decimals.
+            decimalSeparator = separators.last
+        } else if let only = separators.first, separators.count == 1 {
+            let parts = value.split(separator: only, omittingEmptySubsequences: false)
+            let before = parts[0].filter(\.isNumber)
+            // Amounts have at most two decimals, so "1.800" means 1800.
+            let groupsThousands = parts[1].count == 3 && !before.isEmpty && before != "0"
+            decimalSeparator = groupsThousands ? nil : only
+        }
+
+        var normalized = ""
+        for character in value {
+            if character == decimalSeparator {
+                normalized.append(".")
+            } else if character != "." && character != "," {
+                normalized.append(character)
+            }
+        }
+        return Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX"))
+    }
+}

@@ -19,7 +19,6 @@ struct ProUpgradeView: View {
                 VStack(spacing: 24) {
                     hero
                     benefits
-                    platformNote
                     planSelection
                     purchaseAction
                 }
@@ -205,20 +204,6 @@ struct ProUpgradeView: View {
         case .lifetime:
             "Für immer ist ein einmaliger Kauf ohne automatische Verlängerung."
         }
-    }
-
-    private var platformNote: some View {
-        Label {
-            Text("Elyra Budget startet mit iOS. Eine optimierte iPadOS-Version und die Mac-App folgen nach einer eigenen Testphase. Die Mac-App kann zunächst 7 Tage kostenlos getestet werden und benötigt danach Pro.")
-        } icon: {
-            Image(systemName: "info.circle.fill")
-                .foregroundStyle(.tint)
-        }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private func benefit(_ title: LocalizedStringKey, systemImage: String) -> some View {
