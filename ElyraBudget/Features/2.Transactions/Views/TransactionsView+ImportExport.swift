@@ -99,7 +99,7 @@ extension TransactionsView {
     }
 
     func importRowsIntoStore() {
-        for row in importRows {
+        let drafts = importRows.map { row in
             let group = row.groupName.flatMap { name in
                 budgetGroups.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
             } ?? selectedGroup
@@ -109,7 +109,7 @@ extension TransactionsView {
                         && (group == nil || $0.group === group)
                 }
             }
-            let transaction = Transaction(
+            return TransactionDraft(
                 title: row.title,
                 amount: row.amount,
                 date: row.date,
@@ -118,30 +118,21 @@ extension TransactionsView {
                 budget: budget,
                 group: group
             )
-            // Keep the imported transaction and any generated round-up
-            // contribution in the same final save operation.
-            modelContext.insert(transaction)
-            do {
-                try TransactionRoundUpService.applyIfNeeded(
-                    to: transaction,
-                    group: group,
-                    savingsGoals: savingsGoals,
-                    contributions: savingsContributions,
-                    modelContext: modelContext,
-                    persistImmediately: false
-                )
-            } catch {
-                importErrorMessage = "Die importierten Buchungen konnten nicht aufgerundet werden."
-                return
-            }
         }
 
         do {
-            try modelContext.save()
+            try SwiftDataTransactionRepository(modelContext: modelContext).importTransactions(
+                drafts,
+                roundUp: RoundUpContext(
+                    savingsGoals: savingsGoals,
+                    contributions: savingsContributions
+                )
+            )
             importRows = []
             showingImportPreview = false
+        } catch TransactionRepositoryError.roundUpFailed {
+            importErrorMessage = "Die importierten Buchungen konnten nicht aufgerundet werden."
         } catch {
-            modelContext.rollback()
             importErrorMessage = "Die Buchungen konnten nicht gespeichert werden."
         }
     }

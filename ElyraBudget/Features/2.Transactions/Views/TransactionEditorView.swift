@@ -421,166 +421,32 @@ struct TransactionEditorView: View {
             return
         }
 
-        var deletedSavingsContributionID: UUID?
-        if let existingTransaction =
-            transaction {
-            let receiptChanged = existingTransaction.receiptFilename != receiptFilename
-                || existingTransaction.receiptData != receiptData
-            existingTransaction.title =
-                cleanedTitle
-
-            let amountChanged = existingTransaction.amount != normalizedAmount
-            let dateChanged = existingTransaction.date != date
-            existingTransaction.amount =
-                normalizedAmount
-
-            existingTransaction.date =
-                date
-
-            existingTransaction.note =
-                cleanedNote
-
-            existingTransaction.receiptFilename = receiptFilename
-            existingTransaction.receiptData = receiptData
-            if receiptChanged {
-                existingTransaction.receiptRecordName = receiptData != nil || receiptFilename != nil
-                    ? "receipt-\(existingTransaction.id.uuidString)"
-                    : nil
-            }
-
-            existingTransaction.type =
-                selectedType
-
-            existingTransaction.budget =
-                selectedBudget
-
-            existingTransaction.group =
-                effectiveGroup
-
-            // A savings contribution is represented by a linked expense.
-            // If that expense is converted to another transaction type, the
-            // contribution must not remain in the savings goal unnoticed.
-            if selectedType != .expense,
-               let contributionID = existingTransaction.savingsContributionID {
-                if let contribution = savingsContributions.first(where: { $0.id == contributionID }) {
-                    modelContext.delete(contribution)
-                    deletedSavingsContributionID = contributionID
-                }
-                existingTransaction.savingsContributionID = nil
-                existingTransaction.savingsGoalID = nil
-                existingTransaction.savingsGoalOccurrenceDate = nil
-            } else if amountChanged || dateChanged,
-                      let contributionID = existingTransaction.savingsContributionID,
-                      let contribution = savingsContributions.first(where: { $0.id == contributionID }) {
-                let sign: Decimal = contribution.amount < 0 ? -1 : 1
-                let linkedAmount = existingTransaction.fixedCostID == nil
-                    ? normalizedAmount
-                    : min(abs(contribution.amount), normalizedAmount)
-                contribution.amount = linkedAmount * sign
-                contribution.date = date
-                contribution.updatedAt = .now
-                if contribution.occurrenceDate != nil {
-                    contribution.occurrenceDate = date
-                }
-                if existingTransaction.fixedCostID != nil {
-                    existingTransaction.savingsGoalCoveredAmount = linkedAmount > 0
-                        ? linkedAmount
-                        : nil
-                    existingTransaction.fixedCostOccurrenceDate = date
-                } else if existingTransaction.savingsGoalOccurrenceDate != nil {
-                    existingTransaction.savingsGoalOccurrenceDate = date
-                }
-            }
-
-            // A fixed-cost booking is always an expense. Do not leave its
-            // scheduler metadata attached after changing its type.
-            if selectedType != .expense {
-                existingTransaction.fixedCostID = nil
-                existingTransaction.fixedCostOccurrenceDate = nil
-                existingTransaction.fixedCostBookingAutomatic = nil
-                existingTransaction.savingsGoalCoveredAmount = nil
-            }
-
-            // Only reset the base amount when the user actually changed the amount.
-            // Editing the title or note must preserve an existing round-up.
-            if amountChanged {
-                existingTransaction.roundUpOriginalAmount = nil
-            }
-
-            existingTransaction.updatedAt =
-                .now
-
-            do {
-                try TransactionRoundUpService.applyIfNeeded(
-                    to: existingTransaction,
-                    group: effectiveGroup,
-                    savingsGoals: savingsGoals,
-                    contributions: savingsContributions,
-                    modelContext: modelContext
-                )
-            } catch {
-                saveErrorMessage = "Die Buchung konnte nicht aufgerundet werden."
-                return
-            }
-        } else {
-            let newTransaction = Transaction(
-                title: cleanedTitle,
-                amount: normalizedAmount,
-                date: date,
-                note: cleanedNote,
-                type: selectedType,
-                budget: selectedBudget,
-                group: effectiveGroup
-            )
-            newTransaction.receiptFilename = receiptFilename
-            newTransaction.receiptData = receiptData
-            newTransaction.receiptRecordName = receiptData != nil || receiptFilename != nil
-                ? "receipt-\(newTransaction.id.uuidString)"
-                : nil
-
-            // Insert before applying the round-up so the transaction and its
-            // automatic savings contribution are committed together.
-            modelContext.insert(newTransaction)
-
-            do {
-                try TransactionRoundUpService.applyIfNeeded(
-                    to: newTransaction,
-                    group: effectiveGroup,
-                    savingsGoals: savingsGoals,
-                    contributions: savingsContributions,
-                    modelContext: modelContext,
-                    persistImmediately: false
-                )
-            } catch {
-                saveErrorMessage = "Die Buchung konnte nicht aufgerundet werden."
-                return
-            }
-
-        }
-
-        if let deletedSavingsContributionID,
-           let groupID = effectiveGroup?.id {
-            CloudKitSharedAreaService.prepareDeletion(
-                key: deletedSavingsContributionID.uuidString,
-                kind: .contribution,
-                groupID: groupID,
-                modelContext: modelContext
-            )
-        }
-
+        let draft = TransactionDraft(
+            title: cleanedTitle,
+            amount: normalizedAmount,
+            date: date,
+            note: cleanedNote,
+            type: selectedType,
+            budget: selectedBudget,
+            group: effectiveGroup,
+            receiptFilename: receiptFilename,
+            receiptData: receiptData
+        )
+        let roundUp = RoundUpContext(
+            savingsGoals: savingsGoals,
+            contributions: savingsContributions
+        )
+        let repository: any TransactionRepository = SwiftDataTransactionRepository(modelContext: modelContext)
         do {
-            try modelContext.save()
-            if let deletedSavingsContributionID,
-               let groupID = effectiveGroup?.id {
-                CloudKitSharedAreaService.finalizeDeletion(
-                    key: deletedSavingsContributionID.uuidString,
-                    kind: .contribution,
-                    groupID: groupID
-                )
+            if let transaction {
+                try repository.update(transaction, with: draft, roundUp: roundUp)
+            } else {
+                try repository.create(draft, roundUp: roundUp)
             }
             dismiss()
+        } catch TransactionRepositoryError.roundUpFailed {
+            saveErrorMessage = "Die Buchung konnte nicht aufgerundet werden."
         } catch {
-            modelContext.rollback()
             AppLogger.persistence.error(
                 "Buchung konnte nicht gespeichert werden: \(error)"
             )
