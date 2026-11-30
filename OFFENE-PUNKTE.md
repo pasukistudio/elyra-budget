@@ -68,10 +68,9 @@ Stand: 30.11.2026
 
 - [x] Gelöschte automatische Buchungen entstehen nicht mehr neu (Feld
       `skippedOccurrences`).
-- [ ] **Vor dem nächsten TestFlight- oder App-Store-Build:** das iCloud-Schema
-      mit dem neuen Feld nach Production übertragen (CloudKit Dashboard,
-      "Deploy Schema Changes"). Vorher einmal mit dem Debug-Build starten,
-      damit das Feld in Development entsteht.
+- [x] iCloud-Schema nach Production übertragen (30.11.2026): neue Felder bei
+      Fixkosten, Sparzielen und Sparbeiträgen sowie der Typ für Gelöschtes in
+      geteilten Bereichen.
 
 ## Eigener Abgleich
 
@@ -83,8 +82,9 @@ Stand: 30.11.2026
 
 - [ ] Mit zwei Geräten und Konten testen: Sync geteilter Bereiche und "Auf mein
       iCloud-Konto verschieben".
-- [ ] Im CloudKit Dashboard prüfen, ob `SharedBudgetArea` und
-      `SharedBudgetReceipt` (mit abfragbarem `recordName`) in Production sind.
+- [ ] `SharedBudgetReceipt` fehlt im CloudKit-Schema (entsteht erst, wenn ein
+      Beleg geteilt wird). Vor einer Nutzung anlegen, nach Production
+      übertragen und für beide Typen den abfragbaren `recordName` prüfen.
 
 ## Später
 
