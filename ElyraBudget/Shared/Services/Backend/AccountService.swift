@@ -74,6 +74,8 @@ final class AccountService {
     func signOut() async {
         await perform {
             try await client.auth.signOut()
+            // Without an account the earlier sync takes over again.
+            UserDefaults.standard.set(false, forKey: SwitchStage.completedKey)
         }
     }
 
@@ -105,6 +107,7 @@ final class AccountService {
             UserDefaults.standard.set(false, forKey: SyncCoordinator.automaticKey)
             try await client.rpc("delete_account").execute()
             SyncStateStore(user: user).remove()
+            UserDefaults.standard.set(false, forKey: SwitchStage.completedKey)
             // The server session is already gone with the account.
             try? await client.auth.signOut(scope: .local)
         }

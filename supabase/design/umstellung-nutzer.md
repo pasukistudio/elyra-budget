@@ -64,3 +64,24 @@ Dort nur anmelden. Der Assistent erkennt, dass das Konto schon Daten hat.
 - Bleibt die App ohne Konto nutzbar (ohne Abgleich)? Vorschlag: ja.
 - Prüfen, dass der lokale Bestand erhalten bleibt, wenn iCloud in Version C
   abgeschaltet wird.
+
+## Stand der Umsetzung (30.11.2026)
+
+Gebaut, bisher nur im Debug-Build: Seite beim Start und erneut zwei Tage vor
+Ende, Hinweis in Übersicht und Einstellungen, Assistent mit Sicherung (Ordner
+`Sicherungen` in den App-Dokumenten, zusätzlich zum Teilen angeboten),
+Vorabprüfung, Beitritt, Rückfrage zu Einträgen, die nur auf diesem Gerät liegen,
+Übertragen und Nachzählen. Nach der Umstellung ruht der alte Abgleich geteilter
+Bereiche. Abmelden oder Konto löschen setzt das zurück.
+
+Zum Testen: Einstellungen > Entwicklung > "Umstellung testen" (A, B, C). Das
+Enddatum wird erst zur Veröffentlichung von Version B gesetzt
+(`SwitchStage.releaseDeadline`).
+
+Noch offen:
+
+- Mit echter Anmeldung auf einem Gerät durchspielen (bisher mit nachgebildetem
+  Server getestet).
+- Datenschutzerklärung um Supabase ergänzen, bevor der Link genügt.
+- Die eigene iCloud-Spiegelung (SwiftData) läuft nach der Umstellung weiter.
+  Bei mehreren eigenen Geräten prüfen, ob sich beide Abgleiche vertragen.

@@ -22,6 +22,10 @@ Stand: 30.11.2026
 - [ ] Nutzer in der App ankündigen, anleiten und durch die Umstellung führen,
       mit Übergangszeit; Backup automatisch
       (`supabase/design/umstellung-nutzer.md`).
+- [x] Hinweise und Assistent gebaut (Debug-Build).
+- [ ] Assistent mit echter Anmeldung auf zwei Geräten durchspielen.
+- [ ] Prüfen, ob die iCloud-Spiegelung und der neue Abgleich sich bei mehreren
+      eigenen Geräten vertragen.
 
 ## Pro
 

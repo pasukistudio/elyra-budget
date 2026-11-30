@@ -6,11 +6,6 @@ import SwiftUI
 
 struct AccountView: View {
     @State private var account = AccountService()
-    @State private var email = ""
-    @State private var code = ""
-    @State private var codeSent = false
-
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(ProAccessManager.self) private var proAccess
     @State private var showingUpgrade = false
     @Environment(\.modelContext) private var modelContext
@@ -27,10 +22,6 @@ struct AccountView: View {
         let code: String
     }
 
-    private var cleanedEmail: String {
-        email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-    }
-
     var body: some View {
         Form {
             if account.isSignedIn {
@@ -39,8 +30,7 @@ struct AccountView: View {
                 sharingSection
                 deletionSection
             } else {
-                appleSection
-                emailSection
+                SignInSections(account: account)
             }
 
             checkSection
@@ -66,11 +56,7 @@ struct AccountView: View {
         Section {
             LabeledContent("Angemeldet als", value: account.email ?? "Apple-Konto")
             Button("Abmelden", role: .destructive) {
-                Task {
-                    await account.signOut()
-                    codeSent = false
-                    code = ""
-                }
+                Task { await account.signOut() }
             }
         }
     }
@@ -191,49 +177,6 @@ struct AccountView: View {
             Button("Abbrechen", role: .cancel) {}
         } message: {
             Text("Das lässt sich nicht rückgängig machen.")
-        }
-    }
-
-    private var appleSection: some View {
-        Section {
-            SignInWithAppleButton(.signIn) { request in
-                account.prepare(request)
-            } onCompletion: { result in
-                Task { await account.completeAppleSignIn(result) }
-            }
-            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-            .frame(height: 44)
-        }
-    }
-
-    private var emailSection: some View {
-        Section {
-            TextField("E-Mail-Adresse", text: $email)
-                .textContentType(.emailAddress)
-                .autocorrectionDisabled()
-                #if os(iOS)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                #endif
-
-            if codeSent {
-                TextField("Code aus der E-Mail", text: $code)
-                    .textContentType(.oneTimeCode)
-                    #if os(iOS)
-                    .keyboardType(.numberPad)
-                    #endif
-                Button("Anmelden") {
-                    Task { await account.verify(code: code, email: cleanedEmail) }
-                }
-                .disabled(code.isEmpty)
-            }
-
-            Button(codeSent ? "Code erneut senden" : "Code senden") {
-                Task { codeSent = await account.sendCode(to: cleanedEmail) }
-            }
-            .disabled(!cleanedEmail.contains("@"))
-        } header: {
-            Text("Mit E-Mail")
         }
     }
 }

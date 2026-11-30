@@ -94,6 +94,9 @@ struct OverviewView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 greetingSection
+                #if DEBUG
+                AccountSwitchCard()
+                #endif
                 monthReviewHint
                 #if os(macOS)
                 macDesktopDashboard

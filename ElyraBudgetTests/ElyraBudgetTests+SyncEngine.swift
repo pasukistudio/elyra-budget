@@ -7,7 +7,7 @@ import Testing
 /// Behaves like the database: a counter per household, soft deletion, and
 /// deleted rows stay deleted.
 @MainActor
-private final class FakeSyncServer: SyncBackend {
+final class FakeSyncServer: SyncBackend {
     var tables: [SyncTable: [String: SyncRow]] = [:]
     var counters: [String: Int] = [:]
     var uploads = 0
@@ -71,7 +71,7 @@ private final class FakeSyncServer: SyncBackend {
 }
 
 @MainActor
-private final class FakeDevice {
+final class FakeDevice {
     let container: ModelContainer
     let server: FakeSyncServer
     var state = SyncState()

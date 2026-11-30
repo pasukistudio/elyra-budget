@@ -226,6 +226,13 @@ struct ContentView: View {
         }
         #if DEBUG
         .backendSync()
+        .accountSwitchPage(
+            ready: hasCompletedInitialStartup
+                && !showingOnboarding
+                && !showingReturningUserOnboardingPrompt
+                && !showingMonthlyBudgetPrompt
+                && !(transactions.isEmpty && fixedCosts.isEmpty && savingsGoals.isEmpty && budgets.isEmpty)
+        )
         #endif
         .onChange(of: selectedBudgetGroup?.id) { _, newID in
             persistedSelectedBudgetGroupID = newID?.uuidString ?? ""

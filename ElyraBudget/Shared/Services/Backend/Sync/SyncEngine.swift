@@ -26,6 +26,8 @@ struct SyncState: Codable, Equatable {
     }
 
     var households: [String: Household] = [:]
+    /// "table/rowKey" of entries the user chose to keep on this device only.
+    var held: Set<String>?
 }
 
 struct SyncReport: Equatable {
@@ -130,7 +132,9 @@ struct SyncEngine {
         var exists = existsRemotely
         for table in SyncTable.allCases {
             let changed = (current[table] ?? [:]).filter { rowKey, row in
-                known.fingerprints["\(table.rawValue)/\(rowKey)"] != Self.fingerprint(row)
+                let key = "\(table.rawValue)/\(rowKey)"
+                return state.held?.contains(key) != true
+                    && known.fingerprints[key] != Self.fingerprint(row)
             }
             guard !changed.isEmpty else { continue }
             let rows = changed.sorted { $0.key < $1.key }.map(\.value)

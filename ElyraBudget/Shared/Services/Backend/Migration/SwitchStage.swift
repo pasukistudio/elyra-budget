@@ -1,0 +1,64 @@
+#if DEBUG
+import Foundation
+
+/// Where the switch from iCloud to the account stands, see
+/// `supabase/design/umstellung-nutzer.md`.
+enum SwitchStage: String, CaseIterable, Identifiable {
+    case off
+    case announcement
+    case transition
+    case completion
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .off: return "Aus"
+        case .announcement: return "A: Ankündigung"
+        case .transition: return "B: Übergang"
+        case .completion: return "C: Abschluss"
+        }
+    }
+
+    var offersAssistant: Bool { self == .transition || self == .completion }
+
+    static let overrideKey = "elyraBudget.debug.migrationStage"
+    static let completedKey = "elyraBudget.migration.completed"
+    static let introSeenKey = "elyraBudget.migration.introSeen"
+    static let reminderSeenKey = "elyraBudget.migration.reminderSeen"
+
+    /// Set when version B is released: one week after its release.
+    static let releaseDeadline: Date? = nil
+
+    static func current(_ defaults: UserDefaults = .standard) -> SwitchStage {
+        defaults.string(forKey: overrideKey).flatMap(SwitchStage.init(rawValue:)) ?? .off
+    }
+
+    static var isCompleted: Bool { UserDefaults.standard.bool(forKey: completedKey) }
+
+    /// Whether to show the full page: once at the start, and once more shortly
+    /// before the transition ends.
+    func page(
+        completed: Bool,
+        introSeen: Bool,
+        reminderSeen: Bool,
+        deadline: Date?,
+        now: Date = .now
+    ) -> SwitchPage? {
+        guard self != .off, !completed else { return nil }
+        if !introSeen { return .intro }
+        if self == .transition, !reminderSeen, let deadline,
+           deadline.timeIntervalSince(now) <= 2 * 24 * 60 * 60 {
+            return .reminder
+        }
+        return nil
+    }
+}
+
+enum SwitchPage: String, Identifiable {
+    case intro
+    case reminder
+
+    var id: String { rawValue }
+}
+#endif

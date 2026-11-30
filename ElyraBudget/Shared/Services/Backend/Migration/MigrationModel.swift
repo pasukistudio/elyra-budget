@@ -1,0 +1,195 @@
+#if DEBUG
+import Foundation
+import Observation
+import SwiftData
+import os
+
+enum MigrationSituation: String, CaseIterable, Identifiable {
+    case oneDevice
+    case moreDevices
+    case sharedOwner
+    case invited
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .oneDevice: return "Nur dieses Gerät"
+        case .moreDevices: return "Mehrere eigene Geräte"
+        case .sharedOwner: return "Gemeinsamer Haushalt, ich habe ihn angelegt"
+        case .invited: return "Ich wurde eingeladen"
+        }
+    }
+}
+
+/// The steps of the assistant. Nothing local is ever removed, so stopping at
+/// any point and starting again is safe.
+@MainActor
+@Observable
+final class MigrationModel {
+    enum Step: Equatable {
+        case intro
+        case situation
+        case signIn
+        case backup
+        case join
+        case review([MigrationCheck.LocalOnly])
+        case transfer
+        case done(MigrationCheck.Counts)
+        case failed([String])
+    }
+
+    struct Dependencies {
+        var backend: any SyncBackend
+        var loadState: () throws -> SyncState
+        var saveState: (SyncState) throws -> Void
+        var join: (String) async throws -> Void
+        var backupDirectory: URL
+        var defaults: UserDefaults
+    }
+
+    private(set) var step = Step.intro
+    private(set) var isWorking = false
+    private(set) var backupURL: URL?
+    var situation = MigrationSituation.oneDevice
+    var errorMessage: String?
+
+    private let context: ModelContext
+    private let dependencies: Dependencies
+
+    init(context: ModelContext, dependencies: Dependencies) {
+        self.context = context
+        self.dependencies = dependencies
+    }
+
+    func start() {
+        step = .situation
+    }
+
+    func chooseSituation(signedIn: Bool) {
+        step = .signIn
+        if signedIn { didSignIn() }
+    }
+
+    func didSignIn() {
+        guard step == .signIn else { return }
+        step = .backup
+    }
+
+    /// Writes the backup and looks for data that could not be transferred.
+    func backUpAndCheck() async {
+        await work {
+            try context.save()
+            let data = try ElyraBudgetBackupService.exportData(from: context)
+            try FileManager.default.createDirectory(
+                at: dependencies.backupDirectory, withIntermediateDirectories: true
+            )
+            let stamp = Date.now.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false).timeSeparator(.omitted))
+            let url = dependencies.backupDirectory
+                .appending(path: "ElyraBudget-vor-Umstellung-\(stamp).json")
+            try data.write(to: url, options: .atomic)
+            backupURL = url
+
+            let problems = try TransferCheck.run(context).problems
+            if !problems.isEmpty {
+                step = .failed(problems)
+            } else if situation == .invited {
+                step = .join
+            } else {
+                try await reviewOrTransfer()
+            }
+        }
+    }
+
+    /// Joining comes first, so the shared area is not created a second time.
+    func join(code: String) async {
+        await work {
+            try await dependencies.join(code)
+            try await reviewOrTransfer()
+        }
+    }
+
+    /// For people who already joined the shared area earlier.
+    func skipJoin() async {
+        await work {
+            try await reviewOrTransfer()
+        }
+    }
+
+    /// `upload` false keeps the listed entries on this device only.
+    func resolve(upload: Bool) async {
+        guard case .review(let entries) = step else { return }
+        await work {
+            if !upload {
+                var state = try dependencies.loadState()
+                state.held = (state.held ?? []).union(entries.map(\.id))
+                try dependencies.saveState(state)
+            }
+            try await transfer()
+        }
+    }
+
+    func retry() {
+        errorMessage = nil
+        step = .backup
+    }
+
+    private func reviewOrTransfer() async throws {
+        let check = MigrationCheck(context: context, backend: dependencies.backend)
+        let entries = try await check.localOnly(state: dependencies.loadState())
+        if entries.isEmpty {
+            try await transfer()
+        } else {
+            step = .review(entries)
+        }
+    }
+
+    private func transfer() async throws {
+        step = .transfer
+        // The automatic sync must not run beside the assistant.
+        dependencies.defaults.set(false, forKey: SyncCoordinator.automaticKey)
+        while SyncCoordinator.shared.isRunning {
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        try context.save()
+        let state = try dependencies.loadState()
+        var latest = state
+        let report = try await SyncEngine(
+            context: context,
+            backend: dependencies.backend,
+            loadState: { state },
+            saveState: { [dependencies] value in
+                latest = value
+                try dependencies.saveState(value)
+            }
+        ).sync()
+        guard report.problems.isEmpty else {
+            step = .failed(report.problems)
+            return
+        }
+        let verification = try await MigrationCheck(context: context, backend: dependencies.backend)
+            .verify(held: latest.held ?? [])
+        guard verification.problems.isEmpty else {
+            step = .failed(verification.problems)
+            return
+        }
+        dependencies.defaults.set(true, forKey: SwitchStage.completedKey)
+        dependencies.defaults.set(true, forKey: SyncCoordinator.automaticKey)
+        step = .done(verification.counts)
+    }
+
+    private func work(_ operation: () async throws -> Void) async {
+        guard !isWorking else { return }
+        isWorking = true
+        errorMessage = nil
+        defer { isWorking = false }
+        do {
+            try await operation()
+        } catch {
+            AppLogger.persistence.error("Umstellung fehlgeschlagen: \(error.localizedDescription)")
+            errorMessage = error.localizedDescription
+            if step == .transfer { step = .failed([error.localizedDescription]) }
+        }
+    }
+}
+#endif

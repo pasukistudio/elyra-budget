@@ -26,6 +26,9 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            #if DEBUG
+                AccountSwitchSettingsSection()
+            #endif
             profileSection
             appearanceSection
             currencySection
@@ -441,6 +444,8 @@ struct SettingsView: View {
     #if DEBUG
         private var developerSection: some View {
             Section("Entwicklung") {
+                SwitchStagePicker()
+
                 Toggle("Free-Ansicht testen", isOn: Binding(
                     get: { UserDefaults.standard.bool(forKey: ProAccessManager.showFreeVersionKey) },
                     set: { value in

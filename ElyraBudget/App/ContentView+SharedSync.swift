@@ -113,6 +113,10 @@ extension ContentView {
 
     @MainActor
     func syncSharedAreasIfNeeded() async {
+        #if DEBUG
+        // After the switch two syncs must not work on the same data.
+        if SwitchStage.isCompleted { return }
+        #endif
         guard cloudKitSyncMonitor.isCloudKitEnabled,
               hasCompletedInitialStartup,
               cloudKitBootstrapCompleted else { return }

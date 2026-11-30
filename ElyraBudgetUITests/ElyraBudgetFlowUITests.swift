@@ -295,6 +295,40 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         attach(app, "account-screen")
     }
 
+    /// Page at start, hint on the overview, then the assistant up to sign-in.
+    @MainActor
+    func testSwitchAnnouncementLeadsToTheAssistant() throws {
+        let app = XCUIApplication()
+        app.launchArguments += [
+            "-ui-testing-skip-onboarding",
+            "-elyraBudget.debug.migrationStage", "transition",
+            "-elyraBudget.migration.introSeen", "NO"
+        ]
+        app.launch()
+
+        // The monthly budget question may come first.
+        let later = app.navigationBars.buttons["Später"]
+        if later.waitForExistence(timeout: 5) { later.tap() }
+
+        let page = text(app, containing: "Der Abgleich zieht um")
+        require(page, app, "switch page at start")
+        attach(app, "switch-page")
+        tap(app.buttons["Später"], app, "postpone")
+
+        let hint = app.buttons["Jetzt auf das neue Konto umstellen"]
+        require(hint, app, "switch hint on the overview")
+        attach(app, "switch-hint")
+        tap(hint, app, "switch hint")
+        require(app.navigationBars["Umstellung"], app, "assistant")
+        attach(app, "switch-intro")
+        tap(app.buttons["Los geht's"], app, "start")
+        require(text(app, containing: "Ich wurde eingeladen"), app, "situations")
+        attach(app, "switch-situation")
+        tap(app.buttons["Weiter"], app, "next")
+        require(text(app, containing: "Daraus entsteht dein Konto"), app, "sign-in step")
+        attach(app, "switch-sign-in")
+    }
+
     @MainActor
     func testFreeUsersSeeAPreviewAndAComparison() throws {
         let app = XCUIApplication()
