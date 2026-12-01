@@ -86,8 +86,12 @@ extension TransactionsView {
                         in: selectedMonthDateRange,
                         displayedComponents: [.date]
                     )
-                    .onChange(of: selectedDay) { _, _ in
-                        dayFilterEnabled = true
+                    // The picker also writes back the same day with another
+                    // time; that is not a choice.
+                    .onChange(of: selectedDay) { oldDay, newDay in
+                        if !Calendar.autoupdatingCurrent.isDate(oldDay, inSameDayAs: newDay) {
+                            dayFilterEnabled = true
+                        }
                     }
                 }
 

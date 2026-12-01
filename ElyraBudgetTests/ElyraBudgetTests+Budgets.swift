@@ -9,11 +9,24 @@ import Foundation
 import CloudKit
 import CoreData
 import SwiftData
+import struct SwiftUI.Color
 import Testing
 @testable import ElyraBudget
 
 @MainActor
 extension ElyraBudgetTests {
+    @Test func spendingSlicesCombineTheSmallestSoNothingIsMissing() {
+        let spendings = [50, 40, 30, 20, 10].map {
+            OverviewBudgetSpending(name: "\($0)", amount: Decimal($0), color: .blue)
+        }
+
+        let slices = OverviewBudgetSpending.limited(spendings, to: 4)
+
+        #expect(slices.map(\.name) == ["50", "40", "30", "Weitere"])
+        #expect(slices.last?.amount == 30)
+        #expect(OverviewBudgetSpending.limited(Array(spendings.prefix(4)), to: 4).count == 4)
+    }
+
     @Test func budgetGroupUsesMonthlyOverrideBeforeStandardAllowance() {
         let calendar = Calendar.current
         let august = calendar.date(from: DateComponents(year: 2026, month: 8, day: 10))!

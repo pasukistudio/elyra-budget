@@ -302,8 +302,11 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         app.launchArguments += [
             "-ui-testing-skip-onboarding",
             "-elyraBudget.debug.migrationStage", "transition",
-            "-elyraBudget.migration.introSeen", "NO"
+            "-elyraBudget.migration.introSeen", "NO",
+            // The switch is only offered to someone who has data.
+            "-elyraBudget.demoData", "YES"
         ]
+        app.launchEnvironment["ELYRA_BUDGET_USE_CLOUDKIT"] = "NO"
         app.launch()
 
         // The monthly budget question may come first.

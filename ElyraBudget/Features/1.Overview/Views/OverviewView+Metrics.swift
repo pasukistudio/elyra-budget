@@ -119,6 +119,11 @@ extension OverviewView {
             .sorted { $0.amount > $1.amount }
     }
 
+    /// Chart and list next to it show the same entries.
+    var spendingSlices: [OverviewBudgetSpending] {
+        OverviewBudgetSpending.limited(budgetSpendings, to: 4)
+    }
+
     func budgetUsage(for budget: Budget) -> Decimal {
         visibleTransactions
             .filter {
@@ -150,9 +155,11 @@ extension OverviewView {
                     && cost.createdAt <= monthInterval.end
             }
             .flatMap { cost in
+                // `through` includes that day; the interval ends on the
+                // first of the next month.
                 cost.occurrenceDates(
                     from: monthInterval.start,
-                    through: monthInterval.end
+                    through: monthInterval.end.addingTimeInterval(-1)
                 )
                 .filter { occurrenceDate in
                     let isBooked = bookedOccurrences.contains(

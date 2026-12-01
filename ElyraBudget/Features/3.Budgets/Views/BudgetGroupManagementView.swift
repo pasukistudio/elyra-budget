@@ -127,16 +127,23 @@ struct BudgetGroupManagementView: View {
             #endif
             .toolbar {
                 #if os(iOS)
-                if groups.count > 1 {
+                if groups.count > 1, !isReordering {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button(isReordering ? "Sortiert" : "Reihenfolge") {
-                            withAnimation { isReordering.toggle() }
+                        Button("Reihenfolge") {
+                            withAnimation { isReordering = true }
                         }
                     }
                 }
                 #endif
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") { dismiss() }
+                    // While sorting, it ends the sorting first.
+                    Button("Fertig") {
+                        if isReordering {
+                            withAnimation { isReordering = false }
+                        } else {
+                            dismiss()
+                        }
+                    }
                 }
             }
             .sheet(item: $editingGroup) { group in

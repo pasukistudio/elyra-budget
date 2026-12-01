@@ -395,7 +395,7 @@ struct SettingsView: View {
                 get: { profile.customAccentHex },
                 set: { profile.customAccentHex = $0 }
             ),
-            title: "Akzentfarbe"
+            title: "Farbe"
         ) { hex in
             profile.customAccentHex = hex
             profile.accentColorRawValue = AppAccentColor.custom.rawValue

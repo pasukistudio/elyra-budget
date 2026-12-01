@@ -179,8 +179,9 @@ struct ContentView: View {
                 && (appLaunchCount == 0 || awaitingInitialCloudKitImport)
             var initialImportFinished = true
             if isFreshLocalInstall {
-                // Without iCloud there is nothing to wait for.
-                if !AppRuntimeConfiguration.accountSwitchedAtLaunch {
+                // Without iCloud (after the switch, or in a test run) there is
+                // nothing to wait for.
+                if cloudKitSyncMonitor.isCloudKitEnabled {
                     initialImportFinished = await cloudKitSyncMonitor.waitForInitialImport()
                 }
                 if initialImportFinished {
@@ -252,6 +253,10 @@ struct ContentView: View {
                 && !(transactions.isEmpty && fixedCosts.isEmpty && savingsGoals.isEmpty && budgets.isEmpty)
         )
         #endif
+        // The first area of a new user is only created by the onboarding.
+        .onChange(of: budgetGroups.map(\.id)) { _, _ in
+            if hasCompletedInitialStartup { restoreSelectedBudgetGroup() }
+        }
         .onChange(of: selectedBudgetGroup?.id) { _, newID in
             persistedSelectedBudgetGroupID = newID?.uuidString ?? ""
         }

@@ -22,6 +22,8 @@ Stand: 01.12.2026
       Veröffentlichung freischalten, "Konto (Test)" durch eine richtige
       Kontoseite in den Einstellungen ersetzen, Enddatum der Übergangszeit
       setzen (`SwitchStage.releaseDeadline`).
+- [ ] Einführung anpassen: Dort steht, der Name diene nur der Begrüßung. Beim
+      Teilen sehen ihn aber auch die anderen Mitglieder.
 - [ ] Testdaten und Testkonten bei Supabase vor dem Start aufräumen.
 - [ ] Zweig `feature/data-access-layer` nach `main` übernehmen.
 
@@ -155,6 +157,25 @@ Stand: 01.12.2026
       behoben (01.12.2026).
 - [ ] Einmaliger Absturz in der Test-App beim Teilen (01.12.2026), ohne
       Absturzbericht. Beobachten.
+
+Beim Durchspielen im Simulator gefunden und behoben (01.12.2026, nach 1.5.2):
+
+- [x] Neue Nutzer hatten nach der Einführung keinen Bereich ausgewählt.
+- [x] Im Filter der Buchungen schaltete sich beim Auswählen unbemerkt ein
+      Tagesfilter ein.
+- [x] "Ausgabenverteilung" zeigte mehr Anteile als Einträge; der Rest heißt
+      jetzt "Weitere".
+- [x] "Nächste Fixkosten" rechnete den 1. des Folgemonats mit.
+- [x] Doppelte Überschrift "Akzentfarbe"; zwei Knöpfe beim Sortieren der
+      Bereiche.
+
+Noch zu entscheiden:
+
+- [ ] Der Balken unter "Budgetstatus" ist immer voll und zeigt nur die Farbe;
+      er wirkt wie ein ausgeschöpftes Budget.
+- [ ] Ein Budget lässt sich nur durch langes Drücken bearbeiten.
+- [ ] Die Einführung legt standardmäßig eine Beispielbuchung "Supermarkt" an
+      und zeigt als Beispiel-Sparziel "BMW S1000RR" mit Fahrrad-Symbol.
 
 ## Eigener Abgleich
 

@@ -121,7 +121,7 @@ extension OverviewView {
                     .frame(maxHeight: .infinity, alignment: .center)
             } else {
                 HStack(spacing: 18) {
-                    Chart(budgetSpendings) { spending in
+                    Chart(spendingSlices) { spending in
                         SectorMark(
                             angle: .value("Ausgaben", NSDecimalNumber(decimal: spending.amount).doubleValue),
                             innerRadius: .ratio(0.58),
@@ -133,7 +133,7 @@ extension OverviewView {
                     .frame(width: 128, height: 128)
 
                     VStack(alignment: .leading, spacing: 7) {
-                        ForEach(Array(budgetSpendings.prefix(4))) { spending in
+                        ForEach(spendingSlices) { spending in
                             HStack(spacing: 7) {
                                 Circle()
                                     .fill(spending.color)
