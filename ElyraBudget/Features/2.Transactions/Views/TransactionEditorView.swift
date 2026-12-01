@@ -61,6 +61,10 @@ struct TransactionEditorView: View {
     @State private var receiptData: Data?
     @State private var selectedType: TransactionType
     @State private var selectedBudget: Budget?
+    @State private var selectedGroup: BudgetGroup?
+    @State private var confirmingMove = false
+
+    @Query(sort: \BudgetGroup.sortOrder) private var allGroups: [BudgetGroup]
 
     // MARK: - Budgetmenü
 
@@ -119,16 +123,56 @@ struct TransactionEditorView: View {
                 transaction?.budget
                 ?? preselectedBudget
         )
+
+        _selectedGroup = State(
+            initialValue: group ?? transaction?.group
+        )
     }
 
     private var visibleBudgets: [Budget] {
         budgets.filter { budget in
-            group == nil || budget.group === group
+            selectedGroup == nil || budget.group === selectedGroup
         }
     }
 
     private var effectiveGroup: BudgetGroup? {
-        group ?? selectedBudget?.group
+        selectedGroup ?? selectedBudget?.group
+    }
+
+    private var areaChoices: [BudgetGroup] {
+        allGroups.filter { !$0.isArchived }
+    }
+
+    private var staysInItsArea: Bool {
+        transaction.map { !SwiftDataTransactionRepository.canChangeArea($0) } ?? false
+    }
+
+    /// The area the booking leaves, if the user chose another one.
+    private var leftArea: BudgetGroup? {
+        guard let old = transaction?.effectiveGroup, let new = effectiveGroup, old !== new else {
+            return nil
+        }
+        return old
+    }
+
+    /// Others may see an area. With an account the app cannot tell which, so it
+    /// asks every time.
+    private var moveNeedsConfirmation: Bool {
+        guard let old = leftArea, let new = effectiveGroup else { return false }
+        return AppRuntimeConfiguration.isAccountSwitched
+            || CloudKitSharedAreaService.isShared(groupID: old.id)
+            || CloudKitSharedAreaService.isShared(groupID: new.id)
+    }
+
+    private func choose(_ area: BudgetGroup) {
+        guard area !== effectiveGroup else { return }
+        let budgetName = selectedBudget?.name
+        selectedGroup = area
+        // Budgets belong to an area; take the one with the same name, if any.
+        selectedBudget = budgets.first {
+            $0.group === area && !$0.isArchived
+                && $0.name.localizedCaseInsensitiveCompare(budgetName ?? "") == .orderedSame
+        }
     }
 
     // MARK: - Hauptansicht
@@ -189,12 +233,22 @@ struct TransactionEditorView: View {
                     placement: .confirmationAction
                 ) {
                     Button("Speichern") {
-                        saveTransaction()
+                        if moveNeedsConfirmation {
+                            confirmingMove = true
+                        } else {
+                            saveTransaction()
+                        }
                     }
                     .disabled(!canSave)
                 }
             }
             .saveErrorAlert(message: $saveErrorMessage)
+            .alert("In anderen Bereich verschieben?", isPresented: $confirmingMove) {
+                Button("Verschieben") { saveTransaction() }
+                Button("Abbrechen", role: .cancel) {}
+            } message: {
+                Text("Wer „\(effectiveGroup?.name ?? "")“ mit dir teilt, sieht die Buchung dann samt Notiz und Beleg. Aus „\(leftArea?.name ?? "")“ verschwindet sie.")
+            }
             .sheet(isPresented: $showingProUpgrade) {
                 ProUpgradeView(feature: "Belege an Buchungen")
             }
@@ -305,7 +359,7 @@ struct TransactionEditorView: View {
                     footerText: budgetFooterText,
                     cardBackground: cardBackground
                 )
-                BudgetGroupContextRow(group: effectiveGroup)
+                areaRow
                     .padding(.horizontal, 4)
                 TransactionEditorNoteSection(
                     note: $note,
@@ -409,6 +463,40 @@ struct TransactionEditorView: View {
 
         case .income:
             return "Einnahmen beeinflussen das Budget nicht."
+        }
+    }
+
+    @ViewBuilder
+    private var areaRow: some View {
+        if staysInItsArea || areaChoices.count < 2 {
+            VStack(alignment: .leading, spacing: 6) {
+                BudgetGroupContextRow(group: effectiveGroup)
+                if staysInItsArea, areaChoices.count > 1 {
+                    Text("Aus Fixkosten oder einem Sparziel gebucht, deshalb bleibt der Bereich.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        } else {
+            Menu {
+                ForEach(areaChoices) { area in
+                    Button {
+                        closeKeyboard()
+                        choose(area)
+                    } label: {
+                        Label(area.name, systemImage: area === effectiveGroup ? "checkmark" : area.iconName)
+                    }
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    BudgetGroupContextRow(group: effectiveGroup)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
     }
 

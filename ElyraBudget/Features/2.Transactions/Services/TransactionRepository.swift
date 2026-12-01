@@ -22,6 +22,8 @@ struct RoundUpContext {
 }
 
 enum TransactionRepositoryError: Error {
+    /// The booking belongs to a fixed cost or savings goal of its area.
+    case cannotChangeArea
     case roundUpFailed(Error)
     case linkedContributionsUnavailable(Error)
 }
@@ -32,6 +34,7 @@ enum TransactionRepositoryError: Error {
 protocol TransactionRepository {
     func create(_ draft: TransactionDraft, roundUp: RoundUpContext) throws
     /// Updates the transaction and keeps a linked savings contribution in step.
+    /// A draft for another area moves it there under a new ID.
     func update(_ transaction: Transaction, with draft: TransactionDraft, roundUp: RoundUpContext) throws
     /// Deletes the transaction together with its savings contributions.
     func delete(_ transaction: Transaction) throws
@@ -57,7 +60,18 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         try saveOrRollback()
     }
 
+    /// Fixed costs and savings goals stay in their area, so their bookings do.
+    static func canChangeArea(_ transaction: Transaction) -> Bool {
+        transaction.fixedCostID == nil
+            && transaction.savingsGoalID == nil
+            && transaction.savingsContributionID == nil
+    }
+
     func update(_ transaction: Transaction, with draft: TransactionDraft, roundUp: RoundUpContext) throws {
+        if let old = transaction.effectiveGroup, let new = draft.group, old !== new {
+            try move(transaction, from: old, with: draft, roundUp: roundUp)
+            return
+        }
         let receiptChanged = transaction.receiptFilename != draft.receiptFilename
             || transaction.receiptData != draft.receiptData
         let amountChanged = transaction.amount != draft.amount
@@ -152,6 +166,49 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         }
     }
 
+    /// Replaces the booking by a new one in the other area. With the old ID,
+    /// the sync would take it for deleted in the old area, and others who
+    /// share that area would never learn that it left.
+    private func move(
+        _ transaction: Transaction,
+        from old: BudgetGroup,
+        with draft: TransactionDraft,
+        roundUp: RoundUpContext
+    ) throws {
+        guard Self.canChangeArea(transaction) else {
+            throw TransactionRepositoryError.cannotChangeArea
+        }
+        var draft = draft
+        // Round up again by the rules of the new area, from the real amount.
+        if draft.amount == transaction.amount, let original = transaction.roundUpOriginalAmount {
+            draft.amount = original
+        }
+        let createdAt = transaction.createdAt
+        let oldKey = transaction.id.uuidString
+        var contributionKeys: [String] = []
+        if let contributionID = transaction.roundUpSavingsContributionID,
+           let contribution = roundUp.contributions.first(where: { $0.id == contributionID }) {
+            contributionKeys.append(contribution.id.uuidString)
+            modelContext.delete(contribution)
+        }
+        modelContext.delete(transaction)
+        for key in contributionKeys {
+            CloudKitSharedAreaService.prepareDeletion(
+                key: key, kind: .contribution, groupID: old.id, modelContext: modelContext
+            )
+        }
+        CloudKitSharedAreaService.prepareDeletion(
+            key: oldKey, kind: .transaction, groupID: old.id, modelContext: modelContext
+        )
+
+        try insert(draft, roundUp: roundUp, createdAt: createdAt)
+        try saveOrRollback()
+        for key in contributionKeys {
+            CloudKitSharedAreaService.finalizeDeletion(key: key, kind: .contribution, groupID: old.id)
+        }
+        CloudKitSharedAreaService.finalizeDeletion(key: oldKey, kind: .transaction, groupID: old.id)
+    }
+
     func delete(_ transaction: Transaction) throws {
         let groupID = transaction.effectiveGroup?.id
         let transactionKey = transaction.id.uuidString
@@ -242,7 +299,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         }
     }
 
-    private func insert(_ draft: TransactionDraft, roundUp: RoundUpContext) throws {
+    private func insert(_ draft: TransactionDraft, roundUp: RoundUpContext, createdAt: Date? = nil) throws {
         let transaction = Transaction(
             title: draft.title,
             amount: draft.amount,
@@ -255,6 +312,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         transaction.receiptFilename = draft.receiptFilename
         transaction.receiptData = draft.receiptData
         transaction.receiptRecordName = receiptRecordName(for: transaction.id, draft: draft)
+        if let createdAt { transaction.createdAt = createdAt }
         modelContext.insert(transaction)
         try applyRoundUp(to: transaction, group: draft.group, roundUp: roundUp, persistImmediately: false)
     }

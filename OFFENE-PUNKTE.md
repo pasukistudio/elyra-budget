@@ -109,6 +109,12 @@ Stand: 01.12.2026
 - [x] Die Belegansicht ließ sich nur durch Herunterwischen schließen; jetzt mit
       "Fertig" (nach 1.5.2).
 
+- [x] Buchungen lassen sich über "Budgetbereich" in einen anderen Bereich
+      verschieben (nach 1.5.2). Sie bekommen dabei eine neue ID; Buchungen aus
+      Fixkosten oder Sparzielen bleiben.
+- [ ] Ob ein Bereich über das Konto geteilt ist, weiß die App nicht; nach der
+      Umstellung fragt sie deshalb bei jedem Verschieben nach.
+
 ## Eigener Abgleich
 
 - [x] Versuch mit dem SwiftData-Verlauf, danach eigener Abgleich gebaut

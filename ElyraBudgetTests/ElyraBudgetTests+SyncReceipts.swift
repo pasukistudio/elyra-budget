@@ -33,6 +33,35 @@ extension ElyraBudgetTests {
         #expect(server.fileUploads == 1)
     }
 
+    @Test func movedBookingArrivesWithItsReceiptOnASecondDevice() async throws {
+        let (server, first, second) = try await withReceipt()
+        let target = BudgetGroup(name: "Belegtest")
+        first.context.insert(target)
+        let item = try #require(first.all(Transaction.self).first)
+        try SwiftDataTransactionRepository(modelContext: first.context).update(
+            item,
+            with: TransactionDraft(
+                title: item.title, amount: item.amount, date: item.date, note: item.note,
+                type: item.type, budget: nil, group: target,
+                receiptFilename: item.receiptFilename, receiptData: item.receiptData
+            ),
+            roundUp: RoundUpContext(savingsGoals: [], contributions: [])
+        )
+
+        try await first.sync()
+        try await second.sync()
+        try await first.sync()
+        try await second.sync()
+
+        for device in [first, second] {
+            let all = try device.all(Transaction.self)
+            #expect(all.count == 1)
+            #expect(all.first?.group?.name == "Belegtest")
+            #expect(all.first?.receiptData == Data([0xFF, 0xD8, 1, 2, 3]))
+        }
+        #expect(server.files.count == 1)
+    }
+
     @Test func removedAndReplacedReceiptsFollow() async throws {
         let (server, first, second) = try await withReceipt()
 
