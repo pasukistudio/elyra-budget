@@ -106,6 +106,9 @@ Stand: 01.12.2026
 - [x] Beleg hinzufügen bietet Kamera, Galerie und Dateien (nach 1.5.2). Neu ist
       die Kamera-Berechtigung.
 
+- [x] Die Belegansicht ließ sich nur durch Herunterwischen schließen; jetzt mit
+      "Fertig" (nach 1.5.2).
+
 ## Eigener Abgleich
 
 - [x] Versuch mit dem SwiftData-Verlauf, danach eigener Abgleich gebaut

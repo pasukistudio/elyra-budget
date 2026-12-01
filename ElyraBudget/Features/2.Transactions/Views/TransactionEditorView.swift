@@ -201,7 +201,18 @@ struct TransactionEditorView: View {
             #if os(iOS)
             .sheet(isPresented: $showingReceiptPreview) {
                 if let url = receiptURL {
-                    ReceiptPreviewView(url: url)
+                    // The system preview brings no way to close it on its own.
+                    NavigationStack {
+                        ReceiptPreviewView(url: url)
+                            .ignoresSafeArea(edges: .bottom)
+                            .navigationTitle("Beleg")
+                            .navigationBarTitleDisplayMode(.inline)
+                            .toolbar {
+                                ToolbarItem(placement: .confirmationAction) {
+                                    Button("Fertig") { showingReceiptPreview = false }
+                                }
+                            }
+                    }
                 }
             }
             #endif
