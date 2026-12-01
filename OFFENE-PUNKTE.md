@@ -29,6 +29,12 @@ Stand: 01.12.2026
 - [ ] Testdaten und Testkonten bei Supabase vor dem Start aufräumen.
 - [ ] Zweig `feature/data-access-layer` nach `main` übernehmen.
 
+- [ ] App-Datenschutzangaben in App Store Connect vor dem Konto-Release
+      wieder ändern. Seit 01.12.2026 steht dort "Keine Daten erfasst". Mit
+      Konto: E-Mail, Name, Nutzer-ID, sonstige Finanzinformationen, Fotos,
+      sonstige Inhalte; mit der Identität verknüpft, App-Funktion, kein
+      Tracking. Dazu `PrivacyInfo.xcprivacy` und die Datenschutzerklärung.
+
 ## Umstellung für bestehende Nutzer
 
 - [ ] Nutzer in der App ankündigen, anleiten und durch die Umstellung führen,
