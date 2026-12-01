@@ -54,8 +54,11 @@ Stand: 01.12.2026
       (wirkt auch ohne Konto ab der nächsten Version).
 - [ ] Vor der Veröffentlichung Pro-Tarif bei Supabase (25 $ im Monat).
 - [ ] Einstellungen (Name, Darstellung) werden nicht abgeglichen.
-- [ ] Teilen über das Konto in die Bereichsverwaltung bringen; bisher nur unter
-      "Konto (Test)".
+- [x] Teilen und Beitreten über das Konto in der Bereichsverwaltung
+      (01.12.2026, Debug-Build). Mit echter Anmeldung von dort noch zu prüfen.
+- [ ] Nach der Umstellung: Bereich verlassen und Mitglieder entfernen fehlen.
+      "Bereich löschen" entfernt nur die Kopie auf dem Gerät; im Konto und bei
+      den anderen bleibt alles.
 
 ## Pro
 

@@ -65,6 +65,12 @@ Weil die Woche kurz ist und Geräte Versionen überspringen:
   eigenen Geräten: "Auch übertragen" oder "Nur auf diesem Gerät lassen".
 - Entfernt wird erst nach erfolgreichem Nachzählen. Die Sicherung behält alles.
 
+## Teilen nach der Umstellung
+
+In der Bereichsverwaltung: "Bereich teilen" erstellt einen Einladungscode mit
+fertigem Text zum Verschicken (braucht Pro), "Bereich beitreten" nimmt einen
+Code an (frei).
+
 ## Neuinstallation und neues iPhone
 
 Wer schon umgestellt hat, sieht auf einem leeren Gerät "Willkommen zurück",

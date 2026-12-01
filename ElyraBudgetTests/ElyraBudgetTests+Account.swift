@@ -29,5 +29,13 @@ extension ElyraBudgetTests {
         )
         #expect(HouseholdInvitation.hash("ABCDEFGHJKLM").count == 64)
     }
+
+    @Test @MainActor func sharingTextsAreReadable() {
+        let text = AccountSharingText.invitation(area: "Haushalt", code: "ABCD-EFGH-JKLM")
+        #expect(text.contains("Haushalt") && text.contains("ABCD-EFGH-JKLM"))
+        #expect(AccountSharingText.problem("new row violates row-level security policy") == "Einladen kann nur, wer den Bereich angelegt hat.")
+        #expect(AccountSharingText.problem("invitation invalid or expired").hasPrefix("Der Code stimmt nicht"))
+        #expect(AccountSharingText.problem("Keine Verbindung") == "Keine Verbindung")
+    }
 }
 #endif

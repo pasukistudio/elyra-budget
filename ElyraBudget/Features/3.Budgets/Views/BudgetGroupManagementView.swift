@@ -22,6 +22,8 @@ struct BudgetGroupManagementView: View {
     ) private var archivedGroups: [BudgetGroup]
 
     @State private var sharingGroup: BudgetGroup?
+    @State private var invitingGroup: BudgetGroup?
+    @State private var showingJoin = false
     @State private var takeOverGroup: BudgetGroup?
     @State private var groupPendingTakeOver: BudgetGroup?
     @State private var showingProUpgrade = false
@@ -48,17 +50,18 @@ struct BudgetGroupManagementView: View {
                             Spacer()
 
                             Menu {
-                                // After the switch nothing new goes to iCloud.
-                                if !AppRuntimeConfiguration.isAccountSwitched {
-                                    Button {
-                                        if proAccess.hasPro {
-                                            sharingGroup = group
-                                        } else {
-                                            showingProUpgrade = true
-                                        }
-                                    } label: {
-                                        Label("Bereich teilen", systemImage: "person.2.badge.plus")
+                                Button {
+                                    // Inviting needs Pro; joining is free.
+                                    if !proAccess.hasPro {
+                                        showingProUpgrade = true
+                                    } else if AppRuntimeConfiguration.isAccountSwitched {
+                                        // After the switch nothing new goes to iCloud.
+                                        invitingGroup = group
+                                    } else {
+                                        sharingGroup = group
                                     }
+                                } label: {
+                                    Label("Bereich teilen", systemImage: "person.2.badge.plus")
                                 }
 
                                 if !AppRuntimeConfiguration.isAccountSwitched, isSharedAreaParticipant(group) {
@@ -115,6 +118,18 @@ struct BudgetGroupManagementView: View {
                     }
                     if groups.count == 1 {
                         Text("Der letzte aktive Bereich kann nicht archiviert werden.")
+                    }
+                }
+
+                if AppRuntimeConfiguration.isAccountSwitched {
+                    Section {
+                        Button {
+                            showingJoin = true
+                        } label: {
+                            Label("Bereich beitreten", systemImage: "person.crop.circle.badge.plus")
+                        }
+                    } footer: {
+                        Text("Mit einem Einladungscode von jemand anderem.")
                     }
                 }
 
@@ -175,6 +190,14 @@ struct BudgetGroupManagementView: View {
                         #endif
                 }
             }
+            #if DEBUG
+            .sheet(item: $invitingGroup) { group in
+                AccountInviteView(group: group)
+            }
+            .sheet(isPresented: $showingJoin) {
+                AccountJoinView()
+            }
+            #endif
             .sheet(item: $takeOverGroup) { group in
                 NavigationStack {
                     CloudKitSharingView(group: group, takeOverOwnership: true)
