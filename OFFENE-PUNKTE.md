@@ -222,6 +222,10 @@ Danach verbessert:
       1.5.5 ersetzt.
 - [ ] Website erst zusammen mit diesem Update veröffentlichen.
 
+- [x] Das Bereichsmenü zeigt am aktuellen Bereich einen Haken und die Icons in
+      der Bereichsfarbe (01.12.2026, nach 1.5.5, wirkt mit der nächsten
+      Version; für "Neu in Elyra Budget" vormerken).
+
 ## Eigener Abgleich
 
 - [x] Neu gesetztes Monatsbudget und neu gebuchte manuelle Fixkosten

@@ -31,13 +31,17 @@ struct BudgetGroupMenu: View {
         Menu {
             if !groups.isEmpty {
                 ForEach(groups) { group in
-                    Button {
-                        selection = group
-                    } label: {
+                    // A toggle in a menu puts the checkmark at the current area.
+                    Toggle(isOn: Binding(
+                        get: { selection?.id == group.id },
+                        set: { isOn in
+                            if isOn { selection = group }
+                        }
+                    )) {
                         Label {
                             Text(group.name)
                         } icon: {
-                            Image(systemName: group.iconName)
+                            icon(for: group)
                         }
                     }
                 }
@@ -70,5 +74,17 @@ struct BudgetGroupMenu: View {
             )
         }
         .accessibilityLabel(selection?.name ?? "Bereich auswählen")
+    }
+
+    /// Menus draw symbols in one colour unless the image brings its own.
+    private func icon(for group: BudgetGroup) -> Image {
+        #if os(iOS)
+        let color = UIColor(Color(hexString: group.iconColorHex))
+        if let image = UIImage(systemName: group.iconName)?
+            .withTintColor(color, renderingMode: .alwaysOriginal) {
+            return Image(uiImage: image)
+        }
+        #endif
+        return Image(systemName: group.iconName)
     }
 }
