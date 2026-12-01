@@ -94,7 +94,24 @@ einem Haushalt.
 
 ## Nicht enthalten
 
-Belege, Einstellungen und die Übertragung bestehender Daten (eigener Schritt).
+Einstellungen und die Übertragung bestehender Daten (eigener Schritt).
+
+## Belege (01.12.2026)
+
+Die Datei liegt im privaten Speicher-Bereich `receipts` unter
+"haushalt/buchung/name", der Pfad in `transactions.receipt_path`. Der Name ist
+bei jedem neuen Beleg neu, deshalb muss die App die Datei nie vergleichen.
+
+- Erst die Datei hochladen, dann die Zeile.
+- Eine Zeile nennt den Beleg nur, wenn es etwas zu sagen gibt. Ein Gerät ohne
+  Beleg entfernt ihn nicht bei anderen.
+- Über 10 MB bleibt der Beleg auf dem Gerät, der Abgleich läuft weiter.
+- Ersetzte und gelöschte Belege werden entfernt. Beim Konto-Löschen entfernt die
+  App vorher die Dateien der Bereiche, in denen niemand sonst ist.
+
+`receipts.sql` (Speicher und Zugriffsregeln) und `check-receipts.sql` sind
+**noch nicht ausgeführt**. Ohne sie schlägt der Abgleich eines Bereichs mit
+Belegen fehl.
 
 ## iCloud-Spiegelung und eigener Abgleich nebeneinander (01.12.2026)
 

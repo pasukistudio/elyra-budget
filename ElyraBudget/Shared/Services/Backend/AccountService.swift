@@ -105,6 +105,8 @@ final class AccountService {
         await perform {
             let user = try await client.auth.session.user.id
             UserDefaults.standard.set(false, forKey: SyncCoordinator.automaticKey)
+            // Files are not removed with the database rows.
+            try await SupabaseSyncBackend().deleteReceiptsOfOwnHouseholds()
             try await client.rpc("delete_account").execute()
             SyncStateStore(user: user).remove()
             SwitchStage.forgetAccount()

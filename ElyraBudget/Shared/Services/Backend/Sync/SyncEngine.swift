@@ -15,6 +15,10 @@ protocol SyncBackend {
     func createHousehold(_ row: SyncRow) async throws
     func upsert(_ rows: [SyncRow], into table: SyncTable) async throws
     func markDeleted(_ ids: [String], in table: SyncTable) async throws
+    func uploadReceipt(_ data: Data, path: String) async throws
+    /// Nil if the server has no such file.
+    func downloadReceipt(path: String) async throws -> Data?
+    func deleteReceipts(_ paths: [String]) async throws
 }
 
 /// What this device knows the server has.
@@ -23,6 +27,10 @@ struct SyncState: Codable, Equatable {
         var cursor = 0
         /// "table/rowKey" to a fingerprint of the row as last synced.
         var fingerprints: [String: String] = [:]
+        /// Transaction row key to the receipt path the server has.
+        var receipts: [String: String]?
+        /// Paths that cannot be uploaded, so they are not tried every time.
+        var unsendable: Set<String>?
     }
 
     var households: [String: Household] = [:]
@@ -36,6 +44,8 @@ struct SyncReport: Equatable {
     var uploaded = 0
     var deletedRemotely = 0
     var received = 0
+    /// Receipts too large for the server; they stay on this device.
+    var skippedReceipts = 0
     var problems: [String] = []
 }
 
@@ -139,12 +149,32 @@ struct SyncEngine {
                     && known.fingerprints[key] != Self.fingerprint(row)
             }
             guard !changed.isEmpty else { continue }
-            let rows = changed.sorted { $0.key < $1.key }.map(\.value)
+            var outgoing = changed
+            var obsoleteFiles: [String] = []
+            var receipts = known.receipts ?? [:]
+            if table == .transactions {
+                try await uploadReceipts(&outgoing, known: &known, report: &report)
+                for (rowKey, row) in outgoing where row[SyncReceipt.column] != nil {
+                    let path = row.string(SyncReceipt.column)
+                    if let old = receipts[rowKey], old != path { obsoleteFiles.append(old) }
+                    receipts[rowKey] = path
+                }
+            }
+            let rows = outgoing.sorted { $0.key < $1.key }.map(\.value)
             if table == .households && !exists {
                 try await backend.createHousehold(rows[0])
                 exists = true
             } else {
-                try await backend.upsert(rows, into: table)
+                // One request must not mix rows with different columns, or the
+                // missing ones would be written as empty.
+                for batch in Dictionary(grouping: rows, by: { Set($0.keys) }).values {
+                    try await backend.upsert(batch, into: table)
+                }
+            }
+            if table == .transactions {
+                known.receipts = receipts
+                // A file left behind is harmless, so failing here is fine.
+                if !obsoleteFiles.isEmpty { try? await backend.deleteReceipts(obsoleteFiles) }
             }
             for (rowKey, row) in changed {
                 known.fingerprints["\(table.rawValue)/\(rowKey)"] = Self.fingerprint(row)
@@ -162,11 +192,47 @@ struct SyncEngine {
                 known.fingerprints["\(table.rawValue)/\(rowKey)"] = nil
             }
             report.deletedRemotely += rowKeys.count
+            if table == .transactions {
+                let files = rowKeys.compactMap { known.receipts?.removeValue(forKey: $0) }
+                if !files.isEmpty { try? await backend.deleteReceipts(files) }
+            }
             state.households[key] = known
             try saveState(state)
         }
         state.households[key] = known
         try saveState(state)
+    }
+
+    /// Puts the files on the server before the rows point to them. A row only
+    /// carries the receipt column if there is something to say about it, so a
+    /// device without the receipt does not remove it elsewhere.
+    private func uploadReceipts(
+        _ rows: inout [String: SyncRow],
+        known: inout SyncState.Household,
+        report: inout SyncReport
+    ) async throws {
+        let synced = known.receipts ?? [:]
+        var unsendable = known.unsendable ?? []
+        for (rowKey, row) in rows {
+            guard let path = row.string(SyncReceipt.column) else {
+                // It had one on the server and lost it here.
+                if synced[rowKey] != nil { rows[rowKey]?[SyncReceipt.column] = .null }
+                continue
+            }
+            guard synced[rowKey] != path else { continue }
+            let data = unsendable.contains(path) ? nil : try mapping.receiptData(rowKey: rowKey)
+            if let data, data.count <= SyncReceipt.sizeLimit {
+                try await backend.uploadReceipt(data, path: path)
+                continue
+            }
+            // Too large, or the file is gone: the row goes without it.
+            rows[rowKey]?[SyncReceipt.column] = nil
+            if !unsendable.contains(path) {
+                unsendable.insert(path)
+                if data != nil { report.skippedReceipts += 1 }
+            }
+        }
+        known.unsendable = unsendable
     }
 
     // MARK: - Download
@@ -186,6 +252,16 @@ struct SyncEngine {
             incoming[table] = try await backend.rows(table, household: household, after: known.cursor, upTo: upTo)
         }
 
+        // Fetch missing receipts first: writing below must not be interrupted.
+        var files: [String: Data] = [:]
+        let present = try mapping.groups().first { $0.id == household }
+            .map { mapping.rows(for: $0)[.transactions] ?? [:] } ?? [:]
+        for row in incoming[.transactions] ?? [] where !row.isDeleted {
+            guard let rowKey = row.string("id"), let path = row.string(SyncReceipt.column),
+                  present[rowKey]?.string(SyncReceipt.column) != path else { continue }
+            files[rowKey] = try await backend.downloadReceipt(path: path)
+        }
+
         // Rows changed or deleted here since the last sync, for example while
         // this download was running, are not overwritten. The next upload
         // sends them. A deletion from the server still wins.
@@ -199,11 +275,19 @@ struct SyncEngine {
         }
 
         var applied: [(SyncTable, String)] = []
+        var serverReceipts: [String: String] = [:]
         do {
             for table in SyncTable.allCases {
                 for row in incoming[table] ?? [] where !row.isDeleted && !hasLocalChange(table, row) {
-                    try mapping.apply(row, table: table)
-                    if let rowKey = row.string("id") { applied.append((table, rowKey)) }
+                    let rowKey = row.string("id") ?? ""
+                    try mapping.apply(
+                        row,
+                        table: table,
+                        receipt: table == .transactions ? files[rowKey] : nil,
+                        receiptWasSynced: known.receipts?[rowKey] != nil
+                    )
+                    applied.append((table, rowKey))
+                    if table == .transactions { serverReceipts[rowKey] = row.string(SyncReceipt.column) }
                 }
             }
             for table in SyncTable.allCases.reversed() {
@@ -211,6 +295,7 @@ struct SyncEngine {
                     guard let rowKey = row.string("id") else { continue }
                     try mapping.delete(rowKey: rowKey, table: table, household: household)
                     known.fingerprints["\(table.rawValue)/\(rowKey)"] = nil
+                    if table == .transactions { known.receipts?[rowKey] = nil }
                 }
             }
             try context.save()
@@ -223,7 +308,18 @@ struct SyncEngine {
         if let group = try mapping.groups().first(where: { $0.id == household }) {
             let current = mapping.rows(for: group)
             for (table, rowKey) in applied {
-                if let row = current[table]?[rowKey] {
+                if var row = current[table]?[rowKey] {
+                    if table == .transactions {
+                        var receipts = known.receipts ?? [:]
+                        receipts[rowKey] = serverReceipts[rowKey]
+                        known.receipts = receipts
+                        // A receipt the server lacks still has to be uploaded.
+                        if serverReceipts[rowKey] == nil,
+                           let path = row.string(SyncReceipt.column),
+                           known.unsendable?.contains(path) != true {
+                            row[SyncReceipt.column] = nil
+                        }
+                    }
                     known.fingerprints["\(table.rawValue)/\(rowKey)"] = Self.fingerprint(row)
                 }
             }

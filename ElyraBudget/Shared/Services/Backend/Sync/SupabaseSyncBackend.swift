@@ -71,6 +71,57 @@ struct SupabaseSyncBackend: SyncBackend {
     }
 }
 
+extension SupabaseSyncBackend {
+    private var receipts: StorageFileApi {
+        BackendClient.shared.storage.from(SyncReceipt.bucket)
+    }
+
+    func uploadReceipt(_ data: Data, path: String) async throws {
+        _ = try await receipts.upload(
+            path,
+            data: data,
+            options: FileOptions(contentType: SyncReceipt.contentType(of: data), upsert: true)
+        )
+    }
+
+    func downloadReceipt(path: String) async throws -> Data? {
+        do {
+            return try await receipts.download(path: path)
+        } catch let error as StorageError where error.statusCode == "404" || error.error == "not_found" {
+            return nil
+        }
+    }
+
+    func deleteReceipts(_ paths: [String]) async throws {
+        _ = try await receipts.remove(paths: paths)
+    }
+
+    /// Removes the files of households only this account belongs to, before
+    /// the account and with it the households are deleted.
+    func deleteReceiptsOfOwnHouseholds() async throws {
+        for household in try await householdIDs() {
+            let members: [SyncRow] = try await BackendClient.shared.from("household_members")
+                .select("user_id")
+                .eq("household_id", value: SyncFormat.key(household))
+                .execute()
+                .value
+            guard members.count == 1 else { continue }
+            let folder = SyncFormat.key(household)
+            // One folder per transaction; repeat until none is left.
+            while true {
+                var paths: [String] = []
+                for entry in try await receipts.list(path: folder) {
+                    for file in try await receipts.list(path: "\(folder)/\(entry.name)") {
+                        paths.append("\(folder)/\(entry.name)/\(file.name)")
+                    }
+                }
+                guard !paths.isEmpty else { break }
+                try await deleteReceipts(paths)
+            }
+        }
+    }
+}
+
 /// Where the memory of the last sync is kept, one file per account.
 struct SyncStateStore {
     let url: URL

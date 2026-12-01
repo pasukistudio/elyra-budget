@@ -10,7 +10,8 @@ Stand: 01.12.2026
       (Test-App). Geteilte Bereiche gehen an das dienstälteste Mitglied. Vor
       der Veröffentlichung einmal echt durchspielen.
 - [ ] Datenschutzangaben im App Store und Datenschutzerklärung um Supabase
-      ergänzen, später auch um den Mailversand.
+      ergänzen, später auch um den Mailversand. Auch Belegfotos liegen dann
+      dort.
 - [ ] Auftragsverarbeitungsvertrag mit Supabase, bevor echte Daten anderer
       Personen hineinkommen.
 - [ ] Datensicherung klären: Die kostenlose Stufe zeigt "No backups".
@@ -40,8 +41,11 @@ Stand: 01.12.2026
       (01.12.2026). Neues iPhone ohne iCloud-Schlüsselbund und ohne Backup
       bleibt eine Lücke, bis iCloud ganz entfällt.
 - [ ] Das auf einem echten Gerät mit echter Anmeldung durchspielen.
-- [ ] Belege und Einstellungen werden nicht abgeglichen: Nach einer
-      Neuinstallation fehlen sie. Vor der Veröffentlichung klären.
+- [x] Belege werden abgeglichen (01.12.2026, gegen nachgebildeten Server
+      getestet).
+- [ ] `supabase/design/receipts.sql` ausführen, prüfen und mit echtem Beleg
+      testen. Der kostenlose Speicher ist begrenzt (1 GB).
+- [ ] Einstellungen (Name, Darstellung) werden nicht abgeglichen.
 - [ ] Teilen über das Konto in die Bereichsverwaltung bringen; bisher nur unter
       "Konto (Test)".
 

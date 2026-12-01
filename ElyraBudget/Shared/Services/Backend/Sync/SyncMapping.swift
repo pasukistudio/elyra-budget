@@ -2,8 +2,8 @@
 import Foundation
 import SwiftData
 
-/// Translates between SwiftData models and server rows. Receipts and device
-/// timestamps are not synced.
+/// Translates between SwiftData models and server rows. Device timestamps are
+/// not synced; receipt files travel separately, see `SyncReceipt`.
 @MainActor
 struct SyncMapping {
     let context: ModelContext
@@ -118,7 +118,7 @@ struct SyncMapping {
             }
         }
         for item in group.transactions ?? [] {
-            add(.transactions, item.id, [
+            var row: SyncRow = [
                 "budget_id": budgetRef(item.budget),
                 "title": .string(item.title),
                 "amount": .number(item.amount),
@@ -134,7 +134,14 @@ struct SyncMapping {
                 "savings_contribution_id": F.value(item.savingsContributionID),
                 "round_up_original_amount": F.value(item.roundUpOriginalAmount),
                 "round_up_contribution_id": F.value(item.roundUpSavingsContributionID)
-            ])
+            ]
+            // Only the name is read here, not the file itself.
+            if let filename = item.receiptFilename {
+                row[SyncReceipt.column] = .string(
+                    SyncReceipt.path(household: household, transaction: item.id, filename: filename)
+                )
+            }
+            add(.transactions, item.id, row)
         }
         for allocation in group.monthlyAllocations ?? [] {
             add(.allocations, Self.allocationID(household: household, month: allocation.monthStart), [
@@ -179,8 +186,19 @@ struct SyncMapping {
         try first(FetchDescriptor<SavingsContribution>(predicate: #Predicate { $0.id == id }))
     }
 
+    /// The bytes to upload for a transaction's receipt.
+    func receiptData(rowKey: String) throws -> Data? {
+        guard let id = UUID(uuidString: rowKey), let item = try transaction(id) else { return nil }
+        return item.receiptData ?? item.receiptFilename.flatMap(TransactionReceiptService.syncableData(for:))
+    }
+
     /// Creates or updates the model for a server row.
-    func apply(_ row: SyncRow, table: SyncTable) throws {
+    func apply(
+        _ row: SyncRow,
+        table: SyncTable,
+        receipt: Data? = nil,
+        receiptWasSynced: Bool = false
+    ) throws {
         guard let id = row.uuid("id") else { return }
         let owner = try group(row.uuid("household_id"))
         if table != .households && owner == nil { return }
@@ -264,6 +282,17 @@ struct SyncMapping {
             value.savingsContributionID = row.uuid("savings_contribution_id")
             value.roundUpOriginalAmount = row.decimal("round_up_original_amount")
             value.roundUpSavingsContributionID = row.uuid("round_up_contribution_id")
+            if let path = row.string(SyncReceipt.column) {
+                if let receipt, let filename = SyncReceipt.filename(fromPath: path) {
+                    value.receiptFilename = filename
+                    value.receiptData = receipt
+                }
+            } else if row[SyncReceipt.column] == .null && receiptWasSynced {
+                // Removed on another device. One that was never uploaded stays.
+                value.receiptFilename = nil
+                value.receiptData = nil
+                value.receiptRecordName = nil
+            }
         case .contributions:
             guard let goal = try goal(row.uuid("savings_goal_id")) else { return }
             let value = try contribution(id) ?? insert(SavingsContribution(amount: 0)) { $0.id = id }

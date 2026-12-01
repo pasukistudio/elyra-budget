@@ -49,6 +49,20 @@ final class FakeSyncServer: SyncBackend {
         for row in rows { try store(row, in: table) }
     }
 
+    var files: [String: Data] = [:]
+    var fileUploads = 0
+
+    func uploadReceipt(_ data: Data, path: String) async throws {
+        files[path] = data
+        fileUploads += 1
+    }
+
+    func downloadReceipt(path: String) async throws -> Data? { files[path] }
+
+    func deleteReceipts(_ paths: [String]) async throws {
+        for path in paths { files[path] = nil }
+    }
+
     func markDeleted(_ ids: [String], in table: SyncTable) async throws {
         for id in ids {
             guard var row = tables[table]?[id] else { continue }

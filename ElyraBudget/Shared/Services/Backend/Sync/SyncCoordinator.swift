@@ -62,6 +62,7 @@ final class SyncCoordinator {
                 ).sync()
                 let time = Date.now.formatted(date: .omitted, time: .standard)
                 lastSummary = (["\(time): hochgeladen \(report.uploaded), gelöscht \(report.deletedRemotely), empfangen \(report.received)"]
+                    + (report.skippedReceipts > 0 ? ["Zu groß zum Abgleichen: \(report.skippedReceipts) Belege"] : [])
                     + report.problems).joined(separator: "\n")
             } catch {
                 AppLogger.persistence.error("Abgleich fehlgeschlagen: \(error.localizedDescription)")
