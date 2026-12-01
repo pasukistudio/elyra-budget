@@ -143,6 +143,11 @@ Stand: 01.12.2026
       heißen.
 - [ ] Dass "Persönlich" privat bleibt, prüft nur die App, nicht der Server.
 
+- [x] "Teilen & Mitglieder" schloss sich beim ersten Tippen sofort wieder;
+      behoben (01.12.2026).
+- [ ] Einmaliger Absturz in der Test-App beim Teilen (01.12.2026), ohne
+      Absturzbericht. Beobachten.
+
 ## Eigener Abgleich
 
 - [x] Versuch mit dem SwiftData-Verlauf, danach eigener Abgleich gebaut

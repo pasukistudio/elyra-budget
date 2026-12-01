@@ -79,6 +79,8 @@ struct BudgetGroupSharingSection: View {
         }
     }
 
+    // Sheets and alerts hang on the button: on the section they would be
+    // added to every row and close again right after opening.
     private var sharingSection: some View {
         Section("Gemeinsam nutzen") {
             Button {
@@ -96,6 +98,46 @@ struct BudgetGroupSharingSection: View {
                     systemImage: "person.2.badge.plus"
                 )
             }
+            .sheet(isPresented: $sharing) {
+                NavigationStack {
+                    CloudKitSharingView(group: group)
+                        .ignoresSafeArea()
+                        .navigationTitle("Bereich teilen")
+                        #if os(iOS)
+                        .navigationBarTitleDisplayMode(.inline)
+                        #endif
+                }
+            }
+            #if DEBUG
+            .sheet(isPresented: $inviting, onDismiss: { if left { remove(.leave) } }) {
+                AccountSharingView(group: group) { left = true }
+            }
+            #endif
+            .sheet(isPresented: $takingOver) {
+                NavigationStack {
+                    CloudKitSharingView(group: group, takeOverOwnership: true)
+                        .ignoresSafeArea()
+                        .navigationTitle("Auf mein Konto verschieben")
+                        #if os(iOS)
+                        .navigationBarTitleDisplayMode(.inline)
+                        #endif
+                }
+            }
+            .alert("Auf dein iCloud-Konto verschieben?", isPresented: $confirmingTakeOver) {
+                Button("Verschieben") {
+                    if proAccess.hasPro {
+                        takingOver = true
+                    } else {
+                        showingProUpgrade = true
+                    }
+                }
+                Button("Abbrechen", role: .cancel) {}
+            } message: {
+                Text("Der Bereich wird danach in deinem iCloud-Speicher abgelegt und zählt zu deinem Speicherplatz. Lade die andere Person anschließend erneut ein. Sobald sie die Einladung annimmt, wird ihr alter Bereich gelöscht und ihr Speicher frei. Bis dahin wird nicht zwischen euch synchronisiert. Deine Daten bleiben erhalten.")
+            }
+            .sheet(isPresented: $showingProUpgrade) {
+                ProUpgradeView(feature: "Geteilte Budgetbereiche")
+            }
             if !AppRuntimeConfiguration.isAccountSwitched, isParticipant {
                 Button {
                     confirmingTakeOver = true
@@ -103,46 +145,6 @@ struct BudgetGroupSharingSection: View {
                     Label("Auf mein iCloud-Konto verschieben", systemImage: "icloud.and.arrow.up")
                 }
             }
-        }
-        .sheet(isPresented: $sharing) {
-            NavigationStack {
-                CloudKitSharingView(group: group)
-                    .ignoresSafeArea()
-                    .navigationTitle("Bereich teilen")
-                    #if os(iOS)
-                    .navigationBarTitleDisplayMode(.inline)
-                    #endif
-            }
-        }
-        #if DEBUG
-        .sheet(isPresented: $inviting, onDismiss: { if left { remove(.leave) } }) {
-            AccountSharingView(group: group) { left = true }
-        }
-        #endif
-        .sheet(isPresented: $takingOver) {
-            NavigationStack {
-                CloudKitSharingView(group: group, takeOverOwnership: true)
-                    .ignoresSafeArea()
-                    .navigationTitle("Auf mein Konto verschieben")
-                    #if os(iOS)
-                    .navigationBarTitleDisplayMode(.inline)
-                    #endif
-            }
-        }
-        .alert("Auf dein iCloud-Konto verschieben?", isPresented: $confirmingTakeOver) {
-            Button("Verschieben") {
-                if proAccess.hasPro {
-                    takingOver = true
-                } else {
-                    showingProUpgrade = true
-                }
-            }
-            Button("Abbrechen", role: .cancel) {}
-        } message: {
-            Text("Der Bereich wird danach in deinem iCloud-Speicher abgelegt und zählt zu deinem Speicherplatz. Lade die andere Person anschließend erneut ein. Sobald sie die Einladung annimmt, wird ihr alter Bereich gelöscht und ihr Speicher frei. Bis dahin wird nicht zwischen euch synchronisiert. Deine Daten bleiben erhalten.")
-        }
-        .sheet(isPresented: $showingProUpgrade) {
-            ProUpgradeView(feature: "Geteilte Budgetbereiche")
         }
     }
 }
@@ -191,16 +193,16 @@ struct BudgetGroupRemovalSection: View {
                 Label(removalTitle, systemImage: "trash")
             }
             .disabled(isLast)
+            .alert("\(removalTitle)?", isPresented: $confirmingRemoval) {
+                Button(removalTitle, role: .destructive) { remove(.delete) }
+                Button("Abbrechen", role: .cancel) {}
+            } message: {
+                Text(removalMessage)
+            }
         } footer: {
             if isLast {
                 Text("Der letzte aktive Bereich kann nicht archiviert oder gelöscht werden.")
             }
-        }
-        .alert("\(removalTitle)?", isPresented: $confirmingRemoval) {
-            Button(removalTitle, role: .destructive) { remove(.delete) }
-            Button("Abbrechen", role: .cancel) {}
-        } message: {
-            Text(removalMessage)
         }
     }
 }
