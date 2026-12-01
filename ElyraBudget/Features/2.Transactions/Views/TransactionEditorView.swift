@@ -349,8 +349,16 @@ struct TransactionEditorView: View {
                 TransactionEditorAmountSection(
                     amount: $amount,
                     selectedType: $selectedType,
-                    cardBackground: cardBackground
+                    cardBackground: cardBackground,
+                    focusOnAppear: transaction == nil
                 )
+                if let hint = MissingInput.hint(title: cleanedTitle, amount: normalizedAmount) {
+                    Text(hint)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, -16)
+                }
                 TransactionEditorDetailsSection(
                     title: $title,
                     date: $date,

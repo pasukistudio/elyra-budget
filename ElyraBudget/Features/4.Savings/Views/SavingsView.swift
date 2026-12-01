@@ -157,12 +157,12 @@ struct SavingsView: View {
         .task {
             migrateLegacyGoals()
         }
-        .onChange(of: addRequested) { _, requested in
+        .onChange(of: addRequested, initial: true) { _, requested in
             guard requested else { return }
             openEditor(for: .goal)
             addRequested = false
         }
-        .onChange(of: reserveRequested) { _, requested in
+        .onChange(of: reserveRequested, initial: true) { _, requested in
             guard requested else { return }
             openEditor(for: .reserve)
             reserveRequested = false

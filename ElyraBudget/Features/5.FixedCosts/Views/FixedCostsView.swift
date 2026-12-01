@@ -122,7 +122,7 @@ struct FixedCostsView: View {
             Text("„\(fixedCost.title)“ wird dauerhaft gelöscht.")
         }
         .saveErrorAlert(message: $saveErrorMessage)
-        .onChange(of: addRequested) { _, requested in
+        .onChange(of: addRequested, initial: true) { _, requested in
             guard requested else { return }
             fixedCostEditorRequest = FixedCostEditorRequest(fixedCost: nil)
             addRequested = false

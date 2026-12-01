@@ -56,7 +56,7 @@ struct FixedCostEditorView: View {
         NavigationStack {
             ZStack {
                 Form {
-                    Section("Grunddaten") {
+                    Section {
                         VStack(spacing: 0) {
                             TextField("Bezeichnung", text: $title)
                                 .padding(.horizontal, 17)
@@ -73,8 +73,17 @@ struct FixedCostEditorView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
+                    } header: {
+                        Text("Grunddaten")
+                    } footer: {
+                        if let hint = MissingInput.hint(
+                            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+                            // Zero is allowed here, an empty field is not.
+                            amount: amount == nil ? 0 : 1
+                        ) {
+                            Text(hint)
+                        }
                     }
-
                     Section("Budgetbereich") {
                         BudgetGroupContextRow(group: effectiveGroup)
                     }

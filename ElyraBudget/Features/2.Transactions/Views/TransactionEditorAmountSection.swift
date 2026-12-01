@@ -6,14 +6,17 @@ struct TransactionEditorAmountSection: View {
     @Binding var amount: Decimal?
     @Binding var selectedType: TransactionType
     let cardBackground: Color
+    private let focusOnAppear: Bool
 
     @State private var amountText: String
 
     init(
         amount: Binding<Decimal?>,
         selectedType: Binding<TransactionType>,
-        cardBackground: Color
+        cardBackground: Color,
+        focusOnAppear: Bool = false
     ) {
+        self.focusOnAppear = focusOnAppear
         _amount = amount
         _selectedType = selectedType
         self.cardBackground = cardBackground
@@ -47,7 +50,8 @@ struct TransactionEditorAmountSection: View {
                 CurrencyAmountTextField(
                     text: $amountText,
                     fontSize: amountFontSize,
-                    decimalSeparator: decimalSeparator
+                    decimalSeparator: decimalSeparator,
+                    focusOnAppear: focusOnAppear
                 )
                     .frame(width: amountInputWidth)
                     .onChange(of: amountText) { _, newValue in

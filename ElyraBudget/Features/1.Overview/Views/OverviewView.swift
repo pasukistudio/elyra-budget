@@ -13,6 +13,7 @@ struct OverviewView: View {
     @State var showingProUpgrade = false
     @AppStorage("elyraBudget.proReviewDismissedMonth") private var dismissedReviewMonth = ""
     @State var showingSelectedGroupEditor = false
+    @State var editingTransaction: Transaction?
 
     @Query(
         filter: #Predicate<Budget> { !$0.isArchived },
@@ -129,6 +130,9 @@ struct OverviewView: View {
         }
         .sheet(isPresented: $showingProUpgrade) {
             ProUpgradeView(feature: "Statistiken und Monatsberichte")
+        }
+        .sheet(item: $editingTransaction) { transaction in
+            TransactionEditorView(transaction: transaction)
         }
         .sheet(isPresented: $showingSelectedGroupEditor) {
             if let selectedGroup {

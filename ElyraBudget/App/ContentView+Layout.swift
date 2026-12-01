@@ -501,13 +501,23 @@ extension ContentView {
             Button { showingBudgetEditor = true } label: {
                 Label("Neues Budget", systemImage: "chart.bar.fill")
             }
-            Button { requestingFixedCostEditor = true } label: {
+            // The page that opens the editor may not exist yet, so go there.
+            Button {
+                selectedSection = .fixcosts
+                requestingFixedCostEditor = true
+            } label: {
                 Label("Neue Fixkosten", systemImage: "calendar.badge.clock")
             }
-            Button { requestingSavingsGoalEditor = true } label: {
+            Button {
+                selectedSection = .savings
+                requestingSavingsGoalEditor = true
+            } label: {
                 Label("Neues Sparziel", systemImage: "target")
             }
-            Button { requestingSavingsReserveEditor = true } label: {
+            Button {
+                selectedSection = .savings
+                requestingSavingsReserveEditor = true
+            } label: {
                 Label("Neue freie Rücklage", systemImage: "banknote")
             }
         } label: {

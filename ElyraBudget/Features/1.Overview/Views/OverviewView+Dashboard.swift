@@ -200,19 +200,26 @@ extension OverviewView {
                 OverviewEmptyRow(text: "In diesem Monat gibt es keine Buchungen.")
             } else {
                 ForEach(Array(todayTransactions.prefix(4)), id: \.persistentModelID) { transaction in
-                    HStack(spacing: 10) {
-                        Image(systemName: transaction.type.systemImage)
-                            .foregroundStyle(transaction.type == .expense ? Color.red : Color.green)
-                            .frame(width: 24)
-                        Text(transaction.title)
-                            .font(.subheadline)
-                            .lineLimit(1)
-                        Spacer()
-                        Text(transaction.signedAmount, format: .currency(code: currencyCode))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(transaction.type == .expense ? Color.red : Color.green)
+                    Button {
+                        editingTransaction = transaction
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: transaction.type.systemImage)
+                                .foregroundStyle(transaction.type == .expense ? Color.red : Color.green)
+                                .frame(width: 24)
+                            Text(transaction.title)
+                                .font(.subheadline)
+                                .lineLimit(1)
+                            Spacer()
+                            Text(transaction.signedAmount, format: .currency(code: currencyCode))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(transaction.type == .expense ? Color.red : Color.green)
+                        }
+                        .padding(.vertical, 3)
+                        .contentShape(Rectangle())
                     }
-                    .padding(.vertical, 3)
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Öffnet die Buchung")
                 }
             }
         }

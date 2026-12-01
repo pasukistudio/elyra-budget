@@ -128,6 +128,14 @@ Stand: 01.12.2026
       Menü oben links und per Tipp in "Bereiche verwalten"; Sortieren über
       "Reihenfolge" (nach 1.5.2).
 
+- [x] "Neue Fixkosten", "Neues Sparziel" und "Neue freie Rücklage" im Plus-Menü
+      der Übersicht taten nichts, solange der Reiter nie geöffnet war; behoben
+      (nach 1.5.2).
+- [x] Neue Buchung öffnet das Zahlenfeld, Buchungen in der Übersicht sind
+      antippbar, ein Hinweis sagt, was zum Speichern fehlt (nach 1.5.2).
+- [ ] Weitere Ideen: Bereich bei Fixkosten wählbar, kürzere Überschriften,
+      Start ohne iCloud freundlicher.
+
 ## Eigener Abgleich
 
 - [x] Versuch mit dem SwiftData-Verlauf, danach eigener Abgleich gebaut

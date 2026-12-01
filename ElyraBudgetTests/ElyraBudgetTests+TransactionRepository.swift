@@ -104,6 +104,13 @@ extension ElyraBudgetTests {
         #expect(transaction.group === old)
     }
 
+    @Test func missingInputNamesWhatKeepsSavingDisabled() {
+        #expect(MissingInput.hint(title: "", amount: 0) == "Zum Speichern fehlt noch: Betrag und Beschreibung")
+        #expect(MissingInput.hint(title: "Kino", amount: 0) == "Zum Speichern fehlt noch: Betrag")
+        #expect(MissingInput.hint(title: "", amount: 5) == "Zum Speichern fehlt noch: Beschreibung")
+        #expect(MissingInput.hint(title: "Kino", amount: 5) == nil)
+    }
+
     @Test func transactionRepositoryKeepsLinkedContributionInStep() throws {
         let container = try transactionContainer()
         let context = container.mainContext
