@@ -45,8 +45,9 @@ Stand: 01.12.2026
       getestet).
 - [x] `supabase/design/receipts.sql` ausgeführt, 4 Prüffälle erfüllt
       (01.12.2026).
-- [ ] Mit echtem Beleg vom Gerät testen: hochladen, auf zweitem Gerät sehen,
-      entfernen. Der kostenlose Speicher ist begrenzt (1 GB).
+- [x] Echten Beleg hochgeladen, nach dem Verschieben in einen anderen Bereich
+      (01.12.2026).
+- [ ] Beleg auf einem zweiten Gerät sehen und wieder entfernen. Der kostenlose Speicher ist begrenzt (1 GB).
 - [x] Grenzen für Belege eingebaut: stärker verkleinert, 2 MB, 1 GB je Haushalt.
 - [ ] Lesbarkeit der stärker verkleinerten Fotos an einem echten Beleg prüfen
       (wirkt auch ohne Konto ab der nächsten Version).

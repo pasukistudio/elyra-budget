@@ -112,8 +112,11 @@ bei jedem neuen Beleg neu, deshalb muss die App die Datei nie vergleichen.
   App vorher die Dateien der Bereiche, in denen niemand sonst ist.
 
 `receipts.sql` (Speicher und Zugriffsregeln) ist seit dem 01.12.2026 angelegt;
-`check-receipts.sql` prüft 4 Fälle, alle waren erfüllt. Mit einem echten Beleg
-vom Gerät ist es noch nicht geprüft.
+`check-receipts.sql` prüft 4 Fälle, alle waren erfüllt.
+
+Am 01.12.2026 mit einem echten Beleg geprüft: Eine Buchung mit Kamerafoto wurde
+in einen neuen Bereich verschoben und kam samt Datei (225 KB, JPEG) im Konto an.
+Das Herunterladen auf ein zweites Gerät ist noch nicht echt geprüft.
 
 ## iCloud-Spiegelung und eigener Abgleich nebeneinander (01.12.2026)
 
