@@ -136,7 +136,9 @@ extension ContentView {
             Color(nsColor: .windowBackgroundColor)
             #endif
 
-            if initialCloudKitImportTimedOut {
+            if initialCloudKitImportTimedOut, hasNoICloudAccount {
+                noICloudView
+            } else if initialCloudKitImportTimedOut {
                 VStack(spacing: 12) {
                     Image(systemName: "icloud.slash")
                         .font(.system(size: 28))
@@ -180,6 +182,41 @@ extension ContentView {
             }
         }
         .ignoresSafeArea()
+        .task(id: initialCloudKitImportTimedOut) {
+            guard initialCloudKitImportTimedOut, cloudKitSyncMonitor.isCloudKitEnabled else { return }
+            let status = try? await CKContainer(identifier: CloudKitSharedAreaService.containerIdentifier)
+                .accountStatus()
+            hasNoICloudAccount = status == .noAccount
+        }
+    }
+
+    /// Without an iCloud account there is nothing to wait for, but someone who
+    /// used the app before should sign in first.
+    private var noICloudView: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "icloud.slash")
+                .font(.system(size: 28))
+            Text("Du bist nicht bei iCloud angemeldet")
+                .font(.headline)
+                .multilineTextAlignment(.center)
+            Text("Du kannst trotzdem loslegen; deine Daten bleiben dann auf diesem Gerät. Hast du Elyra Budget schon genutzt, melde dich zuerst in den Einstellungen bei iCloud an.")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: 360)
+            Button("Neu anfangen") {
+                Task { @MainActor in
+                    await continueWithoutInitialImport()
+                }
+            }
+            .buttonStyle(.borderedProminent)
+            Button("Erneut versuchen") {
+                Task { @MainActor in
+                    await retryInitialCloudKitImport()
+                }
+            }
+            .buttonStyle(.bordered)
+        }
+        .padding()
     }
 
     @MainActor

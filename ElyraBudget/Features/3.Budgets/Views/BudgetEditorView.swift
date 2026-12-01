@@ -95,7 +95,7 @@ struct BudgetEditorView: View {
             .navigationTitle(
                 budget == nil
                     ? "Neues Budget"
-                    : "Budget bearbeiten"
+                    : "Budget"
             )
 
             #if os(iOS)

@@ -133,8 +133,10 @@ Stand: 01.12.2026
       (nach 1.5.2).
 - [x] Neue Buchung öffnet das Zahlenfeld, Buchungen in der Übersicht sind
       antippbar, ein Hinweis sagt, was zum Speichern fehlt (nach 1.5.2).
-- [ ] Weitere Ideen: Bereich bei Fixkosten wählbar, kürzere Überschriften,
-      Start ohne iCloud freundlicher.
+- [x] Bereich beim Anlegen von Fixkosten wählbar, kürzere Überschriften, eigener
+      Text beim Start ohne iCloud-Konto (nach 1.5.2).
+- [ ] Bestehende Fixkosten und Sparziele lassen sich nicht in einen anderen
+      Bereich verschieben.
 
 ## Eigener Abgleich
 

@@ -15,15 +15,15 @@ enum SavingsGoalType: String, CaseIterable, Identifiable {
 
     var creationTitle: String {
         switch self {
-        case .goal: "Neues Sparziel"
-        case .reserve: "Neue freie Rücklage"
+        case .goal: "Sparziel"
+        case .reserve: "Rücklage"
         }
     }
 
     var editTitle: String {
         switch self {
-        case .goal: "Sparziel bearbeiten"
-        case .reserve: "Freie Rücklage bearbeiten"
+        case .goal: "Sparziel"
+        case .reserve: "Rücklage"
         }
     }
 }

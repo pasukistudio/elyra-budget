@@ -5,7 +5,11 @@ import os
 struct FixedCostEditorView: View {
     let fixedCost: FixedCost?
     let budgets: [Budget]
-    let group: BudgetGroup?
+    /// Chosen when adding; an existing fixed cost stays where it is, with its
+    /// bookings and savings goal.
+    @State private var group: BudgetGroup?
+    @Query(sort: \BudgetGroup.sortOrder) private var allGroups: [BudgetGroup]
+    @Query(sort: \Budget.sortOrder) private var allBudgets: [Budget]
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -34,7 +38,7 @@ struct FixedCostEditorView: View {
     init(fixedCost: FixedCost?, budgets: [Budget], group: BudgetGroup? = nil) {
         self.fixedCost = fixedCost
         self.budgets = budgets
-        self.group = group ?? fixedCost?.group
+        _group = State(initialValue: group ?? fixedCost?.group)
         _title = State(initialValue: fixedCost?.title ?? "")
         _amount = State(initialValue: fixedCost?.amount)
         _frequency = State(initialValue: fixedCost?.frequency ?? .monthly)
@@ -50,6 +54,26 @@ struct FixedCostEditorView: View {
 
     private var effectiveGroup: BudgetGroup? {
         group ?? selectedBudget?.group
+    }
+
+    private var areaChoices: [BudgetGroup] {
+        allGroups.filter { !$0.isArchived }
+    }
+
+    private var budgetChoices: [Budget] {
+        guard fixedCost == nil, let group else { return budgets }
+        return allBudgets.filter { $0.group === group && !$0.isArchived }
+    }
+
+    private func choose(_ area: BudgetGroup) {
+        guard area !== effectiveGroup else { return }
+        let budgetName = selectedBudget?.name
+        group = area
+        // Budgets belong to an area; take the one with the same name, if any.
+        selectedBudget = allBudgets.first {
+            $0.group === area && !$0.isArchived
+                && $0.name.localizedCaseInsensitiveCompare(budgetName ?? "") == .orderedSame
+        }
     }
 
     var body: some View {
@@ -84,8 +108,18 @@ struct FixedCostEditorView: View {
                             Text(hint)
                         }
                     }
-                    Section("Budgetbereich") {
-                        BudgetGroupContextRow(group: effectiveGroup)
+                    Section {
+                        if fixedCost == nil, areaChoices.count > 1 {
+                            BudgetGroupPickerRow(group: effectiveGroup, choices: areaChoices, choose: choose)
+                        } else {
+                            BudgetGroupContextRow(group: effectiveGroup)
+                        }
+                    } header: {
+                        Text("Budgetbereich")
+                    } footer: {
+                        if fixedCost != nil, areaChoices.count > 1 {
+                            Text("Der Bereich lässt sich nur beim Anlegen wählen.")
+                        }
                     }
 
                     Section("Intervall") {
@@ -169,7 +203,7 @@ struct FixedCostEditorView: View {
                         HStack {
                             Spacer()
                             TransactionEditorBudgetMenu(
-                                budgets: budgets,
+                                budgets: budgetChoices,
                                 selectedBudget: $selectedBudget,
                                 isPresented: $showingBudgetMenu
                             )
@@ -185,7 +219,7 @@ struct FixedCostEditorView: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 24)
             #endif
-            .navigationTitle(fixedCost == nil ? "Neue Fixkosten" : "Fixkosten bearbeiten")
+            .navigationTitle("Fixkosten")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -202,7 +236,7 @@ struct FixedCostEditorView: View {
             .sheet(isPresented: $showingSavingsGoalEditor) {
                 SavingsGoalEditorView(
                     goal: nil,
-                    budgets: budgets,
+                    budgets: budgetChoices,
                     type: .goal,
                     group: effectiveGroup,
                     linkedFixedCost: fixedCost

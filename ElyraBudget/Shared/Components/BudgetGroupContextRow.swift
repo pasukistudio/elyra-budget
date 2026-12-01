@@ -26,3 +26,32 @@ struct BudgetGroupContextRow: View {
         )
     }
 }
+
+/// The area as a menu, where it can still be chosen.
+struct BudgetGroupPickerRow: View {
+    let group: BudgetGroup?
+    let choices: [BudgetGroup]
+    let choose: (BudgetGroup) -> Void
+
+    var body: some View {
+        Menu {
+            ForEach(choices) { area in
+                Button {
+                    closeKeyboard()
+                    choose(area)
+                } label: {
+                    Label(area.name, systemImage: area === group ? "checkmark" : area.iconName)
+                }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                BudgetGroupContextRow(group: group)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}

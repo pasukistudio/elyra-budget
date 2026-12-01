@@ -93,6 +93,7 @@ struct ContentView: View {
     @State var showingReturningUserOnboardingPrompt = false
     @State var hasCompletedInitialStartup = false
     @State var initialCloudKitImportTimedOut = false
+    @State var hasNoICloudAccount = false
     @State var showingContinueWithoutImportConfirmation = false
     @AppStorage("elyraBudget.cloudKitBootstrapCompleted")
     var cloudKitBootstrapCompleted = false

@@ -213,7 +213,7 @@ struct TransactionEditorView: View {
             .navigationTitle(
                 transaction == nil
                     ? "Neue Buchung"
-                    : "Buchung bearbeiten"
+                    : "Buchung"
             )
 
             #if os(iOS)
@@ -486,25 +486,7 @@ struct TransactionEditorView: View {
                 }
             }
         } else {
-            Menu {
-                ForEach(areaChoices) { area in
-                    Button {
-                        closeKeyboard()
-                        choose(area)
-                    } label: {
-                        Label(area.name, systemImage: area === effectiveGroup ? "checkmark" : area.iconName)
-                    }
-                }
-            } label: {
-                HStack(spacing: 8) {
-                    BudgetGroupContextRow(group: effectiveGroup)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+            BudgetGroupPickerRow(group: effectiveGroup, choices: areaChoices, choose: choose)
         }
     }
 
