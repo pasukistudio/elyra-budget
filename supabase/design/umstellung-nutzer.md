@@ -97,5 +97,5 @@ erneuten Beitritt auf einem iPhone geprüft und hat funktioniert.
 Noch offen:
 
 - Datenschutzerklärung um Supabase ergänzen, bevor der Link genügt.
-- Die eigene iCloud-Spiegelung (SwiftData) läuft nach der Umstellung weiter.
-  Bei mehreren eigenen Geräten prüfen, ob sich beide Abgleiche vertragen.
+- Die iCloud-Spiegelung endet nach der Umstellung mit dem nächsten Start der
+  App (siehe `sync.md`). Auf einem echten iPhone noch zu prüfen.

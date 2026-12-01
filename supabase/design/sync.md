@@ -109,7 +109,14 @@ Datensatz mit derselben ID, **nicht** mit echtem CloudKit geprüft):
 - Löschen heilte sich beim zweiten Abgleich selbst, eine Änderung ging in
   20 Durchläufen nicht verloren.
 
-Vorschlag, noch nicht entschieden: Nach der Umstellung den Speicher ohne
-CloudKit öffnen. Die Daten in iCloud bleiben unangetastet. Vorher auf einem
-echten Gerät prüfen, dass der lokale Bestand dabei erhalten bleibt.
+Entschieden und gebaut am 01.12.2026 (Debug-Build): Nach der Umstellung öffnet
+die App denselben Speicher beim nächsten Start ohne CloudKit. Die Daten in
+iCloud bleiben unangetastet. Bis zum Neustart gleicht das Konto nicht von selbst
+ab, und die App bittet darum, sie neu zu öffnen. iCloud-Teilen wird nicht mehr
+angeboten. Die Bereinigung übernimmt einen Beleg, den nur die verworfene Kopie
+hat. Abmelden oder Konto löschen schaltet iCloud beim nächsten Start wieder ein;
+dabei können wieder Dubletten entstehen.
 
+Geprüft: Ein Speicher behielt im Simulator Buchungen, Belege und Verknüpfungen
+beim Wechsel mit, ohne und wieder mit CloudKit und blieb beschreibbar. Dort gibt
+es kein iCloud-Konto. **Auf einem echten iPhone mit iCloud noch zu prüfen.**

@@ -151,7 +151,7 @@ struct ContentView: View {
         .task {
             #if DEBUG
             // Only with the temporary store of a test run.
-            if !cloudKitSyncMonitor.isCloudKitEnabled {
+            if !AppRuntimeConfiguration.isCloudKitEnabled() {
                 DemoData.seedIfRequested(modelContext)
             }
             #endif

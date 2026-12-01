@@ -17,6 +17,11 @@ private struct SwitchStatus: DynamicProperty {
     }
 }
 
+/// Until the next launch the account does not sync yet.
+struct AccountSwitchRestartHint {
+    static let text = "Schließe die App einmal ganz und öffne sie neu. Erst dann gleicht sie über dein Konto ab."
+}
+
 private struct SwitchSheet: ViewModifier {
     let stage: SwitchStage
     @Binding var isPresented: Bool
@@ -38,7 +43,12 @@ struct AccountSwitchCard: View {
     @State private var showing = false
 
     var body: some View {
-        if status.isPending {
+        if status.completed, SyncCoordinator.shared.waitsForRestart {
+            Label(AccountSwitchRestartHint.text, systemImage: "arrow.clockwise.circle.fill")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        } else if status.isPending {
             Button {
                 showing = true
             } label: {
@@ -62,7 +72,11 @@ struct AccountSwitchSettingsSection: View {
     @State private var showing = false
 
     var body: some View {
-        if status.isPending {
+        if status.completed, SyncCoordinator.shared.waitsForRestart {
+            Section("Umstellung") {
+                Label(AccountSwitchRestartHint.text, systemImage: "arrow.clockwise.circle.fill")
+            }
+        } else if status.isPending {
             Section("Umstellung") {
                 Button {
                     showing = true

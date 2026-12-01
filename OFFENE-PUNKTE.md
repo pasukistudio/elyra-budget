@@ -28,8 +28,12 @@ Stand: 01.12.2026
 - [x] Geprüft (nachgestellt), ob iCloud-Spiegelung und neuer Abgleich sich bei
       mehreren eigenen Geräten vertragen: nein, doppelte Einträge und
       Belegverlust möglich (`supabase/design/sync.md`).
-- [ ] Entscheiden und umsetzen: iCloud-Spiegelung nach der Umstellung
-      abschalten; die Bereinigung darf keine Belege verwerfen.
+- [x] iCloud-Spiegelung nach der Umstellung abgeschaltet (ab dem nächsten
+      Start); die Bereinigung behält Belege (01.12.2026).
+- [ ] Das auf einem echten iPhone mit iCloud prüfen: Bestand bleibt, nichts
+      wird mehr gespiegelt.
+- [ ] Teilen über das Konto in die Bereichsverwaltung bringen; bisher nur unter
+      "Konto (Test)".
 
 ## Pro
 

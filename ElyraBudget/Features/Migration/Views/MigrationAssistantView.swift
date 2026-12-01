@@ -195,6 +195,10 @@ struct MigrationAssistantView: View {
             Section {
                 Label("Umgestellt", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
+                if SyncCoordinator.shared.waitsForRestart {
+                    Label(AccountSwitchRestartHint.text, systemImage: "arrow.clockwise.circle.fill")
+                        .foregroundStyle(.orange)
+                }
                 Text("Im Konto: \(counts.transactions) Buchungen, \(counts.budgets) Budgets, \(counts.fixedCosts) Fixkosten, \(counts.savingsGoals) Sparziele.")
                 if counts.removed > 0 {
                     Text("Von diesem Gerät entfernt: \(counts.removed). Diese Einträge stehen in der Sicherung.")

@@ -36,7 +36,9 @@ struct SettingsView: View {
             accentColorSection
             proSection
             supportSection
-            cloudKitSyncSection
+            if !AppRuntimeConfiguration.accountSwitchedAtLaunch {
+                cloudKitSyncSection
+            }
             dataTransferSection
             legalSection
             aboutSection

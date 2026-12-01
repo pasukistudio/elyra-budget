@@ -48,17 +48,20 @@ struct BudgetGroupManagementView: View {
                             Spacer()
 
                             Menu {
-                                Button {
-                                    if proAccess.hasPro {
-                                        sharingGroup = group
-                                    } else {
-                                        showingProUpgrade = true
+                                // After the switch nothing new goes to iCloud.
+                                if !AppRuntimeConfiguration.isAccountSwitched {
+                                    Button {
+                                        if proAccess.hasPro {
+                                            sharingGroup = group
+                                        } else {
+                                            showingProUpgrade = true
+                                        }
+                                    } label: {
+                                        Label("Bereich teilen", systemImage: "person.2.badge.plus")
                                     }
-                                } label: {
-                                    Label("Bereich teilen", systemImage: "person.2.badge.plus")
                                 }
 
-                                if isSharedAreaParticipant(group) {
+                                if !AppRuntimeConfiguration.isAccountSwitched, isSharedAreaParticipant(group) {
                                     Button {
                                         groupPendingTakeOver = group
                                     } label: {

@@ -20,8 +20,16 @@ final class SyncCoordinator {
     private(set) var lastSummary: String?
     private var runAgain = false
 
+    var waitsForRestart: Bool {
+        AppRuntimeConfiguration.waitsForRestart(
+            switched: AppRuntimeConfiguration.isAccountSwitched,
+            switchedAtLaunch: AppRuntimeConfiguration.accountSwitchedAtLaunch
+        )
+    }
+
     func syncAutomatically(_ context: ModelContext) async {
         guard UserDefaults.standard.bool(forKey: Self.automaticKey),
+              !waitsForRestart,
               (try? await BackendClient.shared.auth.session) != nil else { return }
         #if os(iOS)
         // Leaving the app must not cut off the last upload.
@@ -44,6 +52,8 @@ final class SyncCoordinator {
                 let user = try await BackendClient.shared.auth.session.user.id
                 let store = SyncStateStore(user: user)
                 try context.save()
+                // Left over from the time iCloud ran beside the account.
+                try DuplicateRecordCleaner.run(in: context)
                 let report = try await SyncEngine(
                     context: context,
                     backend: SupabaseSyncBackend(),

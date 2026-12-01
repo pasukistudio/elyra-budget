@@ -5,8 +5,8 @@ import os
 /// CloudKit mirroring does not enforce unique IDs. When the same shared area
 /// is imported on a device before the mirrored copy arrives, two objects with
 /// the same UUID exist. Children of the discarded copy are moved to the kept
-/// one first, so no data is lost; then the copy with the older `updatedAt`
-/// is deleted.
+/// one first, as is a receipt only the discarded copy has; then the copy with
+/// the older `updatedAt` is deleted.
 @MainActor
 enum DuplicateRecordCleaner {
     @discardableResult
@@ -55,7 +55,13 @@ enum DuplicateRecordCleaner {
         removed += try dedupe(
             try modelContext.fetch(FetchDescriptor<Transaction>()),
             id: \.id, updatedAt: \.updatedAt, in: modelContext
-        ) { _, _ in }
+        ) { duplicate, keeper in
+            guard keeper.receiptData == nil, keeper.receiptFilename == nil,
+                  keeper.receiptRecordName == nil else { return }
+            keeper.receiptData = duplicate.receiptData
+            keeper.receiptFilename = duplicate.receiptFilename
+            keeper.receiptRecordName = duplicate.receiptRecordName
+        }
 
         if removed > 0 {
             do {

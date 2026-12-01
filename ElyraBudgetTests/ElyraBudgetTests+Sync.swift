@@ -266,6 +266,51 @@ extension ElyraBudgetTests {
     }
 }
 
+@MainActor
+extension ElyraBudgetTests {
+    /// The copy the account sync creates is newer and has no receipt.
+    @Test func duplicateCleanerKeepsAReceiptOnlyTheOlderCopyHas() throws {
+        let container = try ModelContainer(
+            for: Schema([
+                UserSettings.self, BudgetGroup.self, BudgetGroupMonthlyAllocation.self,
+                Budget.self, Transaction.self, FixedCost.self, SavingsGoal.self,
+                SavingsContribution.self, SharedBudgetAreaTombstoneRecord.self
+            ]),
+            configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
+        )
+        let context = container.mainContext
+
+        let older = Transaction(title: "Einkauf", amount: 12)
+        older.updatedAt = Date(timeIntervalSince1970: 100)
+        older.receiptData = Data([1, 2, 3])
+        older.receiptFilename = "beleg.jpg"
+        let newer = Transaction(title: "Einkauf", amount: 12)
+        newer.id = older.id
+        newer.updatedAt = Date(timeIntervalSince1970: 200)
+        context.insert(older)
+        context.insert(newer)
+        try context.save()
+
+        #expect(try DuplicateRecordCleaner.run(in: context) == 1)
+
+        let left = try context.fetch(FetchDescriptor<Transaction>())
+        #expect(left.count == 1)
+        #expect(left.first?.updatedAt == Date(timeIntervalSince1970: 200))
+        #expect(left.first?.receiptData == Data([1, 2, 3]))
+        #expect(left.first?.receiptFilename == "beleg.jpg")
+    }
+
+    @Test func switchedAccountEndsICloudAtTheNextLaunch() {
+        let environment = ["ELYRA_BUDGET_USE_CLOUDKIT": "YES"]
+        #expect(CloudKitSyncMonitor(environment: environment, accountSwitched: false).isCloudKitEnabled)
+        #expect(!CloudKitSyncMonitor(environment: environment, accountSwitched: true).isCloudKitEnabled)
+
+        #expect(AppRuntimeConfiguration.waitsForRestart(switched: true, switchedAtLaunch: false))
+        #expect(!AppRuntimeConfiguration.waitsForRestart(switched: true, switchedAtLaunch: true))
+        #expect(!AppRuntimeConfiguration.waitsForRestart(switched: false, switchedAtLaunch: false))
+    }
+}
+
 extension ElyraBudgetTests {
     @Test func receiptImagesAreDownscaledForSync() throws {
         #if canImport(UIKit)

@@ -25,6 +25,25 @@ enum AppRuntimeConfiguration {
 
         return !isRunningUnderXCTest(environment: environment, arguments: arguments)
     }
+
+    /// After the switch to the account the store is opened without iCloud,
+    /// otherwise every change arrives twice. Decided once per launch, because
+    /// the store stays as it was opened.
+    static let accountSwitchedAtLaunch = isAccountSwitched
+
+    static var isAccountSwitched: Bool {
+        #if DEBUG
+        SwitchStage.isCompleted
+        #else
+        false
+        #endif
+    }
+
+    /// Switched during this launch: iCloud still runs until the next one, so
+    /// the account must not sync on its own yet.
+    static func waitsForRestart(switched: Bool, switchedAtLaunch: Bool) -> Bool {
+        switched && !switchedAtLaunch
+    }
 }
 
 enum CloudKitSyncStatus: Equatable {
@@ -74,8 +93,11 @@ final class CloudKitSyncMonitor {
     let isCloudKitEnabled: Bool
     private var observerTokens: [NSObjectProtocol] = []
 
-    init(environment: [String: String] = ProcessInfo.processInfo.environment) {
-        isCloudKitEnabled = AppRuntimeConfiguration.isCloudKitEnabled(
+    init(
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        accountSwitched: Bool = AppRuntimeConfiguration.accountSwitchedAtLaunch
+    ) {
+        isCloudKitEnabled = !accountSwitched && AppRuntimeConfiguration.isCloudKitEnabled(
             environment: environment
         )
         status = isCloudKitEnabled ? .idle : .unavailable

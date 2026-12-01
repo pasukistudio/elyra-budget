@@ -75,6 +75,7 @@ private struct BackendSyncModifier: ViewModifier {
         content
             .task(id: "\(automatic)-\(scenePhase == .active)") {
                 guard automatic, scenePhase == .active,
+                      !SyncCoordinator.shared.waitsForRestart,
                       (try? await BackendClient.shared.auth.session) != nil else { return }
                 await LiveSync(context: modelContext).run()
             }
