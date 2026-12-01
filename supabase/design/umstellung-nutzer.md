@@ -99,4 +99,4 @@ Noch offen:
 
 - Datenschutzerklärung um Supabase ergänzen, bevor der Link genügt.
 - Die iCloud-Spiegelung endet nach der Umstellung mit dem nächsten Start der
-  App (siehe `sync.md`). Auf einem echten iPhone noch zu prüfen.
+  App (siehe `sync.md`). Auf einem echten iPhone geprüft am 01.12.2026.

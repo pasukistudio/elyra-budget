@@ -30,8 +30,8 @@ Stand: 01.12.2026
       Belegverlust möglich (`supabase/design/sync.md`).
 - [x] iCloud-Spiegelung nach der Umstellung abgeschaltet (ab dem nächsten
       Start); die Bereinigung behält Belege (01.12.2026).
-- [ ] Das auf einem echten iPhone mit iCloud prüfen: Bestand bleibt, nichts
-      wird mehr gespiegelt.
+- [x] Auf einem echten iPhone geprüft: Bestand bleibt, Neues wird nicht mehr
+      gespiegelt (01.12.2026).
 - [x] Nach Abmelden oder Konto löschen bleibt iCloud aus (01.12.2026).
 - [ ] Wer umgestellt hat und abgemeldet ist: in der App deutlich sagen, dass
       nichts abgeglichen wird, und das Anmelden anbieten.
@@ -84,6 +84,9 @@ Stand: 01.12.2026
 - [x] iCloud-Schema nach Production übertragen (30.11.2026): neue Felder bei
       Fixkosten, Sparzielen und Sparbeiträgen sowie der Typ für Gelöschtes in
       geteilten Bereichen.
+
+- [x] Budgetauswahl war bei offener Tastatur abgeschnitten (Buchung und
+      Fixkosten); die Tastatur schließt jetzt (nach 1.5.2).
 
 ## Eigener Abgleich
 

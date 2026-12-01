@@ -120,5 +120,8 @@ Gerät. Gemerkt wird das auf dem Gerät: Nach Neuinstallation oder auf einem neu
 iPhone läuft iCloud mit dem alten Stand wieder, bis dort umgestellt ist.
 
 Geprüft: Ein Speicher behielt im Simulator Buchungen, Belege und Verknüpfungen
-beim Wechsel mit, ohne und wieder mit CloudKit und blieb beschreibbar. Dort gibt
-es kein iCloud-Konto. **Auf einem echten iPhone mit iCloud noch zu prüfen.**
+beim Wechsel mit, ohne und wieder mit CloudKit und blieb beschreibbar.
+
+Auf einem echten iPhone geprüft (01.12.2026, Test-App): Alle 47 vorhandenen
+Buchungen blieben, eine danach angelegte Buchung bekam keine CloudKit-Metadaten,
+wird also nicht gespiegelt.

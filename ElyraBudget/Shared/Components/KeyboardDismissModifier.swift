@@ -17,6 +17,20 @@ import SwiftUI
 import UIKit
 #endif
 
+/// Closes the keyboard before something opens that needs the room, for example
+/// a menu placed relative to the bottom of the screen.
+@MainActor
+func closeKeyboard() {
+    #if os(iOS)
+    UIApplication.shared.sendAction(
+        #selector(UIResponder.resignFirstResponder),
+        to: nil,
+        from: nil,
+        for: nil
+    )
+    #endif
+}
+
 extension View {
     /// Schließt die Tastatur, wenn außerhalb eines Textfeldes
     /// oder TextEditors getippt wird.
@@ -142,15 +156,7 @@ private struct KeyboardDismissGestureInstaller:
 
         @objc
         private func dismissKeyboard() {
-            UIApplication.shared.sendAction(
-                #selector(
-                    UIResponder
-                        .resignFirstResponder
-                ),
-                to: nil,
-                from: nil,
-                for: nil
-            )
+            closeKeyboard()
         }
 
         func gestureRecognizer(
