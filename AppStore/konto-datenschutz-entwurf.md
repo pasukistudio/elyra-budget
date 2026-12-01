@@ -11,15 +11,8 @@ Diese Punkte stehen unten in [Klammern] oder hängen davon ab:
 1. **Vertrag zur Auftragsverarbeitung mit Supabase** abschließen. Aus ihm
    ergeben sich Firmenangaben, Unterauftragnehmer und die Grundlage für
    Übermittlungen in Drittländer.
-2. **Gelöschte Einträge bleiben auf dem Server.** Eine gelöschte Buchung wird
-   heute nur als gelöscht markiert; Titel, Betrag und Notiz bleiben, bis der
-   Bereich oder das Konto gelöscht wird. Empfehlung: den Inhalt nach einer
-   30 Tagen auf dem Server entfernen (`supabase/design/purge-deleted.sql`).
-   Solange das nicht ausgeführt ist, muss der Text es so sagen, wie er unten
-   steht. Danach lautet der erste Punkt unter "Speicherdauer und Löschen":
-   "Einzelne gelöschte Einträge werden als gelöscht markiert, damit andere
-   Geräte davon erfahren; ihr Inhalt wird nach 30 Tagen vom Server entfernt,
-   Belegdateien sofort."
+2. **Gelöschte Einträge:** Ihr Inhalt wird seit dem 01.12.2026 nach 30 Tagen
+   vom Server entfernt. Der Text unten sagt das so.
 3. **Tarif und Datensicherung:** Wie lange Supabase Sicherungen und
    Server-Protokolle aufbewahrt, hängt vom Tarif ab. Werte dort nachsehen.
 4. **Mailversand (SMTP):** Anbieter nennen, sobald die E-Mail-Anmeldung geht.
@@ -73,8 +66,8 @@ geteilt werden.
 **Speicherdauer und Löschen.**
 
 - Einzelne gelöschte Einträge werden als gelöscht markiert, damit andere Geräte
-  davon erfahren; ihr Inhalt bleibt auf dem Server, bis der Bereich oder das
-  Konto gelöscht wird. Belegdateien werden entfernt.
+  davon erfahren; ihr Inhalt wird nach 30 Tagen vom Server entfernt,
+  Belegdateien sofort.
 - Löschen Sie einen Bereich überall, werden er und seine Daten vom Server
   entfernt.
 - Löschen Sie Ihr Konto (in der App unter Einstellungen > Konto), werden Konto,

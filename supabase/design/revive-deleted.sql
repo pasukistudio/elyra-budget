@@ -1,6 +1,6 @@
 -- Bewusst neu Angelegtes mit derselben ID darf wieder erscheinen (Monatsbudget,
--- manuell gebuchte Fixkosten). Ersetzt die Funktion aus sync.sql. Einmalig
--- ausführen, danach check-revive-deleted.sql. Noch nicht ausgeführt.
+-- manuell gebuchte Fixkosten). Ersetzt die Funktion aus sync.sql. Am 01.12.2026 einmalig
+-- ausgeführt, alle vier Prüffälle erfüllt. Nicht erneut ausführen.
 --
 -- Gelöschtes bleibt gelöscht, wenn eine Änderung "deleted_at" nicht erwähnt
 -- (veraltetes Gerät). Nur ein ausdrückliches "deleted_at": null hebt die

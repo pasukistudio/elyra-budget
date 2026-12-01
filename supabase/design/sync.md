@@ -20,10 +20,10 @@ PowerSync bleibt eine spätere Möglichkeit, wenn die App stark wächst.
   bleibt gelöscht, auch wenn ein anderes Gerät den Eintrag noch bearbeitet.
 - Ausnahme: Monatsbudgets und manuell gebuchte Fixkosten haben abgeleitete IDs.
   Legt jemand sie neu an, schickt die App ausdrücklich `deleted_at: null`
-  (`revive-deleted.sql`, noch nicht ausgeführt).
+  (`revive-deleted.sql`, seit dem 01.12.2026).
 
 - 30 Tage nach der Löschung leert der Server den Inhalt, die Markierung bleibt
-  (`purge-deleted.sql`, noch nicht ausgeführt).
+  (`purge-deleted.sql`, seit dem 01.12.2026).
 
 ## Wie Änderungen erkannt werden
 

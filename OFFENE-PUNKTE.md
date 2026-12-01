@@ -14,10 +14,9 @@ Stand: 01.12.2026
 - [ ] Entwurf für Datenschutzerklärung, App-Store-Angaben und
       `PrivacyInfo.xcprivacy` prüfen: `AppStore/konto-datenschutz-entwurf.md`
       (01.12.2026, nicht rechtlich geprüft).
-- [ ] Gelöschte Einträge nach 30 Tagen auf dem Server leeren: geschrieben
-      (`supabase/design/purge-deleted.sql`), **noch nicht ausgeführt**; danach
-      `check-purge-deleted.sql` (erwartet: sechsmal true) und den
-      Datenschutz-Entwurf anpassen.
+- [x] Gelöschte Einträge werden nach 30 Tagen auf dem Server geleert
+      (`purge-deleted.sql`, 6 Prüffälle erfüllt, Auftrag `purge-deleted` läuft
+      nachts, 01.12.2026).
 - [ ] Datenschutzangaben im App Store und Datenschutzerklärung um Supabase
       ergänzen, später auch um den Mailversand. Auch Belegfotos liegen dann
       dort.
@@ -229,9 +228,8 @@ Danach verbessert:
       verschwanden beim Abgleich, weil die abgeleitete ID auf dem Server
       gelöscht blieb. In der App behoben (01.12.2026, gegen nachgebildeten
       Server getestet).
-- [ ] Dafür `supabase/design/revive-deleted.sql` ausführen, danach
-      `check-revive-deleted.sql` (erwartet: viermal true). Vorher besteht der
-      Fehler weiter.
+- [x] `supabase/design/revive-deleted.sql` ausgeführt, 4 Prüffälle erfüllt
+      (01.12.2026). Mit echtem Konto noch nicht durchgespielt.
 - [ ] Ein eingespieltes Backup holt gelöschte Einträge nur auf dem Gerät
       zurück; im Konto bleiben sie gelöscht, ohne Hinweis.
 

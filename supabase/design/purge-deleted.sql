@@ -1,7 +1,7 @@
 -- Leert nach 30 Tagen den Inhalt gelöschter Einträge. Die Zeile selbst bleibt
 -- als Löschmarkierung (IDs, Haushalt, deleted_at), damit auch ein lange
--- ausgeschaltetes Gerät von der Löschung erfährt. Einmalig ausführen, danach
--- check-purge-deleted.sql. Noch nicht ausgeführt.
+-- ausgeschaltetes Gerät von der Löschung erfährt. Am 01.12.2026 einmalig
+-- ausgeführt, alle sechs Prüffälle erfüllt. Nicht erneut ausführen.
 begin;
 
 -- Gerechnet wird mit updated_at (Serverzeit); deleted_at kommt von der Uhr des
