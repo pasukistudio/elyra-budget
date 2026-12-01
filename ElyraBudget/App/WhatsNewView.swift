@@ -4,7 +4,7 @@ import SwiftUI
 enum WhatsNew {
     /// The version the list below describes. Change both together; builds
     /// without anything new to tell keep it, so the page does not come back.
-    static let version = "1.5.4"
+    static let version = "1.5.5"
     static let seenKey = "elyraBudget.whatsNew.seenVersion"
 
     struct Item: Identifiable {
@@ -16,6 +16,11 @@ enum WhatsNew {
     }
 
     static let items = [
+        Item(
+            systemImage: "paintpalette.fill",
+            title: "Neuer Auftritt",
+            text: "Neues App-Symbol und Grün als Standardfarbe. Eine selbst gewählte Farbe bleibt."
+        ),
         Item(
             systemImage: "camera.fill",
             title: "Belege fotografieren (Pro)",
@@ -34,7 +39,7 @@ enum WhatsNew {
         Item(
             systemImage: "lock.fill",
             title: "„Persönlich“ bleibt privat",
-            text: "Dieser Bereich lässt sich nicht mehr neu teilen."
+            text: "Dieser Bereich lässt sich nicht mehr neu teilen und nicht versehentlich löschen."
         )
     ]
 

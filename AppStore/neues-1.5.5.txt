@@ -1,0 +1,13 @@
+Neu in 1.5.5:
+• Neuer Auftritt: neues App-Symbol und Grün als Standardfarbe
+• Belege (Pro) direkt mit der Kamera aufnehmen oder aus Galerie und Dateien wählen; Fotos brauchen jetzt weniger Speicher
+• Buchungen lassen sich in einen anderen Budgetbereich verschieben
+• Jeder Budgetbereich hat eine eigene Seite mit allen Einstellungen
+• Übersicht: Der Balken zeigt jetzt, wie viel vom Monatsbudget verbraucht ist
+• Budgets lassen sich direkt auf ihrer Seite bearbeiten
+• „Persönlich“ bleibt privat: nicht mehr neu teilbar und nicht versehentlich löschbar
+• Schneller buchen: Das Zahlenfeld öffnet sofort, ein Hinweis zeigt, was noch fehlt, und Buchungen in der Übersicht sind antippbar
+• Kürzere Einführung; der Name ist freiwillig
+• Behoben: Nach dem ersten Einrichten war kein Budgetbereich ausgewählt
+• Behoben: Der Filter zeigte teils nur die Buchungen eines Tages
+• Behoben: Schnellaktionen, Budgetauswahl bei offener Tastatur, Ausgabenverteilung, nächste Fixkosten und die Belegansicht

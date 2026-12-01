@@ -188,7 +188,8 @@ Danach verbessert:
 - [x] Neue Store-Bilder in `AppStore/Screenshots` (iPhone und iPad).
 - [ ] Store-Bilder in App Store Connect hochladen (geht erst mit der neuen
       Version).
-- [ ] `WhatsNew` und die "Neu in"-Texte auf 1.5.5 anpassen.
+- [x] `WhatsNew` und die "Neu in"-Texte auf 1.5.5 angepasst; 1.5.4 wird durch
+      1.5.5 ersetzt.
 - [ ] Website erst zusammen mit diesem Update veröffentlichen.
 
 ## Eigener Abgleich

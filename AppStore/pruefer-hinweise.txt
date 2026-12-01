@@ -1,8 +1,8 @@
-Review notes for Elyra Budget 1.5.4:
+Review notes for Elyra Budget 1.5.5:
 
 No account or login is required. The app is in German. On first launch a short setup of four pages appears; everything in it is optional, including the name. Tap "Weiter" and then "Los geht's" to reach the app.
 
-Data and sync: Data is stored on the device and synchronized through the user's own iCloud (CloudKit). A budget area can be shared with invited people using Apple's iCloud sharing: open the menu at the top left, choose "Bereiche verwalten", tap an area, then "Bereich teilen". The area "Persönlich" is private and cannot be shared. Inviting others is a Pro feature; joining is free. This version uses no server of our own, and there is no analytics, advertising, tracking or third-party feedback system.
+Data and sync: Data is stored on the device and synchronized through the user's own iCloud (CloudKit). A budget area can be shared with invited people using Apple's iCloud sharing: open the menu at the top left, choose "Bereiche verwalten", tap an area, then "Bereich teilen". The area "Persönlich" is private: it cannot be shared, archived or deleted. Inviting others is a Pro feature; joining is free. This version uses no server of our own, and there is no analytics, advertising, tracking or third-party feedback system.
 
 Receipts (a Pro feature): open a booking and tap "Foto oder PDF hinzufügen". The camera is used only when the user chooses "Kamera" to photograph a receipt. Photos from the library are picked with the system photo picker.
 
