@@ -13,8 +13,8 @@
   Datentabellen eingeschaltet.
 - Konto löschen (`delete-account.sql`) ist angelegt, 6 Prüffälle erfüllt.
 - Bereich löschen und übergeben (`area-ownership.sql`,
-  `check-area-ownership.sql`): geschrieben am 01.12.2026, **noch nicht
-  ausgeführt**.
+  `check-area-ownership.sql`): seit dem 01.12.2026 angelegt, 9 Prüffälle
+  erfüllt.
 - `check-access.sql` wurde danach in Fall 10 angepasst und seither nicht erneut
   ausgeführt.
 - Die App verbindet sich noch nicht mit diesem Projekt.

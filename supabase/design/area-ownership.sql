@@ -1,5 +1,6 @@
--- Bereich im Konto löschen oder an ein Mitglied abgeben. Einmalig ausführen,
--- danach check-area-ownership.sql. Noch nicht ausgeführt.
+-- Bereich im Konto löschen oder an ein Mitglied abgeben. Am 01.12.2026
+-- einmalig ausgeführt (9 Prüffälle in check-area-ownership.sql erfüllt).
+-- Nicht erneut ausführen.
 begin;
 
 -- Die App fragt vor dem Entfernen der Belege, ob sie löschen darf.

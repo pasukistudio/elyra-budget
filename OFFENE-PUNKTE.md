@@ -81,8 +81,8 @@ Stand: 01.12.2026
 - [x] Wer einen Bereich verwaltet, kann ihn überall löschen oder an ein
       Mitglied übergeben; die Rückfrage nennt, was verschwindet (01.12.2026,
       Debug-Build, gegen nachgebildeten Server getestet).
-- [ ] `supabase/design/area-ownership.sql` in Supabase ausführen, danach
-      `check-area-ownership.sql` (erwartet: neunmal true).
+- [x] `supabase/design/area-ownership.sql` ausgeführt, 9 Prüffälle erfüllt
+      (01.12.2026).
 - [ ] Löschen und Übergeben mit echten Konten durchspielen (nur Testdaten) und
       die neuen Seiten auf dem iPhone ansehen.
 - [ ] Ein Gerät ohne Gedächtnis des Abgleichs (etwa nach dem Einspielen eines
