@@ -169,13 +169,12 @@ Beim Durchspielen im Simulator gefunden und behoben (01.12.2026, nach 1.5.2):
 - [x] Doppelte Überschrift "Akzentfarbe"; zwei Knöpfe beim Sortieren der
       Bereiche.
 
-Noch zu entscheiden:
+Danach verbessert:
 
-- [ ] Der Balken unter "Budgetstatus" ist immer voll und zeigt nur die Farbe;
-      er wirkt wie ein ausgeschöpftes Budget.
-- [ ] Ein Budget lässt sich nur durch langes Drücken bearbeiten.
-- [ ] Die Einführung legt standardmäßig eine Beispielbuchung "Supermarkt" an
-      und zeigt als Beispiel-Sparziel "BMW S1000RR" mit Fahrrad-Symbol.
+- [x] Der Balken unter "Budgetstatus" füllt sich nach Verbrauch.
+- [x] Die Budgetseite hat einen Knopf "Bearbeiten".
+- [x] Die Beispielbuchung der Einführung ist nur noch auf Wunsch an, das
+      Beispiel-Sparziel ist "Neues Fahrrad".
 
 ## Eigener Abgleich
 

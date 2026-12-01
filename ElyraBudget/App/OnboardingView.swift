@@ -27,7 +27,7 @@ struct OnboardingView: View {
     @State var selectedTemplates: Set<String> = []
     @State var selectedSavingsExamples: Set<String> = []
     @State var selectedFixedCostExamples: Set<String> = []
-    @State var includeExampleTransaction = true
+    @State var includeExampleTransaction = false
     @State var saveErrorMessage: String?
     @FocusState var focusedField: InputField?
 

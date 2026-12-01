@@ -191,6 +191,22 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         shot(app, "nach-einfuehrung")
         XCTAssertTrue(app.staticTexts["Persönlich"].exists, "Kein Bereich ausgewählt")
         XCTAssertFalse(app.staticTexts["Bereich auswählen"].exists)
+        // The example booking is only added on request.
+        XCTAssertFalse(app.staticTexts["Supermarkt"].exists)
+    }
+
+    @MainActor
+    func testBudgetCanBeEditedFromItsPage() throws {
+        let app = launch()
+        shot(app, "status")
+        tap(app.tabBars.buttons["Budgets"], app, "Budgets")
+        tap(app.staticTexts["Wohnen"].firstMatch, app, "Wohnen")
+        shot(app, "budgetseite")
+        tap(app.buttons["Budget bearbeiten"], app, "Bearbeiten")
+        XCTAssertTrue(app.navigationBars.buttons["Speichern"].waitForExistence(timeout: 5))
+        shot(app, "budget-editor")
+        app.navigationBars.buttons["Abbrechen"].tap()
+        XCTAssertTrue(app.buttons["Budget bearbeiten"].waitForExistence(timeout: 5))
     }
 
     @MainActor

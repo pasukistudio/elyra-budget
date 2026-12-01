@@ -138,7 +138,7 @@ extension OnboardingView {
         OnboardingPage(
             title: "Buchungen ausprobieren",
             systemImage: "cart.fill",
-            description: "Mit einer Beispielbuchung siehst du direkt, wie Einnahmen und Ausgaben in Elyra Budget funktionieren.",
+            description: "Wenn du möchtest, legt Elyra Budget eine Beispielbuchung an. So siehst du direkt, wie Buchungen funktionieren.",
             content: {
                 VStack(spacing: 10) {
                     exampleToggle(
@@ -271,9 +271,9 @@ extension OnboardingView {
                         .frame(width: 44, height: 44)
                         .background(Color.green.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("BMW S1000RR")
+                        Text("Neues Fahrrad")
                             .font(.headline)
-                        Text("0,00 € von 23.000,00 €")
+                        Text("0,00 € von 900,00 €")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

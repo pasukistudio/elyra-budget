@@ -30,6 +30,7 @@ struct BudgetDetailView: View {
     @State private var selectedMonth: Date
     @State private var showingMonthPicker = false
     @State private var showingNewTransaction = false
+    @State private var showingBudgetEditor = false
     @State private var editingTransaction: Transaction?
     @State private var transactionToDelete: Transaction?
 
@@ -106,6 +107,9 @@ struct BudgetDetailView: View {
             MonthPickerSheet(
                 selectedDate: $selectedMonth
             )
+        }
+        .sheet(isPresented: $showingBudgetEditor) {
+            BudgetEditorView(budget: budget)
         }
         .sheet(isPresented: $showingNewTransaction) {
             TransactionEditorView(
@@ -198,7 +202,8 @@ struct BudgetDetailView: View {
             refundAmount: refundAmount,
             occupiedAmount: occupiedAmount,
             remainingAmount: remainingAmount,
-            visualProgress: visualProgress
+            visualProgress: visualProgress,
+            onEdit: { showingBudgetEditor = true }
         )
     }
 

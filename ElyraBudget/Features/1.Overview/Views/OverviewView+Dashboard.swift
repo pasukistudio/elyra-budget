@@ -98,9 +98,10 @@ extension OverviewView {
                     .foregroundStyle(.secondary)
             }
 
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(statusColor)
-                .frame(height: 6)
+            // Filled as far as the budget is used, like the ring above.
+            ProgressView(value: monthlyProgress)
+                .tint(statusColor)
+                .accessibilityLabel("Verwendeter Anteil des Monatsbudgets")
 
             HStack(spacing: 0) {
                 DashboardMetric(title: "Gesamt", value: monthlyLimit, currencyCode: currencyCode)
