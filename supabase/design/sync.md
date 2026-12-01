@@ -64,6 +64,14 @@ Ein- und Auszahlungen sind eigene Zeilen und überschreiben sich nicht.
 Die Liste der eigenen Haushalte wird bei jedem Abgleich geholt. Wird man
 entfernt, endet der Abgleich; die lokale Kopie wird nicht still gelöscht.
 
+Wer den Bereich verwaltet, kann ihn im Konto löschen (`area-ownership.sql`):
+erst die Belege, dann der Haushalt mit allem darin. Das ist die einzige
+Ausnahme von "ganze Haushalte werden nie gelöscht" neben dem Konto-Löschen und
+geschieht nie durch den Abgleich selbst. Während des Löschens ruht der
+Abgleich, und der Bereich ist als abgetrennt vermerkt, damit er nicht erneut
+hochgeladen wird. Andere Geräte erfahren davon wie beim Entfernen und behalten
+ihre Kopie. "Persönlich" lässt sich nicht löschen.
+
 ## Stand (30.11.2026)
 
 Gebaut unter `ElyraBudget/Shared/Services/Backend/Sync`, nur im Debug-Build,

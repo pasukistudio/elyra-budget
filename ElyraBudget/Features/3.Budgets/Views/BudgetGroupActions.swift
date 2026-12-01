@@ -165,13 +165,10 @@ struct BudgetGroupRemovalSection: View {
     private var isParticipant: Bool { group.isICloudParticipant }
 
     private var removalTitle: String {
-        isParticipant && !AppRuntimeConfiguration.isAccountSwitched ? "Bereich verlassen" : "Bereich löschen"
+        isParticipant ? "Bereich verlassen" : "Bereich löschen"
     }
 
     private var removalMessage: String {
-        if AppRuntimeConfiguration.isAccountSwitched {
-            return "Der Bereich \(group.name) wird von diesem Gerät gelöscht. Im Konto und bei anderen bleibt er. Geteilte Bereiche verlässt du unter „Teilen & Mitglieder“."
-        }
         if isParticipant {
             return "Du verlässt \(group.name). Deine lokale Kopie wird entfernt; die Daten der anderen Teilnehmenden bleiben erhalten."
         }
@@ -199,22 +196,37 @@ struct BudgetGroupRemovalSection: View {
                 }
                 .disabled(isLast)
             }
-            Button(role: .destructive) {
-                confirmingRemoval = true
-            } label: {
-                Label(removalTitle, systemImage: "trash")
+            #if DEBUG
+            if AppRuntimeConfiguration.isAccountSwitched {
+                AccountAreaRemovalRows(group: group, isLast: isLast, remove: remove)
+            } else {
+                localRemovalButton
             }
-            .disabled(isLast)
-            .alert("\(removalTitle)?", isPresented: $confirmingRemoval) {
-                Button(removalTitle, role: .destructive) { remove(.delete) }
-                Button("Abbrechen", role: .cancel) {}
-            } message: {
-                Text(removalMessage)
-            }
+            #else
+            localRemovalButton
+            #endif
         } footer: {
             if isLast {
                 Text("Der letzte aktive Bereich kann nicht archiviert oder gelöscht werden.")
             }
+        }
+    }
+}
+
+extension BudgetGroupRemovalSection {
+    /// Before the switch, with iCloud.
+    private var localRemovalButton: some View {
+        Button(role: .destructive) {
+            confirmingRemoval = true
+        } label: {
+            Label(removalTitle, systemImage: "trash")
+        }
+        .disabled(isLast)
+        .alert("\(removalTitle)?", isPresented: $confirmingRemoval) {
+            Button(removalTitle, role: .destructive) { remove(.delete) }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text(removalMessage)
         }
     }
 }

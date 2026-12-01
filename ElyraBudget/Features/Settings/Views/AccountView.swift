@@ -260,11 +260,6 @@ private struct LostAreaSection: View {
         group.map { BudgetGroup.isPermanent($0, among: groups) } ?? false
     }
 
-    private var contents: String {
-        "\(group?.transactions?.count ?? 0) Buchungen, \(group?.budgets?.count ?? 0) Budgets, "
-            + "\(group?.fixedCosts?.count ?? 0) Fixkosten, \(group?.savingsGoals?.count ?? 0) Sparziele"
-    }
-
     var body: some View {
         Section {
             Label("„\(area.name)“ ist nicht mehr in deinem Konto.", systemImage: "exclamationmark.triangle")
@@ -290,7 +285,7 @@ private struct LostAreaSection: View {
                     }
                     Button("Abbrechen", role: .cancel) {}
                 } message: {
-                    Text("Entfernt werden von diesem Gerät: \(contents). Das lässt sich nicht rückgängig machen.")
+                    Text("Entfernt werden von diesem Gerät: \(group?.contentsSummary ?? "keine Einträge"). Das lässt sich nicht rückgängig machen.")
                 }
             }
         } footer: {

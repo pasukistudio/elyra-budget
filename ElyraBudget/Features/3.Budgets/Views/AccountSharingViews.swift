@@ -12,7 +12,11 @@ enum AccountSharingText {
     /// The database answers in English and with its own terms.
     static func problem(_ message: String) -> String {
         if message.contains("row-level security") {
-            return "Einladen kann nur, wer den Bereich angelegt hat."
+            return "Einladen kann nur, wer den Bereich verwaltet."
+        }
+        // The database functions of this version are not set up yet.
+        if message.contains("Could not find the function") {
+            return "Das kann der Server noch nicht."
         }
         if message.contains("invitation invalid or expired") {
             return "Der Code stimmt nicht oder ist abgelaufen. Lass dir einen neuen geben."
@@ -37,6 +41,7 @@ struct AccountSharingView: View {
     @State private var problem: String?
     @State private var isWorking = false
     @State private var removing: AreaMember?
+    @State private var handingOver: AreaMember?
     @State private var confirmingLeave = false
     @State private var showingUpgrade = false
 
@@ -88,6 +93,18 @@ struct AccountSharingView: View {
             } message: { member in
                 Text("\(member.title) bekommt keine Änderungen mehr. Was schon auf dem anderen iPhone liegt, bleibt dort.")
             }
+            .alert(
+                "Bereich übergeben?",
+                isPresented: Binding(get: { handingOver != nil }, set: { if !$0 { handingOver = nil } }),
+                presenting: handingOver
+            ) { member in
+                Button("Übergeben") {
+                    Task { await handOver(to: member) }
+                }
+                Button("Abbrechen", role: .cancel) {}
+            } message: { member in
+                Text("\(member.title) verwaltet „\(group.name)“ dann und kann einladen, Mitglieder entfernen und den Bereich für alle löschen. Du bleibst Mitglied und kannst ihn verlassen. Zurück bekommst du die Verwaltung nur, wenn sie dir übergeben wird.")
+            }
             .alert("Bereich verlassen?", isPresented: $confirmingLeave) {
                 Button("Verlassen", role: .destructive) {
                     Task { await leave() }
@@ -111,7 +128,7 @@ struct AccountSharingView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(member.title)
                         if member.isOwner {
-                            Text("Hat den Bereich angelegt")
+                            Text("Verwaltet den Bereich")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         } else if let joined = member.joined {
@@ -122,8 +139,17 @@ struct AccountSharingView: View {
                     }
                     Spacer()
                     if isOwner, !member.isMe {
-                        Button("Entfernen", role: .destructive) { removing = member }
-                            .buttonStyle(.borderless)
+                        Menu {
+                            Button("Bereich übergeben", systemImage: "arrow.right.circle") {
+                                handingOver = member
+                            }
+                            Button("Entfernen", systemImage: "person.badge.minus", role: .destructive) {
+                                removing = member
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
+                        }
+                        .accessibilityLabel("\(member.title) verwalten")
                     }
                 }
             }
@@ -186,6 +212,19 @@ struct AccountSharingView: View {
         }
     }
 
+    private func handOver(to member: AreaMember) async {
+        isWorking = true
+        defer { isWorking = false }
+        problem = nil
+        do {
+            try await AreaOwnership.handOver(group.id, to: member.id)
+            code = nil
+            await load()
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
     private func leave() async {
         guard let me else { return }
         isWorking = true
@@ -231,7 +270,7 @@ struct AccountJoinView: View {
                         }
                         .disabled(HouseholdInvitation.normalize(code).count != 12)
                     } footer: {
-                        Text("Den Code bekommst du von der Person, die den Bereich angelegt hat.")
+                        Text("Den Code bekommst du von der Person, die den Bereich verwaltet.")
                     }
                 }
 

@@ -68,6 +68,14 @@ final class FakeSyncServer: SyncBackend {
         for path in paths { files[path] = nil }
     }
 
+    /// What deleting an area in the account leaves: nothing of it.
+    func erase(_ household: String) {
+        for table in SyncTable.allCases {
+            tables[table] = tables[table]?.filter { $0.value.string(table.householdColumn) != household }
+        }
+        counters[household] = nil
+    }
+
     func markDeleted(_ ids: [String], in table: SyncTable) async throws {
         for id in ids {
             guard var row = tables[table]?[id] else { continue }
@@ -177,6 +185,83 @@ extension ElyraBudgetTests {
         server.left = []
         try await second.sync()
         #expect(try second.all(Transaction.self).count == 1)
+    }
+
+    @Test func deletingAnAreaInTheAccountDoesNotBringItBack() async throws {
+        let (server, first, second) = try await pair()
+        let group = try #require(first.all(BudgetGroup.self).first)
+        let key = SyncFormat.key(group.id)
+
+        try await AreaOwnership.deleteInAccount(
+            group, among: first.all(BudgetGroup.self),
+            delete: { _ in server.erase(key) },
+            loadState: { first.state }, saveState: { first.state = $0 }
+        )
+        // A sync before the local copy is gone must not upload it again.
+        let uploads = server.uploads
+        let report = try await first.sync()
+        #expect(server.uploads == uploads && report.lostAreas.isEmpty)
+
+        try AreaMembers.forget(
+            group, context: first.context,
+            loadState: { first.state }, saveState: { first.state = $0 }
+        )
+        try await first.sync()
+        #expect(try first.all(Transaction.self).isEmpty)
+        #expect(server.tables[.households]?[key] == nil)
+
+        // The other device is told and keeps its copy.
+        let elsewhere = try await second.sync()
+        #expect(elsewhere.lostAreas.map { SyncFormat.key($0.id) } == [key])
+        #expect(try second.all(Transaction.self).count == 1)
+        #expect(server.tables[.households]?[key] == nil)
+    }
+
+    @Test func aFailedDeletionChangesNothing() async throws {
+        let (_, first, _) = try await pair()
+        let group = try #require(first.all(BudgetGroup.self).first)
+        let state = first.state
+
+        await #expect(throws: FakeSyncServer.Offline.self) {
+            try await AreaOwnership.deleteInAccount(
+                group, among: first.all(BudgetGroup.self),
+                delete: { _ in throw FakeSyncServer.Offline() },
+                loadState: { first.state }, saveState: { first.state = $0 }
+            )
+        }
+        #expect(first.state == state)
+        #expect(try first.all(Transaction.self).count == 1)
+    }
+
+    @Test func thePersonalAreaIsNeverDeletedInTheAccount() async throws {
+        let device = try FakeDevice(server: FakeSyncServer())
+        let personal = BudgetGroup.personal()
+        device.context.insert(personal)
+
+        await #expect(throws: BudgetGroupRepositoryError.self) {
+            try await AreaOwnership.deleteInAccount(
+                personal, among: [personal],
+                delete: { _ in Issue.record("Must not reach the server") },
+                loadState: { device.state }, saveState: { device.state = $0 }
+            )
+        }
+    }
+
+    @Test func removingAnAreaSaysWhatDisappears() throws {
+        func text(_ status: AccountAreaStatus) -> AccountRemovalText? {
+            AccountRemovalText(status: status, name: "Haushalt", contents: "3 Buchungen")
+        }
+        let me = AreaMember(id: UUID(), name: "", isOwner: true, isMe: true)
+        let other = AreaMember(id: UUID(), name: "Kim", isOwner: false, isMe: false)
+        #expect(AccountAreaStatus(members: [me, other]) == .owner(others: 1))
+        #expect(AccountAreaStatus(members: []) == .notInAccount)
+
+        let shared = try #require(text(.owner(others: 1)))
+        #expect(shared.button == "Bereich überall löschen")
+        #expect(shared.message.contains("3 Buchungen") && shared.message.contains("Mitglieder (1)"))
+        #expect(try #require(text(.owner(others: 0))).message.contains("Mitglieder") == false)
+        #expect(try #require(text(.unknown)).message.contains("Im Konto ändert sich nichts"))
+        #expect(text(.member) == nil && text(.checking) == nil)
     }
 
     @Test func memberListNamesTheOwnerAndMe() {

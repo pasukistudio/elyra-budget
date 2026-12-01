@@ -72,9 +72,15 @@ fertigem Text zum Verschicken (braucht Pro), "Bereich beitreten" nimmt einen
 Code an (frei).
 
 "Teilen & Mitglieder" zeigt, wer dabei ist (mit dem Namen aus den
-Einstellungen). Wer den Bereich angelegt hat, kann andere entfernen; alle
-anderen können ihn verlassen. Beim Verlassen verschwindet der Bereich vom
-eigenen Gerät, im Konto bleibt alles.
+Einstellungen). Wer den Bereich verwaltet (zuerst, wer ihn angelegt hat), kann
+andere entfernen oder die Verwaltung an sie übergeben; alle anderen können ihn
+verlassen. Beim Verlassen verschwindet der Bereich vom eigenen Gerät, im Konto
+bleibt alles.
+
+Am Ende der Bereichsseite heißt der Knopf je nach Lage "Bereich überall
+löschen" (verwaltet), "Bereich löschen" (nicht im Konto) oder "Von diesem Gerät
+löschen" (abgemeldet oder ohne Netz). Mitglieder bekommen keinen Löschknopf,
+sondern den Hinweis auf "Verlassen".
 
 ## Neuinstallation und neues iPhone
 

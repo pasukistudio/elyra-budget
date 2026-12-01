@@ -102,7 +102,13 @@ struct BudgetGroupManagementView: View {
                                 .foregroundStyle(.tint)
                                 if !BudgetGroup.isPermanent(group, among: groups + archivedGroups) {
                                     Button {
-                                        groupPendingDeletion = group
+                                        // After the switch the area's page
+                                        // knows what removing it means.
+                                        if AppRuntimeConfiguration.isAccountSwitched {
+                                            editingGroup = group
+                                        } else {
+                                            groupPendingDeletion = group
+                                        }
                                     } label: {
                                         Image(systemName: "trash")
                                     }
@@ -196,9 +202,6 @@ struct BudgetGroupManagementView: View {
         guard let group = groupPendingDeletion else { return "" }
         if isSharedAreaParticipant(group) {
             return "Du verlässt \(group.name). Deine lokale Kopie wird entfernt; die Daten der anderen Teilnehmenden bleiben erhalten."
-        }
-        if AppRuntimeConfiguration.isAccountSwitched {
-            return "Der Bereich \(group.name) wird von diesem Gerät gelöscht. Im Konto und bei anderen bleibt er. Geteilte Bereiche verlässt du unter „Teilen & Mitglieder“."
         }
         return "Der Bereich \(group.name) und alle darin enthaltenen Daten werden dauerhaft gelöscht."
     }

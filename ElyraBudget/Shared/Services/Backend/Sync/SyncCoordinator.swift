@@ -69,6 +69,18 @@ final class SyncCoordinator {
         await sync(context)
     }
 
+    /// Runs `operation` while no sync does, and keeps one from starting.
+    func exclusively(_ operation: () async throws -> Void) async throws {
+        while isRunning { try await Task.sleep(for: .milliseconds(200)) }
+        isRunning = true
+        defer {
+            isRunning = false
+            // The next trigger catches up.
+            runAgain = false
+        }
+        try await operation()
+    }
+
     func sync(_ context: ModelContext) async {
         if isRunning {
             runAgain = true

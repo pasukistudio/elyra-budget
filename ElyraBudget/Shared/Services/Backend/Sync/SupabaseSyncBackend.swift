@@ -111,18 +111,23 @@ extension SupabaseSyncBackend {
                 .execute()
                 .value
             guard members.count == 1 else { continue }
-            let folder = SyncFormat.key(household)
-            // One folder per transaction; repeat until none is left.
-            while true {
-                var paths: [String] = []
-                for entry in try await receipts.list(path: folder) {
-                    for file in try await receipts.list(path: "\(folder)/\(entry.name)") {
-                        paths.append("\(folder)/\(entry.name)/\(file.name)")
-                    }
+            try await deleteReceipts(of: household)
+        }
+    }
+
+    /// Removes every file of one household.
+    func deleteReceipts(of household: UUID) async throws {
+        let folder = SyncFormat.key(household)
+        // One folder per transaction; repeat until none is left.
+        while true {
+            var paths: [String] = []
+            for entry in try await receipts.list(path: folder) {
+                for file in try await receipts.list(path: "\(folder)/\(entry.name)") {
+                    paths.append("\(folder)/\(entry.name)/\(file.name)")
                 }
-                guard !paths.isEmpty else { break }
-                try await deleteReceipts(paths)
             }
+            guard !paths.isEmpty else { break }
+            try await deleteReceipts(paths)
         }
     }
 }

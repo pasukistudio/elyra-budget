@@ -12,6 +12,9 @@
 - Live-Meldungen (`realtime.sql`) sind seit dem 30.11.2026 für die sieben
   Datentabellen eingeschaltet.
 - Konto löschen (`delete-account.sql`) ist angelegt, 6 Prüffälle erfüllt.
+- Bereich löschen und übergeben (`area-ownership.sql`,
+  `check-area-ownership.sql`): geschrieben am 01.12.2026, **noch nicht
+  ausgeführt**.
 - `check-access.sql` wurde danach in Fall 10 angepasst und seither nicht erneut
   ausgeführt.
 - Die App verbindet sich noch nicht mit diesem Projekt.
@@ -73,5 +76,4 @@ Das ist beim Zusammenführen mit Konten zu beachten.
   `{{ .Token }}` enthalten.
 - Konto löschen (von Apple und Google verlangt): Was passiert mit einem
   Haushalt, dessen Besitzer geht?
-- Besitzer wechseln innerhalb eines Haushalts.
 - Auftragsverarbeitungsvertrag und Datenschutzerklärung.

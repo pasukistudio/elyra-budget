@@ -78,8 +78,18 @@ Stand: 01.12.2026
       Entfernen durch den Eigentümer noch nicht.
 - [ ] Wer entfernt wurde, bekommt keinen eigenen Hinweis mit der Möglichkeit,
       die Kopie loszuwerden.
-- [ ] Wer einen Bereich angelegt hat, kann ihn nicht im Konto löschen oder
-      abgeben; "Bereich löschen" entfernt nur die Kopie auf dem Gerät.
+- [x] Wer einen Bereich verwaltet, kann ihn überall löschen oder an ein
+      Mitglied übergeben; die Rückfrage nennt, was verschwindet (01.12.2026,
+      Debug-Build, gegen nachgebildeten Server getestet).
+- [ ] `supabase/design/area-ownership.sql` in Supabase ausführen, danach
+      `check-area-ownership.sql` (erwartet: neunmal true).
+- [ ] Löschen und Übergeben mit echten Konten durchspielen (nur Testdaten) und
+      die neuen Seiten auf dem iPhone ansehen.
+- [ ] Ein Gerät ohne Gedächtnis des Abgleichs (etwa nach dem Einspielen eines
+      Backups) legt einen gelöschten Bereich im Konto neu an.
+- [ ] Die Sicherung vor der Umstellung liegt in den App-Dokumenten, die man in
+      "Dateien" nicht sieht; auffindbar ist sie nur, wenn man sie beim
+      Umstellen geteilt hat.
 - [ ] Namen der Mitglieder liegen in `profiles`: in die Datenschutzerklärung.
 
 ## Pro

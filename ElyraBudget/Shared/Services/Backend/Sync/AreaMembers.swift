@@ -20,7 +20,7 @@ enum AreaMemberError: Error, LocalizedError {
     case notRemoved
 
     var errorDescription: String? {
-        "Das hat nicht geklappt. Entfernen kann nur, wer den Bereich angelegt hat."
+        "Das hat nicht geklappt. Entfernen kann nur, wer den Bereich verwaltet."
     }
 }
 
