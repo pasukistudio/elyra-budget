@@ -145,6 +145,8 @@ struct MigrationAssistantView: View {
                 }
             } header: {
                 Text("Gemeinsamer Haushalt")
+            } footer: {
+                Text("Alle im Bereich sehen deinen Namen aus den Einstellungen.")
             }
 
         case .review(let entries):
@@ -263,7 +265,7 @@ struct MigrationAssistantView: View {
             } header: {
                 Text("Als Nächstes: einladen")
             } footer: {
-                Text("Ein Code gilt sieben Tage und für eine Person. Bis die andere Person umgestellt hat, seht ihr eure Änderungen nicht.")
+                Text("Ein Code gilt sieben Tage und für eine Person. Bis die andere Person umgestellt hat, seht ihr eure Änderungen nicht. Alle im Bereich sehen deinen Namen aus den Einstellungen.")
             }
         }
     }

@@ -8,6 +8,34 @@ import Supabase
 import SwiftData
 import os
 
+/// What happens to "Sign in with Apple" when the account goes.
+enum AppleRevocation: Equatable {
+    case notNeeded
+    case revoked
+    /// The account is deleted anyway; the person is told how to end it.
+    case failed
+
+    static let manualHint = "Dein Konto ist gelöscht. Die Anmeldung mit Apple ließ sich nicht widerrufen. Du kannst sie selbst beenden: Einstellungen > dein Name > Anmelden & Sicherheit > Mit Apple anmelden > Elyra Budget."
+
+    /// Throws only if the person cancels, so that nothing gets deleted then.
+    static func run(
+        usesApple: Bool,
+        code: () async throws -> String,
+        revoke: (String) async throws -> Void
+    ) async throws -> AppleRevocation {
+        guard usesApple else { return .notNeeded }
+        do {
+            try await revoke(try await code())
+            return .revoked
+        } catch let error as ASAuthorizationError where error.code == .canceled {
+            throw error
+        } catch {
+            AppLogger.persistence.error("Apple-Widerruf fehlgeschlagen: \(error.localizedDescription)")
+            return .failed
+        }
+    }
+}
+
 /// Sign-in against the backend. Signing in changes nothing about the local
 /// data or the iCloud sync yet.
 @MainActor
@@ -107,9 +135,32 @@ final class AccountService {
     }
 
     /// Removes the account and its own data on the server. Data on this device
-    /// stays. Shared areas pass to another member.
-    func deleteAccount() async {
-        await perform {
+    /// stays. Shared areas pass to another member. `appleCode` signs in with
+    /// Apple once more, which is needed to end that sign-in.
+    func deleteAccount(appleCode: () async throws -> String) async {
+        let revocation: AppleRevocation
+        do {
+            let identities = try await client.auth.session.user.identities ?? []
+            revocation = try await AppleRevocation.run(
+                usesApple: identities.contains { $0.provider == "apple" },
+                code: appleCode,
+                revoke: { code in
+                    try await client.functions.invoke(
+                        "revoke-apple",
+                        options: FunctionInvokeOptions(body: [
+                            "code": code,
+                            "client_id": Bundle.main.bundleIdentifier ?? ""
+                        ])
+                    )
+                }
+            )
+        } catch let error as ASAuthorizationError where error.code == .canceled {
+            return
+        } catch {
+            report(error)
+            return
+        }
+        let deleted = await perform {
             let user = try await client.auth.session.user.id
             UserDefaults.standard.set(false, forKey: SyncCoordinator.automaticKey)
             // Files are not removed with the database rows.
@@ -120,6 +171,9 @@ final class AccountService {
             SyncCoordinator.shared.forgetLastRun()
             // The server session is already gone with the account.
             try? await client.auth.signOut(scope: .local)
+        }
+        if deleted, revocation == .failed {
+            errorMessage = AppleRevocation.manualHint
         }
     }
 

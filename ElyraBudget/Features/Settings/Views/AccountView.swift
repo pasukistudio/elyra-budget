@@ -1,5 +1,6 @@
 // Not released yet: available in debug builds only.
 #if DEBUG
+import AuthenticationServices
 import SwiftData
 import SwiftUI
 
@@ -64,6 +65,7 @@ struct AccountSettingsSection: View {
 struct AccountView: View {
     @State private var account = AccountService()
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.authorizationController) private var authorizationController
     @AppStorage(SyncCoordinator.automaticKey) private var automaticSync = false
     @State private var coordinator = SyncCoordinator.shared
     @State private var confirmingSignOut = false
@@ -224,6 +226,18 @@ struct AccountView: View {
         }
     }
 
+    /// A fresh code from Apple; only that allows ending the sign-in.
+    private func appleCode() async throws -> String {
+        let request = ASAuthorizationAppleIDProvider().createRequest()
+        let result = try await authorizationController.performRequest(request)
+        guard case .appleID(let credential) = result,
+              let data = credential.authorizationCode,
+              let code = String(data: data, encoding: .utf8) else {
+            throw ASAuthorizationError(.invalidResponse)
+        }
+        return code
+    }
+
     private var deletionSection: some View {
         Section {
             Button("Konto löschen", role: .destructive) {
@@ -231,11 +245,11 @@ struct AccountView: View {
             }
             .alert("Konto wirklich löschen?", isPresented: $confirmingDeletion) {
                 Button("Konto löschen", role: .destructive) {
-                    Task { await account.deleteAccount() }
+                    Task { await account.deleteAccount(appleCode: appleCode) }
                 }
                 Button("Abbrechen", role: .cancel) {}
             } message: {
-                Text("Dein Konto und deine Daten auf dem Server werden gelöscht, auch die Belege. Das lässt sich nicht rückgängig machen.")
+                Text("Dein Konto und deine Daten auf dem Server werden gelöscht, auch die Belege. Das lässt sich nicht rückgängig machen. Mit Apple angemeldet? Dann bestätigst du das noch einmal bei Apple.")
             }
         } footer: {
             Text("Geteilte Bereiche gehen an ein anderes Mitglied. Die Daten auf diesem Gerät bleiben.")

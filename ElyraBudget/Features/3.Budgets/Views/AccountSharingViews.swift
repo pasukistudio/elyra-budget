@@ -171,7 +171,7 @@ struct AccountSharingView: View {
             }
         } else {
             Section {
-                Text("Wer mit deinem Code beitritt, sieht alles in „\(group.name)“ – Buchungen, Notizen und Belege – und kann es ändern.")
+                Text("Wer mit deinem Code beitritt, sieht alles in „\(group.name)“ – Buchungen, Notizen und Belege – und kann es ändern. Alle im Bereich sehen deinen Namen aus den Einstellungen.")
                 Button(account.isWorking ? "Wird erstellt …" : "Einladungscode erstellen") {
                     // Inviting needs Pro; joining and leaving are free.
                     guard proAccess.hasPro else {
@@ -270,7 +270,7 @@ struct AccountJoinView: View {
                         }
                         .disabled(HouseholdInvitation.normalize(code).count != 12)
                     } footer: {
-                        Text("Den Code bekommst du von der Person, die den Bereich verwaltet.")
+                        Text("Den Code bekommst du von der Person, die den Bereich verwaltet. Alle im Bereich sehen deinen Namen aus den Einstellungen.")
                     }
                 }
 

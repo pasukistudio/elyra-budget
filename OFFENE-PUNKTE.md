@@ -5,10 +5,17 @@ Stand: 01.12.2026
 ## Vor einer Veröffentlichung Pflicht
 
 - [ ] Beim Konto-Löschen auch die Apple-Anmeldung widerrufen (Apple verlangt
-      das; braucht eine Server-Funktion mit einem Apple-Schlüssel).
+      das): gebaut (01.12.2026), aber **noch nicht eingerichtet**. Schlüssel,
+      Secrets und Funktion legt der Kontoinhaber an
+      (`supabase/design/apple-widerruf.md`), danach mit Testkonto prüfen.
 - [x] Konto in der App löschen: gebaut und in der Datenbank angelegt
       (Test-App). Geteilte Bereiche gehen an das dienstälteste Mitglied. Vor
       der Veröffentlichung einmal echt durchspielen.
+- [ ] Entwurf für Datenschutzerklärung, App-Store-Angaben und
+      `PrivacyInfo.xcprivacy` prüfen: `AppStore/konto-datenschutz-entwurf.md`
+      (01.12.2026, nicht rechtlich geprüft).
+- [ ] Gelöschte Einträge behalten ihren Inhalt auf dem Server, bis Bereich oder
+      Konto gelöscht werden. Vorschlag: Inhalt nach etwa 30 Tagen entfernen.
 - [ ] Datenschutzangaben im App Store und Datenschutzerklärung um Supabase
       ergänzen, später auch um den Mailversand. Auch Belegfotos liegen dann
       dort.
@@ -24,8 +31,8 @@ Stand: 01.12.2026
 - [x] Kontoseite in den Einstellungen gebaut (Debug-Build); die
       Testwerkzeuge stehen unter "Konto-Werkzeuge" (01.12.2026).
 - [ ] Kontoseite im angemeldeten Zustand auf einem echten iPhone prüfen.
-- [ ] Beim Teilen sagen, dass die anderen Mitglieder den Namen sehen (die
-      Einführung nennt nur die Begrüßung).
+- [x] Beim Teilen, Beitreten und im Assistenten steht, dass die anderen den
+      Namen sehen (01.12.2026).
 - [ ] Testdaten und Testkonten bei Supabase vor dem Start aufräumen.
 - [ ] Zweig `feature/data-access-layer` nach `main` übernehmen.
 

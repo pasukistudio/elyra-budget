@@ -1,9 +1,35 @@
+import AuthenticationServices
 import Testing
 @testable import ElyraBudget
 
 #if DEBUG
 @MainActor
 extension ElyraBudgetTests {
+    @Test func onlyCancellingAtAppleStopsTheDeletion() async throws {
+        struct Offline: Error {}
+        let withoutApple = try await AppleRevocation.run(
+            usesApple: false,
+            code: { Issue.record("Must not ask Apple"); return "" },
+            revoke: { _ in }
+        )
+        #expect(withoutApple == .notNeeded)
+
+        var sent: [String] = []
+        let revoked = try await AppleRevocation.run(usesApple: true, code: { "abc" }, revoke: { sent.append($0) })
+        #expect(revoked == .revoked && sent == ["abc"])
+
+        let failed = try await AppleRevocation.run(usesApple: true, code: { "abc" }, revoke: { _ in throw Offline() })
+        #expect(failed == .failed)
+
+        await #expect(throws: ASAuthorizationError.self) {
+            try await AppleRevocation.run(
+                usesApple: true,
+                code: { throw ASAuthorizationError(.canceled) },
+                revoke: { _ in }
+            )
+        }
+    }
+
     @Test func switchedAndSignedOutIsSaidClearly() {
         func hint(
             _ stage: SwitchStage = .transition,

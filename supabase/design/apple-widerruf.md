@@ -1,0 +1,40 @@
+# Apple-Anmeldung beim Konto-Löschen widerrufen
+
+Apple verlangt, dass beim Löschen eines Kontos auch "Mit Apple anmelden"
+widerrufen wird. Gebaut am 01.12.2026, **noch nicht eingerichtet**.
+
+## Ablauf
+
+1. Die App fragt nach dem Bestätigen noch einmal bei Apple nach und erhält einen
+   frischen Code. Bricht die Person ab, wird nichts gelöscht.
+2. Die Server-Funktion `revoke-apple` prüft, wer anfragt, tauscht den Code bei
+   Apple gegen ein Token, vergleicht die Apple-Kennung mit der des Kontos und
+   widerruft das Token. Gespeichert wird nichts davon.
+3. Danach löscht die App das Konto. Klappt der Widerruf nicht, wird trotzdem
+   gelöscht, und die App erklärt, wie man die Anmeldung selbst beendet.
+
+Konten ohne Apple-Anmeldung (E-Mail) sind nicht betroffen.
+
+## Einrichten (macht der Kontoinhaber selbst)
+
+Der Schlüssel ist geheim: nicht ins Projekt legen und niemandem schicken.
+
+1. Apple Developer > Certificates, Identifiers & Profiles > Keys: neuen
+   Schlüssel mit "Sign in with Apple" anlegen, bei "Configure" die App-ID
+   `de.pasukistudio.elyrabudget` wählen und die `.p8`-Datei laden (geht nur
+   einmal). Key ID und Team ID notieren.
+2. Damit auch die Test-App geht, muss ihre App-ID
+   `de.pasukistudio.elyrabudget.dev` bei "Sign in with Apple" mit derselben
+   Haupt-App-ID gruppiert sein. Das ändert, wie Apple die Test-App sieht; wer
+   das nicht will, prüft den Widerruf erst mit der echten App.
+3. Supabase > Edge Functions > Secrets: `APPLE_TEAM_ID`, `APPLE_KEY_ID`,
+   `APPLE_PRIVATE_KEY` (ganzer Inhalt der Datei) eintragen.
+4. Funktion `revoke-apple` mit `index.ts` und `apple.ts` anlegen
+   (`supabase/functions/revoke-apple`).
+
+## Geprüft
+
+`apple.ts` mit Node und einem selbst erzeugten Schlüssel: Aufbau und Signatur
+des Client-Secrets, Reihenfolge der Aufrufe, Ablehnung einer fremden
+Apple-Kennung. **Nicht** geprüft: die Funktion in Supabase und alles gegen
+Apples Server.
