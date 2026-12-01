@@ -82,6 +82,13 @@ löschen" (verwaltet), "Bereich löschen" (nicht im Konto) oder "Von diesem Ger�
 löschen" (abgemeldet oder ohne Netz). Mitglieder bekommen keinen Löschknopf,
 sondern den Hinweis auf "Verlassen".
 
+## Abgemeldet nach der Umstellung
+
+In der Übersicht steht "Abgemeldet – nichts wird abgeglichen" mit dem Weg zur
+Anmeldung, in den Einstellungen dasselbe bei "Konto". Wer das Konto gelöscht
+hat, liest dort, dass nichts abgeglichen wird, und kann neu umstellen. Eine
+gespeicherte Anmeldung zählt auch ohne Netz.
+
 ## Neuinstallation und neues iPhone
 
 Wer schon umgestellt hat, sieht auf einem leeren Gerät "Willkommen zurück",

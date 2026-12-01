@@ -24,8 +24,10 @@ final class AccountService {
     /// Follows the stored session until the calling task is cancelled.
     func observeSession() async {
         for await (_, session) in client.auth.authStateChanges {
-            isSignedIn = session.map { !$0.isExpired } ?? false
-            email = session?.user.email
+            // The stored sign-in counts: offline is not signed out.
+            let stored = session ?? client.auth.currentSession
+            isSignedIn = client.auth.currentSession != nil
+            email = stored?.user.email
         }
     }
 

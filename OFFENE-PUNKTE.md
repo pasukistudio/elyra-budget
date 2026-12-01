@@ -51,8 +51,11 @@ Stand: 01.12.2026
 - [x] Auf einem echten iPhone geprüft: Bestand bleibt, Neues wird nicht mehr
       gespiegelt (01.12.2026).
 - [x] Nach Abmelden oder Konto löschen bleibt iCloud aus (01.12.2026).
-- [ ] Wer umgestellt hat und abgemeldet ist: in der App deutlich sagen, dass
-      nichts abgeglichen wird, und das Anmelden anbieten.
+- [x] Wer umgestellt hat und abgemeldet ist, sieht in der Übersicht, dass
+      nichts abgeglichen wird, und meldet sich von dort an (01.12.2026,
+      Debug-Build, im Simulator). Ohne Netz gilt man nicht als abgemeldet.
+- [ ] Auf einem echten iPhone prüfen: abmelden, Hinweis, wieder anmelden; und
+      ohne Netz kein Hinweis.
 - [x] Neuinstallation oder neues iPhone nach der Umstellung: Vermerk im
       Schlüsselbund, Seite "Willkommen zurück" holt die Daten aus dem Konto
       (01.12.2026). Neues iPhone ohne iCloud-Schlüsselbund und ohne Backup

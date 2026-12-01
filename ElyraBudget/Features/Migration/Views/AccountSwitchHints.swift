@@ -2,18 +2,57 @@
 #if DEBUG
 import SwiftUI
 
+/// Which hint about the switch the app shows.
+enum AccountSwitchHint: Equatable {
+    case none
+    /// Switched during this launch.
+    case restart
+    /// Switched and signed out: nothing syncs.
+    case signedOut
+    case pending(String)
+
+    init(
+        stage: SwitchStage,
+        completed: Bool,
+        iCloudEnded: Bool,
+        waitsForRestart: Bool,
+        isSignedOut: Bool
+    ) {
+        if completed && waitsForRestart {
+            self = .restart
+        } else if completed {
+            self = isSignedOut ? .signedOut : .none
+        } else if stage == .off {
+            self = .none
+        } else if !stage.offersAssistant {
+            self = .pending("Der Abgleich wird bald umgestellt")
+        } else if iCloudEnded {
+            // After deleting the account, iCloud stays off as well.
+            self = .pending("Nichts wird abgeglichen – neu auf ein Konto umstellen")
+        } else {
+            self = .pending("Jetzt auf das neue Konto umstellen")
+        }
+    }
+}
+
 /// What the hints need to know. Updates when the stored values change.
+@MainActor
 private struct SwitchStatus: DynamicProperty {
     @AppStorage(SwitchStage.overrideKey) private var raw = SwitchStage.off.rawValue
-    @AppStorage(SwitchStage.completedKey) var completed = false
+    @AppStorage(SwitchStage.completedKey) private var completed = false
+    @AppStorage(SwitchStage.iCloudEndedKey) private var iCloudEnded = false
 
     var stage: SwitchStage { SwitchStage(rawValue: raw) ?? .off }
-    var isPending: Bool { stage != .off && !completed }
 
-    var summary: String {
-        stage.offersAssistant
-            ? "Jetzt auf das neue Konto umstellen"
-            : "Der Abgleich wird bald umgestellt"
+    var hint: AccountSwitchHint {
+        AccountSwitchHint(
+            stage: stage,
+            completed: completed,
+            iCloudEnded: iCloudEnded,
+            waitsForRestart: SyncCoordinator.shared.waitsForRestart,
+            // Only asked where it matters, so others never touch the account.
+            isSignedOut: completed && BackendSession.shared.isSignedOut
+        )
     }
 }
 
@@ -37,33 +76,87 @@ private struct SwitchSheet: ViewModifier {
     }
 }
 
-/// Small permanent hint on the overview until the switch is done.
+/// Small permanent hint on the overview until the switch is done, and again
+/// while someone who switched is signed out.
 struct AccountSwitchCard: View {
     private var status = SwitchStatus()
     @State private var showing = false
+    @State private var showingAccount = false
 
     var body: some View {
-        if status.completed, SyncCoordinator.shared.waitsForRestart {
+        // One place for both, so signing in, which ends the hint, does not
+        // close the sheet it happens in.
+        if showingAccount || status.hint == .signedOut {
+            card
+        } else {
+            otherHint
+        }
+    }
+
+    @ViewBuilder
+    private var otherHint: some View {
+        switch status.hint {
+        case .none, .signedOut:
+            EmptyView()
+        case .restart:
             Label(AccountSwitchRestartHint.text, systemImage: "arrow.clockwise.circle.fill")
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
                 .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        } else if status.isPending {
+        case .pending(let summary):
             Button {
                 showing = true
             } label: {
-                HStack(spacing: 12) {
-                    Label(status.summary, systemImage: "arrow.triangle.2.circlepath")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.right")
-                        .foregroundStyle(.secondary)
+                row {
+                    Label(summary, systemImage: "arrow.triangle.2.circlepath")
                 }
-                .padding(14)
-                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .buttonStyle(.plain)
             .modifier(SwitchSheet(stage: status.stage, isPresented: $showing))
         }
+    }
+
+    private var card: some View {
+        Button {
+            showingAccount = true
+        } label: {
+            row {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Abgemeldet – nichts wird abgeglichen")
+                            .font(.headline)
+                        Text("Änderungen bleiben auf diesem Gerät. Tippe zum Anmelden.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $showingAccount) {
+            NavigationStack {
+                AccountView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Fertig") { showingAccount = false }
+                        }
+                    }
+            }
+        }
+    }
+
+    private func row(@ViewBuilder _ content: () -> some View) -> some View {
+        HStack(spacing: 12) {
+            content()
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.right")
+                .foregroundStyle(.secondary)
+        }
+        .padding(14)
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -72,19 +165,23 @@ struct AccountSwitchSettingsSection: View {
     @State private var showing = false
 
     var body: some View {
-        if status.completed, SyncCoordinator.shared.waitsForRestart {
+        switch status.hint {
+        case .restart:
             Section("Umstellung") {
                 Label(AccountSwitchRestartHint.text, systemImage: "arrow.clockwise.circle.fill")
             }
-        } else if status.isPending {
+        case .pending(let summary):
             Section("Umstellung") {
                 Button {
                     showing = true
                 } label: {
-                    Label(status.summary, systemImage: "arrow.triangle.2.circlepath")
+                    Label(summary, systemImage: "arrow.triangle.2.circlepath")
                 }
                 .modifier(SwitchSheet(stage: status.stage, isPresented: $showing))
             }
+        case .none, .signedOut:
+            // The account row at the top of the settings says it.
+            EmptyView()
         }
     }
 }

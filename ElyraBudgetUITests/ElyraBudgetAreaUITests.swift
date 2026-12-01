@@ -19,6 +19,28 @@ final class ElyraBudgetAreaUITests: XCTestCase {
     }
 
     @MainActor
+    func testSignedOutAfterTheSwitchLeadsToSignIn() {
+        let app = XCUIApplication()
+        app.launchArguments += [
+            "-ui-testing-skip-onboarding", "-elyraBudget.demoData", "YES",
+            "-elyraBudget.migration.completed", "YES", "-elyraBudget.migration.iCloudEnded", "YES"
+        ]
+        app.launchEnvironment["ELYRA_BUDGET_USE_CLOUDKIT"] = "NO"
+        app.launch()
+        let later = app.navigationBars.buttons["Später"]
+        if later.waitForExistence(timeout: 3) { later.tap() }
+
+        let hint = text(app, "Abgemeldet – nichts wird abgeglichen")
+        XCTAssertTrue(hint.waitForExistence(timeout: 8))
+        shot(app, "abgemeldet-uebersicht")
+        hint.tap()
+        XCTAssertTrue(text(app, "Du bist abgemeldet").waitForExistence(timeout: 8))
+        shot(app, "abgemeldet-konto")
+        tap(app.navigationBars.buttons["Fertig"], app, "Fertig")
+        XCTAssertTrue(hint.waitForExistence(timeout: 8))
+    }
+
+    @MainActor
     private func tap(_ element: XCUIElement, _ app: XCUIApplication, _ what: String) {
         if !element.waitForExistence(timeout: 8) {
             shot(app, "fehlt-\(what)")

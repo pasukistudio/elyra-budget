@@ -4,6 +4,30 @@ import Testing
 #if DEBUG
 @MainActor
 extension ElyraBudgetTests {
+    @Test func switchedAndSignedOutIsSaidClearly() {
+        func hint(
+            _ stage: SwitchStage = .transition,
+            completed: Bool = true,
+            iCloudEnded: Bool = true,
+            restart: Bool = false,
+            signedOut: Bool = false
+        ) -> AccountSwitchHint {
+            AccountSwitchHint(
+                stage: stage, completed: completed, iCloudEnded: iCloudEnded,
+                waitsForRestart: restart, isSignedOut: signedOut
+            )
+        }
+        #expect(hint(signedOut: true) == .signedOut)
+        // Also once no switch is announced any more.
+        #expect(hint(.off, signedOut: true) == .signedOut)
+        #expect(hint() == .none)
+        #expect(hint(restart: true, signedOut: true) == .restart)
+        // Account deleted: iCloud stays off, and the assistant is back.
+        #expect(hint(completed: false) == .pending("Nichts wird abgeglichen – neu auf ein Konto umstellen"))
+        #expect(hint(completed: false, iCloudEnded: false) == .pending("Jetzt auf das neue Konto umstellen"))
+        #expect(hint(.off, completed: false, iCloudEnded: false) == .none)
+    }
+
     @Test func accountPageFollowsSignInAndSwitch() {
         #expect(AccountPageState(isSignedIn: false, isSwitched: false) == .signedOut)
         #expect(AccountPageState(isSignedIn: false, isSwitched: true) == .signedOutAfterSwitch)
