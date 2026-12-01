@@ -97,8 +97,10 @@ Stand: 01.12.2026
       Debug-Build, gegen nachgebildeten Server getestet).
 - [x] `supabase/design/area-ownership.sql` ausgeführt, 9 Prüffälle erfüllt
       (01.12.2026).
-- [ ] Löschen und Übergeben mit echten Konten durchspielen (nur Testdaten) und
-      die neuen Seiten auf dem iPhone ansehen.
+- [x] Bereich überall löschen auf dem iPhone mit echtem Konto geprüft: Rückfrage
+      passt, der Bereich bleibt nach dem Abgleich weg (01.12.2026).
+- [ ] Übergeben mit zwei echten Konten durchspielen, und nach dem Löschen den
+      Hinweis beim anderen Mitglied ansehen.
 - [ ] Ein Gerät ohne Gedächtnis des Abgleichs (etwa nach dem Einspielen eines
       Backups) legt einen gelöschten Bereich im Konto neu an.
 - [ ] Die Sicherung vor der Umstellung liegt in den App-Dokumenten, die man in
