@@ -37,5 +37,12 @@ extension ElyraBudgetTests {
         #expect(AccountSharingText.problem("invitation invalid or expired").hasPrefix("Der Code stimmt nicht"))
         #expect(AccountSharingText.problem("Keine Verbindung") == "Keine Verbindung")
     }
+
+    @Test @MainActor func onlyThePersonalAreaStaysPrivate() {
+        #expect(BudgetGroup(name: "Persönlich").isPersonal)
+        #expect(BudgetGroup(name: " persönlich ").isPersonal)
+        #expect(!BudgetGroup(name: "Haushalt").isPersonal)
+        #expect(!BudgetGroup(name: "Persönliche Ausgaben").isPersonal)
+    }
 }
 #endif

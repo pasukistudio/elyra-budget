@@ -86,7 +86,7 @@ struct AccountView: View {
 
     private var sharingSection: some View {
         Section {
-            ForEach(groups) { group in
+            ForEach(groups.filter { !$0.isPersonal }) { group in
                 Button("Einladen zu „\(group.name)“") {
                     // Inviting needs Pro; joining is free.
                     guard proAccess.hasPro else {

@@ -59,7 +59,27 @@ struct BudgetGroupSharingSection: View {
 
     private var isParticipant: Bool { group.isICloudParticipant }
 
+    /// An area that is already shared over iCloud stays manageable.
+    private var staysPrivate: Bool {
+        group.isPersonal && !CloudKitSharedAreaService.isShared(groupID: group.id)
+    }
+
     var body: some View {
+        if staysPrivate {
+            Section {
+                Label("Nur für dich", systemImage: "lock")
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Gemeinsam nutzen")
+            } footer: {
+                Text("„Persönlich“ lässt sich nicht teilen. Zum gemeinsamen Nutzen lege einen eigenen Bereich an.")
+            }
+        } else {
+            sharingSection
+        }
+    }
+
+    private var sharingSection: some View {
         Section("Gemeinsam nutzen") {
             Button {
                 if AppRuntimeConfiguration.isAccountSwitched {

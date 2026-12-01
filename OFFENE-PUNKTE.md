@@ -138,6 +138,10 @@ Stand: 01.12.2026
 - [ ] Bestehende Fixkosten und Sparziele lassen sich nicht in einen anderen
       Bereich verschieben.
 
+- [x] "Persönlich" lässt sich nicht mehr teilen (nach 1.5.2). Erkannt am Namen.
+- [ ] Wer "Persönlich" umbenennt, kann den Bereich wieder teilen; auf dem Server
+      wird nichts davon geprüft.
+
 ## Eigener Abgleich
 
 - [x] Versuch mit dem SwiftData-Verlauf, danach eigener Abgleich gebaut

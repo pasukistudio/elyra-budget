@@ -78,6 +78,13 @@ final class BudgetGroup {
         self.updatedAt = .now
     }
 
+    /// The area for oneself, recognised by its name. It is not offered for
+    /// sharing.
+    var isPersonal: Bool {
+        name.trimmingCharacters(in: .whitespacesAndNewlines)
+            .localizedCaseInsensitiveCompare("Persönlich") == .orderedSame
+    }
+
     func monthlyBudget(for month: Date, calendar: Calendar = .current) -> Decimal {
         let monthStart = calendar.dateInterval(of: .month, for: month)?.start ?? month
         if let override = (monthlyAllocations ?? []).first(where: {

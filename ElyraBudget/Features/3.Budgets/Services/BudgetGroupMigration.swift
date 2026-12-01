@@ -59,9 +59,9 @@ enum BudgetGroupMigration {
     ) throws -> BudgetGroup {
         let groups = try modelContext.fetch(FetchDescriptor<BudgetGroup>())
         let activeGroups = groups.filter { !$0.isArchived }
-        let group = activeGroups.first(where: isPersonalGroup)
+        let group = activeGroups.first(where: \.isPersonal)
             ?? activeGroups.first
-            ?? groups.first(where: isPersonalGroup)
+            ?? groups.first(where: \.isPersonal)
             ?? groups.first
             ?? BudgetGroup(
                 name: "Persönlich",
@@ -114,10 +114,5 @@ enum BudgetGroupMigration {
         }
 
         return group
-    }
-
-    private nonisolated static func isPersonalGroup(_ group: BudgetGroup) -> Bool {
-        group.name.trimmingCharacters(in: .whitespacesAndNewlines)
-            .localizedCaseInsensitiveCompare("Persönlich") == .orderedSame
     }
 }
