@@ -8,6 +8,7 @@ struct SettingsView: View {
     @Environment(CloudKitSyncMonitor.self) private var cloudKitSyncMonitor
     @Environment(\.modelContext) private var modelContext
 
+    @State private var showingWhatsNew = false
     @State private var draftName = ""
     @State private var showingProUpgrade = false
     @State private var proUpgradeFeature = "Mehr Funktionen"
@@ -205,6 +206,15 @@ struct SettingsView: View {
             LabeledContent("Version") {
                 Text(appVersion)
                     .foregroundStyle(.secondary)
+            }
+
+            Button {
+                showingWhatsNew = true
+            } label: {
+                Label("Was ist neu", systemImage: "sparkles")
+            }
+            .sheet(isPresented: $showingWhatsNew) {
+                WhatsNewView()
             }
 
             Link(destination: URL(string: "https://github.com/pasukistudio/elyra-budget")!) {

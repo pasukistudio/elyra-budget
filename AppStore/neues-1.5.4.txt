@@ -6,6 +6,7 @@ Neu in 1.5.4:
 • Budgets lassen sich direkt auf ihrer Seite bearbeiten
 • „Persönlich“ bleibt privat und kann nicht mehr geteilt werden
 • Schneller buchen: Das Zahlenfeld öffnet sofort, ein Hinweis zeigt, was noch fehlt, und Buchungen in der Übersicht sind antippbar
+• Kürzere Einführung; der Name ist freiwillig
 • Behoben: Nach dem ersten Einrichten war kein Budgetbereich ausgewählt
 • Behoben: Der Filter zeigte teils nur die Buchungen eines Tages
 • Behoben: Schnellaktionen, Budgetauswahl bei offener Tastatur, Ausgabenverteilung, nächste Fixkosten und die Belegansicht

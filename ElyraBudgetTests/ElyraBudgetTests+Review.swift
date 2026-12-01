@@ -3,6 +3,13 @@ import Testing
 @testable import ElyraBudget
 
 extension ElyraBudgetTests {
+    @Test func whatsNewIsShownOnceAndOnlyToExistingUsers() {
+        #expect(WhatsNew.shouldShow(seenVersion: "", isSetUp: true))
+        #expect(WhatsNew.shouldShow(seenVersion: "1.5.2", isSetUp: true))
+        #expect(!WhatsNew.shouldShow(seenVersion: WhatsNew.version, isSetUp: true))
+        #expect(!WhatsNew.shouldShow(seenVersion: "", isSetUp: false))
+    }
+
     @Test func ratingIsOnlyRequestedAfterRealUseAndRarely() {
         let now = Date.now
         func ago(_ days: Double) -> TimeInterval { now.timeIntervalSince1970 - days * 86_400 }

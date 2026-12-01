@@ -21,6 +21,9 @@ struct OnboardingView: View {
     @Query(sort: \UserSettings.updatedAt, order: .reverse)
     var profiles: [UserSettings]
 
+    static let pageCount = 4
+    private var isLastPage: Bool { step == Self.pageCount - 1 }
+
     @State var step = 0
     @State var name = ""
     @State var monthlyBudgetText = ""
@@ -85,13 +88,13 @@ struct OnboardingView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                ProgressView(value: Double(step + 1), total: 8)
+                ProgressView(value: Double(step + 1), total: Double(Self.pageCount))
                     .tint(.accentColor)
                     .padding(.horizontal)
                     .padding(.top, 12)
 
                 HStack(spacing: 7) {
-                    ForEach(0 ..< 8, id: \.self) { page in
+                    ForEach(0 ..< Self.pageCount, id: \.self) { page in
                         Capsule(style: .continuous)
                             .fill(page == step ? Color.accentColor : Color.secondary.opacity(0.22))
                             .frame(width: page == step ? 20 : 7, height: 7)
@@ -100,17 +103,13 @@ struct OnboardingView: View {
                 }
                 .padding(.top, 10)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Schritt \(step + 1) von 8")
+                .accessibilityLabel("Schritt \(step + 1) von \(Self.pageCount)")
 
                 TabView(selection: $step) {
                     welcomePage.tag(0)
-                    profilePage.tag(1)
-                    templatesPage.tag(2)
-                    interactionPage.tag(3)
-                    savingsPage.tag(4)
-                    fixedCostsPage.tag(5)
-                    swipeUsagePage.tag(6)
-                    longPressUsagePage.tag(7)
+                    templatesPage.tag(1)
+                    examplesPage.tag(2)
+                    readyPage.tag(3)
                 }
                 #if os(iOS)
                 .tabViewStyle(.page(indexDisplayMode: .never))
@@ -127,17 +126,16 @@ struct OnboardingView: View {
 
                     Spacer()
 
-                    Button(step == 7 ? "Los geht's" : "Weiter") {
+                    Button(isLastPage ? "Los geht's" : "Weiter") {
                         focusedField = nil
 
-                        if step == 7 {
+                        if isLastPage {
                             finishOnboarding()
                         } else {
                             withAnimation { step += 1 }
                         }
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(step == 1 && name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 .padding()
             }

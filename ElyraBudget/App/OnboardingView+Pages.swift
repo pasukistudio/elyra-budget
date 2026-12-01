@@ -7,48 +7,18 @@ extension OnboardingView {
         OnboardingPage(
             title: "Deine Finanzen, einfach im Blick",
             systemImage: "chart.pie.fill",
-            description: "Elyra Budget hilft dir, Budgets, Buchungen, Fixkosten und Sparziele an einem Ort zu organisieren."
+            description: "Budgets, Buchungen, Fixkosten und Sparziele an einem Ort."
         ) {
-            VStack(spacing: 8) {
-                onboardingInfoCard(
-                    systemImage: "gauge.with.dots.needle.67percent",
-                    color: .accentColor,
-                    title: "Gesamtbudget",
-                    text: "Dein monatlicher Rahmen für alle Ausgaben."
-                )
-                onboardingInfoCard(
-                    systemImage: "square.grid.2x2.fill",
-                    color: .blue,
-                    title: "Budgets",
-                    text: "Teile dein Gesamtbudget auf, zum Beispiel für Lebensmittel oder Freizeit."
-                )
-                onboardingInfoCard(
-                    systemImage: "list.bullet.rectangle",
-                    color: .orange,
-                    title: "Buchungen",
-                    text: "Trage Einnahmen und Ausgaben ein – Elyra zeigt dir, was noch verfügbar ist."
-                )
-                onboardingInfoCard(
-                    systemImage: "calendar.badge.clock",
-                    color: .green,
-                    title: "Sparen & Fixkosten",
-                    text: "Plane regelmäßige Zahlungen und lege Geld für deine Ziele zurück."
-                )
+            VStack(alignment: .leading, spacing: 8) {
+                TextField("Dein Name (freiwillig)", text: $name)
+                    .textFieldStyle(.roundedBorder)
+                    .textContentType(.name)
+                    .submitLabel(.done)
+                    .focused($focusedField, equals: .name)
+                Text("Er erscheint in der Begrüßung.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
-        }
-    }
-
-    var profilePage: some View {
-        OnboardingPage(
-            title: "Wie dürfen wir dich nennen?",
-            systemImage: "person.crop.circle",
-            description: "Dein Name wird nur für die persönliche Begrüßung in der Übersicht verwendet."
-        ) {
-            TextField("Dein Name", text: $name)
-                .textFieldStyle(.roundedBorder)
-                .textContentType(.name)
-                .submitLabel(.done)
-                .focused($focusedField, equals: .name)
         }
     }
 
@@ -75,7 +45,7 @@ extension OnboardingView {
                         .foregroundStyle(.secondary)
                 }
 
-                Text("Beispielbudgets auswählen")
+                Text("Budgets zum Start (freiwillig)")
                     .font(.title3.bold())
                     .padding(.top, 4)
 
@@ -120,12 +90,6 @@ extension OnboardingView {
                     .buttonStyle(.plain)
                 }
 
-                Button("Überspringen") {
-                    selectedTemplates.removeAll()
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-
                 Text("Du kannst Budgets, Währung und weitere Einstellungen später jederzeit ändern.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -134,219 +98,68 @@ extension OnboardingView {
         }
     }
 
-    var interactionPage: some View {
-        OnboardingPage(
-            title: "Buchungen ausprobieren",
-            systemImage: "cart.fill",
-            description: "Wenn du möchtest, legt Elyra Budget eine Beispielbuchung an. So siehst du direkt, wie Buchungen funktionieren.",
-            content: {
-                VStack(spacing: 10) {
-                    exampleToggle(
-                        isOn: $includeExampleTransaction,
-                        systemImage: "cart.fill",
-                        color: .orange,
-                        title: "Beispielbuchung",
-                        text: "Supermarkt · 48,60 €"
-                    )
+    var examplesPage: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                OnboardingPageHeader(
+                    title: "Zum Ausprobieren",
+                    systemImage: "sparkles",
+                    description: "Alles hier ist freiwillig. Beispiele kannst du später ändern oder löschen."
+                )
 
-                    Text("Du kannst das Beispiel später jederzeit bearbeiten oder löschen.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                exampleToggle(
+                    isOn: $includeExampleTransaction,
+                    systemImage: "cart.fill",
+                    color: .orange,
+                    title: "Beispielbuchung",
+                    text: "Supermarkt · 48,60 €"
+                )
+
+                exampleSelectionSection(
+                    title: "Sparziele",
+                    description: "Wofür du regelmäßig Geld zurücklegst.",
+                    examples: Self.savingsExamples,
+                    selection: $selectedSavingsExamples
+                )
+
+                exampleSelectionSection(
+                    title: "Fixkosten",
+                    description: "Was jeden Monat wiederkehrt.",
+                    examples: Self.fixedCostExamples,
+                    selection: $selectedFixedCostExamples
+                )
             }
-        )
-    }
-
-    var savingsPage: some View {
-        OnboardingPage(
-            title: "Sparen planen",
-            systemImage: "target",
-            description: "Sparziele zeigen dir, wofür du regelmäßig Geld zurücklegst. Wähle ein Beispiel aus oder starte ohne Sparziel.",
-            content: {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
-                        exampleSelectionSection(
-                            title: "Beispiele für Sparziele",
-                            description: "Zum Beispiel für einen Notgroschen oder deinen nächsten Urlaub.",
-                            examples: Self.savingsExamples,
-                            selection: $selectedSavingsExamples
-                        )
-
-                        Text("Du kannst Sparziele später jederzeit bearbeiten oder löschen.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-        )
-    }
-
-    var fixedCostsPage: some View {
-        OnboardingPage(
-            title: "Fixkosten im Blick behalten",
-            systemImage: "calendar.badge.clock",
-            description: "Fixkosten werden automatisch in deiner Monatsplanung berücksichtigt. Wähle Beispiele aus, damit du direkt starten kannst.",
-            content: {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
-                        exampleSelectionSection(
-                            title: "Beispiele für Fixkosten",
-                            description: "Zum Beispiel Miete oder ein Streaming-Abonnement.",
-                            examples: Self.fixedCostExamples,
-                            selection: $selectedFixedCostExamples
-                        )
-
-                        Text("Du kannst Fixkosten später jederzeit bearbeiten oder löschen.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-        )
-    }
-
-    var swipeUsagePage: some View {
-        OnboardingPage(
-            title: "Nach links wischen",
-            systemImage: "arrow.left",
-            description: "Wische eine Karte nach links, um weitere Inhalte oder Funktionen zu sehen.",
-            content: {
-                swipeTransactionDemo
-                    .padding(.horizontal)
-            }
-        )
-    }
-
-    var longPressUsagePage: some View {
-        OnboardingPage(
-            title: "Gedrückt halten",
-            systemImage: "hand.tap.fill",
-            description: "Halte eine Karte oder einen Eintrag länger gedrückt, um ein Untermenü zu öffnen.",
-            content: {
-                savingsContextMenuDemo
-                    .padding(.horizontal)
-            }
-        )
-    }
-
-    var swipeTransactionDemo: some View {
-        ZStack(alignment: .trailing) {
-            HStack(spacing: 8) {
-                swipeActionButton(title: "Bearbeiten", systemImage: "pencil", color: .blue)
-                swipeActionButton(title: "Löschen", systemImage: "trash", color: .teal)
-            }
-
-            HStack(spacing: 10) {
-                Image(systemName: "arrow.up.right")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.red)
-                    .frame(width: 44, height: 44)
-                    .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Supermarkt")
-                        .font(.headline)
-                    Text("16. Aug. 2026")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 4)
-                Text("-48,60 €")
-                    .font(.headline)
-                    .foregroundStyle(.red)
-            }
-            .padding(12)
-            .background(cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .offset(x: -48)
-        }
-        .frame(height: 76)
-    }
-
-    var savingsContextMenuDemo: some View {
-        VStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    Image(systemName: "bicycle")
-                        .foregroundStyle(.green)
-                        .frame(width: 44, height: 44)
-                        .background(Color.green.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Neues Fahrrad")
-                            .font(.headline)
-                        Text("0,00 € von 900,00 €")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                }
-                Capsule(style: .continuous)
-                    .fill(Color.secondary.opacity(0.18))
-                    .frame(height: 5)
-                HStack {
-                    Label("Manuelle Einzahlung", systemImage: "hand.tap")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Text("Einzahlen")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.teal)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Color.teal.opacity(0.12), in: Capsule())
-                }
-            }
-            .padding(12)
-            .background(cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 10) {
-                Label("Bearbeiten", systemImage: "pencil")
-                Label("Archivieren", systemImage: "archivebox")
-                Divider()
-                Label("Löschen", systemImage: "trash")
-                    .foregroundStyle(.red)
-            }
-            .font(.subheadline)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .background(cardBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .padding()
         }
     }
 
-    func swipeActionButton(title: LocalizedStringKey, systemImage: String, color: Color) -> some View {
-        VStack(spacing: 2) {
-            Image(systemName: systemImage)
-                .font(.caption.weight(.semibold))
-            Text(title)
-                .font(.caption2)
-        }
-        .foregroundStyle(.white)
-        .frame(width: 48, height: 52)
-        .background(color, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-    }
-
-    func interactionHintCard<Demo: View>(
-        systemImage: String,
-        color: Color,
-        title: LocalizedStringKey,
-        text: LocalizedStringKey,
-        @ViewBuilder demo: () -> Demo
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Image(systemName: systemImage)
-                    .foregroundStyle(color)
-                    .frame(width: 22)
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
+    var readyPage: some View {
+        OnboardingPage(
+            title: "Alles bereit",
+            systemImage: "checkmark",
+            description: "Drei Dinge, die dir den Start leichter machen."
+        ) {
+            VStack(spacing: 8) {
+                onboardingInfoCard(
+                    systemImage: "plus",
+                    color: .accentColor,
+                    title: "Oben rechts",
+                    text: "Neue Buchung, Budget, Fixkosten oder Sparziel."
+                )
+                onboardingInfoCard(
+                    systemImage: "square.grid.2x2.fill",
+                    color: .blue,
+                    title: "Oben links",
+                    text: "Budgetbereiche und Einstellungen."
+                )
+                onboardingInfoCard(
+                    systemImage: "hand.tap.fill",
+                    color: .orange,
+                    title: "Gedrückt halten",
+                    text: "Einträge bearbeiten, archivieren oder löschen."
+                )
             }
-            Text(text)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            demo()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 2)
     }
 
     func onboardingInfoCard(

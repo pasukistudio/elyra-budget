@@ -253,6 +253,13 @@ struct ContentView: View {
                 && !(transactions.isEmpty && fixedCosts.isEmpty && savingsGoals.isEmpty && budgets.isEmpty)
         )
         #endif
+        .modifier(WhatsNewModifier(
+            ready: hasCompletedInitialStartup
+                && !showingOnboarding
+                && !showingReturningUserOnboardingPrompt
+                && !showingMonthlyBudgetPrompt,
+            isSetUp: !userSettings.isEmpty
+        ))
         // The first area of a new user is only created by the onboarding.
         .onChange(of: budgetGroups.map(\.id)) { _, _ in
             if hasCompletedInitialStartup { restoreSelectedBudgetGroup() }

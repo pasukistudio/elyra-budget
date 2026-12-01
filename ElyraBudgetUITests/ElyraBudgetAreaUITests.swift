@@ -172,13 +172,10 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         app.launch()
         let next = app.buttons["Weiter"]
         XCTAssertTrue(next.waitForExistence(timeout: 20))
+        // The name is optional.
+        XCTAssertTrue(next.isEnabled)
         var page = 1
         while next.exists, page <= 12 {
-            let name = app.textFields["Dein Name"]
-            if name.exists, name.isHittable {
-                name.tap()
-                name.typeText("Alex\n")
-            }
             shot(app, "einfuehrung-\(page)")
             next.tap()
             page += 1
@@ -193,6 +190,33 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Bereich auswählen"].exists)
         // The example booking is only added on request.
         XCTAssertFalse(app.staticTexts["Supermarkt"].exists)
+        XCTAssertEqual(page, 4, "Die Einführung hat vier Seiten")
+        // A new user gets no list of changes, also not after a restart.
+        app.terminate()
+        app.launch()
+        XCTAssertFalse(app.navigationBars["Neu in Elyra Budget"].waitForExistence(timeout: 6))
+    }
+
+    @MainActor
+    func testWhatsNewShowsOnceAndStaysAvailableInSettings() throws {
+        let app = launch()
+        app.terminate()
+        app.launchArguments += ["-ui-testing-whats-new"]
+        app.launch()
+        let page = app.navigationBars["Neu in Elyra Budget"]
+        // The monthly budget question may come first.
+        let later = app.navigationBars.buttons["Später"]
+        if later.waitForExistence(timeout: 3) { later.tap() }
+        XCTAssertTrue(page.waitForExistence(timeout: 8))
+        shot(app, "neu")
+        tap(app.buttons["Weiter"], app, "Weiter")
+        XCTAssertTrue(page.waitForNonExistence(timeout: 5))
+
+        openAreaMenu(app, selected: "Haushalt")
+        tap(app.buttons["Einstellungen"], app, "Einstellungen")
+        for _ in 0..<3 { app.swipeUp() }
+        tap(app.buttons["Was ist neu"], app, "Was ist neu")
+        XCTAssertTrue(page.waitForExistence(timeout: 5))
     }
 
     @MainActor

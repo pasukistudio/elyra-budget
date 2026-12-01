@@ -22,8 +22,8 @@ Stand: 01.12.2026
       Veröffentlichung freischalten, "Konto (Test)" durch eine richtige
       Kontoseite in den Einstellungen ersetzen, Enddatum der Übergangszeit
       setzen (`SwitchStage.releaseDeadline`).
-- [ ] Einführung anpassen: Dort steht, der Name diene nur der Begrüßung. Beim
-      Teilen sehen ihn aber auch die anderen Mitglieder.
+- [ ] Beim Teilen sagen, dass die anderen Mitglieder den Namen sehen (die
+      Einführung nennt nur die Begrüßung).
 - [ ] Testdaten und Testkonten bei Supabase vor dem Start aufräumen.
 - [ ] Zweig `feature/data-access-layer` nach `main` übernehmen.
 
@@ -173,8 +173,10 @@ Danach verbessert:
 
 - [x] Der Balken unter "Budgetstatus" füllt sich nach Verbrauch.
 - [x] Die Budgetseite hat einen Knopf "Bearbeiten".
-- [x] Die Beispielbuchung der Einführung ist nur noch auf Wunsch an, das
-      Beispiel-Sparziel ist "Neues Fahrrad".
+- [x] Die Beispielbuchung der Einführung ist nur noch auf Wunsch an.
+- [x] Einführung auf vier Seiten gekürzt, Name freiwillig.
+- [x] "Neu in Elyra Budget" erscheint einmal nach dem Update und steht in den
+      Einstellungen. Bei jeder Version mit Neuem `WhatsNew` anpassen.
 
 ## Eigener Abgleich
 

@@ -97,6 +97,8 @@ extension OnboardingView {
 
         do {
             try modelContext.save()
+            // Someone who just started needs no list of what changed.
+            WhatsNew.markSeen()
             dismiss()
         } catch {
             modelContext.rollback()

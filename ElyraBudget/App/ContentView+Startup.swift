@@ -88,8 +88,8 @@ extension ContentView {
         guard !ProcessInfo.processInfo.arguments.contains("-ui-testing-skip-onboarding") else {
             return
         }
-        let name = userSettings.first?.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard name.isEmpty else { return }
+        // The name is optional; the saved profile shows the onboarding ran.
+        guard userSettings.isEmpty else { return }
         #if DEBUG
         // Data fetched from the account is already set up.
         if UserDefaults.standard.bool(forKey: SwitchMemory.restoredKey) { return }
@@ -118,14 +118,10 @@ extension ContentView {
         isFreshLocalInstall: Bool,
         initialImportFinished: Bool
     ) -> Bool {
-        guard !ProcessInfo.processInfo.arguments.contains("-ui-testing-skip-onboarding"),
-              isFreshLocalInstall,
-              initialImportFinished,
-              let profile = userSettings.first else {
-            return false
-        }
-
-        return !profile.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !ProcessInfo.processInfo.arguments.contains("-ui-testing-skip-onboarding")
+            && isFreshLocalInstall
+            && initialImportFinished
+            && !userSettings.isEmpty
     }
 
     var startupView: some View {
@@ -314,6 +310,10 @@ extension ContentView {
             try? await Task.sleep(for: .seconds(2))
             // Never on top of another question.
             guard !showingOnboarding,
+                  !WhatsNew.shouldShow(
+                      seenVersion: defaults.string(forKey: WhatsNew.seenKey) ?? "",
+                      isSetUp: true
+                  ),
                   !showingReturningUserOnboardingPrompt,
                   !showingMonthlyBudgetPrompt,
                   scenePhase == .active else { return }
