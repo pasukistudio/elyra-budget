@@ -47,7 +47,8 @@ Stand: 01.12.2026
       (01.12.2026).
 - [x] Echten Beleg hochgeladen, nach dem Verschieben in einen anderen Bereich
       (01.12.2026).
-- [ ] Beleg auf einem zweiten Gerät sehen und wieder entfernen. Der kostenlose Speicher ist begrenzt (1 GB).
+- [x] Beleg kam nach dem Beitritt auf einem zweiten iPhone an (01.12.2026).
+- [ ] Entfernen eines Belegs auf zwei Geräten echt prüfen. Der kostenlose Speicher ist begrenzt (1 GB).
 - [x] Grenzen für Belege eingebaut: stärker verkleinert, 2 MB, 1 GB je Haushalt.
 - [ ] Lesbarkeit der stärker verkleinerten Fotos an einem echten Beleg prüfen
       (wirkt auch ohne Konto ab der nächsten Version).

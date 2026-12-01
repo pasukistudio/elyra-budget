@@ -116,7 +116,8 @@ bei jedem neuen Beleg neu, deshalb muss die App die Datei nie vergleichen.
 
 Am 01.12.2026 mit einem echten Beleg geprüft: Eine Buchung mit Kamerafoto wurde
 in einen neuen Bereich verschoben und kam samt Datei (225 KB, JPEG) im Konto an.
-Das Herunterladen auf ein zweites Gerät ist noch nicht echt geprüft.
+Eine zweite Person trat dem Bereich bei, und die Datei kam auf ihrem iPhone an.
+Das Entfernen eines Belegs ist noch nicht echt geprüft.
 
 ## iCloud-Spiegelung und eigener Abgleich nebeneinander (01.12.2026)
 
