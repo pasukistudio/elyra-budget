@@ -285,11 +285,9 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         let app = launch()
         tap(app.buttons["Bereich auswählen"].firstMatch, app, "Bereichsmenü")
         tap(app.buttons["Einstellungen"].firstMatch, app, "Einstellungen")
-        let account = app.buttons["Konto (Test)"]
-        for _ in 0..<8 where !account.exists || !account.isHittable {
-            app.swipeUp()
-        }
-        tap(account, app, "Konto (Test)")
+        let account = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Konto'")).firstMatch
+        tap(account, app, "Konto")
+        attach(app, "account-top")
         require(app.textFields["E-Mail-Adresse"], app, "E-Mail-Feld")
         require(app.buttons["Code senden"], app, "Code senden")
         attach(app, "account-screen")

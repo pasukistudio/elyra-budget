@@ -18,6 +18,10 @@ final class SyncCoordinator {
 
     private(set) var isRunning = false
     private(set) var lastSummary: String?
+    /// What the last run could not sync, in words for the account page.
+    private(set) var problems: [String] = []
+    private(set) var lastSuccess = UserDefaults.standard.object(forKey: SyncCoordinator.lastSuccessKey) as? Date
+    private static let lastSuccessKey = "elyraBudget.sync.lastSuccess"
     private var runAgain = false
 
     var waitsForRestart: Bool {
@@ -25,6 +29,14 @@ final class SyncCoordinator {
             switched: AppRuntimeConfiguration.isAccountSwitched,
             switchedAtLaunch: AppRuntimeConfiguration.accountSwitchedAtLaunch
         )
+    }
+
+    /// After the account is gone, nothing of its sync stays on screen.
+    func forgetLastRun() {
+        lastSummary = nil
+        problems = []
+        lastSuccess = nil
+        UserDefaults.standard.removeObject(forKey: Self.lastSuccessKey)
     }
 
     func syncAutomatically(_ context: ModelContext) async {
@@ -60,6 +72,11 @@ final class SyncCoordinator {
                     loadState: store.load,
                     saveState: store.save
                 ).sync()
+                lastSuccess = .now
+                UserDefaults.standard.set(lastSuccess, forKey: Self.lastSuccessKey)
+                problems = (report.skippedReceipts > 0
+                    ? ["\(report.skippedReceipts) Belege sind zu groß oder der Speicher ist voll."]
+                    : []) + report.problems
                 let time = Date.now.formatted(date: .omitted, time: .standard)
                 lastSummary = (["\(time): hochgeladen \(report.uploaded), gelöscht \(report.deletedRemotely), empfangen \(report.received)"]
                     + (report.skippedReceipts > 0 ? ["Nicht abgeglichen (zu groß oder Speicher voll): \(report.skippedReceipts) Belege"] : [])
@@ -67,6 +84,7 @@ final class SyncCoordinator {
             } catch {
                 AppLogger.persistence.error("Abgleich fehlgeschlagen: \(error.localizedDescription)")
                 lastSummary = "Abgleich fehlgeschlagen: \(error.localizedDescription)"
+                problems = ["Der Abgleich ist fehlgeschlagen. Prüfe deine Internetverbindung."]
             }
         } while runAgain
     }

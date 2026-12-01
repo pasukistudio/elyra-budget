@@ -4,6 +4,15 @@ import Testing
 #if DEBUG
 @MainActor
 extension ElyraBudgetTests {
+    @Test func accountPageFollowsSignInAndSwitch() {
+        #expect(AccountPageState(isSignedIn: false, isSwitched: false) == .signedOut)
+        #expect(AccountPageState(isSignedIn: false, isSwitched: true) == .signedOutAfterSwitch)
+        #expect(AccountPageState(isSignedIn: true, isSwitched: false) == .notSwitched)
+        #expect(AccountPageState(isSignedIn: true, isSwitched: true) == .syncing)
+        #expect(AccountPageState.syncing.summary(email: "a@example.com") == "a@example.com")
+        #expect(AccountPageState.syncing.summary(email: nil) == "Mit Apple angemeldet")
+    }
+
     @Test func appleSignInNonceIsRandomAndHashedWithSHA256() {
         #expect(AccountService.makeNonce().count == 64)
         #expect(AccountService.makeNonce() != AccountService.makeNonce())

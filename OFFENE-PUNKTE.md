@@ -19,9 +19,11 @@ Stand: 01.12.2026
       `{{ .Token }}` umstellen. Bis dahin geht die E-Mail-Anmeldung nicht.
 
 - [ ] Konto, Abgleich und Umstellung stecken nur im Debug-Build: für die
-      Veröffentlichung freischalten, "Konto (Test)" durch eine richtige
-      Kontoseite in den Einstellungen ersetzen, Enddatum der Übergangszeit
-      setzen (`SwitchStage.releaseDeadline`).
+      Veröffentlichung freischalten, Enddatum der Übergangszeit setzen
+      (`SwitchStage.releaseDeadline`).
+- [x] Kontoseite in den Einstellungen gebaut (Debug-Build); die
+      Testwerkzeuge stehen unter "Konto-Werkzeuge" (01.12.2026).
+- [ ] Kontoseite im angemeldeten Zustand auf einem echten iPhone prüfen.
 - [ ] Beim Teilen sagen, dass die anderen Mitglieder den Namen sehen (die
       Einführung nennt nur die Begrüßung).
 - [ ] Testdaten und Testkonten bei Supabase vor dem Start aufräumen.

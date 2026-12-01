@@ -115,6 +115,7 @@ final class AccountService {
             try await client.rpc("delete_account").execute()
             SyncStateStore(user: user).remove()
             SwitchStage.forgetAccount()
+            SyncCoordinator.shared.forgetLastRun()
             // The server session is already gone with the account.
             try? await client.auth.signOut(scope: .local)
         }

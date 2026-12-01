@@ -31,6 +31,9 @@ struct SettingsView: View {
                 AccountSwitchSettingsSection()
             #endif
             profileSection
+            #if DEBUG
+                AccountSettingsSection()
+            #endif
             appearanceSection
             currencySection
             notificationsSection
@@ -467,8 +470,8 @@ struct SettingsView: View {
                     }
                 ))
 
-                NavigationLink("Konto (Test)") {
-                    AccountView()
+                NavigationLink("Konto-Werkzeuge") {
+                    AccountToolsView()
                 }
 
                 Toggle(

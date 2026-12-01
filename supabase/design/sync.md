@@ -67,7 +67,7 @@ entfernt, endet der Abgleich; die lokale Kopie wird nicht still gelöscht.
 ## Stand (30.11.2026)
 
 Gebaut unter `ElyraBudget/Shared/Services/Backend/Sync`, nur im Debug-Build,
-Start über *Konto (Test) ▸ Jetzt abgleichen*. Getestet mit zwei Geräten gegen
+Start über *Konto-Werkzeuge ▸ Jetzt abgleichen*. Getestet mit zwei Geräten gegen
 einen nachgebildeten Server (`ElyraBudgetTests+SyncEngine.swift`).
 
 Erster Lauf gegen die echte Datenbank am 30.11.2026 vom iPhone: 38 Einträge
@@ -78,7 +78,7 @@ zweites Gerät sind gegen die echte Datenbank noch nicht geprüft.
 fest, falls wir ihn später doch brauchen.
 
 Teilen: Einladungscode (12 Zeichen, nur der Hash liegt in der Datenbank) und
-Beitreten unter *Konto (Test)*. Automatischer Abgleich beim Öffnen und
+Beitreten unter *Konto* bzw. beim Budgetbereich. Automatischer Abgleich beim Öffnen und
 Verlassen ist per Schalter wählbar. Mit einem zweiten Konto noch nicht
 geprüft.
 
