@@ -62,8 +62,8 @@ Stand: 01.12.2026
 - [x] Wer umgestellt hat und abgemeldet ist, sieht in der Übersicht, dass
       nichts abgeglichen wird, und meldet sich von dort an (01.12.2026,
       Debug-Build, im Simulator). Ohne Netz gilt man nicht als abgemeldet.
-- [ ] Auf einem echten iPhone prüfen: abmelden, Hinweis, wieder anmelden; und
-      ohne Netz kein Hinweis.
+- [x] Auf dem iPhone geprüft (01.12.2026): ohne Netz bleibt man angemeldet,
+      Abmelden zeigt den Hinweis, wieder anmelden mit Apple geht.
 - [x] Neuinstallation oder neues iPhone nach der Umstellung: Vermerk im
       Schlüsselbund, Seite "Willkommen zurück" holt die Daten aus dem Konto
       (01.12.2026). Neues iPhone ohne iCloud-Schlüsselbund und ohne Backup
