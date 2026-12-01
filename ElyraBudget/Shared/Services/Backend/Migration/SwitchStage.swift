@@ -47,6 +47,10 @@ enum SwitchStage: String, CaseIterable, Identifiable {
     static func markCompleted(_ defaults: UserDefaults = .standard) {
         defaults.set(true, forKey: iCloudEndedKey)
         defaults.set(true, forKey: completedKey)
+        // Tests use their own defaults and must not leave a note behind.
+        if defaults === UserDefaults.standard {
+            SwitchMarker.keychain.set()
+        }
     }
 
     /// The account is gone, so the assistant is offered again.

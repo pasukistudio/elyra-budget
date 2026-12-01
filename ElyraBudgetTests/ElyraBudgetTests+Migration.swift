@@ -260,6 +260,65 @@ extension ElyraBudgetTests {
         #expect(!SwitchStage.announcement.offersAssistant)
         #expect(SwitchStage.completion.offersAssistant)
     }
+    @Test func aSwitchIsRememberedForAnEmptyDeviceOnly() throws {
+        let name = "SwitchMemory-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        var noted = false
+        let marker = SwitchMarker(isSet: { noted }, set: { noted = true })
+
+        // Never switched: nothing happens.
+        SwitchMemory.prepare(storeExists: false, defaults: defaults, marker: marker)
+        #expect(!noted && !SwitchStage.isICloudEnded(defaults))
+
+        // A switched install leaves the note.
+        defaults.set(true, forKey: SwitchStage.completedKey)
+        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker)
+        #expect(noted)
+
+        // Another device with its own data keeps iCloud.
+        defaults.removePersistentDomain(forName: name)
+        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker)
+        #expect(!SwitchStage.isICloudEnded(defaults))
+
+        // Reinstalled or new: no iCloud, data from the account.
+        SwitchMemory.prepare(storeExists: false, defaults: defaults, marker: marker)
+        #expect(SwitchStage.isICloudEnded(defaults))
+        #expect(defaults.bool(forKey: SwitchMemory.restorePendingKey))
+        #expect(!defaults.bool(forKey: SwitchStage.completedKey))
+    }
+
+    @Test func restoreFillsAnEmptyDeviceFromTheAccount() async throws {
+        let name = "Restore-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set(true, forKey: SwitchMemory.restorePendingKey)
+        let server = FakeSyncServer()
+        let empty = try FakeDevice(server: server)
+
+        func restore(_ device: FakeDevice) async throws -> AccountRestore.Outcome {
+            try await AccountRestore.run(
+                context: device.context, backend: server,
+                loadState: { device.state }, saveState: { device.state = $0 },
+                defaults: defaults
+            )
+        }
+        #expect(try await restore(empty) == .empty)
+        #expect(defaults.bool(forKey: SwitchMemory.restorePendingKey))
+
+        let old = try FakeDevice(server: server)
+        try old.fill()
+        try await old.sync()
+        let uploads = server.uploads
+
+        #expect(try await restore(empty) == .restored)
+        #expect(try empty.all(Transaction.self).count == 1)
+        #expect(try empty.all(BudgetGroup.self).count == 1)
+        #expect(server.uploads == uploads)
+        #expect(defaults.bool(forKey: SwitchStage.completedKey))
+        #expect(!defaults.bool(forKey: SwitchMemory.restorePendingKey))
+    }
+
     /// Signing out leaves the flags alone; deleting the account must not bring
     /// iCloud back either.
     @Test func iCloudStaysOffAfterTheAccountIsGone() throws {

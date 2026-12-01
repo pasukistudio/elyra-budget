@@ -116,8 +116,16 @@ ab, und die App bittet darum, sie neu zu öffnen. iCloud-Teilen wird nicht mehr
 angeboten. Die Bereinigung übernimmt einen Beleg, den nur die verworfene Kopie
 hat. Wer umgestellt hat, kehrt nicht zu iCloud zurück, auch nicht nach Abmelden
 oder Konto löschen (Vorgabe vom 01.12.2026). Die Daten liegen dann nur auf dem
-Gerät. Gemerkt wird das auf dem Gerät: Nach Neuinstallation oder auf einem neuen
-iPhone läuft iCloud mit dem alten Stand wieder, bis dort umgestellt ist.
+Gerät.
+
+Damit das auch nach einer Neuinstallation gilt, legt die App zusätzlich einen
+Vermerk im Schlüsselbund ab (bleibt beim Löschen der App; über den
+iCloud-Schlüsselbund auch auf neuen Geräten). Er zählt nur, wenn noch kein
+lokaler Speicher da ist: Ein anderes eigenes Gerät mit Daten gleicht weiter über
+iCloud ab, bis es selbst umstellt. Auf einem leeren Gerät mit Vermerk zeigt die
+App "Willkommen zurück": anmelden und die Daten aus dem Konto holen, oder leer
+anfangen. Ohne iCloud-Schlüsselbund und ohne Wiederherstellung aus einem Backup
+weiß ein neues iPhone nichts davon.
 
 Geprüft: Ein Speicher behielt im Simulator Buchungen, Belege und Verknüpfungen
 beim Wechsel mit, ohne und wieder mit CloudKit und blieb beschreibbar.

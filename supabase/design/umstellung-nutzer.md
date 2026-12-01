@@ -65,6 +65,12 @@ Weil die Woche kurz ist und Geräte Versionen überspringen:
   eigenen Geräten: "Auch übertragen" oder "Nur auf diesem Gerät lassen".
 - Entfernt wird erst nach erfolgreichem Nachzählen. Die Sicherung behält alles.
 
+## Neuinstallation und neues iPhone
+
+Wer schon umgestellt hat, sieht auf einem leeren Gerät "Willkommen zurück",
+meldet sich an und bekommt die Daten aus dem Konto (gebaut am 01.12.2026,
+Debug-Build, siehe `sync.md`).
+
 ## Zweites Gerät derselben Person
 
 Dort nur anmelden. Der Assistent erkennt, dass das Konto schon Daten hat.

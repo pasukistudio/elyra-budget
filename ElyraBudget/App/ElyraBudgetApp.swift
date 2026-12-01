@@ -121,11 +121,20 @@ struct ElyraBudgetApp: App {
         ])
     }
 
+    @ViewBuilder
+    private var rootView: some View {
+        #if DEBUG
+        AccountRestoreGate { ContentView() }
+        #else
+        ContentView()
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             switch containerResult {
             case .success(let container):
-                ContentView()
+                rootView
                     .dismissKeyboardOnTap()
                     .environment(proAccess)
                     .environment(cloudKitSyncMonitor)

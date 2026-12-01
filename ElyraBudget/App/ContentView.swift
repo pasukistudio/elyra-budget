@@ -170,7 +170,10 @@ struct ContentView: View {
                 && (appLaunchCount == 0 || awaitingInitialCloudKitImport)
             var initialImportFinished = true
             if isFreshLocalInstall {
-                initialImportFinished = await cloudKitSyncMonitor.waitForInitialImport()
+                // Without iCloud there is nothing to wait for.
+                if !AppRuntimeConfiguration.accountSwitchedAtLaunch {
+                    initialImportFinished = await cloudKitSyncMonitor.waitForInitialImport()
+                }
                 if initialImportFinished {
                     await completeInitialCloudKitBootstrap()
                 } else {

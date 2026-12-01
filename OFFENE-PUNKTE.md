@@ -35,8 +35,13 @@ Stand: 01.12.2026
 - [x] Nach Abmelden oder Konto löschen bleibt iCloud aus (01.12.2026).
 - [ ] Wer umgestellt hat und abgemeldet ist: in der App deutlich sagen, dass
       nichts abgeglichen wird, und das Anmelden anbieten.
-- [ ] Neuinstallation oder neues iPhone nach der Umstellung: iCloud läuft dort
-      mit altem Stand wieder. Vor der Veröffentlichung lösen.
+- [x] Neuinstallation oder neues iPhone nach der Umstellung: Vermerk im
+      Schlüsselbund, Seite "Willkommen zurück" holt die Daten aus dem Konto
+      (01.12.2026). Neues iPhone ohne iCloud-Schlüsselbund und ohne Backup
+      bleibt eine Lücke, bis iCloud ganz entfällt.
+- [ ] Das auf einem echten Gerät mit echter Anmeldung durchspielen.
+- [ ] Belege und Einstellungen werden nicht abgeglichen: Nach einer
+      Neuinstallation fehlen sie. Vor der Veröffentlichung klären.
 - [ ] Teilen über das Konto in die Bereichsverwaltung bringen; bisher nur unter
       "Konto (Test)".
 

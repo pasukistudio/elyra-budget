@@ -90,6 +90,10 @@ extension ContentView {
         }
         let name = userSettings.first?.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard name.isEmpty else { return }
+        #if DEBUG
+        // Data fetched from the account is already set up.
+        if UserDefaults.standard.bool(forKey: SwitchMemory.restoredKey) { return }
+        #endif
         showingOnboarding = true
     }
 
