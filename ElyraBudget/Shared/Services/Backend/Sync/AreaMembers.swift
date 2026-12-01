@@ -29,16 +29,6 @@ enum AreaMemberError: Error, LocalizedError {
 enum AreaMembers {
     private static var client: SupabaseClient { BackendClient.shared }
 
-    /// The others see this name in their member list.
-    static func publishName(_ name: String) async throws {
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
-        let me = try await client.auth.session.user.id
-        try await client.from("profiles")
-            .upsert(["id": SyncFormat.key(me), "display_name": name], returning: .minimal)
-            .execute()
-    }
-
     /// Empty for an area the account does not have yet.
     static func list(of household: UUID) async throws -> [AreaMember] {
         let me = try await client.auth.session.user.id

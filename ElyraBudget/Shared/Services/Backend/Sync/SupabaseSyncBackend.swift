@@ -72,6 +72,26 @@ struct SupabaseSyncBackend: SyncBackend {
 }
 
 extension SupabaseSyncBackend {
+    func accountRow(_ table: AccountSettingsTable) async throws -> SyncRow? {
+        let user = try await BackendClient.shared.auth.session.user.id
+        let rows: [SyncRow] = try await BackendClient.shared.from(table.rawValue)
+            .select()
+            .eq("id", value: SyncFormat.key(user))
+            .execute()
+            .value
+        return rows.first
+    }
+
+    func saveAccountRow(_ values: SyncRow, in table: AccountSettingsTable) async throws {
+        var row = values
+        row["id"] = SyncFormat.value(try await BackendClient.shared.auth.session.user.id)
+        try await BackendClient.shared.from(table.rawValue)
+            .upsert(row, returning: .minimal)
+            .execute()
+    }
+}
+
+extension SupabaseSyncBackend {
     private var receipts: StorageFileApi {
         BackendClient.shared.storage.from(SyncReceipt.bucket)
     }

@@ -57,6 +57,7 @@ die Sicherung wiederherstellen (danach muss neu geteilt werden).
 ## Noch offen
 
 - Belege nutzt niemand, sie werden nicht übertragen.
-- Einstellungen (Aussehen, Währung, Mitteilungen) bleiben auf dem Gerät.
+- Name, Darstellung und Farbe gleicht das Konto ab (siehe `sync.md`);
+  Währung und Mitteilungen bleiben auf dem Gerät.
 - Was die alte App-Version nach der Übertragung noch in iCloud schreibt, wird
   nicht übernommen. Beide müssen zur selben Zeit aktualisieren.

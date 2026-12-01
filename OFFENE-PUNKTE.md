@@ -73,7 +73,10 @@ Stand: 01.12.2026
 - [ ] Lesbarkeit der stärker verkleinerten Fotos an einem echten Beleg prüfen
       (wirkt auch ohne Konto ab der nächsten Version).
 - [ ] Vor der Veröffentlichung Pro-Tarif bei Supabase (25 $ im Monat).
-- [ ] Einstellungen (Name, Darstellung) werden nicht abgeglichen.
+- [x] Name, Darstellung und Farbe werden abgeglichen (01.12.2026,
+      Debug-Build, gegen nachgebildeten Server getestet). Alles andere bleibt
+      auf dem Gerät.
+- [ ] Das auf zwei Geräten mit echtem Konto prüfen.
 - [x] Teilen und Beitreten über das Konto in der Bereichsverwaltung
       (01.12.2026, Debug-Build). Mit echter Anmeldung von dort noch zu prüfen.
 - [x] Mitgliederliste, "Bereich verlassen" und Entfernen unter "Teilen &
@@ -232,6 +235,5 @@ Danach verbessert:
 - [ ] Weitere Märkte (vorerst nur Deutschland): Verfügbarkeit für App, Abos
       und Lifetime erweitern, vorher Sprachen, Preise und Rechtstexte prüfen.
 - [ ] Feedback neu ordnen (die bisherige Tabelle erlaubt nur anonyme Sitzungen).
-- [ ] Profil mit Anzeigename bei der Anmeldung anlegen.
 - [ ] Beim Datenumzug Einträge ohne Budgetbereich einem Haushalt zuordnen.
 - [ ] Web-App für Android-Nutzer am PC; eigene Mac-App erst nach iOS und Android.

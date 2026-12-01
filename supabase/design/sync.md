@@ -100,9 +100,22 @@ Zwei Geräte ändern dasselbe; Löschen gegen Ändern; Abbruch mitten im
 Hochladen; wiederholtes Hochladen; neues Gerät mit leerem Stand; Entfernen aus
 einem Haushalt.
 
+## Einstellungen (01.12.2026)
+
+Name (`profiles`), Darstellung und Farbe (`user_settings`) gehören zum Konto,
+alles andere (Mitteilungen, App-Sperre, Ruhezeiten) bleibt auf dem Gerät. Das
+Gerät merkt sich die zuletzt abgeglichenen Werte:
+
+- Hier seitdem geändert: hochladen.
+- Sonst gilt der Wert aus dem Konto, auch beim ersten Kontakt.
+- Voreinstellungen werden nie als Erstes hochgeladen, damit sie die Wahl eines
+  anderen Geräts nicht ersetzen. Ein Konto ohne Namen übernimmt den vom Gerät.
+
+Eine eigene Farbe kommt auch auf einem Gerät ohne Pro an.
+
 ## Nicht enthalten
 
-Einstellungen und die Übertragung bestehender Daten (eigener Schritt).
+Die Übertragung bestehender Daten (eigener Schritt).
 
 ## Belege (01.12.2026)
 

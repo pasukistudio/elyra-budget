@@ -56,6 +56,18 @@ final class FakeSyncServer: SyncBackend {
     var fileUploads = 0
     var refusesReceipts = false
 
+    var accountRows: [AccountSettingsTable: SyncRow] = [:]
+    var accountUploads = 0
+
+    func accountRow(_ table: AccountSettingsTable) async throws -> SyncRow? {
+        accountRows[table]
+    }
+
+    func saveAccountRow(_ values: SyncRow, in table: AccountSettingsTable) async throws {
+        accountRows[table, default: [:]].merge(values) { _, new in new }
+        accountUploads += 1
+    }
+
     func uploadReceipt(_ data: Data, path: String) async throws {
         if refusesReceipts { throw SyncError.receiptRefused }
         files[path] = data

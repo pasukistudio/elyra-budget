@@ -19,6 +19,10 @@ protocol SyncBackend {
     /// Nil if the server has no such file.
     func downloadReceipt(path: String) async throws -> Data?
     func deleteReceipts(_ paths: [String]) async throws
+    /// The signed-in account's own row, if it has one.
+    func accountRow(_ table: AccountSettingsTable) async throws -> SyncRow?
+    /// Writes these columns of that row.
+    func saveAccountRow(_ values: SyncRow, in table: AccountSettingsTable) async throws
 }
 
 /// What this device knows the server has.
@@ -36,6 +40,8 @@ struct SyncState: Codable, Equatable {
     }
 
     var households: [String: Household] = [:]
+    /// Settings of the account as last synced, by table and column.
+    var account: [String: [String: String]]?
     /// "table/rowKey" of entries the user chose to keep on this device only.
     var held: Set<String>?
     /// Held entries to take off this device once the transfer is verified.
@@ -131,6 +137,13 @@ struct SyncEngine {
                 let name = (try? mapping.groups().first { $0.id == id }?.name) ?? "Unbekannt"
                 report.problems.append("„\(name)“: \(error.localizedDescription)")
             }
+        }
+        do {
+            try await syncSettings(state: &state)
+        } catch let error as CancellationError {
+            throw error
+        } catch {
+            report.problems.append("Einstellungen: \(error.localizedDescription)")
         }
         return report
     }

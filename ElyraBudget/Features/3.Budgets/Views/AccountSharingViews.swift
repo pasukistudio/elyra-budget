@@ -34,7 +34,6 @@ struct AccountSharingView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(ProAccessManager.self) private var proAccess
-    @Query(sort: \UserSettings.updatedAt, order: .reverse) private var profiles: [UserSettings]
     @State private var account = AccountService()
     @State private var members: [AreaMember] = []
     @State private var code: String?
@@ -192,7 +191,8 @@ struct AccountSharingView: View {
     private func load() async {
         guard account.isSignedIn else { return }
         do {
-            try await AreaMembers.publishName(profiles.first?.name ?? "")
+            // The sync sends the name the others see here.
+            await SyncCoordinator.shared.sync(modelContext)
             members = try await AreaMembers.list(of: group.id)
         } catch {
             problem = error.localizedDescription
