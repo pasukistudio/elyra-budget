@@ -124,6 +124,10 @@ Stand: 01.12.2026
 - [ ] Ob ein Bereich über das Konto geteilt ist, weiß die App nicht; nach der
       Umstellung fragt sie deshalb bei jedem Verschieben nach.
 
+- [x] Jeder Bereich hat eine Seite mit allen Einstellungen, erreichbar über das
+      Menü oben links und per Tipp in "Bereiche verwalten"; Sortieren über
+      "Reihenfolge" (nach 1.5.2).
+
 ## Eigener Abgleich
 
 - [x] Versuch mit dem SwiftData-Verlauf, danach eigener Abgleich gebaut

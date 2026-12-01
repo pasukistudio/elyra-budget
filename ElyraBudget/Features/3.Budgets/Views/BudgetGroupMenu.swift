@@ -8,19 +8,23 @@ struct BudgetGroupMenu: View {
     let add: () -> Void
     let manage: () -> Void
     let settings: () -> Void
+    /// Opens the page of the selected area.
+    let edit: (BudgetGroup) -> Void
 
     init(
         selection: Binding<BudgetGroup?>,
         groups: [BudgetGroup],
         add: @escaping () -> Void = {},
         manage: @escaping () -> Void,
-        settings: @escaping () -> Void = {}
+        settings: @escaping () -> Void = {},
+        edit: @escaping (BudgetGroup) -> Void = { _ in }
     ) {
         _selection = selection
         self.groups = groups
         self.add = add
         self.manage = manage
         self.settings = settings
+        self.edit = edit
     }
 
     var body: some View {
@@ -41,6 +45,13 @@ struct BudgetGroupMenu: View {
 
             if !groups.isEmpty {
                 Divider()
+            }
+            if let selection {
+                Button {
+                    edit(selection)
+                } label: {
+                    Label("„\(selection.name)“ bearbeiten", systemImage: "pencil")
+                }
             }
             Button(action: add) {
                 Label("Neuen Bereich hinzufügen", systemImage: "plus")

@@ -25,6 +25,8 @@ struct BudgetGroupEditorView: View {
     @State private var roundUpTransactionsEnabled: Bool
     @State private var showingRoundUpConfirmation = false
     @State private var saveErrorMessage: String?
+    /// Carried out once the page is gone, so it never shows a deleted area.
+    @State private var removal: AreaRemoval?
 
     private let iconColumns = Array(
         repeating: GridItem(.flexible(), spacing: 12),
@@ -58,6 +60,10 @@ struct BudgetGroupEditorView: View {
             Form {
                 Section("Budgetbereich") {
                     TextField("Bezeichnung", text: $name)
+                }
+
+                if let group {
+                    BudgetGroupSharingSection(group: group, remove: close)
                 }
 
                 Section {
@@ -148,6 +154,15 @@ struct BudgetGroupEditorView: View {
 
                     PresetColorSelectionView(selection: $selectedColorHex)
                 }
+
+                if let group {
+                    BudgetGroupRemovalSection(group: group, remove: close)
+                }
+            }
+            .onDisappear {
+                if let removal, let group {
+                    removal.perform(on: group, context: modelContext)
+                }
             }
             #if os(macOS)
             .formStyle(.grouped)
@@ -155,7 +170,7 @@ struct BudgetGroupEditorView: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 24)
             #endif
-            .navigationTitle(group == nil ? "Neuer Bereich" : "Bereich bearbeiten")
+            .navigationTitle(group?.name ?? "Neuer Bereich")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -181,6 +196,11 @@ struct BudgetGroupEditorView: View {
             }
             .saveErrorAlert(message: $saveErrorMessage)
         }
+    }
+
+    private func close(_ value: AreaRemoval) {
+        removal = value
+        dismiss()
     }
 
     private var budgetStatusSection: some View {

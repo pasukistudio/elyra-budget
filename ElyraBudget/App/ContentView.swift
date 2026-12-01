@@ -86,6 +86,7 @@ struct ContentView: View {
     var persistedSelectedBudgetGroupID = ""
     @State var showingBudgetGroupManagement = false
     @State var showingNewBudgetGroupEditor = false
+    @State var editingBudgetGroup: BudgetGroup?
     @State var showingMonthlyBudgetPrompt = false
     @State var showingSettings = false
     @State var showingOnboarding = false
@@ -135,6 +136,13 @@ struct ContentView: View {
             }
         }) {
             BudgetGroupManagementView(selectedGroup: $selectedBudgetGroup)
+        }
+        .sheet(item: $editingBudgetGroup) { group in
+            BudgetGroupEditorView(group: group)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .elyraAreaWillBeRemoved)) { note in
+            guard let id = note.object as? UUID, selectedBudgetGroup?.id == id else { return }
+            selectedBudgetGroup = budgetGroups.first { $0.id != id && !$0.isArchived }
         }
         .sheet(isPresented: $showingNewBudgetGroupEditor) {
             BudgetGroupEditorView(group: nil) { createdGroup in

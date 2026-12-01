@@ -413,7 +413,8 @@ extension ContentView {
                 groups: budgetGroups,
                 add: { showingNewBudgetGroupEditor = true },
                 manage: { showingBudgetGroupManagement = true },
-                settings: { showingSettings = true }
+                settings: { showingSettings = true },
+                edit: { editingBudgetGroup = $0 }
             )
         }
 

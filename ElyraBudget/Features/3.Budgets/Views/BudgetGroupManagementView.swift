@@ -1,4 +1,3 @@
-import Supabase
 import SwiftData
 import SwiftUI
 import os
@@ -22,14 +21,9 @@ struct BudgetGroupManagementView: View {
         sort: [SortDescriptor<BudgetGroup>(\.updatedAt, order: .reverse)]
     ) private var archivedGroups: [BudgetGroup]
 
-    @State private var sharingGroup: BudgetGroup?
-    @State private var invitingGroup: BudgetGroup?
+    @State private var editingGroup: BudgetGroup?
     @State private var showingJoin = false
-    /// Left in the sharing page; removed once that is closed.
-    @State private var leftGroup: BudgetGroup?
-    @State private var takeOverGroup: BudgetGroup?
-    @State private var groupPendingTakeOver: BudgetGroup?
-    @State private var showingProUpgrade = false
+    @State private var isReordering = false
     @State private var groupPendingDeletion: BudgetGroup?
     @State private var saveErrorMessage: String?
 
@@ -42,75 +36,29 @@ struct BudgetGroupManagementView: View {
             List {
                 Section("Budgetbereiche") {
                     ForEach(groups) { group in
-                        HStack(spacing: 12) {
-                            IconBadgeView(
-                                iconName: group.iconName,
-                                color: Color(hexString: group.iconColorHex),
-                                size: 34
-                            )
-                            Text(group.name)
-                                .foregroundStyle(.primary)
-                            Spacer()
-
-                            Menu {
-                                Button {
-                                    if AppRuntimeConfiguration.isAccountSwitched {
-                                        // Members may look and leave without Pro.
-                                        invitingGroup = group
-                                    } else if proAccess.hasPro {
-                                        sharingGroup = group
-                                    } else {
-                                        showingProUpgrade = true
-                                    }
-                                } label: {
-                                    Label(
-                                        AppRuntimeConfiguration.isAccountSwitched ? "Teilen & Mitglieder" : "Bereich teilen",
-                                        systemImage: "person.2.badge.plus"
-                                    )
+                        Button {
+                            editingGroup = group
+                        } label: {
+                            HStack(spacing: 12) {
+                                IconBadgeView(
+                                    iconName: group.iconName,
+                                    color: Color(hexString: group.iconColorHex),
+                                    size: 34
+                                )
+                                Text(group.name)
+                                    .foregroundStyle(.primary)
+                                Spacer()
+                                if !isReordering {
+                                    Image(systemName: "chevron.right")
+                                        .font(.footnote.weight(.semibold))
+                                        .foregroundStyle(.tertiary)
                                 }
-
-                                if !AppRuntimeConfiguration.isAccountSwitched, isSharedAreaParticipant(group) {
-                                    Button {
-                                        groupPendingTakeOver = group
-                                    } label: {
-                                        Label(
-                                            "Auf mein iCloud-Konto verschieben",
-                                            systemImage: "icloud.and.arrow.up"
-                                        )
-                                    }
-                                }
-
-                                Button {
-                                    guard groups.count > 1 else { return }
-                                    archive(group)
-                                } label: {
-                                    Label("Archivieren", systemImage: "archivebox")
-                                }
-                                .disabled(groups.count == 1)
-
-                                Button(role: .destructive) {
-                                    groupPendingDeletion = group
-                                } label: {
-                                    Label(removalActionTitle(for: group), systemImage: "trash")
-                                }
-                                .disabled(groups.count == 1)
-                            } label: {
-                                Image(systemName: "ellipsis.circle")
-                                    .foregroundStyle(.secondary)
                             }
-                            .accessibilityLabel("Optionen für \(group.name)")
+                            .contentShape(Rectangle())
                         }
-                        .contentShape(Rectangle())
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button {
-                                guard groups.count > 1 else { return }
-                                archive(group)
-                            } label: {
-                                Label("Archivieren", systemImage: "archivebox")
-                            }
-                            .tint(.orange)
-                            .disabled(groups.count == 1)
-                        }
+                        .buttonStyle(.plain)
+                        .disabled(isReordering)
+                        .accessibilityHint("Öffnet die Einstellungen des Bereichs")
                     }
                     .onMove { source, destination in
                         var reordered = groups
@@ -120,9 +68,6 @@ struct BudgetGroupManagementView: View {
                         } catch {
                             saveErrorMessage = "Die Reihenfolge konnte nicht gespeichert werden."
                         }
-                    }
-                    if groups.count == 1 {
-                        Text("Der letzte aktive Bereich kann nicht archiviert werden.")
                     }
                 }
 
@@ -169,7 +114,7 @@ struct BudgetGroupManagementView: View {
                 }
             }
             #if os(iOS)
-            .environment(\.editMode, .constant(.active))
+            .environment(\.editMode, .constant(isReordering ? .active : .inactive))
             #else
             .listStyle(.inset)
             .frame(maxWidth: 820)
@@ -181,63 +126,27 @@ struct BudgetGroupManagementView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
+                #if os(iOS)
+                if groups.count > 1 {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(isReordering ? "Sortiert" : "Reihenfolge") {
+                            withAnimation { isReordering.toggle() }
+                        }
+                    }
+                }
+                #endif
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig") { dismiss() }
                 }
             }
-            .sheet(item: $sharingGroup) { group in
-                NavigationStack {
-                    CloudKitSharingView(group: group)
-                        .ignoresSafeArea()
-                        .navigationTitle("Bereich teilen")
-                        #if os(iOS)
-                        .navigationBarTitleDisplayMode(.inline)
-                        #endif
-                }
+            .sheet(item: $editingGroup) { group in
+                BudgetGroupEditorView(group: group)
             }
             #if DEBUG
-            .sheet(item: $invitingGroup, onDismiss: forgetLeftGroup) { group in
-                AccountSharingView(group: group) { leftGroup = group }
-            }
             .sheet(isPresented: $showingJoin) {
                 AccountJoinView()
             }
             #endif
-            .sheet(item: $takeOverGroup) { group in
-                NavigationStack {
-                    CloudKitSharingView(group: group, takeOverOwnership: true)
-                        .ignoresSafeArea()
-                        .navigationTitle("Auf mein Konto verschieben")
-                        #if os(iOS)
-                        .navigationBarTitleDisplayMode(.inline)
-                        #endif
-                }
-            }
-            .alert(
-                "Auf dein iCloud-Konto verschieben?",
-                isPresented: Binding(
-                    get: { groupPendingTakeOver != nil },
-                    set: { if !$0 { groupPendingTakeOver = nil } }
-                )
-            ) {
-                Button("Verschieben") {
-                    guard proAccess.hasPro else {
-                        groupPendingTakeOver = nil
-                        showingProUpgrade = true
-                        return
-                    }
-                    takeOverGroup = groupPendingTakeOver
-                    groupPendingTakeOver = nil
-                }
-                Button("Abbrechen", role: .cancel) {
-                    groupPendingTakeOver = nil
-                }
-            } message: {
-                Text("Der Bereich wird danach in deinem iCloud-Speicher abgelegt und zählt zu deinem Speicherplatz. Lade die andere Person anschließend erneut ein. Sobald sie die Einladung annimmt, wird ihr alter Bereich gelöscht und ihr Speicher frei. Bis dahin wird nicht zwischen euch synchronisiert. Deine Daten bleiben erhalten.")
-            }
-            .sheet(isPresented: $showingProUpgrade) {
-                ProUpgradeView(feature: "Geteilte Budgetbereiche")
-            }
             .alert(
                 removalAlertTitle,
                 isPresented: Binding(
@@ -285,43 +194,8 @@ struct BudgetGroupManagementView: View {
         return "Der Bereich \(group.name) und alle darin enthaltenen Daten werden dauerhaft gelöscht."
     }
 
-    #if DEBUG
-    private func forgetLeftGroup() {
-        guard let group = leftGroup else { return }
-        leftGroup = nil
-        if selectedGroup?.id == group.id {
-            selectedGroup = nil
-        }
-        Task {
-            do {
-                // A running sync must not write its memory back afterwards.
-                while SyncCoordinator.shared.isRunning {
-                    try await Task.sleep(for: .milliseconds(200))
-                }
-                let store = SyncStateStore(user: try await BackendClient.shared.auth.session.user.id)
-                try AreaMembers.forget(group, context: modelContext, loadState: store.load, saveState: store.save)
-            } catch {
-                saveErrorMessage = "Der Bereich konnte nicht entfernt werden."
-            }
-        }
-    }
-    #endif
-
     private var repository: any BudgetGroupRepository {
         SwiftDataBudgetGroupRepository(modelContext: modelContext)
-    }
-
-    private func archive(_ group: BudgetGroup) {
-        guard groups.count > 1 else {
-            saveErrorMessage = "Mindestens ein Budgetbereich muss aktiv bleiben."
-            return
-        }
-
-        do {
-            try repository.archive(group)
-        } catch {
-            saveErrorMessage = "Der Budgetbereich konnte nicht archiviert werden."
-        }
     }
 
     private func delete(_ group: BudgetGroup) {
