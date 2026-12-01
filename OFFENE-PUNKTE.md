@@ -139,8 +139,9 @@ Stand: 01.12.2026
       Bereich verschieben.
 
 - [x] "Persönlich" lässt sich nicht mehr teilen (nach 1.5.2). Erkannt am Namen.
-- [ ] Wer "Persönlich" umbenennt, kann den Bereich wieder teilen; auf dem Server
-      wird nichts davon geprüft.
+- [x] Der Name "Persönlich" ist gesperrt, ein zweiter Bereich kann nicht so
+      heißen.
+- [ ] Dass "Persönlich" privat bleibt, prüft nur die App, nicht der Server.
 
 ## Eigener Abgleich
 

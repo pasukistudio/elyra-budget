@@ -10,6 +10,7 @@ struct BudgetGroupEditorView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.appCurrencyCode) private var currencyCode
     @Query private var transactions: [Transaction]
+    @Query private var allGroups: [BudgetGroup]
     @Query private var savingsGoals: [SavingsGoal]
     @Query private var savingsContributions: [SavingsContribution]
     @State private var name: String
@@ -58,8 +59,18 @@ struct BudgetGroupEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Budgetbereich") {
+                Section {
                     TextField("Bezeichnung", text: $name)
+                        .disabled(keepsName)
+                        .foregroundStyle(keepsName ? .secondary : .primary)
+                } header: {
+                    Text("Budgetbereich")
+                } footer: {
+                    if keepsName {
+                        Text("„Persönlich“ behält seinen Namen.")
+                    } else if isNameTaken {
+                        Text("Es gibt schon einen Bereich „Persönlich“.")
+                    }
                 }
 
                 if let group {
@@ -191,11 +202,19 @@ struct BudgetGroupEditorView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Speichern") { save() }
-                        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isNameTaken)
                 }
             }
             .saveErrorAlert(message: $saveErrorMessage)
         }
+    }
+
+    private var keepsName: Bool {
+        BudgetGroup.keepsName(group, among: allGroups)
+    }
+
+    private var isNameTaken: Bool {
+        BudgetGroup.isNameTaken(name, for: group, among: allGroups)
     }
 
     private func close(_ value: AreaRemoval) {

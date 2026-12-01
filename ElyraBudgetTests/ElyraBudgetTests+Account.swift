@@ -38,6 +38,24 @@ extension ElyraBudgetTests {
         #expect(AccountSharingText.problem("Keine Verbindung") == "Keine Verbindung")
     }
 
+    @Test @MainActor func personalAreaKeepsItsNameAndStaysTheOnlyOne() {
+        let personal = BudgetGroup(name: "Persönlich")
+        let home = BudgetGroup(name: "Haushalt")
+        let both = [personal, home]
+
+        #expect(BudgetGroup.keepsName(personal, among: both))
+        #expect(!BudgetGroup.keepsName(home, among: both))
+        #expect(!BudgetGroup.keepsName(nil, among: both))
+        #expect(BudgetGroup.isNameTaken("persönlich", for: home, among: both))
+        #expect(BudgetGroup.isNameTaken("Persönlich", for: nil, among: both))
+        #expect(!BudgetGroup.isNameTaken("Persönlich", for: personal, among: both))
+        #expect(!BudgetGroup.isNameTaken("Persönlich", for: nil, among: [home]))
+
+        // Two of them, for example after a sync: both can be renamed.
+        let second = BudgetGroup(name: "Persönlich")
+        #expect(!BudgetGroup.keepsName(personal, among: [personal, second]))
+    }
+
     @Test @MainActor func onlyThePersonalAreaStaysPrivate() {
         #expect(BudgetGroup(name: "Persönlich").isPersonal)
         #expect(BudgetGroup(name: " persönlich ").isPersonal)

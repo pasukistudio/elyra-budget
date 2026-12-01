@@ -81,8 +81,24 @@ final class BudgetGroup {
     /// The area for oneself, recognised by its name. It is not offered for
     /// sharing.
     var isPersonal: Bool {
+        Self.isPersonalName(name)
+    }
+
+    static func isPersonalName(_ name: String) -> Bool {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
             .localizedCaseInsensitiveCompare("Persönlich") == .orderedSame
+    }
+
+    /// The personal area keeps its name. If there are two of them, one has to
+    /// be renamable.
+    static func keepsName(_ group: BudgetGroup?, among all: [BudgetGroup]) -> Bool {
+        guard let group, group.isPersonal else { return false }
+        return !all.contains { $0 !== group && $0.isPersonal }
+    }
+
+    /// Only one area can be the personal one.
+    static func isNameTaken(_ name: String, for group: BudgetGroup?, among all: [BudgetGroup]) -> Bool {
+        isPersonalName(name) && group?.isPersonal != true && all.contains { $0 !== group && $0.isPersonal }
     }
 
     func monthlyBudget(for month: Date, calendar: Calendar = .current) -> Decimal {
