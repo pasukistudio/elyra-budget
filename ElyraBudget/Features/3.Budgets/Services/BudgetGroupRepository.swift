@@ -190,7 +190,9 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
         for (key, kind) in records {
             CloudKitSharedAreaService.finalizeDeletion(key: key, kind: kind, groupID: groupID)
         }
-        if CloudKitSharedAreaService.isShared(groupID: groupID) {
+        // After the switch to the account, what iCloud holds stays there.
+        if !AppRuntimeConfiguration.isAccountSwitched,
+           CloudKitSharedAreaService.isShared(groupID: groupID) {
             CloudKitSharedAreaService.suppressSharedArea(groupID: groupID)
             Task {
                 do {

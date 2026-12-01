@@ -21,47 +21,53 @@ enum AccountSharingText {
     }
 }
 
-/// Creates a code that lets one other person join the area.
-struct AccountInviteView: View {
+/// Who shares the area, inviting others and leaving it.
+struct AccountSharingView: View {
     let group: BudgetGroup
+    /// The user left; the caller removes the local copy once this is closed.
+    let onLeft: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(ProAccessManager.self) private var proAccess
+    @Query(sort: \UserSettings.updatedAt, order: .reverse) private var profiles: [UserSettings]
     @State private var account = AccountService()
+    @State private var members: [AreaMember] = []
     @State private var code: String?
+    @State private var problem: String?
+    @State private var isWorking = false
+    @State private var removing: AreaMember?
+    @State private var confirmingLeave = false
+    @State private var showingUpgrade = false
+
+    private var me: AreaMember? { members.first(where: \.isMe) }
+    /// An area the account does not have yet belongs to whoever shares it.
+    private var isOwner: Bool { me?.isOwner ?? true }
 
     var body: some View {
         NavigationStack {
             Form {
                 if !account.isSignedIn {
                     SignInSections(account: account)
-                } else if let code {
-                    Section {
-                        Text(code)
-                            .font(.title2.monospaced())
-                            .frame(maxWidth: .infinity)
-                            .textSelection(.enabled)
-                        ShareLink(item: AccountSharingText.invitation(area: group.name, code: code)) {
-                            Label("Einladung verschicken", systemImage: "square.and.arrow.up")
-                        }
-                    } footer: {
-                        Text("Der Code gilt sieben Tage und für eine Person.")
-                    }
                 } else {
-                    Section {
-                        Text("Wer mit deinem Code beitritt, sieht alles in „\(group.name)“ – Buchungen, Notizen und Belege – und kann es ändern.")
-                        Button(account.isWorking ? "Wird erstellt …" : "Einladungscode erstellen") {
-                            Task {
-                                code = await account.invite(to: group, context: modelContext)
+                    if !members.isEmpty { memberSection }
+                    if isOwner {
+                        inviteSection
+                    } else {
+                        Section {
+                            Button("Bereich verlassen", role: .destructive) {
+                                confirmingLeave = true
                             }
+                        } footer: {
+                            Text("Der Bereich verschwindet von deinem iPhone. Die anderen behalten alles.")
                         }
                     }
                 }
 
-                AccountSharingProblem(message: account.errorMessage)
+                AccountSharingProblem(message: problem ?? account.errorMessage)
             }
-            .disabled(account.isWorking)
-            .navigationTitle("Bereich teilen")
+            .disabled(account.isWorking || isWorking)
+            .navigationTitle("Teilen")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -70,7 +76,129 @@ struct AccountInviteView: View {
                     Button("Fertig") { dismiss() }
                 }
             }
+            .alert(
+                "Aus dem Bereich entfernen?",
+                isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+                presenting: removing
+            ) { member in
+                Button("Entfernen", role: .destructive) {
+                    Task { await remove(member) }
+                }
+                Button("Abbrechen", role: .cancel) {}
+            } message: { member in
+                Text("\(member.title) bekommt keine Änderungen mehr. Was schon auf dem anderen iPhone liegt, bleibt dort.")
+            }
+            .alert("Bereich verlassen?", isPresented: $confirmingLeave) {
+                Button("Verlassen", role: .destructive) {
+                    Task { await leave() }
+                }
+                Button("Abbrechen", role: .cancel) {}
+            } message: {
+                Text("„\(group.name)“ wird von diesem iPhone entfernt. Zurück kommst du nur mit einem neuen Einladungscode.")
+            }
+            .sheet(isPresented: $showingUpgrade) {
+                ProUpgradeView(feature: "Geteilte Budgetbereiche")
+            }
             .task { await account.observeSession() }
+            .task(id: account.isSignedIn) { await load() }
+        }
+    }
+
+    private var memberSection: some View {
+        Section("Mitglieder") {
+            ForEach(members) { member in
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(member.title)
+                        if member.isOwner {
+                            Text("Hat den Bereich angelegt")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        } else if let joined = member.joined {
+                            Text("Dabei seit \(joined.formatted(date: .long, time: .omitted))")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    if isOwner, !member.isMe {
+                        Button("Entfernen", role: .destructive) { removing = member }
+                            .buttonStyle(.borderless)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var inviteSection: some View {
+        if let code {
+            Section {
+                Text(code)
+                    .font(.title2.monospaced())
+                    .frame(maxWidth: .infinity)
+                    .textSelection(.enabled)
+                ShareLink(item: AccountSharingText.invitation(area: group.name, code: code)) {
+                    Label("Einladung verschicken", systemImage: "square.and.arrow.up")
+                }
+            } footer: {
+                Text("Der Code gilt sieben Tage und für eine Person.")
+            }
+        } else {
+            Section {
+                Text("Wer mit deinem Code beitritt, sieht alles in „\(group.name)“ – Buchungen, Notizen und Belege – und kann es ändern.")
+                Button(account.isWorking ? "Wird erstellt …" : "Einladungscode erstellen") {
+                    // Inviting needs Pro; joining and leaving are free.
+                    guard proAccess.hasPro else {
+                        showingUpgrade = true
+                        return
+                    }
+                    Task {
+                        problem = nil
+                        code = await account.invite(to: group, context: modelContext)
+                        await load()
+                    }
+                }
+            }
+        }
+    }
+
+    private func load() async {
+        guard account.isSignedIn else { return }
+        do {
+            try await AreaMembers.publishName(profiles.first?.name ?? "")
+            members = try await AreaMembers.list(of: group.id)
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
+    private func remove(_ member: AreaMember) async {
+        isWorking = true
+        defer { isWorking = false }
+        problem = nil
+        do {
+            try await AreaMembers.remove(member.id, from: group.id)
+            code = nil
+            await load()
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
+    private func leave() async {
+        guard let me else { return }
+        isWorking = true
+        defer { isWorking = false }
+        problem = nil
+        do {
+            // Send what is still unsent before access ends.
+            await SyncCoordinator.shared.sync(modelContext)
+            try await AreaMembers.remove(me.id, from: group.id)
+            onLeft()
+            dismiss()
+        } catch {
+            problem = error.localizedDescription
         }
     }
 }

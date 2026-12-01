@@ -91,7 +91,12 @@ final class AccountService {
 
     func join(code: String, context: ModelContext) async -> Bool {
         let joined = await perform {
-            try await HouseholdInvitation.accept(code)
+            let household = try await HouseholdInvitation.accept(code)
+            // Someone who was a member before gets the area anew.
+            let store = SyncStateStore(user: try await client.auth.session.user.id)
+            var state = store.load()
+            state.households[SyncFormat.key(household)] = nil
+            try store.save(state)
         }
         if joined {
             await SyncCoordinator.shared.sync(context)

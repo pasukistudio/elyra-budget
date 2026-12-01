@@ -40,10 +40,13 @@ enum HouseholdInvitation {
         return code
     }
 
-    static func accept(_ code: String) async throws {
+    /// Returns the area that was joined.
+    @discardableResult
+    static func accept(_ code: String) async throws -> UUID {
         try await BackendClient.shared
             .rpc("accept_invitation", params: ["code": normalize(code)])
             .execute()
+            .value
     }
 }
 #endif

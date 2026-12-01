@@ -71,6 +71,11 @@ In der Bereichsverwaltung: "Bereich teilen" erstellt einen Einladungscode mit
 fertigem Text zum Verschicken (braucht Pro), "Bereich beitreten" nimmt einen
 Code an (frei).
 
+"Teilen & Mitglieder" zeigt, wer dabei ist (mit dem Namen aus den
+Einstellungen). Wer den Bereich angelegt hat, kann andere entfernen; alle
+anderen können ihn verlassen. Beim Verlassen verschwindet der Bereich vom
+eigenen Gerät, im Konto bleibt alles.
+
 ## Neuinstallation und neues iPhone
 
 Wer schon umgestellt hat, sieht auf einem leeren Gerät "Willkommen zurück",

@@ -1,3 +1,4 @@
+import Supabase
 import SwiftData
 import SwiftUI
 import os
@@ -24,6 +25,8 @@ struct BudgetGroupManagementView: View {
     @State private var sharingGroup: BudgetGroup?
     @State private var invitingGroup: BudgetGroup?
     @State private var showingJoin = false
+    /// Left in the sharing page; removed once that is closed.
+    @State private var leftGroup: BudgetGroup?
     @State private var takeOverGroup: BudgetGroup?
     @State private var groupPendingTakeOver: BudgetGroup?
     @State private var showingProUpgrade = false
@@ -51,17 +54,19 @@ struct BudgetGroupManagementView: View {
 
                             Menu {
                                 Button {
-                                    // Inviting needs Pro; joining is free.
-                                    if !proAccess.hasPro {
-                                        showingProUpgrade = true
-                                    } else if AppRuntimeConfiguration.isAccountSwitched {
-                                        // After the switch nothing new goes to iCloud.
+                                    if AppRuntimeConfiguration.isAccountSwitched {
+                                        // Members may look and leave without Pro.
                                         invitingGroup = group
-                                    } else {
+                                    } else if proAccess.hasPro {
                                         sharingGroup = group
+                                    } else {
+                                        showingProUpgrade = true
                                     }
                                 } label: {
-                                    Label("Bereich teilen", systemImage: "person.2.badge.plus")
+                                    Label(
+                                        AppRuntimeConfiguration.isAccountSwitched ? "Teilen & Mitglieder" : "Bereich teilen",
+                                        systemImage: "person.2.badge.plus"
+                                    )
                                 }
 
                                 if !AppRuntimeConfiguration.isAccountSwitched, isSharedAreaParticipant(group) {
@@ -191,8 +196,8 @@ struct BudgetGroupManagementView: View {
                 }
             }
             #if DEBUG
-            .sheet(item: $invitingGroup) { group in
-                AccountInviteView(group: group)
+            .sheet(item: $invitingGroup, onDismiss: forgetLeftGroup) { group in
+                AccountSharingView(group: group) { leftGroup = group }
             }
             .sheet(isPresented: $showingJoin) {
                 AccountJoinView()
@@ -274,8 +279,33 @@ struct BudgetGroupManagementView: View {
         if isSharedAreaParticipant(group) {
             return "Du verlässt \(group.name). Deine lokale Kopie wird entfernt; die Daten der anderen Teilnehmenden bleiben erhalten."
         }
+        if AppRuntimeConfiguration.isAccountSwitched {
+            return "Der Bereich \(group.name) wird von diesem Gerät gelöscht. Im Konto und bei anderen bleibt er. Geteilte Bereiche verlässt du unter „Teilen & Mitglieder“."
+        }
         return "Der Bereich \(group.name) und alle darin enthaltenen Daten werden dauerhaft gelöscht."
     }
+
+    #if DEBUG
+    private func forgetLeftGroup() {
+        guard let group = leftGroup else { return }
+        leftGroup = nil
+        if selectedGroup?.id == group.id {
+            selectedGroup = nil
+        }
+        Task {
+            do {
+                // A running sync must not write its memory back afterwards.
+                while SyncCoordinator.shared.isRunning {
+                    try await Task.sleep(for: .milliseconds(200))
+                }
+                let store = SyncStateStore(user: try await BackendClient.shared.auth.session.user.id)
+                try AreaMembers.forget(group, context: modelContext, loadState: store.load, saveState: store.save)
+            } catch {
+                saveErrorMessage = "Der Bereich konnte nicht entfernt werden."
+            }
+        }
+    }
+    #endif
 
     private var repository: any BudgetGroupRepository {
         SwiftDataBudgetGroupRepository(modelContext: modelContext)

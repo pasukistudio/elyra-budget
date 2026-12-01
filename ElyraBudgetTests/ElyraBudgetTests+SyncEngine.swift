@@ -19,8 +19,11 @@ final class FakeSyncServer: SyncBackend {
 
     struct Offline: Error {}
 
+    /// Households the signed-in person has left.
+    var left: Set<String> = []
+
     func householdIDs() async throws -> [UUID] {
-        (tables[.households] ?? [:]).keys.compactMap(UUID.init(uuidString:))
+        (tables[.households] ?? [:]).keys.filter { !left.contains($0) }.compactMap(UUID.init(uuidString:))
     }
 
     func sequence(of household: UUID) async throws -> Int {
@@ -147,6 +150,48 @@ extension ElyraBudgetTests {
         try await first.sync()
         try await second.sync()
         return (server, first, second)
+    }
+
+    @Test func leavingAnAreaDeletesNothingInTheAccount() async throws {
+        let (server, first, second) = try await pair()
+        let group = try #require(second.all(BudgetGroup.self).first)
+        let key = SyncFormat.key(group.id)
+
+        server.left = [key]
+        try AreaMembers.forget(
+            group, context: second.context,
+            loadState: { second.state }, saveState: { second.state = $0 }
+        )
+        let uploads = server.uploads
+        let report = try await second.sync()
+
+        #expect(report.deletedRemotely == 0 && report.problems.isEmpty)
+        #expect(try second.all(Transaction.self).isEmpty)
+        // The device keeps an area of its own to book into.
+        #expect(try second.all(BudgetGroup.self).map(\.name) == ["Persönlich"])
+        try await first.sync()
+        #expect(try first.all(Transaction.self).count == 1)
+        #expect(server.uploads > uploads)
+
+        // Joined again: everything comes back.
+        server.left = []
+        try await second.sync()
+        #expect(try second.all(Transaction.self).count == 1)
+    }
+
+    @Test func memberListNamesTheOwnerAndMe() {
+        let me = UUID()
+        let other = UUID()
+        let members = AreaMembers.members(
+            rows: [
+                ["user_id": SyncFormat.value(other), "role": .string("owner")],
+                ["user_id": SyncFormat.value(me), "role": .string("member")]
+            ],
+            profiles: [["id": SyncFormat.value(other), "display_name": .string("Kim")]],
+            me: me
+        )
+        #expect(members.map(\.title) == ["Kim", "Ohne Namen (du)"])
+        #expect(members.map(\.isOwner) == [true, false])
     }
 
     @Test func syncCopiesEverythingToASecondDevice() async throws {

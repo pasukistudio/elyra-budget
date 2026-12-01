@@ -56,9 +56,13 @@ Stand: 01.12.2026
 - [ ] Einstellungen (Name, Darstellung) werden nicht abgeglichen.
 - [x] Teilen und Beitreten über das Konto in der Bereichsverwaltung
       (01.12.2026, Debug-Build). Mit echter Anmeldung von dort noch zu prüfen.
-- [ ] Nach der Umstellung: Bereich verlassen und Mitglieder entfernen fehlen.
-      "Bereich löschen" entfernt nur die Kopie auf dem Gerät; im Konto und bei
-      den anderen bleibt alles.
+- [x] Mitgliederliste, "Bereich verlassen" und Entfernen unter "Teilen &
+      Mitglieder" (01.12.2026, Debug-Build). Mit echten Konten noch zu prüfen.
+- [ ] Wer entfernt wurde, bekommt keinen eigenen Hinweis mit der Möglichkeit,
+      die Kopie loszuwerden.
+- [ ] Wer einen Bereich angelegt hat, kann ihn nicht im Konto löschen oder
+      abgeben; "Bereich löschen" entfernt nur die Kopie auf dem Gerät.
+- [ ] Namen der Mitglieder liegen in `profiles`: in die Datenschutzerklärung.
 
 ## Pro
 
