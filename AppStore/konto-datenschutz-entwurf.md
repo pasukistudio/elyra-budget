@@ -14,8 +14,12 @@ Diese Punkte stehen unten in [Klammern] oder hängen davon ab:
 2. **Gelöschte Einträge bleiben auf dem Server.** Eine gelöschte Buchung wird
    heute nur als gelöscht markiert; Titel, Betrag und Notiz bleiben, bis der
    Bereich oder das Konto gelöscht wird. Empfehlung: den Inhalt nach einer
-   Frist (etwa 30 Tage) auf dem Server entfernen. Bis dahin muss der Text es
-   so sagen, wie er unten steht.
+   30 Tagen auf dem Server entfernen (`supabase/design/purge-deleted.sql`).
+   Solange das nicht ausgeführt ist, muss der Text es so sagen, wie er unten
+   steht. Danach lautet der erste Punkt unter "Speicherdauer und Löschen":
+   "Einzelne gelöschte Einträge werden als gelöscht markiert, damit andere
+   Geräte davon erfahren; ihr Inhalt wird nach 30 Tagen vom Server entfernt,
+   Belegdateien sofort."
 3. **Tarif und Datensicherung:** Wie lange Supabase Sicherungen und
    Server-Protokolle aufbewahrt, hängt vom Tarif ab. Werte dort nachsehen.
 4. **Mailversand (SMTP):** Anbieter nennen, sobald die E-Mail-Anmeldung geht.

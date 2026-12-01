@@ -19,6 +19,9 @@ PowerSync bleibt eine spätere Möglichkeit, wenn die App stark wächst.
 - Löschen heißt `deleted_at` setzen. Geräte erfahren so davon. Gelöschtes
   bleibt gelöscht, auch wenn ein anderes Gerät den Eintrag noch bearbeitet.
 
+- 30 Tage nach der Löschung leert der Server den Inhalt, die Markierung bleibt
+  (`purge-deleted.sql`, noch nicht ausgeführt).
+
 ## Wie Änderungen erkannt werden
 
 Das Gerät merkt sich je Datensatz einen Fingerabdruck des zuletzt abgeglichenen

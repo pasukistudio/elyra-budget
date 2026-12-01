@@ -276,6 +276,26 @@ extension ElyraBudgetTests {
         #expect(text(.member) == nil && text(.checking) == nil)
     }
 
+    /// After 30 days the server keeps only the mark that something was deleted.
+    @Test func anEmptiedDeletionStillReachesADeviceThatWasAway() async throws {
+        let (server, first, second) = try await pair()
+        let booking = try #require(first.all(Transaction.self).first)
+        let key = SyncFormat.key(booking.id)
+        first.context.delete(booking)
+        try await first.sync()
+        server.tables[.transactions]?[key]?["title"] = .string("")
+        server.tables[.transactions]?[key]?["amount"] = .int(0)
+        server.tables[.transactions]?[key]?["budget_id"] = .null
+
+        let report = try await second.sync()
+        #expect(report.problems.isEmpty)
+        #expect(try second.all(Transaction.self).isEmpty)
+
+        let new = try FakeDevice(server: server)
+        try await new.sync()
+        #expect(try new.all(Transaction.self).isEmpty)
+    }
+
     @Test func memberListNamesTheOwnerAndMe() {
         let me = UUID()
         let other = UUID()

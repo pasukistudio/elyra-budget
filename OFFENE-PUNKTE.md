@@ -14,8 +14,10 @@ Stand: 01.12.2026
 - [ ] Entwurf für Datenschutzerklärung, App-Store-Angaben und
       `PrivacyInfo.xcprivacy` prüfen: `AppStore/konto-datenschutz-entwurf.md`
       (01.12.2026, nicht rechtlich geprüft).
-- [ ] Gelöschte Einträge behalten ihren Inhalt auf dem Server, bis Bereich oder
-      Konto gelöscht werden. Vorschlag: Inhalt nach etwa 30 Tagen entfernen.
+- [ ] Gelöschte Einträge nach 30 Tagen auf dem Server leeren: geschrieben
+      (`supabase/design/purge-deleted.sql`), **noch nicht ausgeführt**; danach
+      `check-purge-deleted.sql` (erwartet: sechsmal true) und den
+      Datenschutz-Entwurf anpassen.
 - [ ] Datenschutzangaben im App Store und Datenschutzerklärung um Supabase
       ergänzen, später auch um den Mailversand. Auch Belegfotos liegen dann
       dort.
@@ -222,6 +224,11 @@ Danach verbessert:
 - [ ] Website erst zusammen mit diesem Update veröffentlichen.
 
 ## Eigener Abgleich
+
+- [ ] **Fehler:** Monatsbudget entfernen, abgleichen, für denselben Monat neu
+      setzen: Beim nächsten Abgleich verschwindet der neue Wert auf allen
+      Geräten, weil die abgeleitete ID auf dem Server gelöscht bleibt
+      (01.12.2026 mit nachgebildetem Server bestätigt).
 
 - [x] Versuch mit dem SwiftData-Verlauf, danach eigener Abgleich gebaut
       (`supabase/design/sync.md`).
