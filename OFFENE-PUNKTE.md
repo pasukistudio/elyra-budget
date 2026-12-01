@@ -57,7 +57,8 @@ Stand: 01.12.2026
 - [x] Teilen und Beitreten über das Konto in der Bereichsverwaltung
       (01.12.2026, Debug-Build). Mit echter Anmeldung von dort noch zu prüfen.
 - [x] Mitgliederliste, "Bereich verlassen" und Entfernen unter "Teilen &
-      Mitglieder" (01.12.2026, Debug-Build). Mit echten Konten noch zu prüfen.
+      Mitglieder" (01.12.2026, Debug-Build). Verlassen mit echten Konten geprüft;
+      Entfernen durch den Eigentümer noch nicht.
 - [ ] Wer entfernt wurde, bekommt keinen eigenen Hinweis mit der Möglichkeit,
       die Kopie loszuwerden.
 - [ ] Wer einen Bereich angelegt hat, kann ihn nicht im Konto löschen oder
