@@ -339,4 +339,16 @@ extension ElyraBudgetTests {
         #expect(CloudKitSharedAreaService.isReplacedOwnerZone(ownerName: "_sophie", for: groupID))
         #expect(!CloudKitSharedAreaService.isReplacedOwnerZone(ownerName: "_other", for: groupID))
     }
+
+    @Test @MainActor func capturedPhotoIsStoredAsJPEGReceipt() throws {
+        let jpeg = Data([0xFF, 0xD8, 1, 2, 3])
+        let photo = try TransactionReceiptService.importPhoto(jpeg, date: Date(timeIntervalSince1970: 1_800_000_000))
+        defer { TransactionReceiptService.url(for: photo.filename).map { try? FileManager.default.removeItem(at: $0) } }
+
+        #expect(photo.filename.hasSuffix("-Beleg-2027-01-15.jpg"))
+        #expect(TransactionReceiptService.displayName(for: photo.filename) == "Beleg-2027-01-15.jpg")
+        #expect(TransactionReceiptService.displayName(for: "Rechnung-Mai.pdf") == "Rechnung-Mai.pdf")
+        #expect(photo.data == jpeg)
+        #expect(TransactionReceiptService.data(for: photo.filename) == jpeg)
+    }
 }

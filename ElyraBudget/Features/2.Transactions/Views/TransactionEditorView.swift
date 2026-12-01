@@ -5,6 +5,7 @@
 //  Created by Pascal Smigielski on 06.08.26.
 //
 
+import PhotosUI
 import SwiftData
 import OSLog
 import QuickLook
@@ -65,6 +66,9 @@ struct TransactionEditorView: View {
 
     @State private var showingBudgetMenu = false
     @State private var showingReceiptImporter = false
+    @State private var showingReceiptCamera = false
+    @State private var showingReceiptLibrary = false
+    @State private var pickedPhoto: PhotosPickerItem?
     @State private var showingReceiptPreview = false
     @State private var showingProUpgrade = false
     @State private var saveErrorMessage: String?
@@ -209,22 +213,64 @@ struct TransactionEditorView: View {
                 do {
                     guard let url = try result.get().first else { return }
                     let filename = try TransactionReceiptService.importFile(from: url)
-                    let data = TransactionReceiptService.syncableData(for: filename)
-                    #if DEBUG
-                    // With an account the receipt has to fit on the server.
-                    if AppRuntimeConfiguration.isAccountSwitched,
-                       let data, data.count > SyncReceipt.sizeLimit {
-                        saveErrorMessage = "Der Beleg ist zu groß. PDFs dürfen höchstens 2 MB haben."
-                        return
-                    }
-                    #endif
-                    receiptFilename = filename
-                    receiptData = data
+                    attachReceipt(filename, data: TransactionReceiptService.syncableData(for: filename))
                 } catch {
-                    saveErrorMessage = "Der Beleg konnte nicht gespeichert werden."
+                    receiptFailed()
                 }
             }
+            .photosPicker(isPresented: $showingReceiptLibrary, selection: $pickedPhoto, matching: .images)
+            .onChange(of: pickedPhoto) { _, item in
+                guard let item else { return }
+                pickedPhoto = nil
+                Task { await attachPhoto(item) }
+            }
+            #if os(iOS)
+            .fullScreenCover(isPresented: $showingReceiptCamera) {
+                ReceiptCameraView { image in
+                    attachPhoto(image.jpegData(compressionQuality: 0.9))
+                }
+                .ignoresSafeArea()
+            }
+            #endif
         }
+    }
+
+    // MARK: - Beleg
+
+    private func attachPhoto(_ item: PhotosPickerItem) async {
+        let data = try? await item.loadTransferable(type: Data.self)
+        #if os(iOS)
+        // The library may hand out HEIC or PNG.
+        attachPhoto(data.flatMap(UIImage.init(data:))?.jpegData(compressionQuality: 0.9))
+        #else
+        attachPhoto(data.flatMap(NSBitmapImageRep.init(data:))?
+            .representation(using: .jpeg, properties: [:]))
+        #endif
+    }
+
+    private func attachPhoto(_ jpeg: Data?) {
+        guard let jpeg, let photo = try? TransactionReceiptService.importPhoto(jpeg) else {
+            receiptFailed()
+            return
+        }
+        attachReceipt(photo.filename, data: photo.data)
+    }
+
+    private func attachReceipt(_ filename: String, data: Data?) {
+        #if DEBUG
+        // With an account the receipt has to fit on the server.
+        if AppRuntimeConfiguration.isAccountSwitched,
+           let data, data.count > SyncReceipt.sizeLimit {
+            saveErrorMessage = "Der Beleg ist zu groß. PDFs dürfen höchstens 2 MB haben."
+            return
+        }
+        #endif
+        receiptFilename = filename
+        receiptData = data
+    }
+
+    private func receiptFailed() {
+        saveErrorMessage = "Der Beleg konnte nicht gespeichert werden."
     }
 
     // MARK: - Editor-Inhalt
@@ -368,7 +414,7 @@ struct TransactionEditorView: View {
                         #endif
                     } label: {
                         HStack {
-                            Label(url.lastPathComponent, systemImage: "doc.fill")
+                            Label(TransactionReceiptService.displayName(for: url.lastPathComponent), systemImage: "doc.fill")
                                 .lineLimit(1)
                             Spacer()
                             Image(systemName: "eye")
@@ -391,18 +437,35 @@ struct TransactionEditorView: View {
                 .padding(16)
                 .background(cardBackground)
                 .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            } else {
-                Button {
-                    if proAccess.hasPro {
+            } else if proAccess.hasPro {
+                Menu {
+                    #if os(iOS)
+                    if ReceiptCameraView.isAvailable {
+                        Button("Kamera", systemImage: "camera") {
+                            closeKeyboard()
+                            showingReceiptCamera = true
+                        }
+                    }
+                    #endif
+                    Button("Galerie", systemImage: "photo.on.rectangle") {
+                        closeKeyboard()
+                        showingReceiptLibrary = true
+                    }
+                    Button("Dateien", systemImage: "folder") {
+                        closeKeyboard()
                         showingReceiptImporter = true
-                    } else {
-                        showingProUpgrade = true
                     }
                 } label: {
-                    Label(
-                        proAccess.hasPro ? "Foto oder PDF hinzufügen" : "Foto oder PDF hinzufügen · PRO",
-                        systemImage: proAccess.hasPro ? "paperclip" : "lock.fill"
-                    )
+                    Label("Foto oder PDF hinzufügen", systemImage: "paperclip")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .menuOrder(.fixed)
+                .buttonStyle(.bordered)
+            } else {
+                Button {
+                    showingProUpgrade = true
+                } label: {
+                    Label("Foto oder PDF hinzufügen · PRO", systemImage: "lock.fill")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.bordered)

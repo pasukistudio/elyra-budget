@@ -14,6 +14,24 @@ enum TransactionReceiptService {
         return filename
     }
 
+    /// Stores a photo from the camera or the photo library, already reduced.
+    /// It expects JPEG, so the file name matches the content.
+    static func importPhoto(_ jpeg: Data, date: Date = .now) throws -> (filename: String, data: Data) {
+        let data = reducedImageData(jpeg) ?? jpeg
+        let day = date.formatted(.iso8601.year().month().day())
+        let filename = "\(UUID().uuidString)-Beleg-\(day).jpg"
+        try data.write(to: receiptDirectory().appendingPathComponent(filename), options: .atomic)
+        return (filename, data)
+    }
+
+    /// The name without the ID that keeps stored files apart.
+    nonisolated static func displayName(for filename: String) -> String {
+        let parts = filename.split(separator: "-", maxSplits: 5, omittingEmptySubsequences: false)
+        guard parts.count == 6, UUID(uuidString: parts[0..<5].joined(separator: "-")) != nil,
+              !parts[5].isEmpty else { return filename }
+        return String(parts[5])
+    }
+
     nonisolated static func url(for filename: String) -> URL? {
         try? receiptDirectory().appendingPathComponent(filename)
     }

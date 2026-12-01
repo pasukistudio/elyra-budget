@@ -103,6 +103,9 @@ Stand: 01.12.2026
 - [x] Budgetauswahl war bei offener Tastatur abgeschnitten (Buchung und
       Fixkosten); die Tastatur schließt jetzt (nach 1.5.2).
 
+- [x] Beleg hinzufügen bietet Kamera, Galerie und Dateien (nach 1.5.2). Neu ist
+      die Kamera-Berechtigung.
+
 ## Eigener Abgleich
 
 - [x] Versuch mit dem SwiftData-Verlauf, danach eigener Abgleich gebaut
