@@ -95,3 +95,21 @@ einem Haushalt.
 ## Nicht enthalten
 
 Belege, Einstellungen und die Übertragung bestehender Daten (eigener Schritt).
+
+## iCloud-Spiegelung und eigener Abgleich nebeneinander (01.12.2026)
+
+Nach der Umstellung läuft die SwiftData-Spiegelung weiter. Bei mehreren eigenen
+Geräten kommt jede Änderung zweimal an. Nachgestellt im Test (ein zweiter
+Datensatz mit derselben ID, **nicht** mit echtem CloudKit geprüft):
+
+- Bis zur nächsten Bereinigung (App-Start oder Rückkehr in die App) liegt der
+  Eintrag doppelt vor, und die beiden Kopien können verschiedene Werte zeigen.
+- Die Bereinigung behält die Kopie mit dem neueren `updatedAt`. Die vom Abgleich
+  angelegte Kopie hat keinen Beleg; im Test ging der Beleg dadurch verloren.
+- Löschen heilte sich beim zweiten Abgleich selbst, eine Änderung ging in
+  20 Durchläufen nicht verloren.
+
+Vorschlag, noch nicht entschieden: Nach der Umstellung den Speicher ohne
+CloudKit öffnen. Die Daten in iCloud bleiben unangetastet. Vorher auf einem
+echten Gerät prüfen, dass der lokale Bestand dabei erhalten bleibt.
+

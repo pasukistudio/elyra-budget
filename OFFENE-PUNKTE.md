@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Stand: 30.11.2026
+Stand: 01.12.2026
 
 ## Vor einer Veröffentlichung Pflicht
 
@@ -25,8 +25,11 @@ Stand: 30.11.2026
 - [x] Hinweise und Assistent gebaut (Debug-Build).
 - [x] Assistent mit echter Anmeldung auf zwei Geräten durchgespielt, inklusive
       Bereinigung doppelter Buchungen (30.11.2026).
-- [ ] Prüfen, ob die iCloud-Spiegelung und der neue Abgleich sich bei mehreren
-      eigenen Geräten vertragen.
+- [x] Geprüft (nachgestellt), ob iCloud-Spiegelung und neuer Abgleich sich bei
+      mehreren eigenen Geräten vertragen: nein, doppelte Einträge und
+      Belegverlust möglich (`supabase/design/sync.md`).
+- [ ] Entscheiden und umsetzen: iCloud-Spiegelung nach der Umstellung
+      abschalten; die Bereinigung darf keine Belege verwerfen.
 
 ## Pro
 
