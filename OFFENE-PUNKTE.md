@@ -18,6 +18,13 @@ Stand: 01.12.2026
 - [ ] Eigenen Mailversand (SMTP) einrichten, danach beide E-Mail-Vorlagen auf
       `{{ .Token }}` umstellen. Bis dahin geht die E-Mail-Anmeldung nicht.
 
+- [ ] Konto, Abgleich und Umstellung stecken nur im Debug-Build: für die
+      Veröffentlichung freischalten, "Konto (Test)" durch eine richtige
+      Kontoseite in den Einstellungen ersetzen, Enddatum der Übergangszeit
+      setzen (`SwitchStage.releaseDeadline`).
+- [ ] Testdaten und Testkonten bei Supabase vor dem Start aufräumen.
+- [ ] Zweig `feature/data-access-layer` nach `main` übernehmen.
+
 ## Umstellung für bestehende Nutzer
 
 - [ ] Nutzer in der App ankündigen, anleiten und durch die Umstellung führen,
