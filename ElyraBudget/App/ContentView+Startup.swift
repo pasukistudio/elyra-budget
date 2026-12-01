@@ -259,6 +259,11 @@ extension ContentView {
     func runPostBootstrapStartupWork() async {
         removeDuplicateRecords()
         migrateBudgetStatusThresholds()
+        do {
+            try BudgetGroupMigration.useBrandColorForPersonalArea(in: modelContext)
+        } catch {
+            AppLogger.persistence.error("Farbe von Persönlich nicht übernommen: \(error)")
+        }
         migrateLocalReceiptsToSyncableData()
         if cloudKitSyncMonitor.isCloudKitEnabled {
             await CloudKitSharedAreaService.shared.registerChangeSubscriptionsIfNeeded()

@@ -45,7 +45,7 @@ struct BudgetGroupEditorView: View {
         self.group = group
         _name = State(initialValue: group?.name ?? "")
         _selectedIcon = State(initialValue: group?.iconName ?? "person.2.fill")
-        _selectedColorHex = State(initialValue: group?.iconColorHex ?? ColorPreset.blue.hex)
+        _selectedColorHex = State(initialValue: group?.iconColorHex ?? BrandColor.lightHex)
         _standardMonthlyBudget = State(initialValue: group.flatMap { $0.standardMonthlyBudget > 0 ? $0.standardMonthlyBudget : nil })
         _greenBudgetThreshold = State(initialValue: group?.greenBudgetThreshold ?? 70)
         _orangeBudgetThreshold = State(initialValue: group?.orangeBudgetThreshold ?? 100)

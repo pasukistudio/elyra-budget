@@ -14,11 +14,15 @@ enum BrandColor {
     static var color: Color {
         #if os(iOS)
         Color(uiColor: UIColor { traits in
-            UIColor(Color(hexString: traits.userInterfaceStyle == .dark ? darkHex : lightHex))
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0x34 / 255, green: 0xA8 / 255, blue: 0x7A / 255, alpha: 1)
+                : UIColor(red: 0x1D / 255, green: 0x5C / 255, blue: 0x43 / 255, alpha: 1)
         })
         #else
         Color(nsColor: NSColor(name: nil) { appearance in
-            NSColor(Color(hexString: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? darkHex : lightHex))
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                ? NSColor(srgbRed: 0x34 / 255, green: 0xA8 / 255, blue: 0x7A / 255, alpha: 1)
+                : NSColor(srgbRed: 0x1D / 255, green: 0x5C / 255, blue: 0x43 / 255, alpha: 1)
         })
         #endif
     }
@@ -33,7 +37,7 @@ enum BrandColor {
     }
 
     static func accent(rawValue: String?, customHex: String) -> Color {
-        let hex = selectedHex(rawValue: rawValue, customHex: customHex)
-        return hex.caseInsensitiveCompare(lightHex) == .orderedSame ? color : Color(hexString: hex)
+        // The brand hex turns into the adaptive colour by itself.
+        Color(hexString: selectedHex(rawValue: rawValue, customHex: customHex))
     }
 }

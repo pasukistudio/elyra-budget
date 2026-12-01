@@ -7,12 +7,11 @@ struct PresetColorSelectionView: View {
 
     @Binding var selection: String
     var title: LocalizedStringResource = "Icon-Farbe"
-    /// An extra first swatch for the app's own colour.
-    var standard: (hex: String, color: Color)? = nil
     var onSelectionChanged: ((String) -> Void)? = nil
+    // The app's green and ten presets fit into two rows of six.
     var columns: [GridItem] = Array(
-        repeating: GridItem(.flexible(), spacing: 8),
-        count: 5
+        repeating: GridItem(.flexible(), spacing: 4),
+        count: 6
     )
 
     @State private var showingProUpgrade = false
@@ -39,16 +38,8 @@ struct PresetColorSelectionView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
 
-            LazyVGrid(
-                // Eleven swatches fit into two rows of six.
-                columns: standard == nil
-                    ? columns
-                    : Array(repeating: GridItem(.flexible(), spacing: 4), count: 6),
-                spacing: 10
-            ) {
-                if let standard {
-                    swatch(hex: standard.hex, color: standard.color, title: "Elyra-Grün")
-                }
+            LazyVGrid(columns: columns, spacing: 10) {
+                swatch(hex: BrandColor.lightHex, color: BrandColor.color, title: "Elyra-Grün")
                 ForEach(ColorPreset.allCases) { preset in
                     swatch(hex: preset.hex, color: preset.color, title: preset.title)
                 }

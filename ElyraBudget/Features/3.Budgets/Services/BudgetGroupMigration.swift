@@ -53,6 +53,26 @@ enum BudgetGroupMigration {
         }
     }
 
+    static let personalColorKey = "elyraBudget.personalAreaColorMigrated"
+
+    /// "Persönlich" used to start blue. Done once, so choosing blue again
+    /// afterwards stays.
+    static func useBrandColorForPersonalArea(
+        in modelContext: ModelContext,
+        defaults: UserDefaults = .standard
+    ) throws {
+        guard !defaults.bool(forKey: personalColorKey) else { return }
+        let personal = try modelContext.fetch(FetchDescriptor<BudgetGroup>()).filter(\.isPersonal)
+        // Without the area, for example before an import, try again later.
+        guard !personal.isEmpty else { return }
+        for group in personal where group.iconColorHex.caseInsensitiveCompare(ColorPreset.blue.hex) == .orderedSame {
+            group.iconColorHex = BrandColor.lightHex
+            group.updatedAt = .now
+        }
+        try modelContext.save()
+        defaults.set(true, forKey: personalColorKey)
+    }
+
     @discardableResult
     static func ensureDefaultGroupAndMigrate(
         in modelContext: ModelContext
@@ -63,12 +83,7 @@ enum BudgetGroupMigration {
             ?? activeGroups.first
             ?? groups.first(where: \.isPersonal)
             ?? groups.first
-            ?? BudgetGroup(
-                name: "Persönlich",
-                iconName: "person.fill",
-                iconColorHex: ColorPreset.blue.hex,
-                sortOrder: 0
-            )
+            ?? BudgetGroup.personal()
 
         var didChange = false
         if group.isArchived {

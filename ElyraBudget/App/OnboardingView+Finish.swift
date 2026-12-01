@@ -122,7 +122,7 @@ extension OnboardingView {
             )
         }
 
-        let created = BudgetGroup(name: "Persönlich", iconName: "person.fill")
+        let created = BudgetGroup.personal()
         modelContext.insert(created)
         return created
     }

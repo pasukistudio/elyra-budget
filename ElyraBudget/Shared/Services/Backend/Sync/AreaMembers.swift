@@ -102,7 +102,7 @@ enum AreaMembers {
         try saveState(state)
         try SwiftDataBudgetGroupRepository(modelContext: context).delete(group)
         if try context.fetchCount(FetchDescriptor<BudgetGroup>()) == 0 {
-            context.insert(BudgetGroup(name: "Persönlich", iconName: "person.fill"))
+            context.insert(BudgetGroup.personal())
             try context.save()
         }
     }

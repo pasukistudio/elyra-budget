@@ -15,6 +15,11 @@ extension Color {
             from: hexString
         )
 
+        if cleanedHex.caseInsensitiveCompare(BrandColor.lightHex.dropFirst()) == .orderedSame {
+            self = BrandColor.color
+            return
+        }
+
         guard
             cleanedHex.count == 6,
             let value = UInt64(

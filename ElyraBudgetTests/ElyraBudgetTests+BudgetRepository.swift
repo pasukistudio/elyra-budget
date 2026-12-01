@@ -5,6 +5,34 @@ import Testing
 
 @MainActor
 extension ElyraBudgetTests {
+    @Test func thePersonalAreaTurnsGreenOnceAndKeepsALaterChoice() throws {
+        let container = try ModelContainer(
+            for: Schema([
+                UserSettings.self, BudgetGroup.self, BudgetGroupMonthlyAllocation.self,
+                Budget.self, Transaction.self, FixedCost.self, SavingsGoal.self,
+                SavingsContribution.self, SharedBudgetAreaTombstoneRecord.self
+            ]),
+            configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
+        )
+        let context = container.mainContext
+        let defaults = try #require(UserDefaults(suiteName: "personal-color-test"))
+        defaults.removePersistentDomain(forName: "personal-color-test")
+
+        // Nothing to do yet, so it is not marked as done.
+        try BudgetGroupMigration.useBrandColorForPersonalArea(in: context, defaults: defaults)
+        let personal = BudgetGroup(name: "Persönlich", iconColorHex: "#007AFF")
+        let other = BudgetGroup(name: "Haushalt", iconColorHex: "#007AFF")
+        context.insert(personal)
+        context.insert(other)
+        try BudgetGroupMigration.useBrandColorForPersonalArea(in: context, defaults: defaults)
+        #expect(personal.iconColorHex == BrandColor.lightHex)
+        #expect(other.iconColorHex == "#007AFF")
+
+        personal.iconColorHex = "#007AFF"
+        try BudgetGroupMigration.useBrandColorForPersonalArea(in: context, defaults: defaults)
+        #expect(personal.iconColorHex == "#007AFF")
+    }
+
     @Test func thePersonalAreaCannotBeArchivedOrDeleted() throws {
         let container = try ModelContainer(
             for: Schema([
