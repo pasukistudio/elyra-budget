@@ -225,10 +225,15 @@ Danach verbessert:
 
 ## Eigener Abgleich
 
-- [ ] **Fehler:** Monatsbudget entfernen, abgleichen, für denselben Monat neu
-      setzen: Beim nächsten Abgleich verschwindet der neue Wert auf allen
-      Geräten, weil die abgeleitete ID auf dem Server gelöscht bleibt
-      (01.12.2026 mit nachgebildetem Server bestätigt).
+- [x] Neu gesetztes Monatsbudget und neu gebuchte manuelle Fixkosten
+      verschwanden beim Abgleich, weil die abgeleitete ID auf dem Server
+      gelöscht blieb. In der App behoben (01.12.2026, gegen nachgebildeten
+      Server getestet).
+- [ ] Dafür `supabase/design/revive-deleted.sql` ausführen, danach
+      `check-revive-deleted.sql` (erwartet: viermal true). Vorher besteht der
+      Fehler weiter.
+- [ ] Ein eingespieltes Backup holt gelöschte Einträge nur auf dem Gerät
+      zurück; im Konto bleiben sie gelöscht, ohne Hinweis.
 
 - [x] Versuch mit dem SwiftData-Verlauf, danach eigener Abgleich gebaut
       (`supabase/design/sync.md`).

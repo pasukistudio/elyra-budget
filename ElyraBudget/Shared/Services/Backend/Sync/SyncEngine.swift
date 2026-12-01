@@ -194,6 +194,16 @@ struct SyncEngine {
                     receipts[rowKey] = path
                 }
             }
+            // The same ID may have been deleted before. What the person makes
+            // again has to say so, or the server keeps it deleted.
+            for rowKey in outgoing.keys where known.fingerprints["\(table.rawValue)/\(rowKey)"] == nil {
+                guard Self.isMadeByHand(rowKey, table: table, in: current) else { continue }
+                outgoing[rowKey]?["deleted_at"] = .null
+                // The old file went with the deletion.
+                if table == .transactions, outgoing[rowKey]?[SyncReceipt.column] == nil {
+                    outgoing[rowKey]?[SyncReceipt.column] = .null
+                }
+            }
             let rows = outgoing.sorted { $0.key < $1.key }.map(\.value)
             if table == .households && !exists {
                 try await backend.createHousehold(rows[0])
@@ -235,6 +245,31 @@ struct SyncEngine {
         }
         state.households[key] = known
         try saveState(state)
+    }
+
+    /// Entries whose ID does not depend on when they were made, and which only
+    /// a person makes anew: a month's budget, and a fixed cost booked by hand
+    /// with what it takes from a savings goal. Automatic bookings must stay
+    /// deleted, also on a device that has not heard of the deletion yet.
+    private static func isMadeByHand(
+        _ rowKey: String,
+        table: SyncTable,
+        in rows: [SyncTable: [String: SyncRow]]
+    ) -> Bool {
+        func bookedByHand(_ row: SyncRow?) -> Bool {
+            row?["fixed_cost_booking_automatic"] == .bool(false)
+        }
+        switch table {
+        case .allocations:
+            return true
+        case .transactions:
+            return bookedByHand(rows[table]?[rowKey])
+        case .contributions:
+            guard let transaction = rows[table]?[rowKey]?.string("transaction_id") else { return false }
+            return bookedByHand(rows[.transactions]?[transaction])
+        default:
+            return false
+        }
     }
 
     /// Puts the files on the server before the rows point to them. A row only

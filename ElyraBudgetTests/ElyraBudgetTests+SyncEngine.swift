@@ -101,7 +101,8 @@ final class FakeSyncServer: SyncBackend {
         var merged = tables[table]?[id] ?? [:]
         let deleted = merged["deleted_at"]
         merged.merge(row) { _, new in new }
-        if let deleted, deleted != .null { merged["deleted_at"] = deleted }
+        // As the database does: only an explicit null brings a deleted row back.
+        if let deleted, deleted != .null, row["deleted_at"] != .null { merged["deleted_at"] = deleted }
         counters[household, default: 0] += 1
         merged["change_seq"] = .int(counters[household]!)
         tables[table, default: [:]][id] = merged
@@ -294,6 +295,61 @@ extension ElyraBudgetTests {
         let new = try FakeDevice(server: server)
         try await new.sync()
         #expect(try new.all(Transaction.self).isEmpty)
+    }
+
+    @Test func aMonthlyBudgetCanBeSetAgainAfterRemovingIt() async throws {
+        let (_, first, second) = try await pair()
+        let group = try #require(first.all(BudgetGroup.self).first)
+        for value in try first.all(BudgetGroupMonthlyAllocation.self) { first.context.delete(value) }
+        try await first.sync()
+        try await second.sync()
+        #expect(try second.all(BudgetGroupMonthlyAllocation.self).isEmpty)
+
+        first.context.insert(BudgetGroupMonthlyAllocation(monthStart: .now, amount: 700, group: group))
+        try await first.sync()
+        try await second.sync()
+        #expect(try first.all(BudgetGroupMonthlyAllocation.self).map(\.amount) == [700])
+        #expect(try second.all(BudgetGroupMonthlyAllocation.self).map(\.amount) == [700])
+    }
+
+    @Test func onlyABookingMadeByHandComesBackAfterDeletion() async throws {
+        let (server, first, second) = try await pair()
+        let id = DeterministicID.uuid(for: "fixedcost-booking|test")
+        func book(on device: FakeDevice, automatic: Bool) throws {
+            let group = try #require(device.all(BudgetGroup.self).first)
+            let booking = Transaction(title: "Miete", amount: 850, group: group)
+            booking.id = id
+            booking.fixedCostID = try #require(device.all(FixedCost.self).first).id
+            booking.fixedCostOccurrenceDate = .now
+            booking.fixedCostBookingAutomatic = automatic
+            device.context.insert(booking)
+        }
+        func has(_ device: FakeDevice) throws -> Bool {
+            try device.all(Transaction.self).contains { $0.id == id }
+        }
+        func remove(on device: FakeDevice) throws {
+            for value in try device.all(Transaction.self) where value.id == id {
+                device.context.delete(value)
+            }
+        }
+
+        try book(on: first, automatic: false)
+        try await first.sync()
+        try remove(on: first)
+        try await first.sync()
+        try book(on: first, automatic: false)
+        try await first.sync()
+        try await second.sync()
+        #expect(try has(first) && has(second))
+
+        // An automatic booking from a device that was away stays deleted.
+        try remove(on: first)
+        try await first.sync()
+        try await second.sync()
+        try book(on: second, automatic: true)
+        try await second.sync()
+        #expect(try !has(second))
+        #expect(server.tables[.transactions]?[SyncFormat.key(id)]?.isDeleted == true)
     }
 
     @Test func memberListNamesTheOwnerAndMe() {

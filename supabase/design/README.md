@@ -18,6 +18,9 @@
 - Inhalt gelöschter Einträge nach 30 Tagen leeren (`purge-deleted.sql`,
   `check-purge-deleted.sql`, braucht die Erweiterung `pg_cron`): geschrieben am
   01.12.2026, **noch nicht ausgeführt**.
+- Neu Angelegtes mit gleicher ID wieder zulassen (`revive-deleted.sql`,
+  `check-revive-deleted.sql`): geschrieben am 01.12.2026, **noch nicht
+  ausgeführt**.
 - `check-access.sql` wurde danach in Fall 10 angepasst und seither nicht erneut
   ausgeführt.
 - Die App verbindet sich noch nicht mit diesem Projekt.
