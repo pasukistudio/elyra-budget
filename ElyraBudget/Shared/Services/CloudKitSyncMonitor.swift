@@ -33,7 +33,7 @@ enum AppRuntimeConfiguration {
 
     static var isAccountSwitched: Bool {
         #if DEBUG
-        SwitchStage.isCompleted
+        SwitchStage.isICloudEnded()
         #else
         false
         #endif

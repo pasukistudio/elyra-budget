@@ -82,7 +82,8 @@ Ende, Hinweis in Übersicht und Einstellungen, Assistent mit Sicherung (Ordner
 `Sicherungen` in den App-Dokumenten, zusätzlich zum Teilen angeboten),
 Vorabprüfung, Beitritt, Rückfrage zu Einträgen, die nur auf diesem Gerät liegen,
 Übertragen und Nachzählen. Nach der Umstellung ruht der alte Abgleich geteilter
-Bereiche. Abmelden oder Konto löschen setzt das zurück.
+Bereiche. Das bleibt auch nach Abmelden oder Konto löschen so; nur Konto löschen
+bietet den Assistenten wieder an.
 
 Zum Testen: Einstellungen > Entwicklung > "Umstellung testen" (A, B, C). Das
 Enddatum wird erst zur Veröffentlichung von Version B gesetzt

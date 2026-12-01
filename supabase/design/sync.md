@@ -114,8 +114,10 @@ die App denselben Speicher beim nächsten Start ohne CloudKit. Die Daten in
 iCloud bleiben unangetastet. Bis zum Neustart gleicht das Konto nicht von selbst
 ab, und die App bittet darum, sie neu zu öffnen. iCloud-Teilen wird nicht mehr
 angeboten. Die Bereinigung übernimmt einen Beleg, den nur die verworfene Kopie
-hat. Abmelden oder Konto löschen schaltet iCloud beim nächsten Start wieder ein;
-dabei können wieder Dubletten entstehen.
+hat. Wer umgestellt hat, kehrt nicht zu iCloud zurück, auch nicht nach Abmelden
+oder Konto löschen (Vorgabe vom 01.12.2026). Die Daten liegen dann nur auf dem
+Gerät. Gemerkt wird das auf dem Gerät: Nach Neuinstallation oder auf einem neuen
+iPhone läuft iCloud mit dem alten Stand wieder, bis dort umgestellt ist.
 
 Geprüft: Ein Speicher behielt im Simulator Buchungen, Belege und Verknüpfungen
 beim Wechsel mit, ohne und wieder mit CloudKit und blieb beschreibbar. Dort gibt

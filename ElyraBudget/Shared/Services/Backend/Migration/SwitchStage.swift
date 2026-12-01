@@ -36,6 +36,28 @@ enum SwitchStage: String, CaseIterable, Identifiable {
 
     static var isCompleted: Bool { UserDefaults.standard.bool(forKey: completedKey) }
 
+    /// Set once and never taken back: whoever has switched does not return to
+    /// iCloud by signing out or deleting the account.
+    static let iCloudEndedKey = "elyraBudget.migration.iCloudEnded"
+
+    static func isICloudEnded(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: iCloudEndedKey) || defaults.bool(forKey: completedKey)
+    }
+
+    static func markCompleted(_ defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: iCloudEndedKey)
+        defaults.set(true, forKey: completedKey)
+    }
+
+    /// The account is gone, so the assistant is offered again.
+    static func forgetAccount(_ defaults: UserDefaults = .standard) {
+        // Switches made before the second key existed.
+        if defaults.bool(forKey: completedKey) {
+            defaults.set(true, forKey: iCloudEndedKey)
+        }
+        defaults.set(false, forKey: completedKey)
+    }
+
     /// Whether to show the full page: once at the start, and once more shortly
     /// before the transition ends.
     func page(

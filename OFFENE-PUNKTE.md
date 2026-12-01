@@ -32,6 +32,11 @@ Stand: 01.12.2026
       Start); die Bereinigung behält Belege (01.12.2026).
 - [ ] Das auf einem echten iPhone mit iCloud prüfen: Bestand bleibt, nichts
       wird mehr gespiegelt.
+- [x] Nach Abmelden oder Konto löschen bleibt iCloud aus (01.12.2026).
+- [ ] Wer umgestellt hat und abgemeldet ist: in der App deutlich sagen, dass
+      nichts abgeglichen wird, und das Anmelden anbieten.
+- [ ] Neuinstallation oder neues iPhone nach der Umstellung: iCloud läuft dort
+      mit altem Stand wieder. Vor der Veröffentlichung lösen.
 - [ ] Teilen über das Konto in die Bereichsverwaltung bringen; bisher nur unter
       "Konto (Test)".
 

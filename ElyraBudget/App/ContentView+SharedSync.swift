@@ -115,7 +115,7 @@ extension ContentView {
     func syncSharedAreasIfNeeded() async {
         #if DEBUG
         // After the switch two syncs must not work on the same data.
-        if SwitchStage.isCompleted { return }
+        if SwitchStage.isICloudEnded() { return }
         #endif
         guard cloudKitSyncMonitor.isCloudKitEnabled,
               hasCompletedInitialStartup,

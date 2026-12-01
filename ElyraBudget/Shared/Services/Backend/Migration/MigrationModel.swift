@@ -196,7 +196,7 @@ final class MigrationModel {
             return
         }
         // From here on the earlier sync is off and cannot bring entries back.
-        dependencies.defaults.set(true, forKey: SwitchStage.completedKey)
+        SwitchStage.markCompleted(dependencies.defaults)
         var counts = verification.counts
         if let obsolete = latest.obsolete, !obsolete.isEmpty {
             counts.removed = try check.removeLocally(obsolete)

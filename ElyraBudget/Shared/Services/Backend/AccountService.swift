@@ -73,9 +73,9 @@ final class AccountService {
 
     func signOut() async {
         await perform {
+            // iCloud stays off after a switch. Until the next sign-in the data
+            // is only on this device.
             try await client.auth.signOut()
-            // Without an account the earlier sync takes over again.
-            UserDefaults.standard.set(false, forKey: SwitchStage.completedKey)
         }
     }
 
@@ -107,7 +107,7 @@ final class AccountService {
             UserDefaults.standard.set(false, forKey: SyncCoordinator.automaticKey)
             try await client.rpc("delete_account").execute()
             SyncStateStore(user: user).remove()
-            UserDefaults.standard.set(false, forKey: SwitchStage.completedKey)
+            SwitchStage.forgetAccount()
             // The server session is already gone with the account.
             try? await client.auth.signOut(scope: .local)
         }

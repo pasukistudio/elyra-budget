@@ -260,5 +260,30 @@ extension ElyraBudgetTests {
         #expect(!SwitchStage.announcement.offersAssistant)
         #expect(SwitchStage.completion.offersAssistant)
     }
+    /// Signing out leaves the flags alone; deleting the account must not bring
+    /// iCloud back either.
+    @Test func iCloudStaysOffAfterTheAccountIsGone() throws {
+        let name = "iCloudEnded-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        #expect(!SwitchStage.isICloudEnded(defaults))
+
+        SwitchStage.markCompleted(defaults)
+        SwitchStage.forgetAccount(defaults)
+        #expect(SwitchStage.isICloudEnded(defaults))
+        #expect(!defaults.bool(forKey: SwitchStage.completedKey))
+
+        // A switch from before the second key existed.
+        defaults.removePersistentDomain(forName: name)
+        defaults.set(true, forKey: SwitchStage.completedKey)
+        SwitchStage.forgetAccount(defaults)
+        #expect(SwitchStage.isICloudEnded(defaults))
+
+        // Deleting an account that never switched changes nothing.
+        defaults.removePersistentDomain(forName: name)
+        SwitchStage.forgetAccount(defaults)
+        #expect(!SwitchStage.isICloudEnded(defaults))
+    }
+
 }
 #endif

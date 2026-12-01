@@ -58,6 +58,10 @@ struct AccountView: View {
             Button("Abmelden", role: .destructive) {
                 Task { await account.signOut() }
             }
+        } footer: {
+            if AppRuntimeConfiguration.isAccountSwitched {
+                Text("Nach dem Abmelden wird nichts mehr abgeglichen, auch nicht über iCloud, bis du dich wieder anmeldest.")
+            }
         }
     }
 
