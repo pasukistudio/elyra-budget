@@ -1,5 +1,5 @@
 Neu in 1.5.4:
-• Belege direkt mit der Kamera aufnehmen oder aus Galerie und Dateien wählen; Fotos brauchen jetzt weniger Speicher
+• Belege (Pro) direkt mit der Kamera aufnehmen oder aus Galerie und Dateien wählen; Fotos brauchen jetzt weniger Speicher
 • Buchungen lassen sich in einen anderen Budgetbereich verschieben
 • Jeder Budgetbereich hat eine eigene Seite mit allen Einstellungen
 • Übersicht: Der Balken zeigt jetzt, wie viel vom Monatsbudget verbraucht ist

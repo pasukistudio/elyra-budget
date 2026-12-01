@@ -18,7 +18,7 @@ enum WhatsNew {
     static let items = [
         Item(
             systemImage: "camera.fill",
-            title: "Belege fotografieren",
+            title: "Belege fotografieren (Pro)",
             text: "Nimm Belege direkt mit der Kamera auf oder wähle sie aus Galerie und Dateien."
         ),
         Item(
