@@ -105,6 +105,26 @@ extension ElyraBudgetTests {
         #expect(try first.all(Transaction.self).first?.receiptData == Data([0xFF, 0xD8, 7]))
     }
 
+    @Test func refusedReceiptDoesNotHoldBackTheBooking() async throws {
+        let server = FakeSyncServer()
+        server.refusesReceipts = true
+        let first = try FakeDevice(server: server)
+        try first.fill()
+        let item = try #require(first.all(Transaction.self).first)
+        item.receiptFilename = "beleg.jpg"
+        item.receiptData = Data([0xFF, 0xD8, 4])
+
+        let report = try await first.sync()
+        let rows = server.uploads
+        try await first.sync()
+
+        #expect(report.skippedReceipts == 1)
+        #expect(report.problems.isEmpty)
+        #expect(server.tables[.transactions]?.count == 1)
+        #expect(server.uploads == rows)
+        #expect(item.receiptData != nil)
+    }
+
     @Test func oversizedReceiptStaysLocalWithoutBlockingTheSync() async throws {
         let server = FakeSyncServer()
         let first = try FakeDevice(server: server)

@@ -77,11 +77,16 @@ extension SupabaseSyncBackend {
     }
 
     func uploadReceipt(_ data: Data, path: String) async throws {
-        _ = try await receipts.upload(
-            path,
-            data: data,
-            options: FileOptions(contentType: SyncReceipt.contentType(of: data), upsert: true)
-        )
+        do {
+            _ = try await receipts.upload(
+                path,
+                data: data,
+                options: FileOptions(contentType: SyncReceipt.contentType(of: data), upsert: true)
+            )
+        } catch let error as StorageError
+            where error.statusCode == "413" || error.message.contains("row-level security") {
+            throw SyncError.receiptRefused
+        }
     }
 
     func downloadReceipt(path: String) async throws -> Data? {

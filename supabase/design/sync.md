@@ -105,7 +105,9 @@ bei jedem neuen Beleg neu, deshalb muss die App die Datei nie vergleichen.
 - Erst die Datei hochladen, dann die Zeile.
 - Eine Zeile nennt den Beleg nur, wenn es etwas zu sagen gibt. Ein Gerät ohne
   Beleg entfernt ihn nicht bei anderen.
-- Über 10 MB bleibt der Beleg auf dem Gerät, der Abgleich läuft weiter.
+- Grenzen: 2 MB je Datei, 1 GB je Haushalt. Was der Server nicht nimmt, bleibt
+  auf dem Gerät, der Abgleich läuft weiter. Ein abgelehnter Beleg wird nicht von
+  selbst erneut versucht.
 - Ersetzte und gelöschte Belege werden entfernt. Beim Konto-Löschen entfernt die
   App vorher die Dateien der Bereiche, in denen niemand sonst ist.
 

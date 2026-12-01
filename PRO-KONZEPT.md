@@ -31,7 +31,16 @@ Mitteilungen, Datensicherung, Einladung annehmen.
 **Pro:** Bereiche teilen, Statistiken und Monatsberichte, Prognosen, CSV-Import,
 Export, Belege, Erkennen wiederkehrender Buchungen, eigene Farben.
 
+## Belege und Speicher (01.12.2026)
+
+Belege bleiben Pro und liegen bei Supabase, mit Grenzen: Fotos werden auf
+1600 Pixel und JPEG 0,5 verkleinert, PDFs höchstens 2 MB, 1 GB je Haushalt
+(vom Server durchgesetzt). Grobe Rechnung: Auch 100 Belege im Monat kosten nach
+fünf Jahren nur wenige Cent im Monat; ins Gewicht fällt die feste Gebühr des
+Pro-Tarifs (25 $ im Monat). Läuft Pro aus, bleiben vorhandene Belege erhalten.
+
 ## Noch offen
+- Der Server prüft vor einem Beleg-Upload nicht, ob Pro vorliegt.
 
 - Heute prüft nur die App, ob Pro vorliegt, nicht der Server.
 

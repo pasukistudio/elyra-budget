@@ -51,8 +51,10 @@ final class FakeSyncServer: SyncBackend {
 
     var files: [String: Data] = [:]
     var fileUploads = 0
+    var refusesReceipts = false
 
     func uploadReceipt(_ data: Data, path: String) async throws {
+        if refusesReceipts { throw SyncError.receiptRefused }
         files[path] = data
         fileUploads += 1
     }

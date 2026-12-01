@@ -30,7 +30,12 @@ enum TransactionReceiptService {
     /// unreadable files are returned unchanged.
     nonisolated static func syncableData(for filename: String) -> Data? {
         guard let data = data(for: filename) else { return nil }
-        return downscaledImageData(data, maxPixelSize: 1_600, quality: 0.7) ?? data
+        return reducedImageData(data) ?? data
+    }
+
+    /// The size receipts are kept in: readable, and small enough to store.
+    nonisolated static func reducedImageData(_ data: Data) -> Data? {
+        downscaledImageData(data, maxPixelSize: 1_600, quality: 0.5)
     }
 
     nonisolated static func downscaledImageData(

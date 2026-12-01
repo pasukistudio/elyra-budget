@@ -209,8 +209,17 @@ struct TransactionEditorView: View {
                 do {
                     guard let url = try result.get().first else { return }
                     let filename = try TransactionReceiptService.importFile(from: url)
+                    let data = TransactionReceiptService.syncableData(for: filename)
+                    #if DEBUG
+                    // With an account the receipt has to fit on the server.
+                    if AppRuntimeConfiguration.isAccountSwitched,
+                       let data, data.count > SyncReceipt.sizeLimit {
+                        saveErrorMessage = "Der Beleg ist zu groß. PDFs dürfen höchstens 2 MB haben."
+                        return
+                    }
+                    #endif
                     receiptFilename = filename
-                    receiptData = TransactionReceiptService.syncableData(for: filename)
+                    receiptData = data
                 } catch {
                     saveErrorMessage = "Der Beleg konnte nicht gespeichert werden."
                 }

@@ -7,8 +7,15 @@ import Foundation
 enum SyncReceipt {
     static let column = "receipt_path"
     static let bucket = "receipts"
-    /// Matches the limit of the storage bucket.
-    static let sizeLimit = 10 * 1_024 * 1_024
+    /// Matches the limit of the storage bucket. Photos are far below it after
+    /// being reduced, so in practice it concerns PDFs.
+    static let sizeLimit = 2 * 1_024 * 1_024
+
+    /// Older photos may still be stored in full size.
+    static func prepared(_ data: Data) -> Data {
+        guard data.count > 1_024 * 1_024 else { return data }
+        return TransactionReceiptService.reducedImageData(data) ?? data
+    }
 
     static func path(household: UUID, transaction: UUID, filename: String) -> String {
         // Storage paths do not take every character a file name may have.

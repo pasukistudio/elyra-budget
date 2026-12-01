@@ -44,7 +44,7 @@ struct SyncReport: Equatable {
     var uploaded = 0
     var deletedRemotely = 0
     var received = 0
-    /// Receipts too large for the server; they stay on this device.
+    /// Receipts the server does not take; they stay on this device.
     var skippedReceipts = 0
     var problems: [String] = []
 }
@@ -52,11 +52,16 @@ struct SyncReport: Equatable {
 enum SyncError: Error, LocalizedError, Equatable {
     case tooManyDeletions(household: String, count: Int)
     case householdBelongsToSomeoneElse
+    /// The server does not take this file, for example because the household
+    /// has used up its room for receipts.
+    case receiptRefused
 
     var errorDescription: String? {
         switch self {
         case .tooManyDeletions(let household, let count):
             return "Abgleich von „\(household)“ angehalten: \(count) Einträge würden auf einmal gelöscht."
+        case .receiptRefused:
+            return "Der Beleg wurde nicht angenommen."
         case .householdBelongsToSomeoneElse:
             return "Dieser Bereich wurde schon von jemand anderem angelegt. Lass dir einen Einladungscode geben und tritt bei."
         }
@@ -220,12 +225,18 @@ struct SyncEngine {
                 continue
             }
             guard synced[rowKey] != path else { continue }
-            let data = unsendable.contains(path) ? nil : try mapping.receiptData(rowKey: rowKey)
+            let data = unsendable.contains(path)
+                ? nil
+                : try mapping.receiptData(rowKey: rowKey).map(SyncReceipt.prepared)
             if let data, data.count <= SyncReceipt.sizeLimit {
-                try await backend.uploadReceipt(data, path: path)
-                continue
+                do {
+                    try await backend.uploadReceipt(data, path: path)
+                    continue
+                } catch SyncError.receiptRefused {
+                    // The booking still has to arrive.
+                }
             }
-            // Too large, or the file is gone: the row goes without it.
+            // Too large, refused or gone: the row goes without it.
             rows[rowKey]?[SyncReceipt.column] = nil
             if !unsendable.contains(path) {
                 unsendable.insert(path)

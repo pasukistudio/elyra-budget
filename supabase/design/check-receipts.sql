@@ -20,6 +20,17 @@ begin
     select count(*) into n from storage.objects where bucket_id = 'receipts' and name = file;
     r := r || ' | 1 Mitglied legt ab und sieht=' || (n = 1);
 
+    -- Ein voller Haushalt nimmt nichts mehr an.
+    perform set_config('role', 'postgres', true);
+    update storage.objects set metadata = '{"size": 1073741824}'
+    where bucket_id = 'receipts' and name = file;
+    perform set_config('role', 'authenticated', true);
+    begin
+        insert into storage.objects (bucket_id, name) values ('receipts', h::text || '/x/zuviel');
+        r := r || ' | 4 voller Haushalt nimmt nichts an=false';
+    exception when others then r := r || ' | 4 voller Haushalt nimmt nichts an=true';
+    end;
+
     perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
     select count(*) into n from storage.objects where bucket_id = 'receipts' and name = file;
     r := r || ' | 2 Fremder sieht nichts=' || (n = 0);
