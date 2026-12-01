@@ -7,6 +7,8 @@ struct PresetColorSelectionView: View {
 
     @Binding var selection: String
     var title: LocalizedStringResource = "Icon-Farbe"
+    /// An extra first swatch for the app's own colour.
+    var standard: (hex: String, color: Color)? = nil
     var onSelectionChanged: ((String) -> Void)? = nil
     var columns: [GridItem] = Array(
         repeating: GridItem(.flexible(), spacing: 8),
@@ -37,9 +39,18 @@ struct PresetColorSelectionView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
 
-            LazyVGrid(columns: columns, spacing: 10) {
+            LazyVGrid(
+                // Eleven swatches fit into two rows of six.
+                columns: standard == nil
+                    ? columns
+                    : Array(repeating: GridItem(.flexible(), spacing: 4), count: 6),
+                spacing: 10
+            ) {
+                if let standard {
+                    swatch(hex: standard.hex, color: standard.color, title: "Elyra-Grün")
+                }
                 ForEach(ColorPreset.allCases) { preset in
-                    presetButton(preset)
+                    swatch(hex: preset.hex, color: preset.color, title: preset.title)
                 }
             }
 
@@ -81,18 +92,18 @@ struct PresetColorSelectionView: View {
         }
     }
 
-    private func presetButton(_ preset: ColorPreset) -> some View {
-        let isSelected = selection.caseInsensitiveCompare(preset.hex) == .orderedSame
+    private func swatch(hex: String, color: Color, title: LocalizedStringResource) -> some View {
+        let isSelected = selection.caseInsensitiveCompare(hex) == .orderedSame
 
         return Button {
                 withAnimation(.easeInOut(duration: 0.15)) {
-                    selection = preset.hex
-                    onSelectionChanged?(preset.hex)
+                    selection = hex
+                    onSelectionChanged?(hex)
                 }
         } label: {
             ZStack {
                 Circle()
-                    .fill(preset.color)
+                    .fill(color)
                     .frame(width: 36, height: 36)
 
                 if isSelected {
@@ -104,7 +115,7 @@ struct PresetColorSelectionView: View {
             .frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(preset.title)
+        .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

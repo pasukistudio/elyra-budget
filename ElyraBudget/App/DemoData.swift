@@ -25,7 +25,9 @@ enum DemoData {
     private static func seed(_ context: ModelContext, now: Date) throws {
         let calendar = Calendar.current
         let month = calendar.dateInterval(of: .month, for: now)!.start
-        let today = calendar.component(.day, from: now)
+        // Store pictures show a whole month, also on its first day.
+        let wholeMonth = UserDefaults.standard.bool(forKey: "elyraBudget.demoData.wholeMonth")
+        let today = wholeMonth ? 31 : calendar.component(.day, from: now)
 
         /// A day of the month `back` months ago, never in the future.
         func date(_ day: Int, back: Int = 0) -> Date {
@@ -46,7 +48,7 @@ enum DemoData {
             context.insert(value)
             return value
         }
-        let living = budget("Wohnen", "house.fill", "#007AFF", 1_100, 0)
+        let living = budget("Wohnen", "house.fill", "#0F8B8D", 1_100, 0)
         let food = budget("Lebensmittel", "cart.fill", "#34C759", 520, 1)
         let mobility = budget("Mobilität", "car.fill", "#FF9500", 240, 2)
         let leisure = budget("Freizeit", "gamecontroller.fill", "#AF52DE", 220, 3)
@@ -78,8 +80,9 @@ enum DemoData {
         func fixed(_ title: String, _ amount: String, _ day: Int, _ budget: Budget, _ frequency: FixedCostFrequency = .monthly) {
             context.insert(FixedCost(
                 title: title, amount: Decimal(string: amount)!, frequency: frequency,
-                // Next month, so nothing shows up as overdue.
-                anchorDate: calendar.date(byAdding: .month, value: 2, to: date(day, back: 1))!,
+                // Next month, so nothing shows up as overdue. The store
+                // pictures want something coming up this month.
+                anchorDate: calendar.date(byAdding: .month, value: wholeMonth ? 1 : 2, to: date(day, back: 1))!,
                 dayOfMonth: day, automaticBooking: false, budget: budget, group: home
             ))
         }

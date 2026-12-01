@@ -100,6 +100,7 @@ struct AccountView: View {
             case .syncing:
                 identitySection
                 syncSection
+                lostAreaSections
                 sharingSection
                 signOutSection
                 deletionSection
@@ -187,6 +188,12 @@ struct AccountView: View {
         }
     }
 
+    private var lostAreaSections: some View {
+        ForEach(coordinator.lostAreas) { area in
+            LostAreaSection(area: area) { account.errorMessage = $0 }
+        }
+    }
+
     private var sharingSection: some View {
         Section {
             Button("Bereich beitreten") {
@@ -232,6 +239,62 @@ struct AccountView: View {
             }
         } footer: {
             Text("Geteilte Bereiche gehen an ein anderes Mitglied. Die Daten auf diesem Gerät bleiben.")
+        }
+    }
+}
+
+/// One area the account no longer has, with the two ways to settle it.
+private struct LostAreaSection: View {
+    let area: SyncLostArea
+    let failed: (String) -> Void
+
+    @Environment(\.modelContext) private var modelContext
+    @Query private var groups: [BudgetGroup]
+    @State private var confirmingRemoval = false
+
+    private var group: BudgetGroup? {
+        groups.first { $0.id == area.id }
+    }
+
+    private var isPermanent: Bool {
+        group.map { BudgetGroup.isPermanent($0, among: groups) } ?? false
+    }
+
+    private var contents: String {
+        "\(group?.transactions?.count ?? 0) Buchungen, \(group?.budgets?.count ?? 0) Budgets, "
+            + "\(group?.fixedCosts?.count ?? 0) Fixkosten, \(group?.savingsGoals?.count ?? 0) Sparziele"
+    }
+
+    var body: some View {
+        Section {
+            Label("„\(area.name)“ ist nicht mehr in deinem Konto.", systemImage: "exclamationmark.triangle")
+                .foregroundStyle(.orange)
+            Button("Auf diesem Gerät behalten") {
+                Task {
+                    do {
+                        try await SyncCoordinator.shared.keepOnThisDevice(area.id)
+                    } catch {
+                        failed(error.localizedDescription)
+                    }
+                }
+            }
+            if !isPermanent {
+                Button("Vom Gerät löschen", role: .destructive) {
+                    confirmingRemoval = true
+                }
+                .alert("„\(area.name)“ löschen?", isPresented: $confirmingRemoval) {
+                    Button("Löschen", role: .destructive) {
+                        guard let group else { return }
+                        AreaRemoval.leave.perform(on: group, context: modelContext)
+                        SyncCoordinator.shared.dropLostArea(area.id)
+                    }
+                    Button("Abbrechen", role: .cancel) {}
+                } message: {
+                    Text("Entfernt werden von diesem Gerät: \(contents). Das lässt sich nicht rückgängig machen.")
+                }
+            }
+        } footer: {
+            Text("Du wurdest entfernt, oder der Bereich wurde im Konto gelöscht. Behaltene Bereiche werden nicht mehr abgeglichen.")
         }
     }
 }

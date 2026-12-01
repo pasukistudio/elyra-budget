@@ -12,6 +12,7 @@ final class ElyraBudgetScreenshotTests: XCTestCase {
         app.launchArguments += [
             "-ui-testing-skip-onboarding",
             "-elyraBudget.demoData", "YES",
+            "-elyraBudget.demoData.wholeMonth", "YES",
             // A fresh install would otherwise wait for iCloud.
             "-elyraBudget.cloudKitBootstrapCompleted", "YES",
             "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"

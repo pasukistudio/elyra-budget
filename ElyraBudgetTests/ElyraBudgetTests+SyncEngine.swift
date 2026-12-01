@@ -331,6 +331,26 @@ extension ElyraBudgetTests {
         #expect(server.tables[.households]?[SyncFormat.key(foreign.id)] == nil)
     }
 
+    @Test func aLostAreaIsNamedAndCanBeKeptWithoutFurtherReports() async throws {
+        let server = FakeSyncServer()
+        let device = try FakeDevice(server: server)
+        let group = BudgetGroup(name: "Belegtest")
+        device.context.insert(group)
+        try await device.sync()
+        // Removed from the area, or it was deleted in the account.
+        server.tables[.households]?[SyncFormat.key(group.id)] = nil
+
+        let lost = try await device.sync()
+        #expect(lost.lostAreas == [SyncLostArea(id: group.id, name: "Belegtest")])
+        #expect(lost.problems.isEmpty)
+
+        device.state.households[SyncFormat.key(group.id)]?.detached = true
+        let kept = try await device.sync()
+        #expect(kept.lostAreas.isEmpty && kept.problems.isEmpty)
+        #expect(try device.all(BudgetGroup.self).count == 1)
+        #expect(server.tables[.households]?[SyncFormat.key(group.id)] == nil)
+    }
+
     @Test func syncRefusesToEmptyTheServer() async throws {
         let (server, first, _) = try await pair()
         let group = try #require(first.all(BudgetGroup.self).first)

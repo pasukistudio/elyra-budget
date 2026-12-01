@@ -31,6 +31,8 @@ struct SyncState: Codable, Equatable {
         var receipts: [String: String]?
         /// Paths that cannot be uploaded, so they are not tried every time.
         var unsendable: Set<String>?
+        /// The account no longer has this area and the user keeps the copy.
+        var detached: Bool?
     }
 
     var households: [String: Household] = [:]
@@ -40,6 +42,13 @@ struct SyncState: Codable, Equatable {
     var obsolete: Set<String>?
 }
 
+/// An area this device once synced that the account no longer gives it, for
+/// example after being removed from it.
+struct SyncLostArea: Identifiable, Equatable {
+    let id: UUID
+    var name: String
+}
+
 struct SyncReport: Equatable {
     var uploaded = 0
     var deletedRemotely = 0
@@ -47,6 +56,7 @@ struct SyncReport: Equatable {
     /// Receipts the server does not take; they stay on this device.
     var skippedReceipts = 0
     var problems: [String] = []
+    var lostAreas: [SyncLostArea] = []
 }
 
 enum SyncError: Error, LocalizedError, Equatable {
@@ -91,9 +101,15 @@ struct SyncEngine {
         for id in Set(local).union(remote) {
             let key = SyncFormat.key(id)
             let isLocal = local.contains(id)
+            if state.households[key]?.detached == true {
+                guard remote.contains(id) else { continue }
+                // Back in the account: start over, taking its rows first.
+                state.households[key] = nil
+            }
             if !isLocal && state.households[key] != nil { continue }
             if state.households[key] != nil && !remote.contains(id) {
-                report.problems.append("Ein Bereich ist nicht mehr mit dir geteilt.")
+                let name = try mapping.groups().first { $0.id == id }?.name ?? "Unbekannt"
+                report.lostAreas.append(SyncLostArea(id: id, name: name))
                 continue
             }
             do {

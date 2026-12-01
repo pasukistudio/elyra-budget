@@ -20,6 +20,7 @@ final class SyncCoordinator {
     private(set) var lastSummary: String?
     /// What the last run could not sync, in words for the account page.
     private(set) var problems: [String] = []
+    private(set) var lostAreas: [SyncLostArea] = []
     private(set) var lastSuccess = UserDefaults.standard.object(forKey: SyncCoordinator.lastSuccessKey) as? Date
     private static let lastSuccessKey = "elyraBudget.sync.lastSuccess"
     private var runAgain = false
@@ -35,8 +36,25 @@ final class SyncCoordinator {
     func forgetLastRun() {
         lastSummary = nil
         problems = []
+        lostAreas = []
         lastSuccess = nil
         UserDefaults.standard.removeObject(forKey: Self.lastSuccessKey)
+    }
+
+    /// The area stays here as it is and is no longer synced or reported.
+    func keepOnThisDevice(_ area: UUID) async throws {
+        // A running sync would write its own memory back.
+        while isRunning { try await Task.sleep(for: .milliseconds(200)) }
+        let store = SyncStateStore(user: try await BackendClient.shared.auth.session.user.id)
+        var state = store.load()
+        state.households[SyncFormat.key(area)]?.detached = true
+        try store.save(state)
+        lostAreas.removeAll { $0.id == area }
+    }
+
+    /// The caller removed the local copy.
+    func dropLostArea(_ area: UUID) {
+        lostAreas.removeAll { $0.id == area }
     }
 
     func syncAutomatically(_ context: ModelContext) async {
@@ -77,10 +95,13 @@ final class SyncCoordinator {
                 problems = (report.skippedReceipts > 0
                     ? ["\(report.skippedReceipts) Belege sind zu groß oder der Speicher ist voll."]
                     : []) + report.problems
+                lostAreas = report.lostAreas
                 let time = Date.now.formatted(date: .omitted, time: .standard)
                 lastSummary = (["\(time): hochgeladen \(report.uploaded), gelöscht \(report.deletedRemotely), empfangen \(report.received)"]
                     + (report.skippedReceipts > 0 ? ["Nicht abgeglichen (zu groß oder Speicher voll): \(report.skippedReceipts) Belege"] : [])
-                    + report.problems).joined(separator: "\n")
+                    + report.problems
+                    + report.lostAreas.map { "„\($0.name)“ ist nicht mehr im Konto." })
+                    .joined(separator: "\n")
             } catch {
                 AppLogger.persistence.error("Abgleich fehlgeschlagen: \(error.localizedDescription)")
                 lastSummary = "Abgleich fehlgeschlagen: \(error.localizedDescription)"

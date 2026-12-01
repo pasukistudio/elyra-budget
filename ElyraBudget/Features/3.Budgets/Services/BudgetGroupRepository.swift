@@ -26,6 +26,20 @@ struct RoundUpActivationContext {
 
 enum BudgetGroupRepositoryError: Error {
     case roundUpActivationFailed(Error)
+    /// The personal area is never archived or deleted.
+    case personalAreaStays
+}
+
+extension BudgetGroup {
+    /// "Persönlich" stays for good. Only a surplus second one, or the copy of
+    /// someone else's iCloud area of that name, can go.
+    @MainActor
+    static func isPermanent(_ group: BudgetGroup, among all: [BudgetGroup]) -> Bool {
+        group.isPersonal
+            && !all.contains { $0.id != group.id && $0.isPersonal && !$0.isArchived }
+            && !(CloudKitSharedAreaService.isShared(groupID: group.id)
+                 && !CloudKitSharedAreaService.isSharedAreaOwner(groupID: group.id))
+    }
 }
 
 /// All writes to budget areas. Views depend on this instead of `ModelContext`
@@ -142,6 +156,7 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
     }
 
     func archive(_ group: BudgetGroup) throws {
+        try keepPersonalArea(group)
         group.isArchived = true
         group.updatedAt = .now
         try saveOrRollback()
@@ -155,6 +170,7 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
     }
 
     func delete(_ group: BudgetGroup) throws {
+        try keepPersonalArea(group)
         let groupID = group.id
         let allocations = group.monthlyAllocations ?? []
         let budgets = group.budgets ?? []
@@ -203,6 +219,13 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
                     )
                 }
             }
+        }
+    }
+
+    private func keepPersonalArea(_ group: BudgetGroup) throws {
+        let all = try modelContext.fetch(FetchDescriptor<BudgetGroup>())
+        if BudgetGroup.isPermanent(group, among: all) {
+            throw BudgetGroupRepositoryError.personalAreaStays
         }
     }
 

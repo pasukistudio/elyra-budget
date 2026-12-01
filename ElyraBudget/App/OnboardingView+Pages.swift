@@ -148,7 +148,7 @@ extension OnboardingView {
                 )
                 onboardingInfoCard(
                     systemImage: "square.grid.2x2.fill",
-                    color: .blue,
+                    color: .teal,
                     title: "Oben links",
                     text: "Budgetbereiche und Einstellungen."
                 )

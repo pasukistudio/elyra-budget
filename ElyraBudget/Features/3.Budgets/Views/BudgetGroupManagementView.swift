@@ -100,14 +100,16 @@ struct BudgetGroupManagementView: View {
                                 }
                                 .buttonStyle(.borderless)
                                 .foregroundStyle(.tint)
-                                Button {
-                                    groupPendingDeletion = group
-                                } label: {
-                                    Image(systemName: "trash")
+                                if !BudgetGroup.isPermanent(group, among: groups + archivedGroups) {
+                                    Button {
+                                        groupPendingDeletion = group
+                                    } label: {
+                                        Image(systemName: "trash")
+                                    }
+                                    .buttonStyle(.borderless)
+                                    .foregroundStyle(.red)
+                                    .accessibilityLabel("\(group.name) löschen")
                                 }
-                                .buttonStyle(.borderless)
-                                .foregroundStyle(.red)
-                                .accessibilityLabel("\(group.name) löschen")
                             }
                         }
                     }

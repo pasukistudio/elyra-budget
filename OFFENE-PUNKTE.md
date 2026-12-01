@@ -180,6 +180,17 @@ Danach verbessert:
 - [x] "Neu in Elyra Budget" erscheint einmal nach dem Update und steht in den
       Einstellungen. Bei jeder Version mit Neuem `WhatsNew` anpassen.
 
+## Für 1.5.5
+
+- [x] Grün der Website ist die Standardfarbe; wer eine eigene Farbe gewählt
+      hat, behält sie (01.12.2026).
+- [x] Neues App-Icon (Geldbörse).
+- [x] Neue Store-Bilder in `AppStore/Screenshots` (iPhone und iPad).
+- [ ] Store-Bilder in App Store Connect hochladen (geht erst mit der neuen
+      Version).
+- [ ] `WhatsNew` und die "Neu in"-Texte auf 1.5.5 anpassen.
+- [ ] Website erst zusammen mit diesem Update veröffentlichen.
+
 ## Eigener Abgleich
 
 - [x] Versuch mit dem SwiftData-Verlauf, danach eigener Abgleich gebaut

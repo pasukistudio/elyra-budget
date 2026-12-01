@@ -5,6 +5,35 @@ import Testing
 
 @MainActor
 extension ElyraBudgetTests {
+    @Test func thePersonalAreaCannotBeArchivedOrDeleted() throws {
+        let container = try ModelContainer(
+            for: Schema([
+                UserSettings.self, BudgetGroup.self, BudgetGroupMonthlyAllocation.self,
+                Budget.self, Transaction.self, FixedCost.self, SavingsGoal.self,
+                SavingsContribution.self, SharedBudgetAreaTombstoneRecord.self
+            ]),
+            configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
+        )
+        let context = container.mainContext
+        let personal = BudgetGroup(name: "Persönlich")
+        let other = BudgetGroup(name: "Haushalt")
+        context.insert(personal)
+        context.insert(other)
+        try context.save()
+        let repository = SwiftDataBudgetGroupRepository(modelContext: context)
+
+        #expect(throws: BudgetGroupRepositoryError.self) { try repository.delete(personal) }
+        #expect(throws: BudgetGroupRepositoryError.self) { try repository.archive(personal) }
+        try repository.delete(other)
+        #expect(try context.fetch(FetchDescriptor<BudgetGroup>()).map(\.name) == ["Persönlich"])
+
+        // A second copy, as iCloud once produced, can still be removed.
+        let copy = BudgetGroup(name: "Persönlich")
+        context.insert(copy)
+        try context.save()
+        try repository.delete(copy)
+    }
+
     private func budgetContainer() throws -> ModelContainer {
         try ModelContainer(
             for: Schema([

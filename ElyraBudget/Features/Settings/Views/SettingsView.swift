@@ -405,10 +405,16 @@ struct SettingsView: View {
     ) -> some View {
         PresetColorSelectionView(
             selection: Binding(
-                get: { profile.customAccentHex },
+                get: {
+                    BrandColor.selectedHex(
+                        rawValue: profile.accentColorRawValue,
+                        customHex: profile.customAccentHex
+                    )
+                },
                 set: { profile.customAccentHex = $0 }
             ),
-            title: "Farbe"
+            title: "Farbe",
+            standard: (hex: BrandColor.lightHex, color: BrandColor.color)
         ) { hex in
             profile.customAccentHex = hex
             profile.accentColorRawValue = AppAccentColor.custom.rawValue

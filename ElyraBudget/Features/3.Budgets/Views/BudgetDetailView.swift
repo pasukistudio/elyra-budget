@@ -483,24 +483,10 @@ struct BudgetDetailView: View {
     // MARK: - Akzentfarbe
 
     private var effectiveAccentColor: Color {
-        guard let settings = userSettings.first else {
-            return ColorPreset.blue.color
-        }
-
-        let accentColor = AppAccentColor(
-            rawValue: settings.accentColorRawValue
-        ) ?? .blue
-
-        switch accentColor {
-        case .custom:
-            return Color(
-                hexString: settings.customAccentHex
-            )
-
-        default:
-            return accentColor.color
-                ?? ColorPreset.blue.color
-        }
+        BrandColor.accent(
+            rawValue: userSettings.first?.accentColorRawValue,
+            customHex: userSettings.first?.customAccentHex ?? ""
+        )
     }
 
     // MARK: - Darstellung

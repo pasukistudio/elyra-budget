@@ -155,6 +155,7 @@ struct BudgetGroupRemovalSection: View {
     let remove: (AreaRemoval) -> Void
 
     @Query(filter: #Predicate<BudgetGroup> { !$0.isArchived }) private var activeGroups: [BudgetGroup]
+    @Query private var allGroups: [BudgetGroup]
     @State private var confirmingRemoval = false
 
     private var isLast: Bool {
@@ -178,6 +179,17 @@ struct BudgetGroupRemovalSection: View {
     }
 
     var body: some View {
+        if BudgetGroup.isPermanent(group, among: allGroups) {
+            Section {
+            } footer: {
+                Text("„Persönlich“ bleibt immer erhalten und lässt sich weder archivieren noch löschen.")
+            }
+        } else {
+            removalSection
+        }
+    }
+
+    private var removalSection: some View {
         Section {
             if !group.isArchived {
                 Button {

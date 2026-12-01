@@ -54,7 +54,7 @@ struct ProUpgradeView: View {
                 RoundedRectangle(cornerRadius: 28, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: [.accentColor, .blue],
+                            colors: [.accentColor, .accentColor.opacity(0.7)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
