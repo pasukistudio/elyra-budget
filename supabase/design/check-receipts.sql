@@ -1,6 +1,6 @@
 -- Prüft die Regeln für Belege mit erfundenen Nutzern. Der Block endet immer
 -- mit einer Ausnahme, deshalb bleibt nichts gespeichert. Die Meldung ist das
--- Ergebnis.
+-- Ergebnis. Am 01.12.2026 waren alle 4 Fälle erfüllt.
 do $$
 declare
     a uuid := gen_random_uuid();
@@ -27,17 +27,17 @@ begin
     perform set_config('role', 'authenticated', true);
     begin
         insert into storage.objects (bucket_id, name) values ('receipts', h::text || '/x/zuviel');
-        r := r || ' | 4 voller Haushalt nimmt nichts an=false';
-    exception when others then r := r || ' | 4 voller Haushalt nimmt nichts an=true';
+        r := r || ' | 2 voller Haushalt nimmt nichts an=false';
+    exception when others then r := r || ' | 2 voller Haushalt nimmt nichts an=true';
     end;
 
     perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
     select count(*) into n from storage.objects where bucket_id = 'receipts' and name = file;
-    r := r || ' | 2 Fremder sieht nichts=' || (n = 0);
+    r := r || ' | 3 Fremder sieht nichts=' || (n = 0);
     begin
         insert into storage.objects (bucket_id, name) values ('receipts', h::text || '/x/einbruch');
-        r := r || ' | 3 Fremder kann nichts ablegen=false';
-    exception when others then r := r || ' | 3 Fremder kann nichts ablegen=true';
+        r := r || ' | 4 Fremder kann nichts ablegen=false';
+    exception when others then r := r || ' | 4 Fremder kann nichts ablegen=true';
     end;
 
     raise exception 'ERGEBNIS%', r;

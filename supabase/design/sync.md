@@ -111,9 +111,9 @@ bei jedem neuen Beleg neu, deshalb muss die App die Datei nie vergleichen.
 - Ersetzte und gelöschte Belege werden entfernt. Beim Konto-Löschen entfernt die
   App vorher die Dateien der Bereiche, in denen niemand sonst ist.
 
-`receipts.sql` (Speicher und Zugriffsregeln) und `check-receipts.sql` sind
-**noch nicht ausgeführt**. Ohne sie schlägt der Abgleich eines Bereichs mit
-Belegen fehl.
+`receipts.sql` (Speicher und Zugriffsregeln) ist seit dem 01.12.2026 angelegt;
+`check-receipts.sql` prüft 4 Fälle, alle waren erfüllt. Mit einem echten Beleg
+vom Gerät ist es noch nicht geprüft.
 
 ## iCloud-Spiegelung und eigener Abgleich nebeneinander (01.12.2026)
 

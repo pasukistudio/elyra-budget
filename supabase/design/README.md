@@ -58,8 +58,8 @@
 - Reihenfolge: Haushalt, Budgets, Fixkosten, Sparziele, Buchungen, Beiträge.
 - Der Haushalt wird mit `insert` angelegt (nicht `upsert`): Die Mitgliedschaft
   entsteht erst durch den Trigger.
-- Belege nutzt bisher niemand. `receipt_path` ist vorgesehen, der
-  Speicher-Bucket fehlt noch.
+- Belege liegen im privaten Speicher-Bereich `receipts` (`receipts.sql`, seit
+  dem 01.12.2026, 4 Prüffälle erfüllt), der Pfad in `receipt_path`.
 
 ## Später: Feedback
 

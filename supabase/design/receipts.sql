@@ -1,4 +1,4 @@
--- Belege im Supabase-Speicher. Noch nicht ausgeführt.
+-- Belege im Supabase-Speicher. Am 01.12.2026 einmalig ausgeführt. Nicht erneut ausführen.
 -- Der Pfad ist "haushalt/buchung/name"; Zugriff haben die Mitglieder des
 -- Haushalts. In transactions.receipt_path (schema.sql) steht der Pfad.
 -- Grenzen: 2 MB je Datei, 1 GB je Haushalt.
