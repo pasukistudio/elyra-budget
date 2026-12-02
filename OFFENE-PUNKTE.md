@@ -43,8 +43,10 @@ Konto-Werkzeuge, Pro testen, Beispieldaten) bleiben nur im Debug-Build.
       nachts, 01.12.2026).
 - [x] Datenschutzerklärung auf der Website um Konto/Supabase ergänzt und
       veröffentlicht (02.12.2026).
-- [ ] Datenschutzangaben im App Store (App Store Connect) um Supabase
-      ergänzen, später auch um den Mailversand. Auch Belegfotos liegen dann
+- [ ] App-Datenschutz in App Store Connect erst **direkt beim Einreichen von
+      1.6.0** eintragen (Entscheidung 02.12.2026): die Angaben gelten sofort
+      und für die ganze App, 1.5.5 ist schon im Verkauf. Tabelle im Entwurf
+      `AppStore/konto-datenschutz-entwurf.md`. Davor ergänzen, später auch um den Mailversand. Auch Belegfotos liegen dann
       dort.
 - [x] Auftragsverarbeitungsvertrag mit Supabase: Er gilt für alle
       Organisationen automatisch als Teil der Nutzungsbedingungen, auch im
