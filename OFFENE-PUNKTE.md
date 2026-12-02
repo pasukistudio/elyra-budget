@@ -26,9 +26,11 @@ Konto-Werkzeuge, Pro testen, Beispieldaten) bleiben nur im Debug-Build.
 - [ ] Beim Konto-Löschen auch die Apple-Anmeldung widerrufen (Apple verlangt
       das): gebaut und eingerichtet (02.12.2026: Schlüssel, Secrets, Funktion
       `revoke-apple`, siehe `supabase/design/apple-widerruf.md`). Mit einem
-      Testkonto geprüft: Apple hat den Widerruf angenommen. Vor dem Release: `Sign in with Apple` für die
-      App-ID `de.pasukistudio.elyrabudget` einrichten und mit der Test-App-ID
-      gruppieren.
+      Testkonto geprüft: Apple hat den Widerruf angenommen. Für die Store-App
+      (eigene Haupt-ID, eigener Schlüssel `235FHHYZ2M`, Secrets mit `_STORE`)
+      am 02.12.2026 mit dem TestFlight-Build 1.6.0 geprüft: Anmeldung und
+      Konto löschen gingen, Funktion antwortete 200. `Sign in with Apple` für die Store-App-ID ist eingerichtet
+      (eigene Haupt-ID, nicht gruppiert).
 - [x] Konto in der App löschen: gebaut und in der Datenbank angelegt
       (Test-App). Geteilte Bereiche gehen an das dienstälteste Mitglied. Am
       02.12.2026 mit einem Testkonto (Sophies iPad) durchgespielt: Abbrechen
