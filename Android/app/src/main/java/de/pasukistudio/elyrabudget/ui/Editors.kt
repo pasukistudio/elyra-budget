@@ -1,0 +1,520 @@
+package de.pasukistudio.elyrabudget.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import de.pasukistudio.elyrabudget.data.Budget
+import de.pasukistudio.elyrabudget.data.FixedCost
+import de.pasukistudio.elyrabudget.data.Frequency
+import de.pasukistudio.elyrabudget.data.Goal
+import de.pasukistudio.elyrabudget.data.Household
+import de.pasukistudio.elyrabudget.data.Repository
+import de.pasukistudio.elyrabudget.data.saveAreaOptions
+import de.pasukistudio.elyrabudget.data.Schedule
+import de.pasukistudio.elyrabudget.data.Snapshot
+import de.pasukistudio.elyrabudget.data.Tx
+import de.pasukistudio.elyrabudget.data.TransactionType
+import java.math.BigDecimal
+import java.time.LocalDate
+
+/** Was gerade bearbeitet wird. */
+sealed interface Editor {
+    data class Transaction(val existing: Tx?, val household: String?) : Editor
+    data class BudgetItem(val existing: Budget?, val household: String?) : Editor
+    data class Fixed(val existing: FixedCost?, val household: String?) : Editor
+    data class Saving(val existing: Goal?, val household: String?, val fromFixed: FixedCost? = null) : Editor
+    data class Area(val existing: Household?) : Editor
+    data class Contribution(val goal: Goal) : Editor
+    data class MonthlyBudget(val household: Household, val month: java.time.YearMonth) : Editor
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EditorScaffold(
+    title: String,
+    onClose: () -> Unit,
+    onSave: () -> Unit,
+    saveEnabled: Boolean,
+    onDelete: (() -> Unit)? = null,
+    deleteText: String = "Wirklich löschen?",
+    content: @Composable () -> Unit,
+) {
+    var confirm by remember { mutableStateOf(false) }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            topBar = {
+                TopAppBar(
+                    title = { Text(title) },
+                    navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Schließen") } },
+                    actions = {
+                        if (onDelete != null) IconButton(onClick = { confirm = true }) { Icon(Icons.Filled.Delete, "Löschen") }
+                        TextButton(onClick = onSave, enabled = saveEnabled) { Text("Sichern") }
+                    },
+                )
+            },
+        ) { padding ->
+            Column(
+                Modifier.padding(padding).padding(16.dp).verticalScroll(rememberScrollState()).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) { content() }
+        }
+    }
+    if (confirm && onDelete != null) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text("Löschen") },
+            text = { Text(deleteText) },
+            confirmButton = { TextButton(onClick = { confirm = false; onDelete() }) { Text("Löschen") } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Abbrechen") } },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> Dropdown(label: String, options: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }) {
+        OutlinedTextField(
+            value = options.firstOrNull { it.first == selected }?.second.orEmpty(),
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) },
+            modifier = Modifier.fillMaxWidth().menuAnchor(),
+        )
+        ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            for ((value, text) in options) {
+                DropdownMenuItem(text = { Text(text) }, onClick = { onSelect(value); open = false })
+            }
+        }
+    }
+}
+
+@Composable
+fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+private fun activeHouseholds(snapshot: Snapshot) = snapshot.households.filter { !it.isArchived }
+
+@Composable
+private fun HouseholdChoice(snapshot: Snapshot, selected: String, locked: Boolean, onSelect: (String) -> Unit) {
+    val options = activeHouseholds(snapshot).map { it.id to it.name }
+    if (options.size > 1 && !locked) Dropdown("Bereich", options, selected, onSelect)
+}
+
+// MARK: - Buchung
+
+@Composable
+fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pasukistudio.elyrabudget.AppViewModel, onClose: () -> Unit) {
+    val repo = vm.repo
+    val existing = editor.existing
+    val transactionId = remember { existing?.id ?: java.util.UUID.randomUUID().toString().lowercase() }
+    var receiptPath by remember { mutableStateOf(existing?.receiptPath) }
+    var household by remember { mutableStateOf(existing?.householdId ?: editor.household ?: activeHouseholds(snapshot).first().id) }
+    var title by remember { mutableStateOf(existing?.title.orEmpty()) }
+    var amount by remember { mutableStateOf(existing?.amount?.let(::plain).orEmpty()) }
+    var type by remember { mutableStateOf(existing?.type ?: TransactionType.EXPENSE) }
+    var date by remember { mutableStateOf(existing?.date ?: LocalDate.now()) }
+    var budgetId by remember { mutableStateOf(existing?.budgetId) }
+    var note by remember { mutableStateOf(existing?.note.orEmpty()) }
+    val value = parseAmount(amount)
+    var confirmingMove by remember { mutableStateOf(false) }
+    val moved = existing != null && existing.householdId != household
+    fun save() {
+        repo.saveTransaction(existing, household, budgetId, title, value!!, date, note, type, receiptPath, transactionId)
+        onClose()
+    }
+    if (confirmingMove) {
+        AlertDialog(
+            onDismissRequest = { confirmingMove = false },
+            title = { Text("In anderen Bereich verschieben?") },
+            text = {
+                Text(
+                    "Wer „${snapshot.householdName(household)}“ mit dir teilt, sieht die Buchung dann samt Notiz und Beleg. " +
+                        "Aus „${snapshot.householdName(existing?.householdId.orEmpty())}“ verschwindet sie.",
+                )
+            },
+            confirmButton = { TextButton(onClick = { confirmingMove = false; save() }) { Text("Verschieben") } },
+            dismissButton = { TextButton(onClick = { confirmingMove = false }) { Text("Abbrechen") } },
+        )
+    }
+    EditorScaffold(
+        title = if (existing == null) "Neue Buchung" else "Buchung",
+        onClose = onClose,
+        saveEnabled = title.isNotBlank() && value != null && value.signum() > 0,
+        onSave = { if (moved) confirmingMove = true else save() },
+        onDelete = existing?.let { { repo.deleteTransaction(it.id); onClose() } },
+        deleteText = if (existing?.fixedCostId != null) "Diese Fixkosten-Buchung wird nicht erneut gebucht." else "Diese Buchung wird gelöscht.",
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (option in TransactionType.entries) {
+                FilterChip(selected = type == option, onClick = { type = option }, label = { Text(option.title) })
+            }
+        }
+        OutlinedTextField(title, { title = it }, label = { Text("Titel") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        AmountField("Betrag", amount, { amount = it })
+        DateField("Datum", date, { date = it })
+        HouseholdChoice(snapshot, household, locked = false) { area ->
+            if (area != household) {
+                // Budgets gehören zu einem Bereich; das gleichnamige im neuen Bereich übernehmen.
+                val name = snapshot.budget(budgetId)?.name
+                budgetId = snapshot.budgets.firstOrNull {
+                    it.householdId == area && !it.isArchived && name != null && it.name.equals(name, ignoreCase = true)
+                }?.id
+                household = area
+            }
+        }
+        val budgets = snapshot.budgets.filter { it.householdId == household && !it.isArchived }
+        if (budgets.isNotEmpty()) {
+            Dropdown(
+                "Budget",
+                listOf<Pair<String?, String>>(null to "Kein Budget") + budgets.map { it.id to it.name },
+                budgetId,
+            ) { budgetId = it }
+        }
+        OutlinedTextField(note, { note = it }, label = { Text("Notiz") }, modifier = Modifier.fillMaxWidth())
+        ReceiptSection(vm, household, transactionId, receiptPath) { receiptPath = it }
+    }
+}
+
+// MARK: - Budget
+
+@Composable
+fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository, onClose: () -> Unit) {
+    val existing = editor.existing
+    var household by remember { mutableStateOf(existing?.householdId ?: editor.household ?: activeHouseholds(snapshot).first().id) }
+    var name by remember { mutableStateOf(existing?.name.orEmpty()) }
+    var limit by remember { mutableStateOf(existing?.limit?.takeIf { it.signum() > 0 }?.let(::plain).orEmpty()) }
+    var icon by remember { mutableStateOf(existing?.iconName ?: "cart.fill") }
+    var color by remember { mutableStateOf(existing?.colorHex ?: "#FF9500") }
+    var includes by remember { mutableStateOf(existing?.includesFixedCosts ?: true) }
+    EditorScaffold(
+        title = if (existing == null) "Neues Budget" else "Budget",
+        onClose = onClose,
+        saveEnabled = name.isNotBlank(),
+        onSave = {
+            repo.saveBudget(existing, household, name, icon, color, parseAmount(limit) ?: BigDecimal.ZERO, includes)
+            onClose()
+        },
+        onDelete = existing?.let { { repo.deleteBudget(it.id); onClose() } },
+        deleteText = "Das Budget wird gelöscht. Seine Buchungen bleiben ohne Budget erhalten.",
+    ) {
+        OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        AmountField("Monatslimit (leer = ohne Limit)", limit, { limit = it })
+        HouseholdChoice(snapshot, household, locked = existing != null) { household = it }
+        SwitchRow("Fixkosten anrechnen", includes) { includes = it }
+        Text("Farbe", style = MaterialTheme.typography.titleSmall)
+        ColorPicker(color) { color = it }
+        Text("Symbol", style = MaterialTheme.typography.titleSmall)
+        IconPicker(icon, color) { icon = it }
+    }
+}
+
+// MARK: - Fixkosten
+
+@Composable
+fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, onClose: () -> Unit) {
+    val existing = editor.existing
+    var household by remember { mutableStateOf(existing?.householdId ?: editor.household ?: activeHouseholds(snapshot).first().id) }
+    var title by remember { mutableStateOf(existing?.title.orEmpty()) }
+    var amount by remember { mutableStateOf(existing?.amount?.let(::plain).orEmpty()) }
+    var frequency by remember { mutableStateOf(existing?.frequency ?: Frequency.MONTHLY) }
+    var schedule by remember { mutableStateOf(existing?.schedule ?: Schedule.FIXED_DAY) }
+    var anchor by remember { mutableStateOf(existing?.anchorDate ?: LocalDate.now()) }
+    var automatic by remember { mutableStateOf(existing?.automatic ?: true) }
+    var budgetId by remember { mutableStateOf(existing?.budgetId) }
+    var note by remember { mutableStateOf(existing?.note.orEmpty()) }
+    var reminder by remember { mutableStateOf(existing?.reminderEnabled ?: true) }
+    var paused by remember { mutableStateOf(existing?.isPaused ?: false) }
+    var pauseUntil by remember { mutableStateOf(existing?.pauseUntil ?: LocalDate.now()) }
+    val value = parseAmount(amount)
+    EditorScaffold(
+        title = if (existing == null) "Neue Fixkosten" else "Fixkosten",
+        onClose = onClose,
+        saveEnabled = title.isNotBlank() && value != null && value.signum() > 0,
+        onSave = {
+            repo.saveFixedCost(existing, household, budgetId, title, value!!, frequency, schedule, anchor, automatic, note, reminder, paused, pauseUntil)
+            onClose()
+        },
+        onDelete = existing?.let { { repo.deleteFixedCost(it.id); onClose() } },
+        deleteText = "Die Fixkosten werden gelöscht. Bereits gebuchte Zahlungen bleiben.",
+    ) {
+        OutlinedTextField(title, { title = it }, label = { Text("Titel") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        AmountField("Betrag", amount, { amount = it })
+        Dropdown("Wiederholung", Frequency.entries.map { it to it.title }, frequency) { frequency = it }
+        if (frequency.months != null) {
+            Dropdown("Tag im Monat", Schedule.entries.map { it to it.title }, schedule) { schedule = it }
+        }
+        DateField("Erster Termin", anchor, { anchor = it })
+        HouseholdChoice(snapshot, household, locked = existing != null) { household = it; budgetId = null }
+        val budgets = snapshot.budgets.filter { it.householdId == household && !it.isArchived }
+        if (budgets.isNotEmpty()) {
+            Dropdown("Budget", listOf<Pair<String?, String>>(null to "Kein Budget") + budgets.map { it.id to it.name }, budgetId) { budgetId = it }
+        }
+        SwitchRow("Automatisch buchen", automatic) { automatic = it }
+        if (!automatic) SwitchRow("Erinnerung bei Fälligkeit", reminder) { reminder = it }
+        SwitchRow("Fixkosten pausieren", paused) { paused = it }
+        if (paused) DateField("Pausiert bis", pauseUntil, { pauseUntil = it })
+        OutlinedTextField(note, { note = it }, label = { Text("Notiz") }, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+// MARK: - Sparen
+
+@Composable
+fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onClose: () -> Unit) {
+    val existing = editor.existing
+    val fixed = editor.fromFixed
+    var household by remember { mutableStateOf(existing?.householdId ?: fixed?.householdId ?: editor.household ?: activeHouseholds(snapshot).first().id) }
+    var name by remember { mutableStateOf(existing?.name ?: fixed?.title.orEmpty()) }
+    var reserve by remember { mutableStateOf(existing?.isReserve ?: false) }
+    var target by remember { mutableStateOf(existing?.targetAmount?.let(::plain) ?: fixed?.amount?.let(::plain).orEmpty()) }
+    var hasDate by remember { mutableStateOf(existing?.targetDate != null) }
+    var targetDate by remember { mutableStateOf(existing?.targetDate ?: LocalDate.now().plusYears(1)) }
+    var contribution by remember { mutableStateOf(existing?.contributionAmount?.takeIf { it.signum() > 0 }?.let(::plain) ?: fixed?.let { recommendedContribution(it) }?.let(::plain).orEmpty()) }
+    var icon by remember { mutableStateOf(existing?.iconName ?: "banknote") }
+    var color by remember { mutableStateOf(existing?.colorHex ?: "#34C759") }
+    var automatic by remember { mutableStateOf(existing?.automatic ?: (fixed != null)) }
+    var frequency by remember { mutableStateOf(existing?.frequency ?: Frequency.MONTHLY) }
+    var anchor by remember { mutableStateOf(existing?.anchorDate ?: LocalDate.now()) }
+    EditorScaffold(
+        title = if (existing == null) "Neues Sparziel" else "Sparziel",
+        onClose = onClose,
+        saveEnabled = name.isNotBlank(),
+        onSave = {
+            repo.saveGoal(
+                existing, household, name, reserve, parseAmount(target), if (hasDate) targetDate else null,
+                parseAmount(contribution) ?: BigDecimal.ZERO, icon, color, automatic, anchor, frequency, Schedule.FIXED_DAY,
+                fixed?.id,
+            )
+            onClose()
+        },
+        onDelete = existing?.let { { repo.deleteGoal(it.id); onClose() } },
+        deleteText = "Das Sparziel wird samt allen Einzahlungen gelöscht.",
+    ) {
+        OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !reserve, onClick = { reserve = false }, label = { Text("Ziel") })
+            FilterChip(selected = reserve, onClick = { reserve = true }, label = { Text("Rücklage") })
+        }
+        AmountField(if (reserve) "Zielbetrag (optional)" else "Zielbetrag", target, { target = it })
+        SwitchRow("Zieldatum", hasDate) { hasDate = it }
+        if (hasDate) DateField("Bis", targetDate, { targetDate = it })
+        HouseholdChoice(snapshot, household, locked = existing != null) { household = it }
+        SwitchRow("Regelmäßig einzahlen", automatic) { automatic = it }
+        if (automatic) {
+            AmountField("Einzahlung", contribution, { contribution = it })
+            Dropdown("Wiederholung", Frequency.entries.map { it to it.title }, frequency) { frequency = it }
+            DateField("Erster Termin", anchor, { anchor = it })
+        }
+        Text("Farbe", style = MaterialTheme.typography.titleSmall)
+        ColorPicker(color) { color = it }
+        Text("Symbol", style = MaterialTheme.typography.titleSmall)
+        IconPicker(icon, color) { icon = it }
+    }
+}
+
+@Composable
+fun ContributionEditor(editor: Editor.Contribution, repo: Repository, onClose: () -> Unit) {
+    var amount by remember { mutableStateOf("") }
+    var withdraw by remember { mutableStateOf(false) }
+    var date by remember { mutableStateOf(LocalDate.now()) }
+    var note by remember { mutableStateOf("") }
+    val value = parseAmount(amount)
+    EditorScaffold(
+        title = editor.goal.name,
+        onClose = onClose,
+        saveEnabled = value != null && value.signum() > 0,
+        onSave = {
+            repo.addContribution(editor.goal, if (withdraw) value!!.negate() else value!!, date, note)
+            onClose()
+        },
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !withdraw, onClick = { withdraw = false }, label = { Text("Einzahlung") })
+            FilterChip(selected = withdraw, onClick = { withdraw = true }, label = { Text("Auszahlung") })
+        }
+        AmountField("Betrag", amount, { amount = it })
+        DateField("Datum", date, { date = it })
+        OutlinedTextField(note, { note = it }, label = { Text("Notiz") }, modifier = Modifier.fillMaxWidth())
+        Text("Bisher gespart: ${money(editor.goal.saved)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+// MARK: - Bereich
+
+@Composable
+fun AreaEditor(editor: Editor.Area, repo: Repository, onClose: () -> Unit) {
+    val existing = editor.existing
+    var name by remember { mutableStateOf(existing?.name.orEmpty()) }
+    var budget by remember { mutableStateOf(existing?.standardMonthlyBudget?.takeIf { it.signum() > 0 }?.let(::plain).orEmpty()) }
+    var icon by remember { mutableStateOf(existing?.iconName ?: "person.2.fill") }
+    var color by remember { mutableStateOf(existing?.colorHex ?: Repository.BRAND_HEX) }
+    var green by remember { mutableStateOf(existing?.greenThreshold ?: 70) }
+    var orange by remember { mutableStateOf(existing?.orangeThreshold ?: 100) }
+    var roundUp by remember { mutableStateOf(existing?.roundUpEnabled ?: false) }
+    EditorScaffold(
+        title = if (existing == null) "Neuer Bereich" else "Bereich",
+        onClose = onClose,
+        saveEnabled = name.isNotBlank(),
+        onSave = {
+            val id = repo.saveHousehold(existing, name, icon, color, parseAmount(budget) ?: BigDecimal.ZERO)
+            repo.saveAreaOptions(id, green, orange.coerceAtLeast(green), roundUp)
+            onClose()
+        },
+    ) {
+        if (existing?.isPersonal == true) {
+            Text("„Persönlich“ behält seinen Namen.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        }
+        AmountField("Monatsbudget (leer = Summe der Budgets)", budget, { budget = it })
+        Text("Farbe", style = MaterialTheme.typography.titleSmall)
+        ColorPicker(color) { color = it }
+        Text("Symbol", style = MaterialTheme.typography.titleSmall)
+        IconPicker(icon, color) { icon = it }
+        Text("Budget-Ampel", style = MaterialTheme.typography.titleSmall)
+        PercentStepper("Orange ab", green, 10, 95) { green = it; if (orange < it) orange = it }
+        PercentStepper("Rot ab", orange, green, 150) { orange = it }
+        SwitchRow("Ausgaben aufrunden", roundUp) { roundUp = it }
+        Text(
+            "Ausgaben werden auf ganze Beträge aufgerundet. Die Differenz sammelt sich in der „Aufrundungs-Rücklage“.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun PercentStepper(label: String, value: Int, min: Int, max: Int, onChange: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text("$label $value %")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { onChange((value - 5).coerceAtLeast(min)) }) { Text("−") }
+            TextButton(onClick = { onChange((value + 5).coerceAtMost(max)) }) { Text("+") }
+        }
+    }
+}
+
+@Composable
+fun MonthlyBudgetEditor(editor: Editor.MonthlyBudget, snapshot: Snapshot, repo: Repository, onClose: () -> Unit) {
+    val current = snapshot.allocations[editor.household.id to editor.month]
+    var amount by remember { mutableStateOf(current?.let(::plain).orEmpty()) }
+    EditorScaffold(
+        title = "Budget für ${monthTitle(editor.month)}",
+        onClose = onClose,
+        saveEnabled = parseAmount(amount) != null,
+        onSave = {
+            repo.setMonthlyBudget(editor.household.id, editor.month, parseAmount(amount))
+            onClose()
+        },
+        onDelete = current?.let { { repo.setMonthlyBudget(editor.household.id, editor.month, null); onClose() } },
+        deleteText = "Der Monat nutzt wieder das Standardbudget.",
+    ) {
+        Text("Gilt nur für diesen Monat. Ohne eigenen Wert zählt das Standardbudget von ${editor.household.name}.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AmountField("Budget", amount, { amount = it })
+    }
+}
+
+// MARK: - Beleg
+
+@Composable
+fun ReceiptSection(vm: de.pasukistudio.elyrabudget.AppViewModel, household: String, transaction: String, path: String?, onChange: (String?) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var bytes by remember(path) { mutableStateOf<ByteArray?>(null) }
+    var loading by remember(path) { mutableStateOf(path != null) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(path) {
+        if (path != null) {
+            loading = true
+            bytes = vm.loadReceipt(path)
+            loading = false
+        }
+    }
+    fun take(data: ByteArray?) {
+        if (data == null) return
+        val newPath = vm.addReceipt(household, transaction, data)
+        if (newPath == null) problem = "Der Beleg ist zu groß oder kein Bild." else { problem = null; onChange(newPath) }
+    }
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
+        uri?.let { take(context.contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() }) }
+    }
+    var cameraFile by remember { mutableStateOf<java.io.File?>(null) }
+    val camera = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.TakePicture()) { ok ->
+        val file = cameraFile
+        if (ok && file != null) take(file.readBytes())
+        file?.delete()
+    }
+    Text("Beleg", style = MaterialTheme.typography.titleSmall)
+    if (path != null) {
+        val data = bytes
+        val bitmap = remember(data) { data?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) } }
+        when {
+            loading -> Text("Beleg wird geladen …", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            bitmap != null -> androidx.compose.foundation.Image(
+                bitmap = bitmap.asImageBitmap(), contentDescription = "Beleg",
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            )
+            data != null -> Text("PDF-Beleg: in der iOS-App ansehbar.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else -> Text("Der Beleg ist hier noch nicht verfügbar (offline?).", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        androidx.compose.material3.OutlinedButton(onClick = {
+            val file = java.io.File(context.cacheDir, "camera").apply { mkdirs() }.let { java.io.File(it, "${java.util.UUID.randomUUID()}.jpg") }
+            cameraFile = file
+            camera.launch(androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file))
+        }) { Text("Foto") }
+        androidx.compose.material3.OutlinedButton(onClick = { picker.launch("*/*") }) { Text("Datei") }
+        if (path != null) androidx.compose.material3.TextButton(onClick = { onChange(null) }) { Text("Entfernen") }
+    }
+    problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+}
+
+/** Monatsbetrag, der die Fixkosten bis zum nächsten Termin ansammelt, wie in der iOS-App. */
+fun recommendedContribution(cost: FixedCost, today: LocalDate = LocalDate.now()): BigDecimal {
+    val due = cost.nextDue(today) ?: return cost.amount
+    val months = java.time.temporal.ChronoUnit.MONTHS.between(
+        java.time.YearMonth.from(today), java.time.YearMonth.from(due),
+    ).toInt().coerceAtLeast(1)
+    return cost.amount.divide(BigDecimal(months), 2, java.math.RoundingMode.HALF_UP)
+}

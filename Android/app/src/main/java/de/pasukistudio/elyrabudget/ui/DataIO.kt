@@ -1,0 +1,424 @@
+package de.pasukistudio.elyrabudget.ui
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Autorenew
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.FileProvider
+import de.pasukistudio.elyrabudget.AppViewModel
+import de.pasukistudio.elyrabudget.data.BackupException
+import de.pasukistudio.elyrabudget.data.BackupCodec
+import de.pasukistudio.elyrabudget.data.BackupPlan
+import de.pasukistudio.elyrabudget.data.BackupService
+import de.pasukistudio.elyrabudget.data.CsvImportException
+import de.pasukistudio.elyrabudget.data.CsvImportRow
+import de.pasukistudio.elyrabudget.data.Frequency
+import de.pasukistudio.elyrabudget.data.RecurringCandidate
+import de.pasukistudio.elyrabudget.data.RecurringDetector
+import de.pasukistudio.elyrabudget.data.Schedule
+import de.pasukistudio.elyrabudget.data.Snapshot
+import de.pasukistudio.elyrabudget.data.TransactionCsv
+import de.pasukistudio.elyrabudget.data.TransactionPdf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+
+// MARK: - Dateien weitergeben
+
+/** Legt die Datei im Zwischenspeicher ab und öffnet das Teilen-Fenster. */
+private fun shareFile(context: Context, name: String, bytes: ByteArray, mime: String) {
+    val directory = File(context.cacheDir, "exports").also { it.mkdirs() }
+    val file = File(directory, name)
+    file.writeBytes(bytes)
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = mime
+        putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(Intent.EXTRA_SUBJECT, name)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(send, name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+private fun readBytes(context: Context, uri: Uri): ByteArray =
+    context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw java.io.IOException("Datei nicht lesbar")
+
+@Composable
+private fun MessageDialog(title: String, text: String, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = { TextButton(onClick = onClose) { Text("OK") } },
+    )
+}
+
+// MARK: - Menü der Buchungen
+
+/**
+ * Das Menü oben in der Liste der Buchungen: neue Buchung, Export und Import (CSV, PDF),
+ * wiederkehrende Buchungen. Exportiert wird, was die Liste gerade zeigt: Bereich und Monat.
+ */
+@Composable
+fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snapshot by vm.snapshot.collectAsState()
+    val selected by vm.selectedHousehold.collectAsState()
+    val month by vm.month.collectAsState()
+    var open by remember { mutableStateOf(false) }
+    var importRows by remember { mutableStateOf<List<CsvImportRow>?>(null) }
+    var showRecurring by remember { mutableStateOf(false) }
+    var failure by remember { mutableStateOf<Pair<String, String>?>(null) }
+
+    val shown = snapshot.transactions.filter { (selected == null || it.householdId == selected) && YearMonth.from(it.date) == month }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { TransactionCsv.parse(readBytes(context, uri)) } }
+            result.onSuccess { importRows = it }.onFailure {
+                failure = "CSV importieren" to (if (it is CsvImportException) it.message.orEmpty() else "Die CSV-Datei konnte nicht gelesen werden.")
+            }
+        }
+    }
+
+    fun export(pdf: Boolean) {
+        vm.requirePro(if (pdf) "PDF-Export" else "CSV-Export") {
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val zone = ZoneId.systemDefault()
+                        if (pdf) {
+                            TransactionPdf.render(shown, monthTitle(month), zone)
+                        } else {
+                            TransactionCsv.export(shown, snapshot, zone).toByteArray(Charsets.UTF_8)
+                        }
+                    }
+                }
+                result.onSuccess {
+                    runCatching {
+                        shareFile(
+                            context, TransactionCsv.fileName(month, if (pdf) "pdf" else "csv"), it,
+                            if (pdf) "application/pdf" else "text/csv",
+                        )
+                    }.onFailure { failure = "Export" to "Die Exportdatei konnte nicht erstellt werden." }
+                }.onFailure { failure = "Export" to "Die Exportdatei konnte nicht erstellt werden." }
+            }
+        }
+    }
+
+    Box {
+        IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, "Import und Export") }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text("Neue Buchung") }, leadingIcon = { Icon(Icons.Filled.Add, null) },
+                onClick = { open = false; onNewTransaction() },
+            )
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text("CSV exportieren") }, leadingIcon = { Icon(Icons.Filled.TableChart, null) },
+                onClick = { open = false; export(pdf = false) },
+            )
+            DropdownMenuItem(
+                text = { Text("PDF exportieren") }, leadingIcon = { Icon(Icons.Filled.PictureAsPdf, null) },
+                onClick = { open = false; export(pdf = true) },
+            )
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text("CSV importieren") }, leadingIcon = { Icon(Icons.Filled.FileDownload, null) },
+                onClick = { open = false; vm.requirePro("CSV-Import") { picker.launch(arrayOf("*/*")) } },
+            )
+            DropdownMenuItem(
+                text = { Text("Wiederkehrende Buchungen") }, leadingIcon = { Icon(Icons.Filled.Autorenew, null) },
+                onClick = { open = false; vm.requirePro("Wiederkehrende Buchungen") { showRecurring = true } },
+            )
+        }
+    }
+
+    importRows?.let { rows ->
+        CsvImportPreview(
+            rows = rows,
+            onCancel = { importRows = null },
+            onImport = {
+                val household = selected ?: snapshot.households.firstOrNull { !it.isArchived }?.id
+                if (household == null) {
+                    importRows = null
+                    failure = "CSV importieren" to "Lege zuerst einen Bereich an."
+                } else {
+                    val result = runCatching { vm.repo.importTransactions(TransactionCsv.drafts(rows, snapshot, household)) }
+                    importRows = null
+                    result.onFailure { failure = "CSV importieren" to "Die Buchungen konnten nicht gespeichert werden." }
+                }
+            },
+        )
+    }
+    if (showRecurring) RecurringTransactionsDialog(vm, snapshot, selected) { showRecurring = false }
+    failure?.let { (title, text) -> MessageDialog(title, text) { failure = null } }
+}
+
+// MARK: - CSV-Vorschau
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CsvImportPreview(rows: List<CsvImportRow>, onCancel: () -> Unit, onImport: () -> Unit) {
+    val zone = ZoneId.systemDefault()
+    Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            topBar = {
+                TopAppBar(
+                    title = { Text("CSV importieren") },
+                    navigationIcon = { TextButton(onClick = onCancel) { Text("Abbrechen") } },
+                    actions = { TextButton(onClick = onImport) { Text("Importieren") } },
+                )
+            },
+        ) { padding ->
+            LazyColumn(Modifier.padding(padding).fillMaxSize()) {
+                item {
+                    Text(
+                        "${rows.size} Buchungen werden importiert. Bestehende Buchungen bleiben unverändert.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                    Section("Vorschau") {}
+                }
+                items(rows.take(50)) { row ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(row.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                            Text(day(row.date(zone)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(money(row.amount))
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Wiederkehrende Buchungen
+
+/** Das erste Fälligkeitsdatum nach der letzten Buchung, das nicht in der Vergangenheit liegt. */
+internal fun nextOccurrence(last: LocalDate, today: LocalDate): LocalDate {
+    var months = 1L
+    while (last.plusMonths(months) < today && months < 1200) months++
+    return last.plusMonths(months)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RecurringTransactionsDialog(vm: AppViewModel, snapshot: Snapshot, selected: String?, onClose: () -> Unit) {
+    val candidates = remember(snapshot, selected) {
+        RecurringDetector.detect(snapshot.transactions.filter { selected == null || it.householdId == selected })
+    }
+    var added by remember { mutableStateOf(setOf<String>()) }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            topBar = {
+                TopAppBar(
+                    title = { Text("Wiederkehrende Buchungen") },
+                    navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Schließen") } },
+                )
+            },
+        ) { padding ->
+            if (candidates.isEmpty()) {
+                Column(Modifier.padding(padding).fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Filled.Autorenew, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(40.dp))
+                    Gap(12)
+                    Text("Keine Muster gefunden", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Sobald eine Ausgabe regelmäßig wiederkehrt, wird sie hier vorgeschlagen.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            } else {
+                LazyColumn(Modifier.padding(padding).fillMaxSize()) {
+                    items(candidates, key = { it.householdId + it.title.lowercase() }) { candidate ->
+                        val done = candidate.title in added
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(
+                                Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(Icons.Filled.Autorenew, null, tint = MaterialTheme.colorScheme.primary) }
+                            Column(Modifier.weight(1f)) {
+                                Text(candidate.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                                Text(
+                                    "${candidate.occurrences} Buchungen · ungefähr monatlich",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(money(candidate.amount), fontWeight = FontWeight.SemiBold)
+                                TextButton(enabled = !done, onClick = {
+                                    addFixedCost(vm, candidate)
+                                    added = added + candidate.title
+                                }) { Text(if (done) "Hinzugefügt" else "Als Fixkosten übernehmen", style = MaterialTheme.typography.labelMedium) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Übernimmt einen Vorschlag als monatliche Fixkosten, beginnend mit dem nächsten Termin. */
+private fun addFixedCost(vm: AppViewModel, candidate: RecurringCandidate) {
+    vm.repo.saveFixedCost(
+        existing = null,
+        household = candidate.householdId,
+        budgetId = candidate.budgetId,
+        title = candidate.title,
+        amount = candidate.amount,
+        frequency = Frequency.MONTHLY,
+        schedule = Schedule.FIXED_DAY,
+        anchor = nextOccurrence(candidate.lastDate, LocalDate.now()),
+        automatic = true,
+        note = "",
+    )
+}
+
+// MARK: - Daten übertragen (Einstellungen)
+
+/** Abschnitt „Daten übertragen“: Sicherung als JSON-Datei, kompatibel mit der iPhone-App. */
+@Composable
+fun DataTransferSection(vm: AppViewModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val service = remember { BackupService(vm.store, vm.receipts, vm.settings) }
+    var pending by remember { mutableStateOf<BackupPlan?>(null) }
+    var failure by remember { mutableStateOf<Pair<String, String>?>(null) }
+
+    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val data = service.export()
+                    (context.contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("Datei nicht schreibbar")).use { it.write(data) }
+                }
+            }
+            result.onFailure { failure = "Backup exportieren" to "Die Sicherung konnte nicht exportiert werden: ${it.message.orEmpty()}" }
+        }
+    }
+    val opener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { service.check(readBytes(context, uri)) } }
+            result.onSuccess { pending = it }.onFailure {
+                failure = "Backup importieren" to (if (it is BackupException) it.message.orEmpty() else "Die Sicherungsdatei konnte nicht gelesen werden.")
+            }
+        }
+    }
+
+    HorizontalDivider()
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Daten übertragen", style = MaterialTheme.typography.titleMedium)
+        OutlinedButton(onClick = { saver.launch(BackupCodec.DEFAULT_FILENAME) }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Filled.FileUpload, null)
+            Text("  Backup exportieren")
+        }
+        OutlinedButton(onClick = { opener.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Filled.FileDownload, null)
+            Text("  Backup importieren")
+        }
+        Text(
+            "Übertrage deine Daten lokal zwischen App-Versionen. Belege werden mitgesichert.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+
+    pending?.let { plan ->
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text("Backup importieren?") },
+            text = {
+                Text(
+                    "Die Daten auf diesem Gerät werden durch die Sicherung ersetzt. " +
+                        "Ist ein Konto angemeldet, gleicht die App den neuen Stand beim nächsten Abgleich auch mit dem Server ab.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pending = null
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching {
+                                service.restore(plan)
+                                vm.repo.ensureDefaultHousehold()
+                            }
+                        }
+                        vm.selectedHousehold.value = null
+                        result.onFailure { failure = "Backup importieren" to it.message.orEmpty() }
+                    }
+                }) { Text("Bestehende Daten ersetzen", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text("Abbrechen") } },
+        )
+    }
+    failure?.let { (title, text) -> MessageDialog(title, text) { failure = null } }
+}
+

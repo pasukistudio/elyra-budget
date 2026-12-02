@@ -1,0 +1,201 @@
+package de.pasukistudio.elyrabudget.sync
+
+import de.pasukistudio.elyrabudget.data.Row
+import de.pasukistudio.elyrabudget.data.str
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import okhttp3.Request
+import java.time.Instant
+import java.time.OffsetDateTime
+
+/** Ein Mitglied eines Bereichs, wie `AreaMember` in der iOS-App. */
+data class AreaMember(
+    val id: String,
+    val name: String,
+    val isOwner: Boolean,
+    val isMe: Boolean,
+    val joined: Instant?,
+) {
+    val title: String
+        get() {
+            val base = name.ifEmpty { "Ohne Namen" }
+            return if (isMe) "$base (du)" else base
+        }
+}
+
+/** Was die angemeldete Person mit einem Bereich im Konto tun darf (`AccountAreaStatus`). */
+sealed interface AccountAreaStatus {
+    data object Checking : AccountAreaStatus
+
+    /** Darf ihn für alle löschen. */
+    data class Owner(val others: Int) : AccountAreaStatus
+
+    /** Darf ihn nur verlassen. */
+    data object Member : AccountAreaStatus
+    data object NotInAccount : AccountAreaStatus
+
+    /** Abgemeldet oder offline. */
+    data object Unknown : AccountAreaStatus
+
+    companion object {
+        /** Eine leere Liste heißt: Das Konto gibt der Person diesen Bereich nicht. */
+        fun of(members: List<AreaMember>): AccountAreaStatus {
+            val me = members.firstOrNull { it.isMe } ?: return NotInAccount
+            return if (me.isOwner) Owner(members.size - 1) else Member
+        }
+    }
+}
+
+/** Die Wörter der Datenbank in verständliches Deutsch (`AccountSharingText.problem`). */
+object SharingText {
+    fun invitation(area: String, code: String): String =
+        "Ich lade dich in Elyra Budget zum Bereich „$area“ ein. Öffne in der App die Budgetbereiche, tippe auf „Bereich beitreten“ und gib diesen Code ein: $code (sieben Tage gültig)."
+
+    fun problem(message: String): String = when {
+        message.contains("row-level security") -> "Einladen kann nur, wer den Bereich verwaltet."
+        message.contains("Could not find the function") -> "Das kann der Server noch nicht."
+        message.contains("invitation invalid or expired") -> "Der Code stimmt nicht oder ist abgelaufen. Lass dir einen neuen geben."
+        else -> message
+    }
+}
+
+/** Texte und Knöpfe zum Entfernen eines Bereichs, je nach Stand im Konto (`AccountRemovalText`). */
+data class AccountRemovalText(val button: String, val confirm: String, val message: String) {
+    companion object {
+        /** Null, wo es von hier aus nichts zu entfernen gibt. */
+        fun of(status: AccountAreaStatus, name: String, contents: String): AccountRemovalText? {
+            val lost = "Das lässt sich nicht rückgängig machen."
+            return when (status) {
+                AccountAreaStatus.Checking, AccountAreaStatus.Member -> null
+                is AccountAreaStatus.Owner -> {
+                    val shared = if (status.others == 0) "" else
+                        " Die anderen Mitglieder (${status.others}) verlieren den Zugang; was schon auf ihren Geräten liegt, bleibt dort."
+                    AccountRemovalText(
+                        "Bereich überall löschen", "Überall löschen",
+                        "„$name“ wird aus deinem Konto und von diesem Gerät gelöscht, samt Belegen: $contents.$shared $lost",
+                    )
+                }
+                AccountAreaStatus.NotInAccount -> AccountRemovalText(
+                    "Bereich löschen", "Löschen",
+                    "„$name“ ist nicht in deinem Konto. Von diesem Gerät werden endgültig gelöscht: $contents. $lost",
+                )
+                AccountAreaStatus.Unknown -> AccountRemovalText(
+                    "Von diesem Gerät löschen", "Löschen",
+                    "Ob „$name“ in deinem Konto liegt, lässt sich gerade nicht prüfen. Von diesem Gerät werden gelöscht: $contents. Was nicht abgeglichen wurde, ist dann verloren. Im Konto ändert sich nichts.",
+                )
+            }
+        }
+    }
+}
+
+/** Wer einen Bereich teilt und wie man es beendet (`AreaMembers` und `AreaOwnership`). */
+class SharingApi(private val backend: SupabaseBackend) {
+
+    /** Leer für einen Bereich, den das Konto noch nicht hat. */
+    suspend fun members(household: String, me: String): List<AreaMember> {
+        val rows = backend.parseRows(
+            backend.call {
+                Request.Builder().url(backend.url("/rest/v1/household_members") {
+                    addQueryParameter("select", "user_id,role,created_at")
+                    addQueryParameter("household_id", "eq.$household")
+                    addQueryParameter("order", "created_at")
+                }).get().build()
+            },
+        )
+        if (rows.isEmpty()) return emptyList()
+        val ids = rows.mapNotNull { it.str("user_id") }
+        val profiles = backend.parseRows(
+            backend.call {
+                Request.Builder().url(backend.url("/rest/v1/profiles") {
+                    addQueryParameter("select", "id,display_name")
+                    addQueryParameter("id", "in.(${ids.joinToString(",")})")
+                }).get().build()
+            },
+        )
+        return AreaMembersMapping.members(rows, profiles, me)
+    }
+
+    /** Entfernt jemand anderen, oder sich selbst beim Verlassen. */
+    suspend fun remove(user: String, household: String) {
+        // Die Zugriffsregeln lehnen still ab, deshalb fragen, was gelöscht wurde.
+        val removed = backend.parseRows(
+            backend.call {
+                Request.Builder().url(backend.url("/rest/v1/household_members") {
+                    addQueryParameter("household_id", "eq.$household")
+                    addQueryParameter("user_id", "eq.$user")
+                    addQueryParameter("select", "user_id")
+                }).header("Prefer", "return=representation").delete().build()
+            },
+        )
+        if (removed.isEmpty()) throw AreaMemberError()
+    }
+
+    suspend fun handOver(household: String, successor: String) {
+        backend.call {
+            Request.Builder().url(backend.url("/rest/v1/rpc/transfer_household"))
+                .post(backend.body(buildJsonObject {
+                    put("household", JsonPrimitive(household))
+                    put("successor", JsonPrimitive(successor))
+                })).build()
+        }
+    }
+
+    suspend fun status(household: String, me: String?): AccountAreaStatus {
+        if (me == null) return AccountAreaStatus.Unknown
+        return try {
+            AccountAreaStatus.of(members(household, me))
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            AccountAreaStatus.Unknown
+        }
+    }
+
+    /** Löscht den Bereich im Konto: erst die Belegdateien, dann die Zeilen. */
+    suspend fun deleteInAccount(household: String) {
+        val params = buildJsonObject { put("household", JsonPrimitive(household)) }
+        val allowed = backend.call {
+            Request.Builder().url(backend.url("/rest/v1/rpc/can_delete_household")).post(backend.body(params)).build()
+        }.trim() == "true"
+        if (!allowed) throw AreaOwnershipError()
+        // Dateien verschwinden nicht mit den Zeilen, und nur Mitglieder dürfen sie löschen: also zuerst.
+        while (true) {
+            val paths = mutableListOf<String>()
+            for (folder in backend.listStorage(household)) {
+                for (file in backend.listStorage("$household/$folder")) paths += "$household/$folder/$file"
+            }
+            if (paths.isEmpty()) break
+            backend.deleteReceipts(paths)
+        }
+        backend.call {
+            Request.Builder().url(backend.url("/rest/v1/rpc/delete_household")).post(backend.body(params)).build()
+        }
+    }
+}
+
+class AreaMemberError : Exception("Das hat nicht geklappt. Entfernen kann nur, wer den Bereich verwaltet.")
+
+class AreaOwnershipError : Exception("Das darf nur, wer den Bereich verwaltet.")
+
+object AreaMembersMapping {
+    fun members(rows: List<Row>, profiles: List<Row>, me: String): List<AreaMember> {
+        val names = profiles.mapNotNull { p -> p.str("id")?.let { it.lowercase() to p.str("display_name").orEmpty() } }.toMap()
+        return rows.mapNotNull { row ->
+            val id = row.str("user_id") ?: return@mapNotNull null
+            AreaMember(
+                id = id,
+                name = names[id.lowercase()].orEmpty(),
+                isOwner = row.str("role") == "owner",
+                isMe = id.equals(me, ignoreCase = true),
+                joined = parseTimestamp(row.str("created_at")),
+            )
+        }
+    }
+
+    /** Postgres schreibt etwa `2026-12-01T10:00:00.123456+00:00`. */
+    fun parseTimestamp(text: String?): Instant? {
+        if (text.isNullOrBlank()) return null
+        return runCatching { OffsetDateTime.parse(text).toInstant() }.getOrNull()
+            ?: runCatching { Instant.parse(text) }.getOrNull()
+    }
+}

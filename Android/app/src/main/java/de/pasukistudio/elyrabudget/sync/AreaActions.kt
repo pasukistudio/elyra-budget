@@ -1,0 +1,108 @@
+package de.pasukistudio.elyrabudget.sync
+
+import de.pasukistudio.elyrabudget.AppViewModel
+import de.pasukistudio.elyrabudget.data.contentsOf
+import de.pasukistudio.elyrabudget.data.isPermanentArea
+import de.pasukistudio.elyrabudget.data.removeHousehold
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/** Wege zum Teilen, Verlassen und Löschen von Bereichen; alle gehen über den Abgleich-Sperre. */
+class AreaActions(private val vm: AppViewModel) {
+    private val api get() = SharingApi(vm.backend)
+    private val me: String? get() = vm.auth.session?.userId
+
+    fun message(error: Throwable): String = when (error) {
+        is java.io.IOException -> "Keine Verbindung zum Server."
+        else -> SharingText.problem(error.message ?: error.javaClass.simpleName)
+    }
+
+    /** Leer für einen Bereich, den das Konto noch nicht hat. */
+    suspend fun members(household: String): List<AreaMember> = withContext(Dispatchers.IO) {
+        api.members(household, me ?: throw SyncException("Nicht angemeldet."))
+    }
+
+    suspend fun status(household: String): AccountAreaStatus = withContext(Dispatchers.IO) { api.status(household, me) }
+
+    suspend fun invite(household: String): String = withContext(Dispatchers.IO) {
+        // Der Bereich muss vorher auf dem Server sein, und der Abgleich sendet auch den Namen.
+        vm.syncNow()
+        vm.backend.createInvitation(household)
+    }
+
+    suspend fun remove(member: AreaMember, household: String) = withContext(Dispatchers.IO) {
+        api.remove(member.id, household)
+    }
+
+    suspend fun handOver(member: AreaMember, household: String) = withContext(Dispatchers.IO) {
+        api.handOver(household, member.id)
+    }
+
+    /** Bereich verlassen: erst senden, was noch offen ist, dann austreten, dann vom Gerät nehmen. */
+    suspend fun leave(me: AreaMember, household: String) = withContext(Dispatchers.IO) {
+        vm.syncNow()
+        api.remove(me.id, household)
+        forget(household)
+    }
+
+    /** Löscht den Bereich für alle (im Konto) und danach auf dem Gerät. */
+    suspend fun deleteEverywhere(household: String) = withContext(Dispatchers.IO) {
+        requireNotPermanent(household)
+        vm.syncLock.withLock { api.deleteInAccount(household) }
+        forget(household)
+    }
+
+    /** „Auf diesem Gerät behalten“: Der Bereich bleibt, wird aber nicht mehr abgeglichen. */
+    suspend fun keepOnDevice(household: String) = withContext(Dispatchers.IO) {
+        val user = me ?: return@withContext
+        vm.syncLock.withLock {
+            val state = vm.loadState(user)
+            state.households[household]?.detached = true
+            vm.saveState(user, state)
+        }
+        dropFromReport(household)
+    }
+
+    /** „Vom Gerät löschen“; „Persönlich“ nie. */
+    suspend fun deleteLostFromDevice(household: String) = withContext(Dispatchers.IO) {
+        requireNotPermanent(household)
+        forget(household)
+    }
+
+    fun contents(household: String) = vm.repo.contentsOf(household)
+
+    fun isPermanent(household: String): Boolean {
+        val all = vm.snapshot.value.households
+        val area = all.firstOrNull { it.id == household } ?: return false
+        return isPermanentArea(area, all)
+    }
+
+    private fun requireNotPermanent(household: String) {
+        if (isPermanent(household)) throw SyncException("„Persönlich“ bleibt immer erhalten und lässt sich weder archivieren noch löschen.")
+    }
+
+    /** Nimmt den Bereich und sein Gedächtnis vom Gerät, im Gleichschritt, damit nichts als gelöscht gilt. */
+    private suspend fun forget(household: String) {
+        val user = me
+        vm.syncLock.withLock {
+            val paths = vm.repo.removeHousehold(household)
+            paths.forEach { vm.receipts.remove(it) }
+            if (user != null) {
+                val state = vm.loadState(user)
+                state.households.remove(household)
+                vm.saveState(user, state)
+            }
+            vm.repo.ensureDefaultHousehold()
+        }
+        dropFromReport(household)
+    }
+
+    private fun dropFromReport(household: String) {
+        vm.status.update { status ->
+            val remaining = status.lostAreaList.filter { it.id != household }
+            status.copy(lostAreaList = remaining, lostAreas = remaining.map { it.name })
+        }
+    }
+}

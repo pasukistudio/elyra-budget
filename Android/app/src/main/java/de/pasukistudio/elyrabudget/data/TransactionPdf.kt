@@ -1,0 +1,74 @@
+package de.pasukistudio.elyrabudget.data
+
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import java.io.ByteArrayOutputStream
+import java.math.BigDecimal
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+/** Eine Zeile der Seite; `y` ist die Grundlinie von oben. */
+data class PdfLine(val text: String, val bold: Boolean, val size: Float, val y: Float)
+
+/** PDF der Buchungen eines Monats, zugleich der Monatsbericht. Aufbau wie `TransactionExportService` der iOS-App. */
+object TransactionPdf {
+    const val WIDTH = 595
+    const val HEIGHT = 842
+    private const val MARGIN = 40f
+    private const val TOP = 42f
+    private const val BOTTOM = HEIGHT - 42f
+    private val day = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+
+    /** Setzt die Zeilen auf Seiten; eine neue Seite beginnt, wenn der Platz unten nicht reicht. */
+    fun layout(transactions: List<Tx>, monthTitle: String, zone: ZoneId = ZoneId.systemDefault(), currency: String = "EUR"): List<List<PdfLine>> {
+        val expenses = transactions.filter { it.type == TransactionType.EXPENSE }.fold(BigDecimal.ZERO) { s, t -> s + t.amount.abs() }
+        val income = transactions.filter { it.type == TransactionType.INCOME }.fold(BigDecimal.ZERO) { s, t -> s + t.amount.abs() }
+        val entries = mutableListOf(
+            Triple("Elyra Budget – Buchungen", true, 20f),
+            Triple(monthTitle, false, 10f),
+            Triple("Einnahmen: ${amount(income)} $currency    Ausgaben: ${amount(expenses)} $currency", true, 10f),
+        )
+        for (t in transactions.sortedBy { it.bookedAt }) {
+            entries += Triple("${day.format(t.bookedAt.atZone(zone))}   ${t.title}   ${t.type.title}   ${amount(t.amount)} $currency", false, 10f)
+        }
+        val pages = mutableListOf<MutableList<PdfLine>>(mutableListOf())
+        var y = TOP + 10f
+        for ((index, entry) in entries.withIndex()) {
+            val (text, bold, size) = entry
+            // Die ersten drei Zeilen sind der Kopf; Buchungen rücken auf die nächste Seite, wenn es eng wird.
+            if (index >= 3 && y > BOTTOM) {
+                pages.add(mutableListOf())
+                y = TOP + 10f
+            }
+            pages.last() += PdfLine(text, bold, size, y)
+            y += size + 10f
+        }
+        return pages
+    }
+
+    private fun amount(value: BigDecimal): String = value.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString().replace('.', ',')
+
+    fun render(transactions: List<Tx>, monthTitle: String, zone: ZoneId = ZoneId.systemDefault()): ByteArray {
+        val document = PdfDocument()
+        val regular = Paint().apply { isAntiAlias = true; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL); color = 0xFF000000.toInt() }
+        val bold = Paint(regular).apply { typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) }
+        val pages = layout(transactions, monthTitle, zone)
+        for ((number, lines) in pages.withIndex()) {
+            val page = document.startPage(PdfDocument.PageInfo.Builder(WIDTH, HEIGHT, number + 1).create())
+            for (line in lines) {
+                val paint = if (line.bold) bold else regular
+                paint.textSize = line.size
+                // Lange Titel würden über den Rand laufen.
+                val fitting = paint.breakText(line.text, true, WIDTH - 2 * MARGIN, null)
+                val text = if (fitting < line.text.length) line.text.take(maxOf(fitting - 1, 0)) + "…" else line.text
+                page.canvas.drawText(text, MARGIN, line.y, paint)
+            }
+            document.finishPage(page)
+        }
+        val out = ByteArrayOutputStream()
+        document.writeTo(out)
+        document.close()
+        return out.toByteArray()
+    }
+}

@@ -1,0 +1,285 @@
+package de.pasukistudio.elyrabudget.sync
+
+import de.pasukistudio.elyrabudget.data.Row
+import de.pasukistudio.elyrabudget.data.Table
+import de.pasukistudio.elyrabudget.data.id
+import de.pasukistudio.elyrabudget.data.str
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.time.Instant
+
+/** Der Abgleich gegen die Datenbank des Supabase-Projekts über die REST-Schnittstelle. */
+class SupabaseBackend(private val auth: AuthService) : SyncBackend {
+    private val json = Json { ignoreUnknownKeys = true }
+    private val jsonType = "application/json".toMediaType()
+    private val pageSize = 1_000
+
+    internal fun url(path: String, block: HttpUrl.Builder.() -> Unit = {}): HttpUrl =
+        (Backend.URL + path).toHttpUrl().newBuilder().apply(block).build()
+
+    /** Schickt die Anfrage; bei 401 einmal mit erneuertem Token. */
+    internal suspend fun call(build: (token: String) -> Request): String = String(callBytes(build))
+
+    private suspend fun callBytes(build: (token: String) -> Request): ByteArray = withContext(Dispatchers.IO) {
+        var token = auth.accessToken()
+        var retried = false
+        while (true) {
+            val request = build(token).newBuilder().header("apikey", Backend.KEY)
+                .header("Authorization", "Bearer $token").build()
+            auth.http.run(request).use { response ->
+                val bytes = response.body?.bytes() ?: ByteArray(0)
+                val text = if (response.isSuccessful) "" else String(bytes)
+                if (response.code == 401 && !retried) {
+                    retried = true
+                    token = auth.refresh().accessToken
+                    return@use
+                }
+                if (!response.isSuccessful) {
+                    val obj = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull()
+                    throw HttpFailure(
+                        response.code,
+                        obj?.get("code")?.jsonPrimitive?.contentOrNull,
+                        obj?.get("message")?.jsonPrimitive?.contentOrNull ?: "Serverfehler (${response.code})",
+                    )
+                }
+                return@withContext bytes
+            }
+        }
+        @Suppress("UNREACHABLE_CODE")
+        ByteArray(0)
+    }
+
+    internal fun parseRows(text: String): List<Row> =
+        if (text.isBlank()) emptyList() else json.parseToJsonElement(text).let { (it as JsonArray).map { e -> e.jsonObject } }
+
+    internal fun body(value: JsonElement) = json.encodeToString(JsonElement.serializer(), value).toRequestBody(jsonType)
+
+    override suspend fun householdIds(): List<String> {
+        val user = auth.session?.userId ?: throw SyncException("Nicht angemeldet.")
+        val text = call {
+            Request.Builder().url(url("/rest/v1/household_members") {
+                addQueryParameter("select", "household_id")
+                addQueryParameter("user_id", "eq.$user")
+            }).get().build()
+        }
+        return parseRows(text).mapNotNull { it.str("household_id") }
+    }
+
+    override suspend fun sequence(household: String): Long {
+        val text = call {
+            Request.Builder().url(url("/rest/v1/rpc/household_seq"))
+                .post(body(buildJsonObject { put("household", JsonPrimitive(household)) })).build()
+        }
+        return text.trim().toLongOrNull() ?: 0
+    }
+
+    override suspend fun rows(table: Table, household: String, after: Long, upTo: Long): List<Row> {
+        val result = mutableListOf<Row>()
+        while (true) {
+            val text = call {
+                Request.Builder().url(url("/rest/v1/${table.raw}") {
+                    addQueryParameter("select", "*")
+                    addQueryParameter(table.householdColumn, "eq.$household")
+                    addQueryParameter("change_seq", "gt.$after")
+                    addQueryParameter("and", "(change_seq.lte.$upTo)")
+                    addQueryParameter("order", "change_seq")
+                    addQueryParameter("offset", result.size.toString())
+                    addQueryParameter("limit", pageSize.toString())
+                }).get().build()
+            }
+            val page = parseRows(text)
+            result += page
+            if (page.size < pageSize) return result
+        }
+    }
+
+    override suspend fun createHousehold(row: Row) {
+        // Ein einfaches insert: Die Mitgliedschaft entsteht erst durch den Trigger.
+        try {
+            call {
+                Request.Builder().url(url("/rest/v1/${Table.HOUSEHOLDS.raw}"))
+                    .header("Prefer", "return=minimal")
+                    .post(body(JsonObject(row))).build()
+            }
+        } catch (error: HttpFailure) {
+            if (error.code == "23505") throw HouseholdBelongsToSomeoneElse()
+            throw error
+        }
+    }
+
+    override suspend fun upsert(rows: List<Row>, table: Table) {
+        call {
+            Request.Builder().url(url("/rest/v1/${table.raw}"))
+                .header("Prefer", "resolution=merge-duplicates,return=minimal")
+                .post(body(JsonArray(rows.map { JsonObject(it) }))).build()
+        }
+    }
+
+    override suspend fun markDeleted(ids: List<String>, table: Table) {
+        call {
+            Request.Builder().url(url("/rest/v1/${table.raw}") {
+                addQueryParameter("id", "in.(${ids.joinToString(",")})")
+            }).header("Prefer", "return=minimal")
+                .patch(body(buildJsonObject { put("deleted_at", JsonPrimitive(Instant.now().toString())) })).build()
+        }
+    }
+
+    override suspend fun accountRow(table: AccountTable): Row? {
+        val user = auth.session?.userId ?: throw SyncException("Nicht angemeldet.")
+        val text = call {
+            Request.Builder().url(url("/rest/v1/${table.raw}") {
+                addQueryParameter("select", "*")
+                addQueryParameter("id", "eq.$user")
+            }).get().build()
+        }
+        return parseRows(text).firstOrNull()
+    }
+
+    override suspend fun saveAccountRow(values: Map<String, String>, table: AccountTable) {
+        val user = auth.session?.userId ?: throw SyncException("Nicht angemeldet.")
+        val row = buildJsonObject {
+            put("id", JsonPrimitive(user))
+            for ((key, value) in values) put(key, JsonPrimitive(value))
+        }
+        call {
+            Request.Builder().url(url("/rest/v1/${table.raw}"))
+                .header("Prefer", "resolution=merge-duplicates,return=minimal")
+                .post(body(row)).build()
+        }
+    }
+
+    // MARK: - Belege
+
+    override suspend fun uploadReceipt(data: ByteArray, path: String) {
+        try {
+            callBytes {
+                Request.Builder().url(url("/storage/v1/object/receipts/$path"))
+                    .header("x-upsert", "true")
+                    .post(data.toRequestBody(ReceiptPath.contentType(data).toMediaType())).build()
+            }
+        } catch (error: HttpFailure) {
+            if (error.status == 413 || error.status == 403 || error.message.orEmpty().contains("row-level security")) {
+                throw ReceiptRefused()
+            }
+            throw error
+        }
+    }
+
+    override suspend fun downloadReceipt(path: String): ByteArray? = try {
+        callBytes { Request.Builder().url(url("/storage/v1/object/authenticated/receipts/$path")).get().build() }
+    } catch (error: HttpFailure) {
+        if (error.status == 404 || error.message.orEmpty().contains("not found", ignoreCase = true)) null else throw error
+    }
+
+    override suspend fun deleteReceipts(paths: List<String>) {
+        call {
+            Request.Builder().url(url("/storage/v1/object/receipts"))
+                .delete(body(buildJsonObject { put("prefixes", JsonArray(paths.map { JsonPrimitive(it) })) })).build()
+        }
+    }
+
+    // MARK: - Konto löschen
+
+    /** Löscht das Konto samt der Bereiche, die der Person allein gehören (`delete_account`). */
+    suspend fun deleteAccount() {
+        call {
+            Request.Builder().url(url("/rest/v1/rpc/delete_account"))
+                .post(body(JsonObject(emptyMap()))).build()
+        }
+    }
+
+    /** Entfernt die Belegdateien der Bereiche, in denen niemand sonst Mitglied ist. */
+    suspend fun deleteReceiptsOfOwnHouseholds() {
+        for (household in householdIds()) {
+            val members = parseRows(
+                call {
+                    Request.Builder().url(url("/rest/v1/household_members") {
+                        addQueryParameter("select", "user_id")
+                        addQueryParameter("household_id", "eq.$household")
+                    }).get().build()
+                },
+            )
+            if (members.size != 1) continue
+            // Ein Ordner je Buchung; wiederholen, bis nichts mehr da ist.
+            while (true) {
+                val paths = mutableListOf<String>()
+                for (folder in listStorage(household)) {
+                    for (file in listStorage("$household/$folder")) paths += "$household/$folder/$file"
+                }
+                if (paths.isEmpty()) break
+                call {
+                    Request.Builder().url(url("/storage/v1/object/receipts"))
+                        .delete(body(buildJsonObject { put("prefixes", JsonArray(paths.map { JsonPrimitive(it) })) }))
+                        .build()
+                }
+            }
+        }
+    }
+
+    internal suspend fun listStorage(prefix: String): List<String> {
+        val text = call {
+            Request.Builder().url(url("/storage/v1/object/list/receipts"))
+                .post(body(buildJsonObject {
+                    put("prefix", JsonPrimitive(prefix))
+                    put("limit", JsonPrimitive(1000))
+                })).build()
+        }
+        return parseRows(text).mapNotNull { it.str("name") }
+    }
+
+    // MARK: - Teilen
+
+    /** Tritt mit einem Einladungscode einem Haushalt bei; gibt dessen ID zurück. */
+    suspend fun acceptInvitation(code: String): String {
+        val text = call {
+            Request.Builder().url(url("/rest/v1/rpc/accept_invitation"))
+                .post(body(buildJsonObject { put("code", JsonPrimitive(Invitation.normalize(code))) })).build()
+        }
+        return text.trim().trim('"')
+    }
+
+    /** Legt einen Einladungscode an (sieben Tage, eine Person); nur der Besitzer darf das. */
+    suspend fun createInvitation(household: String): String {
+        val code = Invitation.makeCode()
+        call {
+            Request.Builder().url(url("/rest/v1/household_invitations"))
+                .header("Prefer", "return=minimal")
+                .post(body(buildJsonObject {
+                    put("household_id", JsonPrimitive(household))
+                    put("code_hash", JsonPrimitive(Invitation.hash(code)))
+                })).build()
+        }
+        return code
+    }
+}
+
+/** Einladungscodes wie `HouseholdInvitation` in der iOS-App; nur der Hash erreicht die Datenbank. */
+object Invitation {
+    private const val ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+    fun makeCode(): String {
+        val random = java.security.SecureRandom()
+        return (0 until 12).map { ALPHABET[random.nextInt(ALPHABET.length)] }
+            .chunked(4).joinToString("-") { it.joinToString("") }
+    }
+
+    fun normalize(code: String): String = code.uppercase().filter { it in ALPHABET }
+
+    fun hash(code: String): String =
+        java.security.MessageDigest.getInstance("SHA-256").digest(normalize(code).toByteArray())
+            .joinToString("") { "%02x".format(it) }
+}
