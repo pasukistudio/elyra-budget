@@ -78,7 +78,10 @@ Konto-Werkzeuge, Pro testen, Beispieldaten) bleiben nur im Debug-Build.
 - [ ] Kontoseite im angemeldeten Zustand auf einem echten iPhone prüfen.
 - [x] Beim Teilen, Beitreten und im Assistenten steht, dass die anderen den
       Namen sehen (01.12.2026).
-- [ ] Testdaten und Testkonten bei Supabase vor dem Start aufräumen.
+- [x] Testdaten und Testkonten bei Supabase aufgeräumt (02.12.2026): das
+      einzige Konto samt Bereichen, Einladungen und Buchungen gelöscht, alle
+      Tabellen leer. Die Apple-Anmeldung der Test-App kann in den Apple-ID-
+      Einstellungen unter "Mit Apple anmelden" entfernt werden.
 - [ ] Zweig `feature/data-access-layer` nach `main` übernehmen.
 
 - [ ] App-Datenschutzangaben in App Store Connect vor dem Konto-Release
