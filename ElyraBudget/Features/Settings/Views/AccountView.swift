@@ -1,5 +1,5 @@
-// Not released yet: available in debug builds only.
-#if DEBUG
+// Account feature: built where ACCOUNT is set (see the project settings).
+#if ACCOUNT
 import AuthenticationServices
 import SwiftData
 import SwiftUI
@@ -308,6 +308,7 @@ private struct LostAreaSection: View {
     }
 }
 
+#if DEBUG
 /// Tools for testing the sync; not part of the account page.
 struct AccountToolsView: View {
     @Environment(\.modelContext) private var modelContext
@@ -374,4 +375,5 @@ struct AccountToolsView: View {
         .navigationTitle("Konto-Werkzeuge")
     }
 }
+#endif
 #endif

@@ -243,7 +243,7 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, newPhase in
             handleScenePhaseChange(newPhase)
         }
-        #if DEBUG
+        #if ACCOUNT
         .backendSync()
         .accountSwitchPage(
             ready: hasCompletedInitialStartup

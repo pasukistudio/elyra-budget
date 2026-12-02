@@ -3,7 +3,7 @@ import SwiftData
 import Testing
 @testable import ElyraBudget
 
-#if DEBUG
+#if ACCOUNT
 @MainActor
 private func assistant(
     for device: FakeDevice,

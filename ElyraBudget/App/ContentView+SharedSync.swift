@@ -113,7 +113,7 @@ extension ContentView {
 
     @MainActor
     func syncSharedAreasIfNeeded() async {
-        #if DEBUG
+        #if ACCOUNT
         // After the switch two syncs must not work on the same data.
         if SwitchStage.isICloudEnded() { return }
         #endif

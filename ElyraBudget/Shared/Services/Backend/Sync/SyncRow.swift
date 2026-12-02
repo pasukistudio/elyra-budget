@@ -1,4 +1,4 @@
-#if DEBUG
+#if ACCOUNT
 import Foundation
 
 /// One column value as it travels to and from the server.

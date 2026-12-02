@@ -3,7 +3,7 @@ import SwiftData
 import Testing
 @testable import ElyraBudget
 
-#if DEBUG
+#if ACCOUNT
 /// Behaves like the database: a counter per household, soft deletion, and
 /// deleted rows stay deleted.
 @MainActor

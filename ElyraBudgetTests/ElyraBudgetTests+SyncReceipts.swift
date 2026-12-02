@@ -3,7 +3,7 @@ import SwiftData
 import Testing
 @testable import ElyraBudget
 
-#if DEBUG
+#if ACCOUNT
 @MainActor
 extension ElyraBudgetTests {
     private func withReceipt() async throws -> (FakeSyncServer, FakeDevice, FakeDevice) {

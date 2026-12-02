@@ -27,7 +27,7 @@ enum AreaRemoval {
                 case .delete:
                     try repository.delete(group)
                 case .leave:
-                    #if DEBUG
+                    #if ACCOUNT
                     // A running sync must not write its memory back afterwards.
                     while SyncCoordinator.shared.isRunning {
                         try await Task.sleep(for: .milliseconds(200))
@@ -108,7 +108,7 @@ struct BudgetGroupSharingSection: View {
                         #endif
                 }
             }
-            #if DEBUG
+            #if ACCOUNT
             .sheet(isPresented: $inviting, onDismiss: { if left { remove(.leave) } }) {
                 AccountSharingView(group: group) { left = true }
             }
@@ -196,7 +196,7 @@ struct BudgetGroupRemovalSection: View {
                 }
                 .disabled(isLast)
             }
-            #if DEBUG
+            #if ACCOUNT
             if AppRuntimeConfiguration.isAccountSwitched {
                 AccountAreaRemovalRows(group: group, isLast: isLast, remove: remove)
             } else {

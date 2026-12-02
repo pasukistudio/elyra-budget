@@ -133,10 +133,10 @@ extension OnboardingView {
         }
     }
 
-    /// With the account (debug builds until it is released) the page also says
+    /// With the account the page also says
     /// what it takes to use several devices.
     private var readyDescription: LocalizedStringKey {
-        #if DEBUG
+        #if ACCOUNT
         "Drei Dinge, die dir den Start leichter machen.\n\nMehrere Geräte? Mit einem Konto (Einstellungen › Konto) gleichen sie sich ab. Ohne Konto bleibt alles auf diesem Gerät."
         #else
         "Drei Dinge, die dir den Start leichter machen."

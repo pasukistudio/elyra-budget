@@ -1,4 +1,4 @@
-#if DEBUG
+#if ACCOUNT
 import Foundation
 
 /// Where the switch from iCloud to the account stands, see
@@ -30,8 +30,18 @@ enum SwitchStage: String, CaseIterable, Identifiable {
     /// Set when version B is released: one week after its release.
     static let releaseDeadline: Date? = nil
 
+    /// Debug builds start without a switch and pick one in the developer
+    /// settings; every other build is in the transition.
+    static var standard: SwitchStage {
+        #if DEBUG
+        .off
+        #else
+        .transition
+        #endif
+    }
+
     static func current(_ defaults: UserDefaults = .standard) -> SwitchStage {
-        defaults.string(forKey: overrideKey).flatMap(SwitchStage.init(rawValue:)) ?? .off
+        defaults.string(forKey: overrideKey).flatMap(SwitchStage.init(rawValue:)) ?? standard
     }
 
     static var isCompleted: Bool { UserDefaults.standard.bool(forKey: completedKey) }

@@ -1,4 +1,4 @@
-#if DEBUG
+#if ACCOUNT
 import Foundation
 
 /// Where a receipt lies on the server: "household/transaction/name". The name

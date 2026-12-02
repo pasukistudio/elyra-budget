@@ -1,5 +1,5 @@
-// Not released yet: available in debug builds only.
-#if DEBUG
+// Account feature: built where ACCOUNT is set (see the project settings).
+#if ACCOUNT
 import AuthenticationServices
 import SwiftUI
 

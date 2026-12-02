@@ -1,5 +1,5 @@
-// Not released yet: available in debug builds only.
-#if DEBUG
+// Account feature: built where ACCOUNT is set (see the project settings).
+#if ACCOUNT
 import SwiftUI
 
 /// Which hint about the switch the app shows.
@@ -38,7 +38,7 @@ enum AccountSwitchHint: Equatable {
 /// What the hints need to know. Updates when the stored values change.
 @MainActor
 private struct SwitchStatus: DynamicProperty {
-    @AppStorage(SwitchStage.overrideKey) private var raw = SwitchStage.off.rawValue
+    @AppStorage(SwitchStage.overrideKey) private var raw = SwitchStage.standard.rawValue
     @AppStorage(SwitchStage.completedKey) private var completed = false
     @AppStorage(SwitchStage.iCloudEndedKey) private var iCloudEnded = false
 
@@ -186,8 +186,9 @@ struct AccountSwitchSettingsSection: View {
     }
 }
 
+#if DEBUG
 struct SwitchStagePicker: View {
-    @AppStorage(SwitchStage.overrideKey) private var raw = SwitchStage.off.rawValue
+    @AppStorage(SwitchStage.overrideKey) private var raw = SwitchStage.standard.rawValue
 
     var body: some View {
         Picker("Umstellung testen", selection: Binding(
@@ -205,6 +206,7 @@ struct SwitchStagePicker: View {
         }
     }
 }
+#endif
 
 /// The full page: why, until when, and the two ways on.
 struct AccountSwitchPageView: View {

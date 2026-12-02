@@ -157,7 +157,7 @@ struct BudgetGroupManagementView: View {
             .sheet(item: $editingGroup) { group in
                 BudgetGroupEditorView(group: group)
             }
-            #if DEBUG
+            #if ACCOUNT
             .sheet(isPresented: $showingJoin) {
                 AccountJoinView()
             }

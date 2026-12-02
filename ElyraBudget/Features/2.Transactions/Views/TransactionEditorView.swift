@@ -322,7 +322,7 @@ struct TransactionEditorView: View {
     }
 
     private func attachReceipt(_ filename: String, data: Data?) {
-        #if DEBUG
+        #if ACCOUNT
         // With an account the receipt has to fit on the server.
         if AppRuntimeConfiguration.isAccountSwitched,
            let data, data.count > SyncReceipt.sizeLimit {

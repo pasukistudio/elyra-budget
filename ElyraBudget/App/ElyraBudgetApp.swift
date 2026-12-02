@@ -123,7 +123,7 @@ struct ElyraBudgetApp: App {
 
     @ViewBuilder
     private var rootView: some View {
-        #if DEBUG
+        #if ACCOUNT
         AccountRestoreGate { ContentView() }
         #else
         ContentView()

@@ -27,11 +27,11 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            #if DEBUG
+            #if ACCOUNT
                 AccountSwitchSettingsSection()
             #endif
             profileSection
-            #if DEBUG
+            #if ACCOUNT
                 AccountSettingsSection()
             #endif
             appearanceSection

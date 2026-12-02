@@ -30,14 +30,14 @@ enum AppRuntimeConfiguration {
     /// otherwise every change arrives twice. Decided once per launch, because
     /// the store stays as it was opened.
     static let accountSwitchedAtLaunch: Bool = {
-        #if DEBUG
+        #if ACCOUNT
         SwitchMemory.prepareForLaunch()
         #endif
         return isAccountSwitched
     }()
 
     static var isAccountSwitched: Bool {
-        #if DEBUG
+        #if ACCOUNT
         SwitchStage.isICloudEnded()
         #else
         false

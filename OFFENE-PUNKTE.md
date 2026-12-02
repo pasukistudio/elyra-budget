@@ -2,6 +2,24 @@
 
 Stand: 01.12.2026
 
+## Konto-Release vorbereiten (Zweig `feature/account-release`, 02.12.2026)
+
+Der Konto-Code hängt nicht mehr an `DEBUG`, sondern am Übersetzungsschalter
+`ACCOUNT`. Er ist gesetzt für **Debug** und **TestFlight**, **nicht** für
+**Release** (App Store). Entwicklerwerkzeuge (Umstellungsstufe wählen,
+Konto-Werkzeuge, Pro testen, Beispieldaten) bleiben nur im Debug-Build.
+
+- Builds außer Debug starten in der Übergangsstufe B
+  (`SwitchStage.standard`): Seite beim ersten Start, Hinweis, Assistent.
+- Für den App Store: in den Build-Einstellungen von `Release`
+  `SWIFT_ACTIVE_COMPILATION_CONDITIONS = "ACCOUNT $(inherited)"` setzen, vorher
+  das Enddatum `SwitchStage.releaseDeadline` eintragen. Sonst nichts.
+- TestFlight-Version für Freunde: noch **nichts hochgeladen**, Versionsnummer
+  unverändert (1.5.5). Vor dem Hochladen mit dem Nutzer absprechen (neue
+  Build-Nummer, "Neu in"-Text, Datenschutzangaben, siehe unten).
+- [ ] `supabase/design/receipt-limit-free.sql` ausführen (Belegspeicher 100 MB je
+      Haushalt, solange Free), bei Pro wieder 1 GB.
+
 ## Vor einer Veröffentlichung Pflicht
 
 - [ ] Beim Konto-Löschen auch die Apple-Anmeldung widerrufen (Apple verlangt

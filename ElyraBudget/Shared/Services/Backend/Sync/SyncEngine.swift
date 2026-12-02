@@ -1,4 +1,4 @@
-#if DEBUG
+#if ACCOUNT
 import CryptoKit
 import Foundation
 import SwiftData

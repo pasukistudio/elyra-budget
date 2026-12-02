@@ -2,7 +2,7 @@ import AuthenticationServices
 import Testing
 @testable import ElyraBudget
 
-#if DEBUG
+#if ACCOUNT
 @MainActor
 extension ElyraBudgetTests {
     @Test func onlyCancellingAtAppleStopsTheDeletion() async throws {
@@ -74,7 +74,7 @@ extension ElyraBudgetTests {
 }
 #endif
 
-#if DEBUG
+#if ACCOUNT
 extension ElyraBudgetTests {
     @Test func invitationCodesAreReadableAndHashedLikeTheDatabase() {
         let code = HouseholdInvitation.makeCode()
