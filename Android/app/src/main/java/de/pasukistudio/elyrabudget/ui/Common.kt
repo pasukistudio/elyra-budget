@@ -1,0 +1,341 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+package de.pasukistudio.elyrabudget.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import java.math.BigDecimal
+import java.text.NumberFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+
+// MARK: - Formate
+
+private var currency = NumberFormat.getCurrencyInstance(Locale.GERMANY)
+
+/** Stellt die Währung für alle Beträge um (EUR, USD, GBP, CHF). */
+fun setCurrency(code: String) {
+    currency = NumberFormat.getCurrencyInstance(Locale.GERMANY).apply {
+        runCatching { this.currency = java.util.Currency.getInstance(code) }
+    }
+}
+
+fun money(value: BigDecimal): String = currency.format(value)
+
+private val dayFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.GERMANY)
+fun day(date: LocalDate): String = dayFormat.format(date)
+
+private val monthFormat = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.GERMANY)
+fun monthTitle(month: YearMonth): String = monthFormat.format(month)
+
+/** Eine Zahl aus einem Textfeld; Komma und Punkt gelten beide. */
+fun parseAmount(text: String): BigDecimal? =
+    text.trim().replace(" ", "").replace(',', '.').takeIf { it.isNotEmpty() }?.toBigDecimalOrNull()
+
+fun plain(value: BigDecimal): String = value.stripTrailingZeros().toPlainString().replace('.', ',')
+
+// MARK: - Symbole
+
+/** SF-Symbol-Namen aus der iOS-App, soweit sie hier eine Entsprechung haben. */
+object Icons2 {
+    val map: Map<String, ImageVector> = linkedMapOf(
+        "cart.fill" to Icons.Filled.ShoppingCart,
+        "bag.fill" to Icons.Filled.ShoppingBag,
+        "tshirt.fill" to Icons.Filled.Checkroom,
+        "fork.knife" to Icons.Filled.Restaurant,
+        "cup.and.saucer.fill" to Icons.Filled.Coffee,
+        "house.fill" to Icons.Filled.Home,
+        "bolt.fill" to Icons.Filled.Bolt,
+        "car.fill" to Icons.Filled.DirectionsCar,
+        "fuelpump.fill" to Icons.Filled.LocalGasStation,
+        "tram.fill" to Icons.Filled.Train,
+        "airplane" to Icons.Filled.Flight,
+        "bicycle" to Icons.Filled.PedalBike,
+        "heart.fill" to Icons.Filled.Favorite,
+        "cross.case.fill" to Icons.Filled.MedicalServices,
+        "pills.fill" to Icons.Filled.Medication,
+        "figure.run" to Icons.Filled.DirectionsRun,
+        "gamecontroller.fill" to Icons.Filled.SportsEsports,
+        "film.fill" to Icons.Filled.Movie,
+        "music.note" to Icons.Filled.MusicNote,
+        "book.fill" to Icons.Filled.MenuBook,
+        "graduationcap.fill" to Icons.Filled.School,
+        "gift.fill" to Icons.Filled.CardGiftcard,
+        "pawprint.fill" to Icons.Filled.Pets,
+        "leaf.fill" to Icons.Filled.Eco,
+        "wifi" to Icons.Filled.Wifi,
+        "iphone" to Icons.Filled.PhoneAndroid,
+        "tv.fill" to Icons.Filled.Tv,
+        "wrench.fill" to Icons.Filled.Build,
+        "scissors" to Icons.Filled.ContentCut,
+        "banknote" to Icons.Filled.Payments,
+        "creditcard.fill" to Icons.Filled.CreditCard,
+        "building.columns.fill" to Icons.Filled.AccountBalance,
+        "star.fill" to Icons.Filled.Star,
+        "person.fill" to Icons.Filled.Person,
+        "person.2.fill" to Icons.Filled.Group,
+        "briefcase.fill" to Icons.Filled.Work,
+        "beach.umbrella.fill" to Icons.Filled.BeachAccess,
+        "shield.fill" to Icons.Filled.Shield,
+        "ellipsis.circle.fill" to Icons.Filled.MoreHoriz,
+    )
+
+    /** Symbole für Einführung und Hinweise, nicht zur Auswahl. */
+    private val extra: Map<String, ImageVector> = mapOf(
+        "chart.pie.fill" to Icons.Filled.PieChart,
+        "square.grid.2x2.fill" to Icons.Filled.Dashboard,
+        "sparkles" to Icons.Filled.AutoAwesome,
+        "checkmark" to Icons.Filled.Check,
+        "plus" to Icons.Filled.Add,
+        "hand.tap.fill" to Icons.Filled.TouchApp,
+        "bell.fill" to Icons.Filled.Notifications,
+        "person.crop.circle.fill" to Icons.Filled.AccountCircle,
+    )
+
+    fun of(name: String): ImageVector = map[name] ?: extra[name] ?: Icons.Filled.Category
+}
+
+/** Symbol in einem farbigen Kreis. */
+@Composable
+fun IconBadge(icon: String, colorHex: String, size: Int = 40) {
+    val color = hex(colorHex)
+    Box(
+        Modifier.size(size.dp).clip(RoundedCornerShape((size * 0.26f).dp)).background(color.copy(alpha = 0.15f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons2.of(icon), contentDescription = null, tint = color, modifier = Modifier.size((size * 0.55).dp))
+    }
+}
+
+// MARK: - Bausteine
+
+@Composable
+fun Section(title: String, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
+    Column(modifier.fillMaxWidth().padding(top = 12.dp, start = 16.dp, end = 16.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            trailing()
+        }
+        Card(padding = 0.dp) { content() }
+    }
+}
+
+@Composable
+fun ListRow(
+    icon: String,
+    colorHex: String,
+    title: String,
+    subtitle: String? = null,
+    trailing: String? = null,
+    trailingColor: Color = Color.Unspecified,
+    onLongClick: (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    Row(
+        Modifier.fillMaxWidth().let {
+            if (onClick != null) it.combinedClickable(onLongClick = onLongClick, onClick = onClick) else it
+        }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        IconBadge(icon, colorHex)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+        }
+        if (trailing != null) Text(trailing, style = MaterialTheme.typography.bodyLarge, color = trailingColor)
+    }
+}
+
+@Composable
+fun StatusBar(progress: Double, orangeFrom: Double, redFrom: Double, modifier: Modifier = Modifier) {
+    val color = when {
+        progress >= redFrom -> Ios.red()
+        progress >= orangeFrom -> Ios.orange()
+        else -> Ios.green()
+    }
+    Bar(progress, color, modifier)
+}
+
+@Composable
+fun AmountField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { text -> if (text.all { it.isDigit() || it == ',' || it == '.' }) onChange(text) },
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        suffix = { Text("€") },
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DateField(label: String, date: LocalDate, onChange: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = day(date),
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            trailingIcon = { Icon(Icons.Outlined.CalendarMonth, contentDescription = null) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        // Das Textfeld nimmt keine Klicks an; die Fläche darüber öffnet den Dialog.
+        Box(Modifier.matchParentSize().clickable { open = true })
+    }
+    if (open) {
+        val state = rememberDatePickerState(initialSelectedDateMillis = date.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
+        DatePickerDialog(
+            onDismissRequest = { open = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
+                    open = false
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { open = false }) { Text("Abbrechen") } },
+        ) { DatePicker(state = state) }
+    }
+}
+
+@Composable
+fun IconPicker(selected: String, colorHex: String, onSelect: (String) -> Unit) {
+    val names = Icons2.map.keys.toList()
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(48.dp),
+        modifier = Modifier.fillMaxWidth().height(((names.size / 6 + 1) * 52).dp.coerceAtMost(220.dp)),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        items(names) { name ->
+            val isSelected = name == selected
+            Box(
+                Modifier.size(48.dp).clip(CircleShape)
+                    .background(if (isSelected) hex(colorHex).copy(alpha = 0.3f) else MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable { onSelect(name) },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons2.of(name), null, tint = if (isSelected) hex(colorHex) else MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun ColorPicker(selected: String, onSelect: (String) -> Unit) {
+    val colors = listOf(Presets.BRAND_LIGHT) + Presets.all.map { it.second }
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (value in colors) {
+            val isSelected = value.equals(selected, ignoreCase = true)
+            Box(
+                Modifier.size(36.dp).clip(CircleShape).background(hex(value))
+                    .let { if (isSelected) it.padding(0.dp) else it }
+                    .clickable { onSelect(value) },
+                contentAlignment = Alignment.Center,
+            ) { if (isSelected) Icon(Icons.Filled.Check, null, tint = Color.White) }
+        }
+    }
+}
+
+@Composable
+fun EmptyHint(text: String) {
+    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+fun Gap(height: Int = 8) = Spacer(Modifier.height(height.dp))
+
+/** Reihenfolge ändern: Einträge mit Pfeilen nach oben oder unten schieben. */
+@androidx.compose.runtime.Composable
+fun ReorderDialog(title: String, items: List<Pair<String, String>>, onSave: (List<String>) -> Unit, onDismiss: () -> Unit) {
+    val order = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateListOf(*items.toTypedArray()) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { androidx.compose.material3.Text(title) },
+        text = {
+            androidx.compose.foundation.layout.Column(
+                androidx.compose.ui.Modifier.then(Modifier.androidxVerticalScroll()),
+            ) {
+                order.forEachIndexed { i, item ->
+                    androidx.compose.foundation.layout.Row(
+                        androidx.compose.ui.Modifier.fillMaxWidth(),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.Text(item.second, Modifier.weight(1f))
+                        androidx.compose.material3.TextButton(
+                            enabled = i > 0,
+                            onClick = { val t = order[i]; order[i] = order[i - 1]; order[i - 1] = t },
+                        ) { androidx.compose.material3.Text("▲") }
+                        androidx.compose.material3.TextButton(
+                            enabled = i < order.lastIndex,
+                            onClick = { val t = order[i]; order[i] = order[i + 1]; order[i + 1] = t },
+                        ) { androidx.compose.material3.Text("▼") }
+                    }
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { onSave(order.map { it.first }) }) { androidx.compose.material3.Text("Sichern") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { androidx.compose.material3.Text("Abbrechen") } },
+    )
+}
+
+@androidx.compose.runtime.Composable
+private fun Modifier.androidxVerticalScroll(): Modifier =
+    this.then(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()))

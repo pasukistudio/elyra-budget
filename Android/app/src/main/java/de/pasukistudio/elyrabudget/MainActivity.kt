@@ -1,0 +1,52 @@
+package de.pasukistudio.elyrabudget
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.Surface
+import de.pasukistudio.elyrabudget.ui.ElyraApp
+import de.pasukistudio.elyrabudget.ui.ElyraTheme
+import de.pasukistudio.elyrabudget.ui.setCurrency
+
+class MainActivity : ComponentActivity() {
+    private val vm: AppViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        vm.start()
+        if (savedInstanceState == null) {
+            vm.settings.launchCount += 1
+            if (vm.settings.reviewFirstSeen == 0L) vm.settings.reviewFirstSeen = System.currentTimeMillis()
+        }
+        handle(intent)
+        setContent {
+            val values by vm.settings.values.collectAsState()
+            setCurrency(values.currency)
+            ElyraTheme(values) {
+                androidx.compose.runtime.CompositionLocalProvider(de.pasukistudio.elyrabudget.ui.LocalCurrency provides values.currency) { Surface { ElyraApp(vm) } }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Beim Zurückkehren in die App gleich abgleichen.
+        vm.syncOnForeground()
+    }
+
+    private fun handle(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == "elyrabudget" && data.host == "login") vm.handleCallback(data)
+    }
+}

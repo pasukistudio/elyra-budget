@@ -1,0 +1,306 @@
+package de.pasukistudio.elyrabudget
+
+import android.app.Application
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import de.pasukistudio.elyrabudget.data.LocalStore
+import de.pasukistudio.elyrabudget.data.ReceiptStore
+import de.pasukistudio.elyrabudget.data.Repository
+import de.pasukistudio.elyrabudget.data.Snapshot
+import de.pasukistudio.elyrabudget.sync.AuthService
+import de.pasukistudio.elyrabudget.sync.SupabaseBackend
+import de.pasukistudio.elyrabudget.sync.SyncEngine
+import de.pasukistudio.elyrabudget.sync.SyncReport
+import de.pasukistudio.elyrabudget.sync.SyncState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.time.YearMonth
+
+/** Was die Oberfläche über den Abgleich anzeigt. */
+data class SyncStatus(
+    val running: Boolean = false,
+    val lastSuccess: Long? = null,
+    val problems: List<String> = emptyList(),
+    val lostAreas: List<String> = emptyList(),
+    val lostAreaList: List<de.pasukistudio.elyrabudget.sync.LostArea> = emptyList(),
+)
+
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+    val store = LocalStore(app)
+    val repo = Repository(store)
+    val settings = AppSettings(app)
+    val auth = AuthService(app)
+    val receipts = ReceiptStore(app)
+    internal val backend = SupabaseBackend(auth)
+    internal val syncLock = Mutex()
+    private val json = Json { ignoreUnknownKeys = true }
+
+    val snapshot: StateFlow<Snapshot> = MutableStateFlow(Snapshot()).also { flow ->
+        store.version.map { repo.snapshot() }.onEach { flow.value = it }.launchIn(viewModelScope)
+    }
+
+    /** Null heißt: alle Bereiche. */
+    val selectedHousehold = MutableStateFlow<String?>(null)
+    val month = MutableStateFlow(YearMonth.now())
+    val session = MutableStateFlow(auth.session)
+    val status = MutableStateFlow(SyncStatus())
+    val message = MutableStateFlow<String?>(null)
+
+    /**
+     * Pro-Zustand. Der Abrechnungsteil setzt ihn; bis dahin ist er aus.
+     * Funktionen, die Pro brauchen, rufen `requirePro`, und das Fenster zum Kaufen
+     * beobachtet `paywallFeature`.
+     */
+    val isPro = MutableStateFlow(false)
+    val paywallFeature = MutableStateFlow<String?>(null)
+
+    /** Google Play: Käufe, Wiederherstellen und der Stand, der `isPro` setzt. */
+    val billing = de.pasukistudio.elyrabudget.pro.ProBilling(app, viewModelScope, isPro)
+
+    /** Teilen, Verlassen und Löschen von Bereichen. */
+    val areas = de.pasukistudio.elyrabudget.sync.AreaActions(this)
+
+    /** Führt `action` aus, wenn Pro frei ist; sonst öffnet es das Kaufen-Fenster mit dem Funktionsnamen. */
+    fun requirePro(feature: String, action: () -> Unit) {
+        if (isPro.value) action() else paywallFeature.value = feature
+    }
+
+    /** Wird nach der Rückkehr aus dem Browser gesetzt, wenn die Anmeldung fehlschlug. */
+    val authError = MutableStateFlow<String?>(null)
+
+    private var started = false
+
+    @OptIn(FlowPreview::class)
+    fun start() {
+        if (started) return
+        started = true
+        de.pasukistudio.elyrabudget.notify.Notifier.attach(getApplication())
+        de.pasukistudio.elyrabudget.notify.NotificationScheduler.observe(getApplication(), viewModelScope, snapshot, isPro, settings)
+        billing.start()
+        viewModelScope.launch(Dispatchers.IO) {
+            if (auth.session == null) {
+                repo.ensureDefaultHousehold()
+                repo.runAutomations()
+            } else {
+                syncNow(initial = true)
+            }
+        }
+        // Nach jeder lokalen Änderung kurz warten, dann abgleichen.
+        store.version.drop(1).debounce(3_000).onEach {
+            if (auth.session != null && settings.autoSync) syncNow()
+        }.launchIn(viewModelScope)
+        viewModelScope.launch {
+            while (true) {
+                delay(60_000)
+                if (auth.session != null && settings.autoSync) syncNow()
+            }
+        }
+    }
+
+    // MARK: - Abgleich
+
+    internal fun stateFile(user: String) = File(getApplication<Application>().filesDir, "sync-state-$user.json")
+
+    internal fun loadState(user: String): SyncState =
+        runCatching { json.decodeFromString<SyncState>(stateFile(user).readText()) }.getOrDefault(SyncState())
+
+    internal fun saveState(user: String, state: SyncState) {
+        val file = stateFile(user)
+        val temp = File(file.parentFile, file.name + ".tmp")
+        temp.writeText(json.encodeToString(SyncState.serializer(), state))
+        temp.renameTo(file)
+    }
+
+    /** Gleicht jetzt ab. Gibt es kein Konto, werden nur fällige Buchungen gebucht. */
+    suspend fun syncNow(initial: Boolean = false): SyncReport? = withContext(Dispatchers.IO) {
+        val user = auth.session?.userId
+        if (user == null) {
+            repo.runAutomations()
+            return@withContext null
+        }
+        syncLock.withLock {
+            status.update { it.copy(running = true) }
+            try {
+                prepareStoreFor(user)
+                val engine = SyncEngine(store, backend, settings, receipts, loadState(user)) { saveState(user, it) }
+                var report = engine.sync()
+                // Neue Buchungen entstehen erst mit dem Stand des Servers, sonst doppelt.
+                if (repo.runAutomations() > 0) report = engine.sync()
+                repo.ensureDefaultHousehold()
+                if (report.problems.isEmpty()) {
+                    de.pasukistudio.elyrabudget.notify.Notifier.syncRecovered()
+                } else {
+                    de.pasukistudio.elyrabudget.notify.Notifier.syncFailed(report.problems.first())
+                }
+                status.value = SyncStatus(
+                    running = false,
+                    lastSuccess = if (report.problems.isEmpty()) System.currentTimeMillis() else status.value.lastSuccess,
+                    problems = report.problems,
+                    lostAreas = report.lostAreas.map { it.name },
+                    lostAreaList = report.lostAreas.toList(),
+                )
+                report
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                status.value = status.value.copy(running = false, problems = listOf(describe(error)))
+                de.pasukistudio.elyrabudget.notify.Notifier.syncFailed(describe(error))
+                if (auth.session == null) session.value = null
+                null
+            }
+        }
+    }
+
+    /**
+     * Vor dem ersten Abgleich eines Kontos: Gehört der Speicher einem anderen
+     * Konto, wird er geleert (die Daten liegen dort auf dem Server). Ein
+     * unberührter Standardbereich weicht den Bereichen des Kontos.
+     */
+    private suspend fun prepareStoreFor(user: String) {
+        val owner = settings.dataOwner
+        if (owner != null && owner != user) {
+            store.clear()
+            receipts.clear()
+        } else if (owner == null && repo.isPristine() && backend.householdIds().isNotEmpty()) {
+            repo.removePristineHousehold()
+        }
+        settings.dataOwner = user
+    }
+
+    private fun describe(error: Throwable): String = when (error) {
+        is java.io.IOException -> "Keine Verbindung zum Server."
+        else -> error.message ?: error.javaClass.simpleName
+    }
+
+    // MARK: - Belege
+
+    /** Der Beleg zu einem Serverpfad: erst vom Gerät, sonst vom Server (und dann gemerkt). */
+    suspend fun loadReceipt(path: String): ByteArray? = withContext(Dispatchers.IO) {
+        receipts.read(path) ?: runCatching { backend.downloadReceipt(path) }.getOrNull()?.also { receipts.write(path, it) }
+    }
+
+    /** Legt einen neuen Beleg lokal ab und gibt den Serverpfad zurück; hochgeladen wird beim Abgleich. */
+    fun addReceipt(household: String, transaction: String, raw: ByteArray): String? {
+        val data = ReceiptStore.prepare(raw) ?: return null
+        val extension = when (de.pasukistudio.elyrabudget.sync.ReceiptPath.contentType(data)) {
+            "application/pdf" -> "pdf"
+            "image/png" -> "png"
+            else -> "jpg"
+        }
+        val path = de.pasukistudio.elyrabudget.sync.ReceiptPath.make(
+            household, transaction, "${java.util.UUID.randomUUID()}.$extension",
+        )
+        receipts.write(path, data)
+        return path
+    }
+
+    // MARK: - Konto
+
+    fun requestCode(email: String, done: (Result<Unit>) -> Unit) {
+        viewModelScope.launch {
+            done(runCatching { auth.requestCode(email) }.map { }.mapFailure())
+        }
+    }
+
+    fun verifyCode(email: String, code: String, done: (Result<Unit>) -> Unit) {
+        viewModelScope.launch {
+            val result = runCatching { auth.verifyCode(email, code) }.map { }.mapFailure()
+            if (result.isSuccess) afterSignIn()
+            done(result)
+        }
+    }
+
+    fun oauthUri(provider: String): Uri = auth.oauthUrl(provider)
+
+    fun handleCallback(uri: Uri) {
+        viewModelScope.launch {
+            runCatching { auth.completeOAuth(uri) }
+                .onSuccess { afterSignIn() }
+                .onFailure { authError.value = describe(it) }
+        }
+    }
+
+    private fun <T> Result<T>.mapFailure(): Result<T> =
+        exceptionOrNull()?.let { Result.failure(Exception(describe(it))) } ?: this
+
+    private fun afterSignIn() {
+        session.value = auth.session
+        viewModelScope.launch { syncNow(initial = true) }
+    }
+
+    fun signOut() {
+        viewModelScope.launch {
+            auth.signOut()
+            session.value = null
+            status.value = SyncStatus()
+        }
+    }
+
+    fun deleteAccount(done: (Result<Unit>) -> Unit) {
+        viewModelScope.launch {
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    syncLock.withLock {
+                        // Erst die Dateien, dann das Konto: danach käme niemand mehr an sie heran.
+                        backend.deleteReceiptsOfOwnHouseholds()
+                        backend.deleteAccount()
+                    }
+                }
+                val user = auth.session?.userId
+                auth.signOut()
+                user?.let { stateFile(it).delete() }
+                settings.dataOwner = null
+                store.clear()
+                receipts.clear()
+                repo.ensureDefaultHousehold()
+                session.value = null
+                status.value = SyncStatus()
+            }.mapFailure()
+            done(result)
+        }
+    }
+
+    // MARK: - Teilen
+
+    fun joinWithCode(code: String, done: (Result<Unit>) -> Unit) {
+        viewModelScope.launch {
+            val result = runCatching { backend.acceptInvitation(code) }.map { }.mapFailure()
+            if (result.isSuccess) syncNow()
+            done(result)
+        }
+    }
+
+    fun createInvitation(household: String, done: (Result<String>) -> Unit) {
+        viewModelScope.launch {
+            // Der Bereich muss vorher auf dem Server sein.
+            syncNow()
+            done(runCatching { backend.createInvitation(household) }.mapFailure())
+        }
+    }
+
+    /** Für den Knopf „Jetzt abgleichen“. */
+    fun viewModelScopeSync() { viewModelScope.launch { syncNow() } }
+
+    fun syncOnForeground() {
+        if (!started) return
+        de.pasukistudio.elyrabudget.notify.NotificationScheduler.onForeground()
+        billing.start()
+        viewModelScope.launch { syncNow() }
+    }
+}

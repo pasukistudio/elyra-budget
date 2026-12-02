@@ -1,0 +1,336 @@
+package de.pasukistudio.elyrabudget.sync
+
+import de.pasukistudio.elyrabudget.data.F
+import de.pasukistudio.elyrabudget.data.Row
+import de.pasukistudio.elyrabudget.data.RowStore
+import de.pasukistudio.elyrabudget.data.Table
+import de.pasukistudio.elyrabudget.data.bool
+import de.pasukistudio.elyrabudget.data.id
+import de.pasukistudio.elyrabudget.data.isDeleted
+import de.pasukistudio.elyrabudget.data.str
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import java.security.MessageDigest
+import java.time.Instant
+
+/**
+ * Gleicht die lokalen Zeilen mit dem Server ab, so wie `SyncEngine` in der
+ * iOS-App: Fingerabdrücke zeigen, was sich lokal geändert hat, ein Zähler je
+ * Haushalt zeigt, was auf dem Server neu ist. Belege (Dateien) gleicht diese
+ * Version noch nicht ab; der Pfad in der Zeile bleibt aber unverändert.
+ */
+class SyncEngine(
+    private val store: RowStore,
+    private val backend: SyncBackend,
+    private val settings: SettingsSource,
+    private val files: ReceiptFiles,
+    private var state: SyncState,
+    private val saveState: (SyncState) -> Unit,
+) {
+    /** Konto-Einstellungen, wie die App sie hält. */
+    interface SettingsSource {
+        /** Aktuelle Werte; null, wenn es auf dem Gerät noch nichts gibt. */
+        fun read(table: AccountTable): Map<String, String>?
+        fun isDefault(table: AccountTable, values: Map<String, String>): Boolean
+        fun write(table: AccountTable, values: Map<String, String>)
+    }
+
+    val currentState: SyncState get() = state
+
+    suspend fun sync(): SyncReport {
+        val report = SyncReport()
+        val remote = backend.householdIds()
+        val local = store.all(Table.HOUSEHOLDS).map { it.id() }
+
+        for (id in (local.toSet() + remote.toSet())) {
+            val isLocal = id in local
+            var known = state.households[id]
+            if (known?.detached == true) {
+                // Behalten, aber nicht abgeglichen; kehrt der Bereich ins Konto zurück, beginnt es von vorn.
+                if (id !in remote) continue
+                state.households.remove(id)
+                known = null
+            }
+            // Nur auf dem Server und schon einmal abgeglichen, lokal weg: bewusst
+            // nicht wiederherstellen, ganze Bereiche löscht der Abgleich nie.
+            if (!isLocal && known != null) continue
+            if (known != null && id !in remote) {
+                report.lostAreas += LostArea(id, store.get(Table.HOUSEHOLDS, id)?.str("name") ?: "Unbekannt")
+                continue
+            }
+            try {
+                if (known == null) {
+                    // Erster Kontakt: erst die Zeilen des Servers holen, damit ein
+                    // veralteter lokaler Stand sie nicht überschreibt.
+                    if (id in remote) pull(id, report)
+                    push(id, id in remote, report)
+                } else {
+                    push(id, true, report)
+                }
+                pull(id, report)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                // Ein fehlschlagender Bereich hält die anderen nicht auf.
+                val name = store.get(Table.HOUSEHOLDS, id)?.str("name") ?: "Unbekannt"
+                report.problems += "„$name“: ${error.message ?: error.javaClass.simpleName}"
+            }
+        }
+        try {
+            syncSettings()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            report.problems += "Einstellungen: ${error.message ?: error.javaClass.simpleName}"
+        }
+        return report
+    }
+
+    // MARK: - Hochladen
+
+    private fun rowsOf(household: String): Map<Table, Map<String, Row>> =
+        Table.entries.associateWith { table ->
+            if (table == Table.HOUSEHOLDS) {
+                listOfNotNull(store.get(Table.HOUSEHOLDS, household))
+            } else {
+                store.all(table, household)
+            }.associateBy { it.id() }
+        }
+
+    private suspend fun push(household: String, existsRemotely: Boolean, report: SyncReport) {
+        val current = rowsOf(household)
+        val known = state.households.getOrPut(household) { SyncState.HouseholdState() }
+
+        // Gelöscht: Zeilen, die dieses Gerät schon abgeglichen hat und nicht mehr hat.
+        val deletions = mutableMapOf<Table, MutableList<String>>()
+        for (key in known.fingerprints.keys) {
+            val parts = key.split("/")
+            if (parts.size != 2) continue
+            val table = Table.from(parts[0]) ?: continue
+            if (current[table]?.get(parts[1]) == null) deletions.getOrPut(table) { mutableListOf() } += parts[1]
+        }
+        val deletionCount = deletions.values.sumOf { it.size }
+        // Ein leerer oder halb geladener Speicher darf den Server nicht leeren.
+        if (deletionCount > 20 && deletionCount * 2 > known.fingerprints.size) {
+            throw TooManyDeletions(store.get(Table.HOUSEHOLDS, household)?.str("name") ?: "", deletionCount)
+        }
+
+        var exists = existsRemotely
+        for (table in Table.entries) {
+            val changed = (current[table] ?: emptyMap()).filter { (rowKey, row) ->
+                known.fingerprints["${table.raw}/$rowKey"] != fingerprint(row)
+            }
+            if (changed.isEmpty()) continue
+            val outgoing = changed.mapValues { it.value.toMutableMap() }.toMutableMap()
+            val obsoleteFiles = mutableListOf<String>()
+            if (table == Table.TRANSACTIONS) {
+                uploadReceipts(outgoing, known, report)
+                for ((rowKey, row) in outgoing) {
+                    if (!row.containsKey(ReceiptPath.COLUMN)) continue
+                    val path = row.str(ReceiptPath.COLUMN)
+                    val old = known.receipts[rowKey]
+                    if (old != null && old != path) obsoleteFiles += old
+                    if (path != null) known.receipts[rowKey] = path else known.receipts.remove(rowKey)
+                }
+            }
+            // Dieselbe ID kann schon einmal gelöscht worden sein. Was die Person neu
+            // macht, muss das sagen, sonst bleibt es auf dem Server gelöscht.
+            for (rowKey in outgoing.keys.toList()) {
+                if (known.fingerprints["${table.raw}/$rowKey"] != null) continue
+                if (!isMadeByHand(rowKey, table, current)) continue
+                outgoing.getValue(rowKey)["deleted_at"] = JsonNull
+                // Die alte Datei ging mit der Löschung.
+                if (table == Table.TRANSACTIONS && !outgoing.getValue(rowKey).containsKey(ReceiptPath.COLUMN)) {
+                    outgoing.getValue(rowKey)[ReceiptPath.COLUMN] = JsonNull
+                }
+            }
+            val rows: List<Row> = outgoing.entries.sortedBy { it.key }.map { it.value }
+            if (table == Table.HOUSEHOLDS && !exists) {
+                backend.createHousehold(rows[0])
+                exists = true
+            } else {
+                // Eine Anfrage darf keine Zeilen mit verschiedenen Spalten mischen,
+                // sonst würden fehlende als leer geschrieben.
+                for (batch in rows.groupBy { it.keys }.values) backend.upsert(batch, table)
+            }
+            // Eine übrig gebliebene Datei schadet nicht, ein Fehler hier darf also scheitern.
+            if (obsoleteFiles.isNotEmpty()) runCatching { backend.deleteReceipts(obsoleteFiles) }
+            for ((rowKey, row) in changed) known.fingerprints["${table.raw}/$rowKey"] = fingerprint(row)
+            report.uploaded += rows.size
+            // Jeden fertigen Schritt merken, ein Abbruch lässt sich wiederholen.
+            saveState(state)
+        }
+
+        for (table in Table.entries.reversed()) {
+            val rowKeys = deletions[table]?.takeIf { it.isNotEmpty() } ?: continue
+            backend.markDeleted(rowKeys.sorted(), table)
+            for (rowKey in rowKeys) known.fingerprints.remove("${table.raw}/$rowKey")
+            report.deletedRemotely += rowKeys.size
+            if (table == Table.TRANSACTIONS) {
+                val gone = rowKeys.mapNotNull { known.receipts.remove(it) }
+                if (gone.isNotEmpty()) runCatching { backend.deleteReceipts(gone) }
+            }
+            saveState(state)
+        }
+        saveState(state)
+    }
+
+    /**
+     * Legt die Dateien auf den Server, bevor die Zeilen auf sie zeigen. Eine Zeile
+     * nennt den Beleg nur, wenn es etwas zu sagen gibt: Ein Gerät ohne den Beleg
+     * entfernt ihn nicht bei anderen.
+     */
+    private suspend fun uploadReceipts(
+        rows: MutableMap<String, MutableMap<String, kotlinx.serialization.json.JsonElement>>,
+        known: SyncState.HouseholdState,
+        report: SyncReport,
+    ) {
+        for ((rowKey, row) in rows) {
+            val path = row.str(ReceiptPath.COLUMN)
+            if (path == null) {
+                // Hatte der Server einen und er fehlt hier, geht null mit; sonst bleibt die Spalte weg.
+                if (known.receipts[rowKey] == null) row.remove(ReceiptPath.COLUMN)
+                continue
+            }
+            if (known.receipts[rowKey] == path) continue
+            val data = if (path in known.unsendable) null else files.read(path)
+            if (data != null && data.size <= ReceiptPath.SIZE_LIMIT) {
+                try {
+                    backend.uploadReceipt(data, path)
+                    continue
+                } catch (_: ReceiptRefused) {
+                    // Die Buchung muss trotzdem ankommen.
+                }
+            }
+            // Zu groß, abgelehnt oder weg: die Zeile geht ohne.
+            row.remove(ReceiptPath.COLUMN)
+            if (known.unsendable.add(path) && data != null) report.skippedReceipts++
+        }
+    }
+
+    /**
+     * Einträge, deren ID nicht vom Zeitpunkt abhängt und die nur eine Person neu
+     * anlegt: das Monatsbudget und eine von Hand gebuchte Fixkosten-Buchung.
+     * Automatische Buchungen müssen gelöscht bleiben.
+     */
+    private fun isMadeByHand(rowKey: String, table: Table, rows: Map<Table, Map<String, Row>>): Boolean {
+        fun bookedByHand(row: Row?) = row?.bool("fixed_cost_booking_automatic") == false
+        return when (table) {
+            Table.ALLOCATIONS -> true
+            Table.TRANSACTIONS -> bookedByHand(rows[table]?.get(rowKey))
+            Table.CONTRIBUTIONS -> {
+                val transaction = rows[table]?.get(rowKey)?.str("transaction_id") ?: return false
+                bookedByHand(rows[Table.TRANSACTIONS]?.get(transaction))
+            }
+            else -> false
+        }
+    }
+
+    // MARK: - Herunterladen
+
+    private suspend fun pull(household: String, report: SyncReport) {
+        val known = state.households.getOrPut(household) { SyncState.HouseholdState() }
+        val upTo = backend.sequence(household)
+        if (upTo <= known.cursor) return
+
+        val incoming = Table.entries.associateWith { backend.rows(it, household, known.cursor, upTo) }
+
+        // Lokal geänderte oder gelöschte Zeilen überschreibt der Abgleich nicht, der
+        // nächste Upload schickt sie. Eine Löschung vom Server gewinnt.
+        store.transaction {
+            val before = rowsOf(household)
+            fun hasLocalChange(table: Table, row: Row): Boolean {
+                val synced = known.fingerprints["${table.raw}/${row.id()}"] ?: return false
+                val local = before[table]?.get(row.id()) ?: return true
+                return fingerprint(local) != synced
+            }
+            for (table in Table.entries) {
+                for (row in incoming.getValue(table)) {
+                    if (row.isDeleted() || hasLocalChange(table, row)) continue
+                    val clean = clean(table, row)
+                    store.put(table, clean)
+                    // Was gespeichert ist, gilt als abgeglichen und geht nicht zurück.
+                    known.fingerprints["${table.raw}/${row.id()}"] = fingerprint(clean)
+                    if (table == Table.TRANSACTIONS) {
+                        val path = row.str(ReceiptPath.COLUMN)
+                        if (path != null) known.receipts[row.id()] = path else known.receipts.remove(row.id())
+                    }
+                }
+            }
+            for (table in Table.entries.reversed()) {
+                for (row in incoming.getValue(table)) {
+                    if (!row.isDeleted()) continue
+                    // Ganze Bereiche entfernt der Abgleich nie.
+                    if (table != Table.HOUSEHOLDS) store.delete(table, row.id())
+                    known.fingerprints.remove("${table.raw}/${row.id()}")
+                    if (table == Table.TRANSACTIONS) known.receipts.remove(row.id())
+                }
+            }
+        }
+        report.received += incoming.values.sumOf { it.size }
+        known.cursor = upTo
+        saveState(state)
+    }
+
+    /** Nur die Spalten, die die App kennt; Server-Felder bleiben draußen. */
+    private fun clean(table: Table, row: Row): Row =
+        table.columns.associateWith { row[it] ?: JsonNull }
+
+    // MARK: - Einstellungen
+
+    private suspend fun syncSettings() {
+        for (table in AccountTable.entries) {
+            val row = backend.accountRow(table)
+            val local = settings.read(table)
+            val remote = row?.let { r -> table.columns.associateWith { r.str(it) ?: "" } }
+            val last = state.account[table.raw]
+            val isDefault = local == null || settings.isDefault(table, local)
+
+            var upload = false
+            var take = false
+            if (last != null && local != null && local != last) {
+                upload = true
+            } else if (remote != null && remote != last) {
+                // Beim ersten Kontakt übernimmt ein Konto ohne Namen diesen.
+                if (last == null && table == AccountTable.PROFILES &&
+                    remote["display_name"] == "" && !isDefault && local != null
+                ) {
+                    upload = true
+                } else {
+                    take = true
+                }
+            } else if (remote == null && local != null && !isDefault) {
+                // Voreinstellungen sagen nichts und ersetzen keine Wahl eines anderen Geräts.
+                upload = true
+            }
+
+            if (upload && local != null) {
+                backend.saveAccountRow(local, table)
+                state.account[table.raw] = local
+            } else if (take && remote != null) {
+                if (local != remote) settings.write(table, remote)
+                state.account[table.raw] = remote
+            } else {
+                continue
+            }
+            saveState(state)
+        }
+    }
+
+    companion object {
+        private val json = Json
+
+        /** Fingerabdruck eines Standes; Schlüssel sortiert, damit er stabil ist. */
+        fun fingerprint(row: Row): String {
+            val sorted = JsonObject(row.toSortedMap())
+            val text = json.encodeToString(JsonObject.serializer(), sorted)
+            return MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
+                .joinToString("") { "%02x".format(it) }
+        }
+
+        fun now(): JsonElement = F.timestamp(Instant.now())
+    }
+}

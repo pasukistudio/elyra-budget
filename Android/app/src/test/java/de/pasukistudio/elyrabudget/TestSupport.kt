@@ -1,0 +1,107 @@
+package de.pasukistudio.elyrabudget
+
+import de.pasukistudio.elyrabudget.data.Row
+import de.pasukistudio.elyrabudget.data.RowStore
+import de.pasukistudio.elyrabudget.data.Table
+import de.pasukistudio.elyrabudget.data.id
+import de.pasukistudio.elyrabudget.data.str
+import de.pasukistudio.elyrabudget.sync.AccountTable
+import de.pasukistudio.elyrabudget.sync.ReceiptFiles
+import de.pasukistudio.elyrabudget.sync.ReceiptRefused
+import de.pasukistudio.elyrabudget.sync.SyncBackend
+import de.pasukistudio.elyrabudget.sync.SyncEngine
+import de.pasukistudio.elyrabudget.sync.SyncState
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+
+class MemoryStore : RowStore {
+    private val rows = mutableMapOf<Pair<Table, String>, Row>()
+    override fun all(table: Table, household: String?) =
+        rows.filterKeys { it.first == table }.values.filter { household == null || it.str(table.householdColumn) == household }
+    override fun get(table: Table, id: String) = rows[table to id]
+    override fun put(table: Table, row: Row) { rows[table to row.id()] = row }
+    override fun delete(table: Table, id: String) { rows.remove(table to id) }
+    override fun <T> transaction(block: () -> T): T = block()
+}
+
+/** Ein Server im Speicher mit Änderungszähler je Haushalt, wie `sync.sql`. */
+class FakeServer {
+    val tables = Table.entries.associateWith { mutableMapOf<String, MutableMap<String, kotlinx.serialization.json.JsonElement>>() }
+    val counters = mutableMapOf<String, Long>()
+    val members = mutableMapOf<String, MutableSet<String>>() // Haushalt -> Konten
+    val account = mutableMapOf<String, MutableMap<String, String>>()
+    val storage = mutableMapOf<String, ByteArray>()
+    var storageFull = false
+
+    fun stamp(table: Table, row: Row, household: String): MutableMap<String, kotlinx.serialization.json.JsonElement> {
+        val seq = (counters[household] ?: 0) + 1
+        counters[household] = seq
+        val merged = tables.getValue(table)[row.id()] ?: mutableMapOf()
+        // Gelöschtes bleibt gelöscht, außer die App sagt es mit deleted_at = null.
+        val wasDeleted = merged["deleted_at"].let { it != null && it !is JsonNull }
+        merged.putAll(row)
+        if (wasDeleted && row["deleted_at"] == null) merged["deleted_at"] = tables.getValue(table)[row.id()]!!["deleted_at"]!!
+        merged["change_seq"] = JsonPrimitive(seq)
+        tables.getValue(table)[row.id()] = merged
+        return merged
+    }
+
+    fun backend(user: String) = object : SyncBackend {
+        override suspend fun householdIds() = members.filterValues { user in it }.keys.toList()
+        override suspend fun sequence(household: String) = counters[household] ?: 0
+        override suspend fun rows(table: Table, household: String, after: Long, upTo: Long) =
+            tables.getValue(table).values.filter {
+                it[table.householdColumn]?.let { v -> (v as JsonPrimitive).content } == household &&
+                    (it["change_seq"] as JsonPrimitive).content.toLong() in (after + 1)..upTo
+            }.sortedBy { (it["change_seq"] as JsonPrimitive).content.toLong() }
+        override suspend fun createHousehold(row: Row) {
+            val id = row.id()
+            if (tables.getValue(Table.HOUSEHOLDS).containsKey(id)) throw IllegalStateException("duplicate")
+            members.getOrPut(id) { mutableSetOf() } += user
+            stamp(Table.HOUSEHOLDS, row, id)
+        }
+        override suspend fun upsert(rows: List<Row>, table: Table) {
+            for (row in rows) stamp(table, row, row.str(table.householdColumn)!!)
+        }
+        override suspend fun markDeleted(ids: List<String>, table: Table) {
+            for (id in ids) {
+                val existing = tables.getValue(table)[id] ?: continue
+                stamp(table, mapOf("id" to JsonPrimitive(id), "deleted_at" to JsonPrimitive("2026-12-02T10:00:00Z")), existing.str(table.householdColumn)!!)
+                    .also { }
+            }
+        }
+        override suspend fun uploadReceipt(data: ByteArray, path: String) {
+            if (storageFull) throw ReceiptRefused()
+            storage[path] = data
+        }
+        override suspend fun downloadReceipt(path: String) = storage[path]
+        override suspend fun deleteReceipts(paths: List<String>) { paths.forEach { storage.remove(it) } }
+        override suspend fun accountRow(table: AccountTable): Row? =
+            account["$user/${table.raw}"]?.mapValues { JsonPrimitive(it.value) }
+        override suspend fun saveAccountRow(values: Map<String, String>, table: AccountTable) {
+            account["$user/${table.raw}"] = values.toMutableMap()
+        }
+    }
+}
+
+private fun Map<String, kotlinx.serialization.json.JsonElement>.str(key: String) =
+    (this[key] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
+
+class FakeSettings : SyncEngine.SettingsSource {
+    var values = mutableMapOf<AccountTable, Map<String, String>>()
+    override fun read(table: AccountTable) = values[table]
+    override fun isDefault(table: AccountTable, values: Map<String, String>) = values.values.all { it.isEmpty() || it == "system" || it == "blue" || it == "#007AFF" }
+    override fun write(table: AccountTable, values: Map<String, String>) { this.values[table] = values }
+}
+
+class Device(val server: FakeServer, val user: String) {
+    val files = mutableMapOf<String, ByteArray>()
+    private val fileSource = object : ReceiptFiles { override fun read(path: String) = files[path] }
+    val store = MemoryStore()
+    val repo = de.pasukistudio.elyrabudget.data.Repository(store) { java.time.ZoneId.of("Europe/Berlin") }
+    val settings = FakeSettings()
+    var state = SyncState()
+    suspend fun sync() = SyncEngine(store, server.backend(user), settings, fileSource, state) { state = it }.also { }.let { engine ->
+        engine.sync().also { state = engine.currentState }
+    }
+}

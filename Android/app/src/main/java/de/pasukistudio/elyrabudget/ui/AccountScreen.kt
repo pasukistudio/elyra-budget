@@ -1,0 +1,191 @@
+package de.pasukistudio.elyrabudget.ui
+
+import android.content.Intent
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import de.pasukistudio.elyrabudget.AppViewModel
+import java.text.DateFormat
+import java.util.Date
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit) {
+    val snapshot by vm.snapshot.collectAsState()
+    val session by vm.session.collectAsState()
+    val status by vm.status.collectAsState()
+    val settings by vm.settings.values.collectAsState()
+    val selected by vm.selectedHousehold.collectAsState()
+    val context = LocalContext.current
+
+    var email by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    var codeSent by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var info by remember { mutableStateOf<String?>(null) }
+    var sharingArea by remember { mutableStateOf<String?>(null) }
+    var joining by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val authError by vm.authError.collectAsState()
+    var showNotifications by remember { mutableStateOf(false) }
+    var showWhatsNew by remember { mutableStateOf(false) }
+    if (showNotifications) {
+        de.pasukistudio.elyrabudget.notify.NotificationSettingsScreen(vm) { showNotifications = false }
+        return
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Konto und Einstellungen") },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") } },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // MARK: Darstellung
+            Group("Darstellung") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((raw, title) in listOf("system" to "System", "light" to "Hell", "dark" to "Dunkel")) {
+                        FilterChip(selected = settings.appearance == raw, onClick = { vm.settings.update { copy(appearance = raw) } }, label = { Text(title) })
+                    }
+                }
+            }
+
+            // MARK: Währung
+            Group("Währung") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((code, title) in listOf("EUR" to "€", "USD" to "$", "GBP" to "£", "CHF" to "CHF")) {
+                        FilterChip(selected = settings.currency == code, onClick = { vm.settings.update { copy(currency = code) } }, label = { Text(title) })
+                    }
+                }
+                Text(
+                    "Die Währung gilt für alle Beträge in der App.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            // MARK: Benachrichtigungen
+            Group("") {
+                de.pasukistudio.elyrabudget.notify.NotificationSettingsRow(vm) { showNotifications = true }
+            }
+
+            // MARK: Akzentfarbe
+            Group("Akzentfarbe") {
+                ColorPicker(
+                    selected = when (settings.accent) {
+                        "custom" -> settings.customHex
+                        "blue" -> Presets.BRAND_LIGHT
+                        else -> Presets.all.firstOrNull { it.first == settings.accent }?.second ?: Presets.BRAND_LIGHT
+                    },
+                    onSelect = { value ->
+                        vm.settings.update {
+                            if (value.equals(Presets.BRAND_LIGHT, ignoreCase = true)) copy(accent = "blue")
+                            else copy(accent = "custom", customHex = value)
+                        }
+                    },
+                )
+            }
+
+            // MARK: Pro
+            Group("") { ProSettingsSection(vm) }
+
+            // MARK: Hilfe & Support
+            Group("Hilfe & Support") {
+                LinkRow("Support per E-Mail", "mailto:support@pasukistudio.de?subject=Elyra%20Budget%20Support")
+            }
+
+            // MARK: Daten übertragen
+            Group("Daten übertragen") { DataTransferSection(vm) }
+
+            // MARK: Rechtliches
+            Group("Rechtliches") {
+                LinkRow("Datenschutz", "https://pasukistudio.de/datenschutz/")
+                Divider()
+                LinkRow("Nutzungsbedingungen", "https://play.google.com/about/play-terms/")
+            }
+
+            // MARK: Über
+            Group("Über Elyra Budget") {
+                ValueRow("Version", de.pasukistudio.elyrabudget.BuildConfigInfo.VERSION)
+                Divider()
+                ValueRow("Was ist neu", "") { showWhatsNew = true }
+            }
+        }
+    }
+
+    if (showWhatsNew) WhatsNewSheet { showWhatsNew = false }
+    snapshot.household(sharingArea)?.let { SharingSheet(vm, it, onClose = { sharingArea = null }, onLeft = { vm.selectedHousehold.value = null }) }
+    if (joining) JoinSheet(vm) { joining = false }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Konto löschen?") },
+            text = { Text("Dein Konto und alle Bereiche, die nur dir gehören, werden auf dem Server unwiderruflich gelöscht. Geteilte Bereiche gehen an das dienstälteste Mitglied. Die Daten auf diesem Gerät werden ebenfalls entfernt. Wer sich mit Apple angemeldet hat, beendet die Verbindung zusätzlich in den Apple-ID-Einstellungen.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    vm.deleteAccount { result -> result.onFailure { error = it.message } }
+                }) { Text("Endgültig löschen", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") } },
+        )
+    }
+}
+
+/** Ein Abschnitt in den Einstellungen: Überschrift und eine Karte. */
+@Composable
+private fun Group(title: String, trailing: @Composable () -> Unit = {}, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        if (title.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+            trailing()
+        }
+        Card(Modifier.padding(top = 6.dp)) { Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content) }
+    }
+}
+
+@Composable
+private fun LinkRow(title: String, url: String) {
+    val context = LocalContext.current
+    ValueRow(title, "›") {
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+}

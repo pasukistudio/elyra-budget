@@ -1,0 +1,320 @@
+package de.pasukistudio.elyrabudget.data
+
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+
+/** Typisierte Sicht auf die Zeilen. Geschrieben wird immer über das `Repository`. */
+data class Household(
+    val id: String,
+    val name: String,
+    val iconName: String,
+    val colorHex: String,
+    val sortOrder: Int,
+    val isArchived: Boolean,
+    val standardMonthlyBudget: BigDecimal,
+    val greenThreshold: Int,
+    val orangeThreshold: Int,
+    val roundUpEnabled: Boolean = false,
+) {
+    val isPersonal get() = name.equals("Persönlich", ignoreCase = true)
+
+    companion object {
+        fun of(row: Row) = Household(
+            id = row.id(),
+            name = row.str("name").orEmpty(),
+            iconName = row.str("icon_name") ?: "person.2.fill",
+            colorHex = row.str("icon_color_hex") ?: "#1D5C43",
+            sortOrder = row.int("sort_order") ?: 0,
+            isArchived = row.bool("is_archived") ?: false,
+            standardMonthlyBudget = row.dec("standard_monthly_budget") ?: BigDecimal.ZERO,
+            greenThreshold = row.int("green_budget_threshold") ?: 70,
+            orangeThreshold = row.int("orange_budget_threshold") ?: 100,
+            roundUpEnabled = row.bool("round_up_enabled") ?: false,
+        )
+    }
+}
+
+data class Budget(
+    val id: String,
+    val householdId: String,
+    val name: String,
+    val iconName: String,
+    val colorHex: String,
+    val limit: BigDecimal,
+    val includesFixedCosts: Boolean,
+    val sortOrder: Int,
+    val isArchived: Boolean,
+) {
+    companion object {
+        fun of(row: Row) = Budget(
+            id = row.id(),
+            householdId = row.str("household_id").orEmpty(),
+            name = row.str("name").orEmpty(),
+            iconName = row.str("icon_name") ?: "cart.fill",
+            colorHex = row.str("icon_color_hex") ?: "#FF9500",
+            limit = row.dec("spending_limit") ?: BigDecimal.ZERO,
+            includesFixedCosts = row.bool("includes_fixed_costs") ?: true,
+            sortOrder = row.int("sort_order") ?: 0,
+            isArchived = row.bool("is_archived") ?: false,
+        )
+    }
+}
+
+enum class TransactionType(val raw: String, val title: String) {
+    EXPENSE("expense", "Ausgabe"),
+    INCOME("income", "Einnahme"),
+    REFUND("refund", "Rückerstattung");
+
+    companion object {
+        fun from(raw: String?) = entries.firstOrNull { it.raw == raw } ?: EXPENSE
+    }
+}
+
+data class Tx(
+    val id: String,
+    val householdId: String,
+    val budgetId: String?,
+    val title: String,
+    val amount: BigDecimal,
+    val bookedAt: Instant,
+    val note: String,
+    val type: TransactionType,
+    val fixedCostId: String?,
+    val fixedCostOccurrence: LocalDate?,
+    val fixedCostAutomatic: Boolean?,
+    val goalCovered: BigDecimal?,
+    val receiptPath: String?,
+    val savingsGoalId: String? = null,
+    val savingsGoalOccurrence: LocalDate? = null,
+) {
+    val hasReceipt: Boolean get() = receiptPath != null
+    val date: LocalDate get() = bookedAt.localDate()
+    private val absolute: BigDecimal get() = amount.abs()
+
+    /** Vorzeichen für die Anzeige: Ausgaben negativ. */
+    val signed: BigDecimal get() = if (type == TransactionType.EXPENSE) absolute.negate() else absolute
+
+    /** Wie stark die Buchung das Budget belastet, wie `Transaction.budgetImpact`. */
+    val impact: BigDecimal
+        get() = when (type) {
+            TransactionType.EXPENSE -> (absolute - (goalCovered ?: BigDecimal.ZERO)).max(BigDecimal.ZERO)
+            TransactionType.REFUND -> absolute.negate()
+            TransactionType.INCOME -> BigDecimal.ZERO
+        }
+
+    companion object {
+        fun of(row: Row) = Tx(
+            id = row.id(),
+            householdId = row.str("household_id").orEmpty(),
+            budgetId = row.str("budget_id"),
+            title = row.str("title").orEmpty(),
+            amount = row.dec("amount") ?: BigDecimal.ZERO,
+            bookedAt = F.instant(row.str("booked_at")) ?: Instant.EPOCH,
+            note = row.str("note").orEmpty(),
+            type = TransactionType.from(row.str("type")),
+            fixedCostId = row.str("fixed_cost_id"),
+            fixedCostOccurrence = F.date(row.str("fixed_cost_occurrence_date")),
+            fixedCostAutomatic = row.bool("fixed_cost_booking_automatic"),
+            goalCovered = row.dec("savings_goal_covered_amount"),
+            receiptPath = row.str("receipt_path"),
+            savingsGoalId = row.str("savings_goal_id"),
+            savingsGoalOccurrence = F.date(row.str("savings_goal_occurrence_date")),
+        )
+    }
+}
+
+data class FixedCost(
+    val id: String,
+    val householdId: String,
+    val budgetId: String?,
+    val title: String,
+    val amount: BigDecimal,
+    val frequency: Frequency,
+    val schedule: Schedule,
+    val anchorDate: LocalDate,
+    val effectiveDate: LocalDate?,
+    val dayOfMonth: Int,
+    val automatic: Boolean,
+    val isPaused: Boolean,
+    val pauseUntil: LocalDate?,
+    val note: String,
+    val skipped: String,
+    val reminderEnabled: Boolean = true,
+) {
+    /** Auf einen Monat umgerechnet, wie `FixedCost.monthlyEquivalent`. */
+    val monthlyEquivalent: BigDecimal
+        get() = when (frequency) {
+            Frequency.DAILY -> amount * BigDecimal(365) / BigDecimal(12)
+            Frequency.WEEKLY -> amount * BigDecimal(52) / BigDecimal(12)
+            Frequency.MONTHLY -> amount
+            Frequency.QUARTERLY -> amount / BigDecimal(3)
+            Frequency.HALF_YEARLY -> amount / BigDecimal(6)
+            Frequency.YEARLY -> amount / BigDecimal(12)
+        }
+
+    fun isActive(on: LocalDate): Boolean {
+        if (!isPaused) return true
+        val until = pauseUntil ?: return false
+        return on > until
+    }
+
+    /** Fällige Termine zwischen `from` und `through`. */
+    fun occurrences(through: LocalDate, from: LocalDate? = null): List<LocalDate> {
+        val lower = listOfNotNull(anchorDate, effectiveDate ?: anchorDate, from).max()
+        return Recurrence.dates(anchorDate, frequency, schedule, dayOfMonth, lower, through) {
+            isActive(it) && !Skipped.contains(skipped, it)
+        }
+    }
+
+    fun nextDue(after: LocalDate): LocalDate? {
+        var occurrence = Recurrence.first(anchorDate, frequency, schedule, dayOfMonth)
+        repeat(5000) {
+            if (occurrence >= after && isActive(occurrence)) return occurrence
+            occurrence = Recurrence.next(occurrence, frequency, schedule, dayOfMonth)
+        }
+        return null
+    }
+
+    companion object {
+        fun of(row: Row) = FixedCost(
+            id = row.id(),
+            householdId = row.str("household_id").orEmpty(),
+            budgetId = row.str("budget_id"),
+            title = row.str("title").orEmpty(),
+            amount = row.dec("amount") ?: BigDecimal.ZERO,
+            frequency = Frequency.from(row.str("frequency")),
+            schedule = Schedule.from(row.str("schedule")),
+            anchorDate = F.date(row.str("anchor_date")) ?: LocalDate.now(),
+            effectiveDate = F.date(row.str("configuration_effective_date")),
+            dayOfMonth = row.int("day_of_month") ?: 1,
+            automatic = row.bool("automatic_booking") ?: true,
+            isPaused = row.bool("is_paused") ?: false,
+            pauseUntil = F.date(row.str("pause_until")),
+            note = row.str("note").orEmpty(),
+            skipped = row.str("skipped_occurrences").orEmpty(),
+            reminderEnabled = row.bool("reminder_enabled") ?: true,
+        )
+    }
+}
+
+data class Contribution(
+    val id: String,
+    val householdId: String,
+    val goalId: String,
+    val amount: BigDecimal,
+    val bookedAt: Instant,
+    val note: String,
+    val automatic: Boolean,
+) {
+    companion object {
+        fun of(row: Row) = Contribution(
+            id = row.id(),
+            householdId = row.str("household_id").orEmpty(),
+            goalId = row.str("savings_goal_id").orEmpty(),
+            amount = row.dec("amount") ?: BigDecimal.ZERO,
+            bookedAt = F.instant(row.str("booked_at")) ?: Instant.EPOCH,
+            note = row.str("note").orEmpty(),
+            automatic = row.bool("automatic") ?: false,
+        )
+    }
+}
+
+data class Goal(
+    val id: String,
+    val householdId: String,
+    val budgetId: String?,
+    val fixedCostId: String?,
+    val name: String,
+    val isReserve: Boolean,
+    val targetAmount: BigDecimal?,
+    val targetDate: LocalDate?,
+    val contributionAmount: BigDecimal,
+    val automatic: Boolean,
+    val frequency: Frequency,
+    val anchorDate: LocalDate,
+    val iconName: String,
+    val colorHex: String,
+    val sortOrder: Int,
+    val isArchived: Boolean,
+    val contributions: List<Contribution>,
+    val schedule: Schedule = Schedule.FIXED_DAY,
+    val dayOfMonth: Int = 1,
+    val skipped: String = "",
+) {
+    val saved: BigDecimal get() = contributions.fold(BigDecimal.ZERO) { sum, c -> sum + c.amount }
+
+    fun saved(asOf: LocalDate): BigDecimal =
+        contributions.filter { it.bookedAt.localDate() <= asOf }.fold(BigDecimal.ZERO) { sum, c -> sum + c.amount }
+
+    val progress: Double
+        get() = targetAmount?.takeIf { it.signum() > 0 }?.let { (saved.toDouble() / it.toDouble()).coerceIn(0.0, 1.0) } ?: 0.0
+
+    companion object {
+        fun of(row: Row, contributions: List<Contribution>) = Goal(
+            id = row.id(),
+            householdId = row.str("household_id").orEmpty(),
+            budgetId = row.str("budget_id"),
+            fixedCostId = row.str("fixed_cost_id"),
+            name = row.str("name").orEmpty(),
+            isReserve = row.str("type") == "reserve",
+            targetAmount = row.dec("target_amount"),
+            targetDate = F.date(row.str("target_date")),
+            contributionAmount = row.dec("contribution_amount") ?: BigDecimal.ZERO,
+            automatic = row.bool("automatic_booking") ?: false,
+            frequency = Frequency.from(row.str("frequency")),
+            anchorDate = F.date(row.str("anchor_date")) ?: LocalDate.now(),
+            iconName = row.str("icon_name") ?: "banknote",
+            colorHex = row.str("icon_color_hex") ?: "#34C759",
+            sortOrder = row.int("sort_order") ?: 0,
+            isArchived = row.bool("is_archived") ?: false,
+            contributions = contributions,
+            schedule = Schedule.from(row.str("schedule")),
+            dayOfMonth = row.int("day_of_month") ?: 1,
+            skipped = row.str("skipped_occurrences").orEmpty(),
+        )
+    }
+}
+
+/** Alles, was die Oberfläche anzeigt, in einem Stand. */
+data class Snapshot(
+    val households: List<Household> = emptyList(),
+    val budgets: List<Budget> = emptyList(),
+    val fixedCosts: List<FixedCost> = emptyList(),
+    val goals: List<Goal> = emptyList(),
+    val transactions: List<Tx> = emptyList(),
+    val allocations: Map<Pair<String, YearMonth>, BigDecimal> = emptyMap(),
+) {
+    fun household(id: String?) = households.firstOrNull { it.id == id }
+    fun budget(id: String?) = budgets.firstOrNull { it.id == id }
+    fun goal(id: String?) = goals.firstOrNull { it.id == id }
+    fun fixedCost(id: String?) = fixedCosts.firstOrNull { it.id == id }
+
+    /** Das Monatsbudget eines Bereichs: Monatswert, sonst der Standardwert. */
+    fun monthlyBudget(household: Household, month: YearMonth): BigDecimal =
+        allocations[household.id to month] ?: household.standardMonthlyBudget
+
+    /** Das wirksame Monatsbudget: ohne eigenen Wert die Summe der Limits. */
+    fun effectiveMonthlyBudget(household: Household, month: YearMonth): BigDecimal {
+        val configured = monthlyBudget(household, month)
+        if (configured.signum() > 0) return configured
+        return budgets.filter { it.householdId == household.id && !it.isArchived }
+            .fold(BigDecimal.ZERO) { sum, b -> sum + b.limit }
+    }
+
+    fun used(householdId: String?, month: YearMonth): BigDecimal =
+        transactions.filter { (householdId == null || it.householdId == householdId) && YearMonth.from(it.date) == month }
+            .fold(BigDecimal.ZERO) { sum, t -> sum + impact(t) }
+
+    /** Fixkosten-Buchungen zählen nicht, wenn das Budget sie ausnimmt. */
+    fun impact(t: Tx): BigDecimal {
+        val budget = budget(t.budgetId)
+        if (budget != null && !budget.includesFixedCosts && t.fixedCostId != null) return BigDecimal.ZERO
+        return t.impact
+    }
+
+    fun budgetUsage(budgetId: String, month: YearMonth): BigDecimal =
+        transactions.filter { it.budgetId == budgetId && YearMonth.from(it.date) == month }
+            .fold(BigDecimal.ZERO) { sum, t -> sum + impact(t) }
+}

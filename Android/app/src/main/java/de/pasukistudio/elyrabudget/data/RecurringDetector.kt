@@ -1,0 +1,49 @@
+package de.pasukistudio.elyrabudget.data
+
+import java.math.BigDecimal
+import java.math.MathContext
+import java.time.Instant
+import java.time.LocalDate
+
+/** Ein Vorschlag für eine Ausgabe, die ungefähr monatlich wiederkehrt. */
+data class RecurringCandidate(
+    val title: String,
+    val amount: BigDecimal,
+    val lastDate: LocalDate,
+    val lastBookedAt: Instant,
+    val budgetId: String?,
+    val householdId: String,
+    val occurrences: Int,
+)
+
+/** Erkennt wiederkehrende Ausgaben wie `RecurringTransactionDetector` in der iOS-App. */
+object RecurringDetector {
+    fun detect(transactions: List<Tx>): List<RecurringCandidate> =
+        transactions.filter { it.type == TransactionType.EXPENSE }
+            .groupBy { it.title.trim().lowercase() }
+            .values.mapNotNull { rows ->
+                val sorted = rows.sortedBy { it.bookedAt }
+                if (sorted.size < 2) return@mapNotNull null
+                val gaps = sorted.zipWithNext { a, b -> (b.bookedAt.epochSecond - a.bookedAt.epochSecond) / 86_400.0 }
+                if (gaps.none { it in 20.0..40.0 }) return@mapNotNull null
+                val average = sorted.fold(BigDecimal.ZERO) { sum, t -> sum + t.amount.abs() }
+                    .divide(BigDecimal(sorted.size), MathContext.DECIMAL64)
+                if (!sorted.all { difference(it.amount.abs(), average) <= BigDecimal("0.1") }) return@mapNotNull null
+                val latest = sorted.last()
+                RecurringCandidate(
+                    title = latest.title,
+                    amount = average.setScale(2, java.math.RoundingMode.HALF_UP),
+                    lastDate = latest.date,
+                    lastBookedAt = latest.bookedAt,
+                    budgetId = latest.budgetId,
+                    householdId = latest.householdId,
+                    occurrences = sorted.size,
+                )
+            }
+            .sortedBy { it.title.lowercase() }
+
+    private fun difference(value: BigDecimal, reference: BigDecimal): BigDecimal {
+        if (reference.signum() <= 0) return BigDecimal.ONE
+        return (value - reference).abs().divide(reference, MathContext.DECIMAL64)
+    }
+}

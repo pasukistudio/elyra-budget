@@ -1,0 +1,332 @@
+package de.pasukistudio.elyrabudget.notify
+
+import de.pasukistudio.elyrabudget.data.DeterministicId
+import de.pasukistudio.elyrabudget.data.Recurrence
+import de.pasukistudio.elyrabudget.data.Skipped
+import de.pasukistudio.elyrabudget.data.Snapshot
+import de.pasukistudio.elyrabudget.data.TransactionType
+import de.pasukistudio.elyrabudget.data.Tx
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.YearMonth
+import java.util.Locale
+
+/** Die Kanäle, entsprechend den Threads der iOS-App. */
+enum class Channel(val id: String, val title: String) {
+    BUDGET("budget", "Budget"),
+    SAVINGS("savings", "Sparen"),
+    FIXED_COSTS("fixed-costs", "Fixkosten"),
+    SUMMARY("summary", "Überblick"),
+    TRANSACTIONS("transactions", "Ausgaben"),
+    BOOKINGS("bookings", "Automatische Buchungen"),
+    SYNC("sync", "Abgleich"),
+}
+
+/** Die Schalter der Benachrichtigungen, mit den Vorgaben der iOS-App. */
+data class NotifyConfig(
+    val budget: Boolean = true,
+    val savingsContribution: Boolean = false,
+    val syncError: Boolean = true,
+    val goalCompletion: Boolean = true,
+    val bookingFailure: Boolean = true,
+    val monthlySummary: Boolean = false,
+    val forecastRisk: Boolean = false,
+    val overdueFixedCost: Boolean = true,
+    val syncRecovery: Boolean = false,
+    val unusualExpense: Boolean = false,
+    val dailyDigest: Boolean = false,
+    val quietEnabled: Boolean = true,
+    val quietStart: Int = 22,
+    val quietEnd: Int = 7,
+) {
+    /** In der Reihenfolge der Liste, wie `notificationSummary` in der iOS-App. */
+    val toggles: List<Boolean>
+        get() = listOf(
+            budget, savingsContribution, syncError, goalCompletion, bookingFailure, monthlySummary,
+            forecastRisk, overdueFixedCost, syncRecovery, unusualExpense, dailyDigest,
+        )
+
+    val activeCount: Int get() = toggles.count { it }
+    val summary: String get() = if (activeCount == 0) "Aus" else "$activeCount aktiv"
+}
+
+/**
+ * Eine Benachrichtigung, die zu `at` erscheinen soll. `onceKey` verhindert eine Wiederholung,
+ * sobald sie gezeigt wurde; `repeatsMonthly` plant nach dem Zeigen den nächsten Monatsersten.
+ */
+data class PlannedNotification(
+    val id: String,
+    val channel: Channel,
+    val title: String,
+    val body: String,
+    val at: LocalDateTime,
+    val onceKey: String? = null,
+    val repeatsMonthly: Boolean = false,
+)
+
+/**
+ * Welche Benachrichtigungen zu einem Stand existieren sollen. Rein rechnend: die Regeln
+ * von `AppNotificationScheduler` und `FixedCostNotificationScheduler` der iOS-App.
+ */
+object NotificationPlanner {
+    const val REMINDER_HOUR = 9
+    const val DIGEST_HOUR = 18
+    const val MAX_SCHEDULED = 60
+
+    fun dayKey(date: LocalDate) = "${date.year}-${date.monthValue}-${date.dayOfMonth}"
+
+    fun money(value: BigDecimal): String = NumberFormat.getCurrencyInstance(Locale.GERMANY).format(value)
+
+    /** Ruhezeiten: Sofortige Meldungen warten bis zum Ende der Ruhezeit. */
+    fun deliveryTime(now: LocalDateTime, config: NotifyConfig): LocalDateTime {
+        if (!config.quietEnabled) return now
+        val start = config.quietStart
+        val end = config.quietEnd
+        val hour = now.hour
+        val quiet = when {
+            start == end -> false
+            start > end -> hour >= start || hour < end
+            else -> hour in start until end
+        }
+        if (!quiet) return now
+        val quietEnd = now.toLocalDate().atTime(end, 0)
+        return if (quietEnd > now) quietEnd else quietEnd.plusDays(1)
+    }
+
+    /** Eine Meldung für jetzt, nach den Ruhezeiten. */
+    fun immediate(
+        id: String, channel: Channel, title: String, body: String, config: NotifyConfig, now: LocalDateTime,
+        onceKey: String? = null,
+    ) = PlannedNotification(id, channel, title, body, deliveryTime(now, config), onceKey)
+
+    /** Der nächste Monatserste um 9 Uhr nach `now`. */
+    fun nextMonthStart(now: LocalDateTime): LocalDateTime {
+        val thisMonth = now.toLocalDate().withDayOfMonth(1).atTime(REMINDER_HOUR, 0)
+        return if (thisMonth > now) thisMonth else thisMonth.plusMonths(1)
+    }
+
+    fun plan(
+        snapshot: Snapshot,
+        config: NotifyConfig,
+        isPro: Boolean,
+        now: LocalDateTime,
+        isDone: (String) -> Boolean = { false },
+    ): List<PlannedNotification> {
+        val result = mutableListOf<PlannedNotification>()
+        result += fixedCostDue(snapshot, now)
+        if (config.budget) {
+            result += monthlyBudgetReminder(now)
+            result += budgetWarnings(snapshot, config, now, isDone)
+        }
+        if (config.savingsContribution) result += savingsContributions(snapshot, now)
+        if (config.goalCompletion) result += completedGoals(snapshot, config, now, isDone)
+        if (config.monthlySummary) result += monthlySummary(snapshot, config, now, isDone)
+        if (isPro && config.forecastRisk) result += forecastRisks(snapshot, config, now, isDone)
+        if (config.overdueFixedCost) result += overdueFixedCosts(snapshot, config, now, isDone)
+        if (config.unusualExpense) result += unusualExpenses(snapshot, config, now, isDone)
+        if (config.dailyDigest) result += dailyDigest(snapshot, now)
+        return result
+    }
+
+    // MARK: - Regeln
+
+    private fun monthlyBudgetReminder(now: LocalDateTime) = listOf(
+        PlannedNotification(
+            "monthly-budget-reminder-recurring", Channel.BUDGET, "Neuer Monat, neues Budget",
+            "Vergiss nicht, dein Monatsbudget für diesen Monat festzulegen.", nextMonthStart(now), repeatsMonthly = true,
+        ),
+    )
+
+    private fun budgetWarnings(snapshot: Snapshot, config: NotifyConfig, now: LocalDateTime, isDone: (String) -> Boolean): List<PlannedNotification> {
+        val month = YearMonth.from(now)
+        val today = dayKey(now.toLocalDate())
+        val result = mutableListOf<PlannedNotification>()
+        for (budget in snapshot.budgets) {
+            if (budget.isArchived || budget.limit.signum() <= 0) continue
+            val household = snapshot.household(budget.householdId)
+            val thresholds = listOf(household?.greenThreshold ?: 70, household?.orangeThreshold ?: 100)
+                .filter { it > 0 }.sorted().distinct()
+            val spent = snapshot.budgetUsage(budget.id, month)
+            for (threshold in thresholds) {
+                // Fortschritt in Prozent >= Schwelle, ohne Rundung gerechnet.
+                if (spent * BigDecimal(100) < budget.limit * BigDecimal(threshold)) continue
+                val key = "budget.${budget.id}.$today.$threshold"
+                if (isDone(key)) continue
+                result += immediate(
+                    "budget-warning-${budget.id}-$threshold", Channel.BUDGET, "Budgetwarnung",
+                    "${budget.name} hat $threshold % des Monatsbudgets erreicht.", config, now, key,
+                )
+            }
+        }
+        return result
+    }
+
+    private fun bookedGoalMarkers(transactions: List<Tx>): Set<String> =
+        transactions.mapNotNull { t ->
+            val goal = t.savingsGoalId ?: return@mapNotNull null
+            val day = t.savingsGoalOccurrence ?: return@mapNotNull null
+            DeterministicId.marker(goal, day)
+        }.toSet()
+
+    private fun savingsContributions(snapshot: Snapshot, now: LocalDateTime): List<PlannedNotification> {
+        val booked = bookedGoalMarkers(snapshot.transactions)
+        val horizon = now.toLocalDate().plusYears(1)
+        val result = mutableListOf<PlannedNotification>()
+        for (goal in snapshot.goals) {
+            if (goal.isArchived || !goal.automatic || goal.contributionAmount.signum() <= 0) continue
+            val dates = Recurrence.dates(goal.anchorDate, goal.frequency, goal.schedule, goal.dayOfMonth, goal.anchorDate, horizon)
+            for (occurrence in dates) {
+                val at = reminderDate(occurrence, now) ?: continue
+                // Übersprungene Termine bucht die App nicht; also keine Meldung.
+                if (DeterministicId.marker(goal.id, occurrence) in booked || Skipped.contains(goal.skipped, occurrence)) continue
+                result += PlannedNotification(
+                    "savings-contribution-${goal.id}-${dayKey(occurrence)}", Channel.SAVINGS, "Sparbeitrag steht an",
+                    if (goal.name.isEmpty()) "Ein automatischer Sparbeitrag wird heute gebucht."
+                    else "Der Sparbeitrag für ${goal.name} wird heute gebucht.",
+                    at,
+                )
+            }
+        }
+        return result.sortedBy { it.at }.take(MAX_SCHEDULED)
+    }
+
+    private fun completedGoals(snapshot: Snapshot, config: NotifyConfig, now: LocalDateTime, isDone: (String) -> Boolean): List<PlannedNotification> =
+        snapshot.goals.filter { goal ->
+            val target = goal.targetAmount
+            !goal.isArchived && target != null && target.signum() > 0 && goal.saved >= target && !isDone("goal-completed.${goal.id}")
+        }.map { goal ->
+            immediate(
+                "savings-goal-completed-${goal.id}", Channel.SAVINGS, "Sparziel erreicht",
+                if (goal.name.isEmpty()) "Du hast dein Sparziel erreicht." else "Du hast dein Sparziel ${goal.name} erreicht.",
+                config, now, "goal-completed.${goal.id}",
+            )
+        }
+
+    private fun absolute(t: Tx) = t.amount.abs()
+
+    private fun monthlySummary(snapshot: Snapshot, config: NotifyConfig, now: LocalDateTime, isDone: (String) -> Boolean): List<PlannedNotification> {
+        if (now.dayOfMonth != 1) return emptyList()
+        val previous = YearMonth.from(now).minusMonths(1)
+        val transactions = snapshot.transactions.filter { YearMonth.from(it.date) == previous }
+        if (transactions.isEmpty()) return emptyList()
+        val monthKey = dayKey(previous.atDay(1))
+        val key = "monthly-summary.$monthKey"
+        if (isDone(key)) return emptyList()
+        val expenses = transactions.filter { it.type == TransactionType.EXPENSE }.fold(BigDecimal.ZERO) { s, t -> s + absolute(t) }
+        val income = transactions.filter { it.type == TransactionType.INCOME }.fold(BigDecimal.ZERO) { s, t -> s + absolute(t) }
+        return listOf(
+            immediate(
+                "monthly-summary-$monthKey", Channel.SUMMARY, "Dein Monatsüberblick",
+                "Letzten Monat: Ausgaben ${money(expenses)}, Einnahmen ${money(income)}.", config, now, key,
+            ),
+        )
+    }
+
+    private fun forecastRisks(snapshot: Snapshot, config: NotifyConfig, now: LocalDateTime, isDone: (String) -> Boolean): List<PlannedNotification> {
+        val today = now.toLocalDate()
+        val result = mutableListOf<PlannedNotification>()
+        for (goal in snapshot.goals) {
+            val target = goal.targetAmount
+            val completed = target != null && target.signum() > 0 && goal.saved >= target
+            val targetDate = goal.targetDate
+            if (goal.isArchived || completed || targetDate == null) continue
+            if (SavingsForecast.calculate(goal, today).isOnTrack != false) continue
+            val key = "forecast-risk.${goal.id}.${dayKey(targetDate)}"
+            if (isDone(key)) continue
+            result += immediate(
+                "savings-forecast-risk-${goal.id}", Channel.SAVINGS, "Sparziel-Prognose prüfen",
+                if (goal.name.isEmpty()) "Dein Sparziel wird voraussichtlich nicht rechtzeitig erreicht."
+                else "${goal.name} wird voraussichtlich nicht rechtzeitig erreicht.",
+                config, now, key,
+            )
+        }
+        return result
+    }
+
+    private fun bookedCostMarkers(transactions: List<Tx>): Set<String> =
+        transactions.mapNotNull { t ->
+            val cost = t.fixedCostId ?: return@mapNotNull null
+            val day = t.fixedCostOccurrence ?: return@mapNotNull null
+            DeterministicId.marker(cost, day)
+        }.toSet()
+
+    private fun overdueFixedCosts(snapshot: Snapshot, config: NotifyConfig, now: LocalDateTime, isDone: (String) -> Boolean): List<PlannedNotification> {
+        val today = now.toLocalDate()
+        val booked = bookedCostMarkers(snapshot.transactions)
+        val result = mutableListOf<PlannedNotification>()
+        for (cost in snapshot.fixedCosts) {
+            if (cost.automatic || !cost.reminderEnabled) continue
+            for (due in cost.occurrences(today)) {
+                if (!due.isBefore(today) || DeterministicId.marker(cost.id, due) in booked) continue
+                val key = "overdue-fixed-cost.${cost.id}.${dayKey(due)}"
+                if (isDone(key)) continue
+                result += immediate(
+                    "fixed-cost-overdue-${cost.id}-${dayKey(due)}", Channel.FIXED_COSTS, "Fixkosten überfällig",
+                    if (cost.title.isEmpty()) "Eine manuelle Fixkostenbuchung ist noch offen." else "${cost.title} ist noch nicht gebucht.",
+                    config, now, key,
+                )
+            }
+        }
+        return result
+    }
+
+    private fun unusualExpenses(snapshot: Snapshot, config: NotifyConfig, now: LocalDateTime, isDone: (String) -> Boolean): List<PlannedNotification> {
+        val month = YearMonth.from(now)
+        fun regular(t: Tx) = t.type == TransactionType.EXPENSE && t.fixedCostId == null && t.savingsGoalId == null
+        val history = snapshot.transactions.filter { regular(it) && YearMonth.from(it.date) < month }
+        val average = if (history.isEmpty()) BigDecimal.ZERO
+        else history.fold(BigDecimal.ZERO) { s, t -> s + absolute(t) }.divide(BigDecimal(history.size), 10, RoundingMode.HALF_UP)
+        val threshold = (average * BigDecimal(2)).max(BigDecimal(100))
+        return snapshot.transactions
+            .filter { regular(it) && YearMonth.from(it.date) == month && absolute(it) >= threshold && !isDone("unusual-expense.${it.id}") }
+            .map { t ->
+                immediate(
+                    "unusual-expense-${t.id}", Channel.TRANSACTIONS, "Ungewöhnlich hohe Ausgabe",
+                    "${t.title} ist deutlich höher als deine üblichen Ausgaben.", config, now, "unusual-expense.${t.id}",
+                )
+            }
+    }
+
+    private fun dailyDigest(snapshot: Snapshot, now: LocalDateTime): List<PlannedNotification> {
+        val today = now.toLocalDate()
+        val transactions = snapshot.transactions.filter { it.date == today }
+        if (transactions.isEmpty()) return emptyList()
+        var delivery = today.atTime(DIGEST_HOUR, 0)
+        if (!delivery.isAfter(now)) delivery = delivery.plusDays(1)
+        val expenses = transactions.filter { it.type == TransactionType.EXPENSE }.fold(BigDecimal.ZERO) { s, t -> s + absolute(t) }
+        return listOf(
+            PlannedNotification(
+                "daily-digest", Channel.SUMMARY, "Dein Tagesüberblick",
+                "Heute: ${transactions.size} Buchungen, Ausgaben ${money(expenses)}.", delivery,
+            ),
+        )
+    }
+
+    /** Fixkosten fällig: 9 Uhr am Fälligkeitstag, bis zu einem Jahr voraus, höchstens 60. */
+    private fun fixedCostDue(snapshot: Snapshot, now: LocalDateTime): List<PlannedNotification> {
+        val today = now.toLocalDate()
+        val booked = bookedCostMarkers(snapshot.transactions)
+        val horizon = today.plusYears(1)
+        val result = mutableListOf<PlannedNotification>()
+        for (cost in snapshot.fixedCosts) {
+            if (cost.automatic || !cost.reminderEnabled || !cost.isActive(today)) continue
+            for (occurrence in cost.occurrences(horizon, from = today)) {
+                if (DeterministicId.marker(cost.id, occurrence) in booked) continue
+                val at = reminderDate(occurrence, now) ?: continue
+                result += PlannedNotification(
+                    "fixed-cost-due-${cost.id}-${dayKey(occurrence)}", Channel.FIXED_COSTS, "Fixkosten fällig",
+                    if (cost.title.isEmpty()) "Eine manuelle Fixkostenbuchung ist heute fällig." else "${cost.title} ist heute fällig.",
+                    at,
+                )
+            }
+        }
+        return result.sortedBy { it.at }.take(MAX_SCHEDULED)
+    }
+
+    /** 9 Uhr am Tag des Termins, nur wenn das noch bevorsteht. */
+    fun reminderDate(occurrence: LocalDate, now: LocalDateTime): LocalDateTime? =
+        occurrence.atTime(REMINDER_HOUR, 0).takeIf { it > now }
+}
