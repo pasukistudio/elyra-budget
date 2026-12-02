@@ -235,7 +235,8 @@ Danach verbessert:
       gelöscht blieb. In der App behoben (01.12.2026, gegen nachgebildeten
       Server getestet).
 - [x] `supabase/design/revive-deleted.sql` ausgeführt, 4 Prüffälle erfüllt
-      (01.12.2026). Mit echtem Konto noch nicht durchgespielt.
+      (01.12.2026). Auf dem iPhone mit echtem Konto geprüft: Monatsbudget
+      entfernen und neu setzen bleibt erhalten (01.12.2026).
 - [ ] Ein eingespieltes Backup holt gelöschte Einträge nur auf dem Gerät
       zurück; im Konto bleiben sie gelöscht, ohne Hinweis.
 
