@@ -79,8 +79,113 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
             Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // MARK: Konto
+            val current = session
+            Group("Konto") {
+                if (current == null) {
+                    Text(
+                        "Ohne Konto bleiben deine Daten auf diesem Gerät. Mit Konto gleicht die App sie mit deinen anderen Geräten ab, auch mit der iPhone-App.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        email, { email = it }, label = { Text("E-Mail-Adresse") }, singleLine = true, enabled = !codeSent,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Email),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (!codeSent) {
+                        Button(
+                            enabled = email.contains("@") && !busy,
+                            onClick = {
+                                busy = true; error = null
+                                vm.requestCode(email) { result ->
+                                    busy = false
+                                    result.onSuccess { codeSent = true }.onFailure { error = it.message }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Code per E-Mail senden") }
+                    } else {
+                        OutlinedTextField(
+                            code, { code = it.filter(Char::isDigit).take(10) }, label = { Text("Code aus der E-Mail") }, singleLine = true,
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Button(
+                            enabled = code.length >= 6 && !busy,
+                            onClick = {
+                                busy = true; error = null
+                                vm.verifyCode(email, code) { result ->
+                                    busy = false
+                                    result.onFailure { error = it.message }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Anmelden") }
+                        TextButton(onClick = { codeSent = false; code = "" }) { Text("Andere Adresse") }
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            // Die Anmeldung läuft im Browser, danach kehrt die App über den Link zurück.
+                            CustomTabsIntent.Builder().build().launchUrl(context, vm.oauthUri("apple"))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Mit Apple anmelden") }
+                    (error ?: authError)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                } else {
+                    Text(current.email ?: "Angemeldet")
+                    val last = status.lastSuccess
+                    Text(
+                        when {
+                            status.running -> "Gleicht ab …"
+                            last != null -> "Zuletzt abgeglichen: " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(last))
+                            else -> "Noch nicht abgeglichen"
+                        },
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    for (problem in status.problems) Text(problem, color = MaterialTheme.colorScheme.error)
+                    LostAreaCards(vm)
+                    Button(onClick = { vm.viewModelScopeSync() }, enabled = !status.running, modifier = Modifier.fillMaxWidth()) { Text("Jetzt abgleichen") }
+                    SwitchRow("Automatisch abgleichen", vm.settings.autoSync) { vm.settings.autoSync = it }
+                    OutlinedButton(onClick = { vm.signOut() }, modifier = Modifier.fillMaxWidth()) { Text("Abmelden") }
+                    TextButton(onClick = { confirmDelete = true }) { Text("Konto löschen", color = MaterialTheme.colorScheme.error) }
+                    info?.let { Text(it) }
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            }
+
+            // MARK: Teilen
+            if (current != null) {
+                Group("Teilen") {
+                    val area = snapshot.household(selected)
+                    if (area != null) {
+                        OutlinedButton(onClick = { sharingArea = area.id }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Teilen & Mitglieder: „${area.name}“")
+                        }
+                    } else {
+                        Text("Wähle oben einen Bereich, um ihn zu teilen.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Button(onClick = { joining = true }, modifier = Modifier.fillMaxWidth()) { Text("Bereich beitreten") }
+                    if (area != null) AreaRemovalSection(vm, area, isLast = snapshot.households.size <= 1)
+                }
+            }
+
+            // MARK: Bereiche
+            Group("Bereiche", trailing = { TextButton(onClick = { onEdit(Editor.Area(null)) }) { Text("Neu") } }) {
+                for (household in snapshot.households) {
+                    ListRow(
+                        household.iconName, household.colorHex, household.name,
+                        subtitle = if (household.isArchived) "archiviert" else null,
+                        onClick = { onEdit(Editor.Area(household)) },
+                    )
+                }
+            }
+
             // MARK: Darstellung
             Group("Darstellung") {
+                OutlinedTextField(
+                    settings.name, { value -> vm.settings.update { copy(name = value) } },
+                    label = { Text("Dein Name") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for ((raw, title) in listOf("system" to "System", "light" to "Hell", "dark" to "Dunkel")) {
                         FilterChip(selected = settings.appearance == raw, onClick = { vm.settings.update { copy(appearance = raw) } }, label = { Text(title) })
