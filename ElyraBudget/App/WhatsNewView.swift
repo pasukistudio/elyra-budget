@@ -4,7 +4,7 @@ import SwiftUI
 enum WhatsNew {
     /// The version the list below describes. Change both together; builds
     /// without anything new to tell keep it, so the page does not come back.
-    static let version = "1.5.5"
+    static let version = "1.6.0"
     static let seenKey = "elyraBudget.whatsNew.seenVersion"
 
     struct Item: Identifiable {
@@ -17,29 +17,24 @@ enum WhatsNew {
 
     static let items = [
         Item(
-            systemImage: "paintpalette.fill",
-            title: "Neuer Auftritt",
-            text: "Neues App-Symbol und Grün als Standardfarbe. Eine selbst gewählte Farbe bleibt."
+            systemImage: "person.crop.circle.fill",
+            title: "Konto statt iCloud",
+            text: "Mit einem Konto (Einstellungen › Konto) gleichen sich deine Geräte ab. Ohne Konto bleibt alles auf diesem Gerät."
         ),
         Item(
-            systemImage: "camera.fill",
-            title: "Belege fotografieren (Pro)",
-            text: "Nimm Belege direkt mit der Kamera auf oder wähle sie aus Galerie und Dateien."
+            systemImage: "arrow.triangle.2.circlepath",
+            title: "Umstellen mit Sicherung",
+            text: "Wer bisher iCloud nutzt, stellt in wenigen Schritten um. Vorher legt die App automatisch eine Sicherung an."
         ),
         Item(
-            systemImage: "arrow.left.arrow.right",
-            title: "Buchungen verschieben",
-            text: "Eine Buchung lässt sich in einen anderen Budgetbereich verschieben."
+            systemImage: "person.2.fill",
+            title: "Bereiche gemeinsam verwalten",
+            text: "Wer einen Bereich verwaltet, kann Mitglieder entfernen, die Verwaltung übergeben oder den Bereich für alle löschen."
         ),
         Item(
-            systemImage: "slider.horizontal.3",
-            title: "Schneller bearbeiten",
-            text: "Jeder Budgetbereich hat eine eigene Seite, jedes Budget den Knopf „Bearbeiten“."
-        ),
-        Item(
-            systemImage: "lock.fill",
-            title: "„Persönlich“ bleibt privat",
-            text: "Dieser Bereich lässt sich nicht mehr neu teilen und nicht versehentlich löschen."
+            systemImage: "trash.fill",
+            title: "Konto löschen",
+            text: "In den Einstellungen kannst du dein Konto löschen. Die Daten auf deinem Gerät bleiben erhalten."
         )
     ]
 

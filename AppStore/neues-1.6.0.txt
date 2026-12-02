@@ -1,0 +1,6 @@
+Neu in 1.6.0:
+• Konto: Mit einem Konto (Einstellungen › Konto, Anmeldung mit Apple oder per E-Mail-Code) gleichen sich deine Geräte ab. Ohne Konto bleibt alles auf diesem Gerät
+• Umstellung von iCloud: wer bisher iCloud nutzt, stellt in wenigen Schritten um; vorher legt die App automatisch eine Sicherung an
+• Geteilte Bereiche: Wer einen Bereich verwaltet, kann Mitglieder entfernen, die Verwaltung übergeben oder den Bereich für alle löschen
+• Konto löschen in den Einstellungen; die Daten auf dem Gerät bleiben erhalten
+• Name, Darstellung und Akzentfarbe gleichen sich zwischen deinen Geräten ab

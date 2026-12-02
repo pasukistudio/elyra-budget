@@ -27,8 +27,15 @@ enum SwitchStage: String, CaseIterable, Identifiable {
     static let introSeenKey = "elyraBudget.migration.introSeen"
     static let reminderSeenKey = "elyraBudget.migration.reminderSeen"
 
-    /// Set when version B is released: one week after its release.
-    static let releaseDeadline: Date? = nil
+    /// Two weeks after version 1.6.0 is released. Move it if the release
+    /// date changes.
+    static let releaseDeadline: Date? = {
+        var parts = DateComponents()
+        parts.year = 2026
+        parts.month = 12
+        parts.day = 23
+        return Calendar(identifier: .gregorian).date(from: parts)
+    }()
 
     /// Debug builds start without a switch and pick one in the developer
     /// settings; every other build is in the transition.

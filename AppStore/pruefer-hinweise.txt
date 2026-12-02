@@ -1,8 +1,8 @@
-Review notes for Elyra Budget 1.5.5:
+Review notes for Elyra Budget 1.6.0:
 
 No account or login is required. The app is in German. On first launch a short setup of four pages appears; everything in it is optional, including the name. Tap "Weiter" and then "Los geht's" to reach the app.
 
-Data and sync: Data is stored on the device and synchronized through the user's own iCloud (CloudKit). A budget area can be shared with invited people using Apple's iCloud sharing: open the menu at the top left, choose "Bereiche verwalten", tap an area, then "Bereich teilen". The area "Persönlich" is private: it cannot be shared, archived or deleted. Inviting others is a Pro feature; joining is free. This version uses no server of our own, and there is no analytics, advertising, tracking or third-party feedback system.
+Data and sync: Data is stored on the device. An account is optional and is only needed to sync several devices or to share a budget area; every feature of the app can be reviewed without one. To reach the account: menu at the top left, "Einstellungen", "Konto". Sign-in is with Sign in with Apple or with a one-time code sent by email. In-app account deletion is in the same screen ("Konto löschen"); it also revokes the Sign in with Apple token. Data of accounts is stored on a server in Frankfurt (Supabase); see the Privacy Policy. People who used iCloud sync in earlier versions are offered a guided switch to an account, with an automatic backup first. A budget area can be shared with invited people: menu at the top left, "Bereiche verwalten", tap an area, then "Bereich teilen". The area "Persönlich" is private: it cannot be shared, archived or deleted. Inviting others is a Pro feature; joining is free. There is no analytics, advertising, tracking or third-party feedback system.
 
 Receipts (a Pro feature): open a booking and tap "Foto oder PDF hinzufügen". The camera is used only when the user chooses "Kamera" to photograph a receipt. Photos from the library are picked with the system photo picker.
 
