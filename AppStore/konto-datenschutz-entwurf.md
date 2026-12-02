@@ -21,7 +21,8 @@ Diese Punkte stehen unten in [Klammern] oder hängen davon ab:
    vom Server entfernt. Der Text unten sagt das so.
 3. **Tarif und Datensicherung:** Wie lange Supabase Sicherungen und
    Server-Protokolle aufbewahrt, hängt vom Tarif ab. Werte dort nachsehen.
-4. **Mailversand (SMTP):** Anbieter nennen, sobald die E-Mail-Anmeldung geht.
+4. **Mailversand (SMTP):** läuft seit dem 02.12.2026 über IONOS; im Text unten
+   eingetragen.
 
 ## Datenschutzerklärung: Abschnitt "Elyra Budget"
 
@@ -56,7 +57,7 @@ Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
 **Dienstleister.** Den Server betreiben wir bei Supabase [Firma, Anschrift laut
 Vertrag] als Auftragsverarbeiter. Die Datenbank und die Belege liegen in
 Frankfurt am Main. [Unterauftragnehmer und Grundlage für Übermittlungen in
-Drittländer laut Vertrag.] [E-Mails mit Anmeldecodes verschickt: Anbieter.]
+Drittländer laut Vertrag.] Die E-Mails mit Anmeldecodes verschickt die IONOS SE über unser Postfach.
 Wir haben als Betreiber technisch Zugriff auf die gespeicherten Daten und nutzen
 ihn nur, soweit es für Betrieb, Fehlerbehebung oder Ihre Anfrage nötig ist. Die
 Daten sind bei der Übertragung verschlüsselt, aber nicht Ende-zu-Ende.

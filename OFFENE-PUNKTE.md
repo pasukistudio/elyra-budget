@@ -34,8 +34,15 @@ Stand: 01.12.2026
       Änderungen abonnieren, beides unter
       supabase.com/legal/customer-resources/subprocessor-list.
 - [ ] Datensicherung klären: Die kostenlose Stufe zeigt "No backups".
-- [ ] Eigenen Mailversand (SMTP) einrichten, danach beide E-Mail-Vorlagen auf
-      `{{ .Token }}` umstellen. Bis dahin geht die E-Mail-Anmeldung nicht.
+- [x] Eigener Mailversand eingerichtet (02.12.2026): über das IONOS-Postfach
+      `support@pasukistudio.de` (`smtp.ionos.de`, Port 587), Absender "Elyra
+      Budget"; beide Vorlagen zeigen den Code. Geprüft: Mail kam an, Anmeldung
+      und Konto löschen mit einem E-Mail-Konto gingen. Supabase begrenzt auf 30
+      Mails pro Stunde (anpassbar); bei vielen Nutzern auf einen Versanddienst
+      wechseln.
+- [ ] App-Review: Die Prüfer brauchen einen Weg zur Anmeldung. Mit Code per
+      Mail geht das nicht ohne Weiteres; Hinweis in `AppStore/pruefer-hinweise.txt`
+      (Konto ist freiwillig) oder ein Demokonto vorsehen.
 
 - [ ] Konto, Abgleich und Umstellung stecken nur im Debug-Build: für die
       Veröffentlichung freischalten, Enddatum der Übergangszeit setzen
