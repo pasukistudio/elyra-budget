@@ -55,7 +55,7 @@ Konto-Werkzeuge, Pro testen, Beispieldaten) bleiben nur im Debug-Build.
       nachts, 01.12.2026).
 - [x] Datenschutzerklärung auf der Website um Konto/Supabase ergänzt und
       veröffentlicht (02.12.2026).
-- [ ] App-Datenschutz in App Store Connect erst **direkt beim Einreichen von
+- [x] App-Datenschutz in App Store Connect (eingetragen und veröffentlicht am 02.12.2026, 6 Datentypen, verknüpft, kein Tracking) erst **direkt beim Einreichen von
       1.6.0** eintragen (Entscheidung 02.12.2026): die Angaben gelten sofort
       und für die ganze App, 1.5.5 ist schon im Verkauf. Tabelle im Entwurf
       `AppStore/konto-datenschutz-entwurf.md`. Davor ergänzen, später auch um den Mailversand. Auch Belegfotos liegen dann
