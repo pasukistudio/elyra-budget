@@ -9,8 +9,11 @@ Stand: 01.12.2026
       Secrets und Funktion legt der Kontoinhaber an
       (`supabase/design/apple-widerruf.md`), danach mit Testkonto prüfen.
 - [x] Konto in der App löschen: gebaut und in der Datenbank angelegt
-      (Test-App). Geteilte Bereiche gehen an das dienstälteste Mitglied. Vor
-      der Veröffentlichung einmal echt durchspielen.
+      (Test-App). Geteilte Bereiche gehen an das dienstälteste Mitglied. Am
+      02.12.2026 mit einem Testkonto (Sophies iPad) durchgespielt: Abbrechen
+      bei Apple löscht nichts, Löschen ohne eingerichteten Apple-Schlüssel
+      zeigt den Hinweis zum Selbst-Beenden, die Daten bleiben auf dem Gerät.
+      Der Widerruf selbst ist damit noch nicht geprüft.
 - [ ] Entwurf für Datenschutzerklärung, App-Store-Angaben und
       `PrivacyInfo.xcprivacy` prüfen: `AppStore/konto-datenschutz-entwurf.md`
       (01.12.2026, nicht rechtlich geprüft).
