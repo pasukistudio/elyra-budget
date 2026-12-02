@@ -6,8 +6,8 @@ Stand: 01.12.2026
 
 - [ ] Beim Konto-Löschen auch die Apple-Anmeldung widerrufen (Apple verlangt
       das): gebaut und eingerichtet (02.12.2026: Schlüssel, Secrets, Funktion
-      `revoke-apple`, siehe `supabase/design/apple-widerruf.md`). Noch mit
-      einem Testkonto prüfen. Vor dem Release: `Sign in with Apple` für die
+      `revoke-apple`, siehe `supabase/design/apple-widerruf.md`). Mit einem
+      Testkonto geprüft: Apple hat den Widerruf angenommen. Vor dem Release: `Sign in with Apple` für die
       App-ID `de.pasukistudio.elyrabudget` einrichten und mit der Test-App-ID
       gruppieren.
 - [x] Konto in der App löschen: gebaut und in der Datenbank angelegt

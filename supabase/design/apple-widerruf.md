@@ -4,8 +4,9 @@ Apple verlangt, dass beim Löschen eines Kontos auch "Mit Apple anmelden"
 widerrufen wird. Gebaut am 01.12.2026. Am 02.12.2026 eingerichtet: Schlüssel
 `Elyra Budget Apple-Anmeldung` bei Apple, drei Secrets und die Funktion
 `revoke-apple` in Supabase (Einstellung "Verify JWT" aus, die Funktion prüft den
-Aufrufer selbst beim Auth-Server). **Der Widerruf gegen Apple ist noch nicht
-mit einem Testkonto geprüft.**
+Aufrufer selbst beim Auth-Server). Mit einem Testkonto auf Sophies iPad geprüft
+(02.12.2026): kein Hinweis in der App, die Funktion antwortete 200, also hat
+Apple den Widerruf angenommen.
 
 Der Schlüssel gehört zur App-ID der Test-App (`…elyrabudget.dev`), die bei
 Apple als Haupt-App-ID eingetragen ist. Vor dem Release braucht
