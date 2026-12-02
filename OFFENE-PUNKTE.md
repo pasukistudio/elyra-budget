@@ -37,6 +37,16 @@ Konto-Werkzeuge, Pro testen, Beispieldaten) bleiben nur im Debug-Build.
       bei Apple löscht nichts, Löschen ohne eingerichteten Apple-Schlüssel
       zeigt den Hinweis zum Selbst-Beenden, die Daten bleiben auf dem Gerät.
       Der Widerruf selbst ist damit noch nicht geprüft.
+- [ ] Neue Nutzer ohne iCloud-Möglichkeit (Entscheidung 02.12.2026): wer die
+      App ohne vorhandene iCloud-Daten der App installiert, bekommt keine
+      Umstellungsseite und keine iCloud-Option, nur das Konto. Bestandskunden
+      behalten den Übergang bis **31.12.2026**. Gebaut und in Unit-Tests
+      geprüft; TestFlight-Build **1.6.1** (Version 1.6.0) hochgeladen am
+      02.12.2026. Noch auf einem Gerät mit frischer Installation prüfen
+      (anderer Apple-ID-Account als der eigene). Ein Bestandskunde, der die App
+      offline auf einem neuen iPhone erstmals startet, zählt als neu.
+      Hinweis: Der UI-Test zum Umstellungs-Assistenten wackelt im Gesamtlauf,
+      einzeln läuft er grün.
 - [ ] Entwurf für Datenschutzerklärung, App-Store-Angaben und
       `PrivacyInfo.xcprivacy` prüfen: `AppStore/konto-datenschutz-entwurf.md`
       (01.12.2026, nicht rechtlich geprüft).
