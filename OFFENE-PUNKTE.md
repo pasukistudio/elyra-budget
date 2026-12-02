@@ -41,7 +41,9 @@ Konto-Werkzeuge, Pro testen, Beispieldaten) bleiben nur im Debug-Build.
 - [x] Gelöschte Einträge werden nach 30 Tagen auf dem Server geleert
       (`purge-deleted.sql`, 6 Prüffälle erfüllt, Auftrag `purge-deleted` läuft
       nachts, 01.12.2026).
-- [ ] Datenschutzangaben im App Store und Datenschutzerklärung um Supabase
+- [x] Datenschutzerklärung auf der Website um Konto/Supabase ergänzt und
+      veröffentlicht (02.12.2026).
+- [ ] Datenschutzangaben im App Store (App Store Connect) um Supabase
       ergänzen, später auch um den Mailversand. Auch Belegfotos liegen dann
       dort.
 - [x] Auftragsverarbeitungsvertrag mit Supabase: Er gilt für alle
