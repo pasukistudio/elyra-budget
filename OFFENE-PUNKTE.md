@@ -127,7 +127,12 @@ Konto-Werkzeuge, Pro testen, Beispieldaten) bleiben nur im Debug-Build.
 - [x] Grenzen für Belege eingebaut: stärker verkleinert, 2 MB, 1 GB je Haushalt.
 - [ ] Lesbarkeit der stärker verkleinerten Fotos an einem echten Beleg prüfen
       (wirkt auch ohne Konto ab der nächsten Version).
-- [ ] Vor der Veröffentlichung Pro-Tarif bei Supabase (ab 25 $ im Monat).
+- [ ] Supabase-Pro erst mit den ersten Abos (Entscheidung 02.12.2026): Solange
+      nur bekannte Nutzer ein Konto haben, bleibt es beim kostenlosen Tarif.
+      Konto und Abgleich sind für alle frei, Pro bleibt für Teilen, Belege
+      usw. Wechsel auf Pro (ab 25 $ im Monat) spätestens, wenn Fremde ein
+      Konto anlegen oder die ersten Abos kommen. Risiko bis dahin: Pause nach
+      einer Woche ohne Zugriff, keine Sicherung.
       Stand 02.12.2026: Der kostenlose Tarif pausiert Projekte nach einer
       Woche ohne Zugriff, hat keine Sicherungen und nur 1 GB Speicher für alle
       Belege zusammen (die App rechnet 1 GB je Bereich). Pro: 8 GB Datenbank,
