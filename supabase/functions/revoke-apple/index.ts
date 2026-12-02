@@ -14,7 +14,8 @@ Deno.serve(async (request: Request) => {
   const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/user`, {
     headers: {
       Authorization: request.headers.get("Authorization") ?? "",
-      apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+      // The app's own publishable key, as it sent it.
+      apikey: request.headers.get("apikey") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "",
     },
   });
   if (!response.ok) return reply(401, "account required");
