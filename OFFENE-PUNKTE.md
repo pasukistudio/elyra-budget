@@ -99,8 +99,12 @@ Stand: 01.12.2026
       (01.12.2026).
 - [x] Bereich überall löschen auf dem iPhone mit echtem Konto geprüft: Rückfrage
       passt, der Bereich bleibt nach dem Abgleich weg (01.12.2026).
-- [ ] Übergeben mit zwei echten Konten durchspielen, und nach dem Löschen den
-      Hinweis beim anderen Mitglied ansehen.
+- [x] Mit zwei echten Konten (iPhone und Sophies iPad) geprüft (01.12.2026):
+      Einladen und Beitreten über den Assistenten, Mitgliederliste mit Namen,
+      Verwaltung übergeben und zurückgeben.
+- [ ] Noch zu prüfen: Mitglied entfernen und Löschen mit anderem Mitglied (der
+      Hinweis bei ihm), Name, Darstellung und Farbe auf zwei Geräten mit
+      demselben Konto, "Willkommen zurück".
 - [ ] Ein Gerät ohne Gedächtnis des Abgleichs (etwa nach dem Einspielen eines
       Backups) legt einen gelöschten Bereich im Konto neu an.
 - [ ] Die Sicherung vor der Umstellung liegt in den App-Dokumenten, die man in
