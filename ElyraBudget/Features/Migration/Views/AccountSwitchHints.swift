@@ -16,9 +16,13 @@ enum AccountSwitchHint: Equatable {
         completed: Bool,
         iCloudEnded: Bool,
         waitsForRestart: Bool,
-        isSignedOut: Bool
+        isSignedOut: Bool,
+        accountOnly: Bool = false
     ) {
-        if completed && waitsForRestart {
+        if accountOnly && !completed {
+            // Never used iCloud: nothing to switch.
+            self = .none
+        } else if completed && waitsForRestart {
             self = .restart
         } else if completed {
             self = isSignedOut ? .signedOut : .none
@@ -41,6 +45,7 @@ private struct SwitchStatus: DynamicProperty {
     @AppStorage(SwitchStage.overrideKey) private var raw = SwitchStage.standard.rawValue
     @AppStorage(SwitchStage.completedKey) private var completed = false
     @AppStorage(SwitchStage.iCloudEndedKey) private var iCloudEnded = false
+    @AppStorage(SwitchStage.accountOnlyKey) private var accountOnly = false
 
     var stage: SwitchStage { SwitchStage(rawValue: raw) ?? .off }
 
@@ -51,7 +56,8 @@ private struct SwitchStatus: DynamicProperty {
             iCloudEnded: iCloudEnded,
             waitsForRestart: SyncCoordinator.shared.waitsForRestart,
             // Only asked where it matters, so others never touch the account.
-            isSignedOut: completed && BackendSession.shared.isSignedOut
+            isSignedOut: completed && BackendSession.shared.isSignedOut,
+            accountOnly: accountOnly
         )
     }
 }
@@ -284,7 +290,8 @@ private struct AccountSwitchPageModifier: ViewModifier {
                     completed: SwitchStage.isCompleted,
                     introSeen: defaults.bool(forKey: SwitchStage.introSeenKey),
                     reminderSeen: defaults.bool(forKey: SwitchStage.reminderSeenKey),
-                    deadline: SwitchStage.releaseDeadline
+                    deadline: SwitchStage.releaseDeadline,
+                    accountOnly: SwitchStage.isAccountOnly()
                 )
             }
             .sheet(item: $page, onDismiss: {

@@ -55,6 +55,7 @@ final class AccountService {
             // The stored sign-in counts: offline is not signed out.
             let stored = session ?? client.auth.currentSession
             isSignedIn = client.auth.currentSession != nil
+            if isSignedIn { SwitchStage.adoptAccountIfNew() }
             email = stored?.user.email
         }
     }

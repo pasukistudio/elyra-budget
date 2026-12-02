@@ -288,6 +288,44 @@ extension ElyraBudgetTests {
         #expect(!defaults.bool(forKey: SwitchStage.completedKey))
     }
 
+    @Test func aNewUserStartsWithTheAccountOnly() throws {
+        let name = "NewUser-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        var noted = false
+        let marker = SwitchMarker(isSet: { noted }, set: { noted = true })
+
+        // Existing data in iCloud: the transition stays.
+        SwitchMemory.prepare(storeExists: false, defaults: defaults, marker: marker, iCloudHasData: { true })
+        #expect(!SwitchStage.isICloudEnded(defaults) && !SwitchStage.isAccountOnly(defaults))
+
+        // An install that already has its data is never new.
+        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker, iCloudHasData: { false })
+        #expect(!SwitchStage.isICloudEnded(defaults))
+
+        // Nothing in iCloud, nothing here: no iCloud, no transition, no note yet.
+        SwitchMemory.prepare(storeExists: false, defaults: defaults, marker: marker, iCloudHasData: { false })
+        #expect(SwitchStage.isAccountOnly(defaults) && SwitchStage.isICloudEnded(defaults))
+        #expect(!SwitchStage.isSwitchedFromICloud(defaults) && !noted)
+        #expect(defaults.bool(forKey: SyncCoordinator.automaticKey))
+        #expect(SwitchStage.transition.page(
+            completed: false, introSeen: false, reminderSeen: false, deadline: nil,
+            accountOnly: true
+        ) == nil)
+        #expect(AccountSwitchHint(
+            stage: .transition, completed: false, iCloudEnded: false,
+            waitsForRestart: false, isSignedOut: false, accountOnly: true
+        ) == .none)
+
+        // Later launches keep the note out, too.
+        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker)
+        #expect(!noted)
+
+        // The first sign-in makes it like a switched install.
+        SwitchStage.adoptAccountIfNew(defaults)
+        #expect(defaults.bool(forKey: SwitchStage.completedKey))
+    }
+
     @Test func restoreFillsAnEmptyDeviceFromTheAccount() async throws {
         let name = "Restore-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))

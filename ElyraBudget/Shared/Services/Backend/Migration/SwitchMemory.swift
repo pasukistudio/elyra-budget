@@ -1,5 +1,6 @@
 // Account feature: built where ACCOUNT is set (see the project settings).
 #if ACCOUNT
+import CloudKit
 import Foundation
 import Security
 import SwiftData
@@ -50,12 +51,21 @@ enum SwitchMemory {
     /// Runs before the store is opened. The note only counts without a local
     /// store: a device that still has its data keeps using iCloud until it
     /// switches itself.
-    static func prepare(storeExists: Bool, defaults: UserDefaults, marker: SwitchMarker) {
-        if SwitchStage.isICloudEnded(defaults) {
+    /// A new user has no store, no note and nothing in iCloud: they start with
+    /// the account only. Without an answer from iCloud they count as new.
+    static func prepare(
+        storeExists: Bool,
+        defaults: UserDefaults,
+        marker: SwitchMarker,
+        iCloudHasData: () -> Bool = { true }
+    ) {
+        if SwitchStage.isSwitchedFromICloud(defaults) {
             marker.set()
         } else if !storeExists && marker.isSet() {
             defaults.set(true, forKey: SwitchStage.iCloudEndedKey)
             defaults.set(true, forKey: restorePendingKey)
+        } else if !storeExists && !SwitchStage.isAccountOnly(defaults) && !iCloudHasData() {
+            SwitchStage.startAccountOnly(defaults)
         }
     }
 
@@ -65,8 +75,41 @@ enum SwitchMemory {
         prepare(
             storeExists: FileManager.default.fileExists(atPath: store.path),
             defaults: .standard,
-            marker: .keychain
+            marker: .keychain,
+            iCloudHasData: { ICloudData.exists() }
         )
+    }
+}
+
+/// Whether this Apple ID has used the app with iCloud before.
+enum ICloudData {
+    private static let zoneName = "com.apple.coredata.cloudkit.zone"
+
+    private final class Answer: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = false
+        func set(_ newValue: Bool) { lock.lock(); value = newValue; lock.unlock() }
+        func get() -> Bool { lock.lock(); defer { lock.unlock() }; return value }
+    }
+
+    /// Only asked on the very first launch, so waiting briefly is fine. No
+    /// iCloud account, no answer in time or an error all mean: nothing there.
+    static func exists(timeout: TimeInterval = 5) -> Bool {
+        let answer = Answer()
+        let done = DispatchSemaphore(value: 0)
+        Task.detached {
+            defer { done.signal() }
+            let container = CKContainer(identifier: "iCloud.de.pasukistudio.elyrabudget")
+            do {
+                guard try await container.accountStatus() == .available else { return }
+                let zones = try await container.privateCloudDatabase.allRecordZones()
+                answer.set(zones.contains { $0.zoneID.zoneName == zoneName })
+            } catch {
+                AppLogger.persistence.error("iCloud-Daten konnten nicht geprüft werden: \(error.localizedDescription)")
+            }
+        }
+        _ = done.wait(timeout: .now() + timeout)
+        return answer.get()
     }
 }
 

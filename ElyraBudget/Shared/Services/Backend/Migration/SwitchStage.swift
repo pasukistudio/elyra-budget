@@ -27,13 +27,12 @@ enum SwitchStage: String, CaseIterable, Identifiable {
     static let introSeenKey = "elyraBudget.migration.introSeen"
     static let reminderSeenKey = "elyraBudget.migration.reminderSeen"
 
-    /// Two weeks after version 1.6.0 is released. Move it if the release
-    /// date changes.
+    /// End of the transition for people who used iCloud before.
     static let releaseDeadline: Date? = {
         var parts = DateComponents()
         parts.year = 2026
         parts.month = 12
-        parts.day = 23
+        parts.day = 31
         return Calendar(identifier: .gregorian).date(from: parts)
     }()
 
@@ -57,8 +56,35 @@ enum SwitchStage: String, CaseIterable, Identifiable {
     /// iCloud by signing out or deleting the account.
     static let iCloudEndedKey = "elyraBudget.migration.iCloudEnded"
 
-    static func isICloudEnded(_ defaults: UserDefaults = .standard) -> Bool {
+    /// A new user never had iCloud: the app starts with the account only, and
+    /// neither the transition page nor the assistant is for them.
+    static let accountOnlyKey = "elyraBudget.migration.accountOnly"
+
+    static func isAccountOnly(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: accountOnlyKey)
+    }
+
+    /// Left iCloud for the account, as opposed to never having used it.
+    static func isSwitchedFromICloud(_ defaults: UserDefaults = .standard) -> Bool {
         defaults.bool(forKey: iCloudEndedKey) || defaults.bool(forKey: completedKey)
+    }
+
+    static func isICloudEnded(_ defaults: UserDefaults = .standard) -> Bool {
+        isSwitchedFromICloud(defaults) || isAccountOnly(defaults)
+    }
+
+    /// Decided once, on the first launch of a new user. The account syncs by
+    /// itself as soon as they sign in.
+    static func startAccountOnly(_ defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: accountOnlyKey)
+        defaults.set(true, forKey: SyncCoordinator.automaticKey)
+    }
+
+    /// First sign-in of a new user: from here on like anyone who switched,
+    /// including the note for a reinstall.
+    static func adoptAccountIfNew(_ defaults: UserDefaults = .standard) {
+        guard isAccountOnly(defaults), !defaults.bool(forKey: completedKey) else { return }
+        markCompleted(defaults)
     }
 
     static func markCompleted(_ defaults: UserDefaults = .standard) {
@@ -86,9 +112,10 @@ enum SwitchStage: String, CaseIterable, Identifiable {
         introSeen: Bool,
         reminderSeen: Bool,
         deadline: Date?,
+        accountOnly: Bool = false,
         now: Date = .now
     ) -> SwitchPage? {
-        guard self != .off, !completed else { return nil }
+        guard self != .off, !completed, !accountOnly else { return nil }
         if !introSeen { return .intro }
         if self == .transition, !reminderSeen, let deadline,
            deadline.timeIntervalSince(now) <= 2 * 24 * 60 * 60 {

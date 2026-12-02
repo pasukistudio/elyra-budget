@@ -22,6 +22,12 @@ enum AccountPageState: Equatable {
         }
     }
 
+    /// A new user who is signed out has not switched from anything.
+    static func switched(isSignedIn: Bool) -> Bool {
+        AppRuntimeConfiguration.isAccountSwitched
+            && !(SwitchStage.isAccountOnly() && !SwitchStage.isCompleted && !isSignedIn)
+    }
+
     /// Short line below "Konto" in the settings.
     func summary(email: String?) -> String {
         switch self {
@@ -38,7 +44,7 @@ struct AccountSettingsSection: View {
     @State private var account = AccountService()
 
     private var state: AccountPageState {
-        AccountPageState(isSignedIn: account.isSignedIn, isSwitched: AppRuntimeConfiguration.isAccountSwitched)
+        AccountPageState(isSignedIn: account.isSignedIn, isSwitched: AccountPageState.switched(isSignedIn: account.isSignedIn))
     }
 
     var body: some View {
@@ -74,11 +80,11 @@ struct AccountView: View {
     @State private var showingJoin = false
 
     private var state: AccountPageState {
-        AccountPageState(isSignedIn: account.isSignedIn, isSwitched: AppRuntimeConfiguration.isAccountSwitched)
+        AccountPageState(isSignedIn: account.isSignedIn, isSwitched: AccountPageState.switched(isSignedIn: account.isSignedIn))
     }
 
     private var offersAssistant: Bool {
-        SwitchStage.current().offersAssistant && !SwitchStage.isCompleted
+        SwitchStage.current().offersAssistant && !SwitchStage.isCompleted && !SwitchStage.isAccountOnly()
     }
 
     var body: some View {
