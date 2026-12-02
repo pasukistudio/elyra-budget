@@ -33,7 +33,8 @@ Stand: 01.12.2026
       Liste der Unterauftragnehmer ansehen und die Benachrichtigung bei
       Änderungen abonnieren, beides unter
       supabase.com/legal/customer-resources/subprocessor-list.
-- [ ] Datensicherung klären: Die kostenlose Stufe zeigt "No backups".
+- [ ] Datensicherung klären: Die kostenlose Stufe hat keine Sicherungen; Pro
+      sichert täglich und hebt 7 Tage auf. Siehe Tarif unten.
 - [x] Eigener Mailversand eingerichtet (02.12.2026): über das IONOS-Postfach
       `support@pasukistudio.de` (`smtp.ionos.de`, Port 587), Absender "Elyra
       Budget"; beide Vorlagen zeigen den Code. Geprüft: Mail kam an, Anmeldung
@@ -98,7 +99,13 @@ Stand: 01.12.2026
 - [x] Grenzen für Belege eingebaut: stärker verkleinert, 2 MB, 1 GB je Haushalt.
 - [ ] Lesbarkeit der stärker verkleinerten Fotos an einem echten Beleg prüfen
       (wirkt auch ohne Konto ab der nächsten Version).
-- [ ] Vor der Veröffentlichung Pro-Tarif bei Supabase (25 $ im Monat).
+- [ ] Vor der Veröffentlichung Pro-Tarif bei Supabase (ab 25 $ im Monat).
+      Stand 02.12.2026: Der kostenlose Tarif pausiert Projekte nach einer
+      Woche ohne Zugriff, hat keine Sicherungen und nur 1 GB Speicher für alle
+      Belege zusammen (die App rechnet 1 GB je Bereich). Pro: 8 GB Datenbank,
+      100 GB Speicher, 100 000 aktive Nutzer, tägliche Sicherung 7 Tage. Die
+      Organisation steht auf Free mit Ausgabenlimit. Kaufen kann nur der
+      Kontoinhaber.
 - [x] Name, Darstellung und Farbe werden abgeglichen (01.12.2026,
       Debug-Build, gegen nachgebildeten Server getestet). Alles andere bleibt
       auf dem Gerät.
