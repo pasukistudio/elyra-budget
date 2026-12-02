@@ -8,9 +8,15 @@ bisherige Stand.
 
 Diese Punkte stehen unten in [Klammern] oder hängen davon ab:
 
-1. **Vertrag zur Auftragsverarbeitung mit Supabase** abschließen. Aus ihm
-   ergeben sich Firmenangaben, Unterauftragnehmer und die Grundlage für
-   Übermittlungen in Drittländer.
+1. **Vertrag zur Auftragsverarbeitung mit Supabase:** gilt automatisch mit den
+   Nutzungsbedingungen (Fassung 2 vom 01.12.2026), Standardvertragsklauseln
+   eingeschlossen, keine Unterschrift nötig. Aus ihm und der Liste der
+   Unterauftragnehmer (supabase.com/legal/customer-resources/subprocessor-list)
+   die Firmenangaben und die Grundlage für Drittländer übernehmen. Der
+   Vertrag nennt: Meldung von Sicherheitsvorfällen in der Regel binnen
+   48 Stunden, Löschung 30 Tage nach Löschen des Projekts, Sicherungen bis zu
+   365 Tage; die Hauptdatenbank und ihre Sicherungen bleiben in der gewählten
+   Region, Protokolle und Metadaten können anderswo verarbeitet werden.
 2. **Gelöschte Einträge:** Ihr Inhalt wird seit dem 01.12.2026 nach 30 Tagen
    vom Server entfernt. Der Text unten sagt das so.
 3. **Tarif und Datensicherung:** Wie lange Supabase Sicherungen und

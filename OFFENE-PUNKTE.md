@@ -23,8 +23,14 @@ Stand: 01.12.2026
 - [ ] Datenschutzangaben im App Store und Datenschutzerklärung um Supabase
       ergänzen, später auch um den Mailversand. Auch Belegfotos liegen dann
       dort.
-- [ ] Auftragsverarbeitungsvertrag mit Supabase, bevor echte Daten anderer
-      Personen hineinkommen.
+- [x] Auftragsverarbeitungsvertrag mit Supabase: Er gilt für alle
+      Organisationen automatisch als Teil der Nutzungsbedingungen, auch im
+      kostenlosen Tarif; eine Unterschrift ist nicht nötig und die
+      Standardvertragsklauseln sind eingeschlossen (gelesen am 02.12.2026,
+      Fassung 2 vom 01.12.2026). Noch zu tun: eine Kopie aufbewahren, die
+      Liste der Unterauftragnehmer ansehen und die Benachrichtigung bei
+      Änderungen abonnieren, beides unter
+      supabase.com/legal/customer-resources/subprocessor-list.
 - [ ] Datensicherung klären: Die kostenlose Stufe zeigt "No backups".
 - [ ] Eigenen Mailversand (SMTP) einrichten, danach beide E-Mail-Vorlagen auf
       `{{ .Token }}` umstellen. Bis dahin geht die E-Mail-Anmeldung nicht.
