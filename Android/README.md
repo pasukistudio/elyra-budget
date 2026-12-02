@@ -47,20 +47,33 @@ Fehlt noch:
 - Apple-Widerruf beim Konto-Löschen (die iOS-App ruft dafür `revoke-apple` mit einem frischen Apple-Code auf).
 - Gelöschte Buchungen lassen ihren Beleg auf dem Server liegen.
 
-## Noch nicht auf einem echten Gerät geprüft
+## Was geprüft ist und was nicht
 
-Alles bisher lief auf dem Emulator und in Unit-Tests, ohne Verbindung zum echten Supabase-Projekt.
-Vor einer Veröffentlichung gehören geprüft: Abgleich zwischen iPhone und Android mit demselben Konto,
-eine Sicherung von iOS auf Android und zurück, der Kauf in Google Play, Benachrichtigungen im Hintergrund
-und die Bewertungsabfrage (die Play-Bibliothek zeigt sie nur in Test-Tracks und Store-Versionen).
+Geprüft auf dem Emulator, gegen das echte Supabase-Projekt, mit einem eigenen Testkonto
+(E-Mail-Anmeldung mit Code):
+
+- Anmeldung per E-Mail-Code und erster Abgleich ohne Fehler.
+- Eine auf Android angelegte Buchung liegt danach auf dem Server.
+- Nach dem Löschen der App-Daten und neuer Anmeldung kommt sie zurück, ohne doppelten Bereich.
+- Löschen in der App setzt auf dem Server `deleted_at`, wie bei iOS.
+
+Noch nicht geprüft:
+
+- Abgleich mit der iPhone-App und zwei Geräte, die gleichzeitig ändern.
+- Anmeldung mit Apple im Browser (braucht die Services-ID, siehe unten) und ob ein Apple-Konto mit
+  Relay-Adresse und ein E-Mail-Konto zusammenlaufen.
+- Eine Sicherung von iOS auf Android und zurück.
+- Der Kauf in Google Play, Benachrichtigungen im Hintergrund und die Bewertungsabfrage (die Play-Bibliothek
+  zeigt sie nur in Test-Tracks und Store-Versionen).
+- Darstellung auf einem echten Gerät. Auf dem Emulator wirkte ein Betrag in der Übersicht einmal falsch
+  gesetzt, der Text selbst war richtig.
+
 Nach dem Einspielen einer Sicherung kann die Schutzgrenze gegen Massenlöschungen im Abgleich ansprechen.
 
 ## Vor dem ersten echten Einsatz (macht der Kontoinhaber)
 
-1. **E-Mail-Anmeldung:** braucht den eigenen SMTP-Dienst und `{{ .Token }}` in den Vorlagen
-   (siehe `supabase/design/README.md`, "Offen").
-2. **Apple im Browser:** Supabase > Authentication > URL Configuration: `elyrabudget://login` unter
-   "Redirect URLs" eintragen. Bei Apple eine Services-ID anlegen (Return URL
+1. **E-Mail-Anmeldung:** läuft. Das Limit liegt bei 30 Mails pro Stunde.
+2. **Apple im Browser:** `elyrabudget://login` steht schon unter "Redirect URLs". Bei Apple eine Services-ID anlegen (Return URL
    `https://kebnrmyeyirwlpepqgxu.supabase.co/auth/v1/callback`), ihre ID bei Supabase im Apple-Provider
    zu den bestehenden Client-IDs hinzufügen (kommagetrennt) und das Secret mit dem Schlüssel erzeugen.
    Das Secret läuft alle sechs Monate ab. Wer sich schon auf dem iPhone mit Apple angemeldet hat, bekommt
