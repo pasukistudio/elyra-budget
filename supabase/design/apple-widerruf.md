@@ -38,7 +38,9 @@ Der Schlüssel ist geheim: nicht ins Projekt legen und niemandem schicken.
    Haupt-App-ID gruppiert sein. Das ändert, wie Apple die Test-App sieht; wer
    das nicht will, prüft den Widerruf erst mit der echten App.
 3. Supabase > Edge Functions > Secrets: `APPLE_TEAM_ID`, `APPLE_KEY_ID`,
-   `APPLE_PRIVATE_KEY` (ganzer Inhalt der Datei) eintragen.
+   `APPLE_PRIVATE_KEY` (ganzer Inhalt der Datei) eintragen. Für die Store-App
+   (`de.pasukistudio.elyrabudget`, eigene Haupt-ID, eigener Schlüssel) dieselben
+   Secrets mit Endung `_STORE`: `APPLE_KEY_ID_STORE`, `APPLE_PRIVATE_KEY_STORE`.
 4. Funktion `revoke-apple` mit `index.ts` und `apple.ts` anlegen
    (`supabase/functions/revoke-apple`).
 

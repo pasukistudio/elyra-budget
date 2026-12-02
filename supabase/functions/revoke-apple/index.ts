@@ -27,10 +27,13 @@ Deno.serve(async (request: Request) => {
   const { code, client_id: clientID } = await request.json().catch(() => ({}));
   if (typeof code !== "string" || !allowedClients.includes(clientID)) return reply(400, "bad request");
 
+  // The store app and the test app have their own primary App ID at Apple and
+  // so their own key.
+  const suffix = clientID === "de.pasukistudio.elyrabudget" ? "_STORE" : "";
   const key = {
     teamID: Deno.env.get("APPLE_TEAM_ID") ?? "",
-    keyID: Deno.env.get("APPLE_KEY_ID") ?? "",
-    privateKey: Deno.env.get("APPLE_PRIVATE_KEY") ?? "",
+    keyID: Deno.env.get(`APPLE_KEY_ID${suffix}`) ?? "",
+    privateKey: Deno.env.get(`APPLE_PRIVATE_KEY${suffix}`) ?? "",
   };
   if (!key.teamID || !key.keyID || !key.privateKey) return reply(500, "Apple key is not set up");
 
