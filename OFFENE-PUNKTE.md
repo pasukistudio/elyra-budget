@@ -90,8 +90,9 @@ Stand: 01.12.2026
 - [x] Mitgliederliste, "Bereich verlassen" und Entfernen unter "Teilen &
       Mitglieder" (01.12.2026, Debug-Build). Verlassen mit echten Konten geprüft;
       Entfernen durch den Eigentümer noch nicht.
-- [ ] Wer entfernt wurde, bekommt keinen eigenen Hinweis mit der Möglichkeit,
-      die Kopie loszuwerden.
+- [x] Wer entfernt wurde oder dessen Bereich gelöscht wurde, sieht auf der
+      Kontoseite den Hinweis mit "Behalten" und "Vom Gerät löschen" (geprüft
+      01.12.2026).
 - [x] Wer einen Bereich verwaltet, kann ihn überall löschen oder an ein
       Mitglied übergeben; die Rückfrage nennt, was verschwindet (01.12.2026,
       Debug-Build, gegen nachgebildeten Server getestet).
@@ -102,9 +103,10 @@ Stand: 01.12.2026
 - [x] Mit zwei echten Konten (iPhone und Sophies iPad) geprüft (01.12.2026):
       Einladen und Beitreten über den Assistenten, Mitgliederliste mit Namen,
       Verwaltung übergeben und zurückgeben.
-- [ ] Noch zu prüfen: Mitglied entfernen und Löschen mit anderem Mitglied (der
-      Hinweis bei ihm), Name, Darstellung und Farbe auf zwei Geräten mit
-      demselben Konto, "Willkommen zurück".
+- [x] Ebenfalls geprüft (01.12.2026): Mitglied entfernen und Bereich überall
+      löschen mit anderem Mitglied (Hinweis "nicht mehr in deinem Konto",
+      Behalten), "Willkommen zurück" auf Sophies iPad samt Name und
+      Erscheinungsbild aus dem Konto.
 - [ ] Ein Gerät ohne Gedächtnis des Abgleichs (etwa nach dem Einspielen eines
       Backups) legt einen gelöschten Bereich im Konto neu an.
 - [ ] Die Sicherung vor der Umstellung liegt in den App-Dokumenten, die man in
