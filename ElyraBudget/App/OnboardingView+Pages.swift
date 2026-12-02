@@ -133,11 +133,21 @@ extension OnboardingView {
         }
     }
 
+    /// With the account (debug builds until it is released) the page also says
+    /// what it takes to use several devices.
+    private var readyDescription: LocalizedStringKey {
+        #if DEBUG
+        "Drei Dinge, die dir den Start leichter machen.\n\nMehrere Geräte? Mit einem Konto (Einstellungen › Konto) gleichen sie sich ab. Ohne Konto bleibt alles auf diesem Gerät."
+        #else
+        "Drei Dinge, die dir den Start leichter machen."
+        #endif
+    }
+
     var readyPage: some View {
         OnboardingPage(
             title: "Alles bereit",
             systemImage: "checkmark",
-            description: "Drei Dinge, die dir den Start leichter machen."
+            description: readyDescription
         ) {
             VStack(spacing: 8) {
                 onboardingInfoCard(

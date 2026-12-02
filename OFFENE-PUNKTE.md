@@ -47,7 +47,9 @@ Stand: 01.12.2026
 
 - [ ] Konto, Abgleich und Umstellung stecken nur im Debug-Build: für die
       Veröffentlichung freischalten, Enddatum der Übergangszeit setzen
-      (`SwitchStage.releaseDeadline`).
+      (`SwitchStage.releaseDeadline`). Auch der Hinweis in der Einführung
+      (`readyDescription` in `OnboardingView+Pages.swift`: ohne Konto kein
+      Abgleich zwischen Geräten) steht noch hinter `#if DEBUG`.
 - [x] Kontoseite in den Einstellungen gebaut (Debug-Build); die
       Testwerkzeuge stehen unter "Konto-Werkzeuge" (01.12.2026).
 - [ ] Kontoseite im angemeldeten Zustand auf einem echten iPhone prüfen.

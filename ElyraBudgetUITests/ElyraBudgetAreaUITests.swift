@@ -204,6 +204,8 @@ final class ElyraBudgetAreaUITests: XCTestCase {
             sleep(1)
         }
         shot(app, "einfuehrung-ende")
+        // Debug builds only, until the account is released.
+        XCTAssertTrue(text(app, "Ohne Konto bleibt alles auf diesem Gerät").exists, "Hinweis zum Konto fehlt")
         tap(app.buttons["Los geht's"], app, "Los geht's")
         XCTAssertTrue(app.tabBars.buttons["Übersicht"].waitForExistence(timeout: 10))
         sleep(2)
