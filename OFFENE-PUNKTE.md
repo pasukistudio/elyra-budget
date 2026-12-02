@@ -17,8 +17,9 @@ Konto-Werkzeuge, Pro testen, Beispieldaten) bleiben nur im Debug-Build.
 - TestFlight-Version für Freunde: noch **nichts hochgeladen**, Versionsnummer
   unverändert (1.5.5). Vor dem Hochladen mit dem Nutzer absprechen (neue
   Build-Nummer, "Neu in"-Text, Datenschutzangaben, siehe unten).
-- [ ] `supabase/design/receipt-limit-free.sql` ausführen (Belegspeicher 100 MB je
-      Haushalt, solange Free), bei Pro wieder 1 GB.
+- Beleggrenze für Free: bewusst **vorerst keine** (Entscheidung 02.12.2026).
+  `supabase/design/receipt-limit-free.sql` bleibt unausgeführt; im Blick behalten,
+  dass der Speicher insgesamt 1 GB beträgt (Free).
 
 ## Vor einer Veröffentlichung Pflicht
 
