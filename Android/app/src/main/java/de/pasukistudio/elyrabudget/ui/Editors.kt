@@ -1,5 +1,11 @@
 package de.pasukistudio.elyrabudget.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Box
@@ -58,7 +64,7 @@ import java.time.LocalDate
 
 /** Was gerade bearbeitet wird. */
 sealed interface Editor {
-    data class Transaction(val existing: Tx?, val household: String?) : Editor
+    data class Transaction(val existing: Tx?, val household: String?, val budgetId: String? = null) : Editor
     data class BudgetItem(val existing: Budget?, val household: String?) : Editor
     data class Fixed(val existing: FixedCost?, val household: String?) : Editor
     data class Saving(val existing: Goal?, val household: String?, val fromFixed: FixedCost? = null, val asReserve: Boolean = false) : Editor
@@ -160,7 +166,7 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
     var amount by remember { mutableStateOf(existing?.amount?.let(::plain).orEmpty()) }
     var type by remember { mutableStateOf(existing?.type ?: TransactionType.EXPENSE) }
     var date by remember { mutableStateOf(existing?.date ?: LocalDate.now()) }
-    var budgetId by remember { mutableStateOf(existing?.budgetId) }
+    var budgetId by remember { mutableStateOf(existing?.budgetId ?: editor.budgetId) }
     var note by remember { mutableStateOf(existing?.note.orEmpty()) }
     val value = parseAmount(amount)
     var confirmingMove by remember { mutableStateOf(false) }
@@ -239,7 +245,7 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
                 },
             )
         }
-        HouseholdChoice(snapshot, household, locked = false) { area ->
+        AreaRow(activeHouseholds(snapshot), household, locked = existing?.fixedCostId != null || existing?.savingsGoalId != null) { area ->
             if (area != household) {
                 // Budgets gehören zu einem Bereich; das gleichnamige im neuen Bereich übernehmen.
                 val name = snapshot.budget(budgetId)?.name
@@ -262,6 +268,7 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
 
 // MARK: - Budget
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository, onClose: () -> Unit) {
     val existing = editor.existing
@@ -271,7 +278,9 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
     var icon by remember { mutableStateOf(existing?.iconName ?: "cart.fill") }
     var color by remember { mutableStateOf(existing?.colorHex ?: "#FF9500") }
     var includes by remember { mutableStateOf(existing?.includesFixedCosts ?: true) }
-    EditorScaffold(
+    var allIcons by remember { mutableStateOf(false) }
+    val limitValue = parseAmount(limit)
+    EditorPage(
         title = if (existing == null) "Neues Budget" else "Budget",
         onClose = onClose,
         saveEnabled = name.isNotBlank(),
@@ -280,16 +289,66 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
             onClose()
         },
         onDelete = existing?.let { { repo.deleteBudget(it.id); onClose() } },
+        deleteTitle = "Budget löschen",
         deleteText = "Das Budget wird gelöscht. Seine Buchungen bleiben ohne Budget erhalten.",
     ) {
-        OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        AmountField("Monatslimit (leer = ohne Limit)", limit, { limit = it })
-        HouseholdChoice(snapshot, household, locked = existing != null) { household = it }
-        SwitchRow("Fixkosten anrechnen", includes) { includes = it }
-        Text("Farbe", style = MaterialTheme.typography.titleSmall)
-        ColorPicker(color) { color = it }
-        Text("Symbol", style = MaterialTheme.typography.titleSmall)
-        IconPicker(icon, color) { icon = it }
+        val accent = hex(color)
+        FormSection("Vorschau") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                SquareBadge(icon, color, 48)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(name.trim().ifEmpty { "Budgetname" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text("Ausgaben: ${money(BigDecimal.ZERO)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Limit", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (limitValue != null && limitValue.signum() > 0) Text(money(limitValue), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    else Text("Kein Limit", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        FormSection("Budget", footer = "Das Limit ist optional. Ohne Limit dient das Budget nur als Kategorie für deine Buchungen.") {
+            FormTextField(name, { name = it }, "Name")
+            FormDivider()
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    FormTextField(limit, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) limit = t }, "Kein Limit", keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
+                }
+                Text("€", Modifier.padding(end = 17.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        FormSection("Zuordnung") {
+            Box(Modifier.padding(horizontal = 13.dp, vertical = 14.dp)) {
+                AreaRow(activeHouseholds(snapshot), household, locked = existing != null) { household = it }
+            }
+        }
+        FormSection("Darstellung") {
+            Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Icon", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (allIcons) IconPicker(icon, color) { icon = it }
+                else androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 5, modifier = Modifier.fillMaxWidth()) {
+                    for (name in Icons2.budgetFeatured) {
+                        val on = name == icon
+                        Box(
+                            Modifier.size(52.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                                .background(if (on) accent.copy(alpha = 0.18f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                                .let { if (on) it.border(2.dp, accent, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)) else it }
+                                .clickable { icon = name },
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons2.of(name), null, tint = if (on) accent else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp)) }
+                    }
+                }
+                Row(Modifier.fillMaxWidth().clickable { allIcons = !allIcons }.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (allIcons) "Weniger Icons" else "Weitere Icons", Modifier.weight(1f))
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                }
+            }
+            FormDivider()
+            Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { ColorPicker(color) { color = it } }
+        }
+        FormSection(null, footer = "Ist diese Option aktiviert, werden später auch Fixkosten berücksichtigt, die diesem Budget zugeordnet sind.") {
+            FormRow("Fixkosten anrechnen") { Switch(checked = includes, onCheckedChange = { includes = it }) }
+        }
     }
 }
 

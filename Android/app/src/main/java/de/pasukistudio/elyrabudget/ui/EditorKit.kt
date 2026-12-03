@@ -159,11 +159,11 @@ fun FormRow(label: String, onClick: (() -> Unit)? = null, value: @Composable () 
 
 /** Textfeld ohne Rand in einer Karte. */
 @Composable
-fun FormTextField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, singleLine: Boolean = true, minHeight: Int = 56) {
+fun FormTextField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, singleLine: Boolean = true, minHeight: Int = 56, keyboardType: KeyboardType = KeyboardType.Text) {
     val style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
     Box(modifier.fillMaxWidth().heightIn(min = minHeight.dp).padding(horizontal = 17.dp, vertical = if (singleLine) 0.dp else 15.dp), contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart) {
         if (value.isEmpty()) Text(placeholder, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
-        BasicTextField(value, onChange, Modifier.fillMaxWidth(), textStyle = style, singleLine = singleLine, cursorBrush = SolidColor(MaterialTheme.colorScheme.primary))
+        BasicTextField(value, onChange, Modifier.fillMaxWidth(), textStyle = style, singleLine = singleLine, keyboardOptions = KeyboardOptions(keyboardType = keyboardType), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary))
     }
 }
 
@@ -245,5 +245,39 @@ fun <T> MenuValue(options: List<Triple<T, String, @Composable (() -> Unit)?>>, s
                 )
             }
         }
+    }
+}
+
+/** Zeile „Budgetbereich“ wie in iOS: Symbol und Name, bei mehreren Bereichen als Menü mit Auf-Ab-Pfeil. */
+@Composable
+fun AreaRow(areas: List<de.pasukistudio.elyrabudget.data.Household>, selected: String, locked: Boolean = false, onSelect: (String) -> Unit) {
+    val current = areas.firstOrNull { it.id == selected }
+    val value: @Composable () -> Unit = {
+        if (current != null) {
+            Icon(Icons2.of(current.iconName), null, tint = hex(current.colorHex), modifier = Modifier.size(18.dp))
+            Text(current.name, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        } else Text("Kein Bereich", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(Icons2.of("person.2"), null, modifier = Modifier.size(22.dp))
+            Text("Budgetbereich", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            if (locked || areas.size < 2) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { value() }
+            else MenuValue(
+                areas.map { a -> Triple<String, String, @Composable (() -> Unit)?>(a.id, a.name) { Icon(Icons2.of(a.iconName), null, tint = hex(a.colorHex), modifier = Modifier.size(20.dp)) } },
+                selected, valueContent = value, onSelect = onSelect,
+            )
+        }
+        if (locked && areas.size > 1) FormFooter("Aus Fixkosten oder einem Sparziel gebucht, deshalb bleibt der Bereich.")
+    }
+}
+
+/** Abschnitt wie in einem iOS-Formular: kleine graue Überschrift, Karte, Fußnote. */
+@Composable
+fun FormSection(title: String?, footer: String? = null, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (title != null) Text(title, Modifier.padding(horizontal = 17.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FormCard { content() }
+        if (footer != null) Text(footer, Modifier.padding(horizontal = 17.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

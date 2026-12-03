@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -570,39 +571,84 @@ private fun TransactionRow(snapshot: Snapshot, t: Tx, showHousehold: Boolean, on
 // MARK: - Budgets
 
 @Composable
-fun BudgetsScreen(snapshot: Snapshot, selected: String?, month: YearMonth, onMonth: (YearMonth) -> Unit, onEdit: (Editor) -> Unit, onOpen: (de.pasukistudio.elyrabudget.data.Budget) -> Unit = { onEdit(Editor.BudgetItem(it, null)) }, onReorder: (List<String>) -> Unit = {}, sorting: Boolean = false, onSorting: (Boolean) -> Unit = {}) {
+fun BudgetsScreen(
+    snapshot: Snapshot, selected: String?, month: YearMonth, onMonth: (YearMonth) -> Unit, onEdit: (Editor) -> Unit,
+    onOpen: (de.pasukistudio.elyrabudget.data.Budget) -> Unit = { onEdit(Editor.BudgetItem(it, null)) },
+    onReorder: (List<String>) -> Unit = {}, sorting: Boolean = false, onSorting: (Boolean) -> Unit = {},
+    onArchive: (String) -> Unit = {}, onDelete: (String) -> Unit = {},
+) {
     val items = snapshot.budgets.filter { (selected == null || it.householdId == selected) && !it.isArchived }
+    var menuFor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    var deleting by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<de.pasukistudio.elyrabudget.data.Budget?>(null) }
     if (sorting) ReorderDialog("Budgets verwalten", items.map { it.id to it.name }, { onReorder(it); onSorting(false) }, { onSorting(false) })
-    LazyColumn(Modifier.fillMaxSize()) {
-        if (items.isEmpty()) item { EmptyHint("Noch keine Budgets.\nMit + legst du eins an.") }
+    deleting?.let { b ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Budget löschen?") },
+            text = { Text("Das Budget „${b.name}“ wird dauerhaft gelöscht.") },
+            confirmButton = { TextButton(onClick = { deleting = null; onDelete(b.id) }) { Text("Löschen", color = Ios.red()) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Abbrechen") } },
+        )
+    }
+    if (items.isEmpty()) {
+        Column(Modifier.fillMaxSize().padding(bottom = 88.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Icon(Icons.Filled.PieChart, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(48.dp))
+            Text("Noch keine Budgets", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(
+                "Erstelle Budgets für Lebensmittel, Wohnen, Mobilität und weitere Bereiche.", Modifier.padding(horizontal = 32.dp).padding(top = 4.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Button(onClick = { onEdit(Editor.BudgetItem(null, selected)) }, Modifier.padding(top = 16.dp)) { Text("Budget erstellen") }
+        }
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items(items, key = { it.id }) { budget ->
             val usage = snapshot.budgetUsage(budget.id, month)
-            val progress = if (budget.limit.signum() > 0) usage.toDouble() / budget.limit.toDouble() else 0.0
-            val household = snapshot.household(budget.householdId)
-            val tone = Ios.status(progress, (household?.greenThreshold ?: 70) / 100.0, (household?.orangeThreshold ?: 100) / 100.0)
-            Card(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), onClick = { onOpen(budget) }) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SquareBadge(budget.iconName, budget.colorHex)
-                    Column(Modifier.weight(1f)) {
-                        Text(budget.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                        if (selected == null && snapshot.households.size > 1) {
-                            Text(snapshot.householdName(budget.householdId), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val progress = if (budget.limit.signum() > 0) (usage.toDouble() / budget.limit.toDouble()).coerceIn(0.0, 1.0) else 0.0
+            val accent = hex(budget.colorHex)
+            Box {
+                Card(Modifier, radius = 18.dp, padding = 16.dp, outline = true, onClick = { onOpen(budget) }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            SquareBadge(budget.iconName, budget.colorHex)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(budget.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                if (selected == null && snapshot.households.size > 1) {
+                                    Text(snapshot.householdName(budget.householdId), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                }
+                            }
+                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(money(usage), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    if (budget.limit.signum() > 0) "von ${money(budget.limit)}" else "Kein Limit",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(money(usage), fontWeight = FontWeight.SemiBold)
                         if (budget.limit.signum() > 0) {
                             val rest = budget.limit - usage
-                            Text(
-                                if (rest.signum() >= 0) "noch ${money(rest)}" else "${money(rest.negate())} drüber",
-                                style = MaterialTheme.typography.bodySmall, color = if (rest.signum() < 0) Ios.red() else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Bar(progress, accent, height = 4.dp)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(
+                                        (if (rest.signum() >= 0) "Verfügbar " else "Über Limit ") + money(rest.abs()),
+                                        style = MaterialTheme.typography.bodySmall, color = if (rest.signum() >= 0) MaterialTheme.colorScheme.onSurfaceVariant else Ios.red(),
+                                    )
+                                    Text(
+                                        "${(usage.toDouble() / budget.limit.toDouble() * 100).let { Math.round(it) }} % verwendet",
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-                if (budget.limit.signum() > 0) {
-                    androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
-                    Bar(progress, tone)
+                Box(Modifier.matchParentSize().combinedClickable(onLongClick = { menuFor = budget.id }, onClick = { onOpen(budget) }))
+                androidx.compose.material3.DropdownMenu(expanded = menuFor == budget.id, onDismissRequest = { menuFor = null }) {
+                    androidx.compose.material3.DropdownMenuItem(text = { Text("Bearbeiten") }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { menuFor = null; onEdit(Editor.BudgetItem(budget, null)) })
+                    androidx.compose.material3.DropdownMenuItem(text = { Text("Archivieren") }, leadingIcon = { Icon(Icons.Filled.Archive, null) }, onClick = { menuFor = null; onArchive(budget.id) })
+                    androidx.compose.material3.DropdownMenuItem(text = { Text("Löschen", color = Ios.red()) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Ios.red()) }, onClick = { menuFor = null; deleting = budget })
                 }
             }
         }

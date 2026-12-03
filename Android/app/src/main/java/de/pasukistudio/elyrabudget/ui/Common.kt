@@ -1,6 +1,9 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package de.pasukistudio.elyrabudget.ui
 
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -124,7 +127,13 @@ object Icons2 {
         "beach.umbrella.fill" to Icons.Filled.BeachAccess,
         "shield.fill" to Icons.Filled.Shield,
         "ellipsis.circle.fill" to Icons.Filled.MoreHoriz,
+        "motorcycle.fill" to Icons.Filled.TwoWheeler,
+        "receipt.fill" to Icons.Filled.Receipt,
+        "eyeglasses" to Icons.Filled.Visibility,
     )
+
+    /** Die häufigen Budget-Symbole der iOS-App, in deren Reihenfolge. */
+    val budgetFeatured = listOf("cart.fill", "tshirt.fill", "bag.fill", "house.fill", "car.fill", "motorcycle.fill", "fuelpump.fill", "fork.knife", "receipt.fill", "gamecontroller.fill", "airplane", "cross.case.fill", "eyeglasses", "music.note", "scissors", "pawprint.fill", "gift.fill")
 
     /** Symbole für Einführung und Hinweise, nicht zur Auswahl. */
     private val extra: Map<String, ImageVector> = mapOf(
@@ -144,6 +153,7 @@ object Icons2 {
         "arrow.down.left" to Icons.Filled.SouthWest,
         "arrow.uturn.backward" to Icons.Filled.Undo,
         "list.bullet.rectangle" to Icons.Filled.ListAlt,
+        "person.2" to Icons.Filled.Group,
         "paperclip" to Icons.Filled.AttachFile,
         "camera" to Icons.Filled.PhotoCamera,
         "folder" to Icons.Filled.Folder,
