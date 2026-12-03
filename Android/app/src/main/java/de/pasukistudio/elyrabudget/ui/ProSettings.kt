@@ -27,8 +27,7 @@ import de.pasukistudio.elyrabudget.BuildConfig
 @Composable
 fun ProSettingsSection(vm: AppViewModel) {
     val hasPro by vm.isPro.collectAsState()
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Elyra Budget Pro", style = MaterialTheme.typography.titleMedium)
+    Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
             Modifier.fillMaxWidth().clickable { vm.paywallFeature.value = "Mehr Funktionen" }.padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,

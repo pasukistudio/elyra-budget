@@ -373,21 +373,10 @@ fun DataTransferSection(vm: AppViewModel) {
         }
     }
 
-    HorizontalDivider()
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Daten übertragen", style = MaterialTheme.typography.titleMedium)
-        OutlinedButton(onClick = { saver.launch(BackupCodec.DEFAULT_FILENAME) }, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Filled.FileUpload, null)
-            Text("  Backup exportieren")
-        }
-        OutlinedButton(onClick = { opener.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) }, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Filled.FileDownload, null, tint = MaterialTheme.colorScheme.primary)
-            Text("  Backup importieren")
-        }
-        Text(
-            "Übertrage deine Daten lokal zwischen App-Versionen. Belege werden mitgesichert.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    Column {
+        SettingsAction(Icons.Filled.FileUpload, "Backup exportieren") { saver.launch(BackupCodec.DEFAULT_FILENAME) }
+        FormDivider()
+        SettingsAction(Icons.Filled.FileDownload, "Backup importieren") { opener.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) }
     }
 
     pending?.let { plan ->
