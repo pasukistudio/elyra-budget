@@ -23,6 +23,9 @@ protocol SyncBackend {
     func accountRow(_ table: AccountSettingsTable) async throws -> SyncRow?
     /// Writes these columns of that row.
     func saveAccountRow(_ values: SyncRow, in table: AccountSettingsTable) async throws
+    /// Server time of the last change (`updated_at`) of these rows, by row key.
+    /// Rows the server does not have are missing from the result.
+    func versions(of ids: [String], in table: SyncTable) async throws -> [String: String]
 }
 
 /// What this device knows the server has.
@@ -37,6 +40,11 @@ struct SyncState: Codable, Equatable {
         var unsendable: Set<String>?
         /// The account no longer has this area and the user keeps the copy.
         var detached: Bool?
+        /// "table/rowKey" to the server's `updated_at` of the row as last seen.
+        var versions: [String: String]?
+        /// "table/rowKey" to when this device first noticed a local change that
+        /// is not uploaded yet, for example one made offline.
+        var changedAt: [String: Date]?
     }
 
     var households: [String: Household] = [:]
@@ -63,6 +71,23 @@ struct SyncReport: Equatable {
     var skippedReceipts = 0
     var problems: [String] = []
     var lostAreas: [SyncLostArea] = []
+    /// Local changes not uploaded because the server has a newer version.
+    var supersededLocally = 0
+}
+
+/// Decides whom a change made here loses against: the server's newer version.
+enum SyncConflict {
+    /// True if someone else changed the row on the server after this device
+    /// changed it. An upload would then replace the newer whole row with an
+    /// older one. Without a known earlier version nothing is held back.
+    static func serverWins(base: String?, server: String?, changedAt: Date?) -> Bool {
+        guard let base, let server, base != server,
+              let serverDate = SyncFormat.date(fromTimestamp: server),
+              let changedAt else { return false }
+        // The same moment in another spelling is not a change.
+        if let baseDate = SyncFormat.date(fromTimestamp: base), baseDate == serverDate { return false }
+        return serverDate > changedAt
+    }
 }
 
 enum SyncError: Error, LocalizedError, Equatable {
@@ -92,6 +117,8 @@ struct SyncEngine {
     let backend: any SyncBackend
     var loadState: () -> SyncState
     var saveState: (SyncState) throws -> Void
+    /// The device clock; only used to tell when a local change was made.
+    var now: () -> Date = { .now }
 
     private var mapping: SyncMapping { SyncMapping(context: context) }
 
@@ -120,6 +147,8 @@ struct SyncEngine {
     func sync() async throws -> SyncReport {
         var report = SyncReport()
         var state = loadState()
+        // Before any network call, so a change made offline is dated.
+        try? noteLocalChanges(state: &state)
 
         let remote = try await backend.householdIDs()
         if state.households.isEmpty {
@@ -173,6 +202,56 @@ struct SyncEngine {
         return report
     }
 
+    /// Remembers when changes were first seen that the server does not have.
+    /// A sync that fails for lack of a connection still dates them.
+    private func noteLocalChanges(state: inout SyncState) throws {
+        var touched = false
+        for group in try mapping.groups() {
+            let key = SyncFormat.key(group.id)
+            guard var known = state.households[key], known.detached != true else { continue }
+            let current = mapping.rows(for: group)
+            var dates = known.changedAt ?? [:]
+            for (fingerprintKey, synced) in known.fingerprints {
+                let parts = fingerprintKey.split(separator: "/").map(String.init)
+                guard parts.count == 2, let table = SyncTable(rawValue: parts[0]),
+                      let row = current[table]?[parts[1]] else { continue }
+                if Self.fingerprint(row) != synced {
+                    if dates[fingerprintKey] == nil { dates[fingerprintKey] = now() }
+                } else {
+                    // Back to what the server has.
+                    dates[fingerprintKey] = nil
+                }
+            }
+            let new = dates.isEmpty ? nil : dates
+            if new != known.changedAt {
+                known.changedAt = new
+                state.households[key] = known
+                touched = true
+            }
+        }
+        if touched { try saveState(state) }
+    }
+
+    /// Row keys whose change here is older than the server's version.
+    private func supersededByServer(
+        _ table: SyncTable,
+        changed: [String: SyncRow],
+        known: SyncState.Household
+    ) async throws -> [String] {
+        // New rows have nothing on the server to lose against.
+        let candidates = changed.keys.filter { known.fingerprints["\(table.rawValue)/\($0)"] != nil }.sorted()
+        guard !candidates.isEmpty else { return [] }
+        let server = try await backend.versions(of: candidates, in: table)
+        return candidates.filter { rowKey in
+            let key = "\(table.rawValue)/\(rowKey)"
+            return SyncConflict.serverWins(
+                base: known.versions?[key],
+                server: server[rowKey],
+                changedAt: known.changedAt?[key]
+            )
+        }
+    }
+
     // MARK: - Upload
 
     private func push(
@@ -202,10 +281,26 @@ struct SyncEngine {
 
         var exists = existsRemotely
         for table in SyncTable.allCases {
-            let changed = (current[table] ?? [:]).filter { rowKey, row in
+            var changed = (current[table] ?? [:]).filter { rowKey, row in
                 let key = "\(table.rawValue)/\(rowKey)"
                 return state.held?.contains(key) != true
                     && known.fingerprints[key] != Self.fingerprint(row)
+            }
+            // A newer version on the server is not replaced by an older change.
+            // The row counts as synced, so the download takes the server's.
+            let superseded = changed.isEmpty
+                ? []
+                : try await supersededByServer(table, changed: changed, known: known)
+            for rowKey in superseded {
+                let key = "\(table.rawValue)/\(rowKey)"
+                known.fingerprints[key] = changed[rowKey].map(Self.fingerprint)
+                known.changedAt?[key] = nil
+                changed[rowKey] = nil
+                report.supersededLocally += 1
+            }
+            if !superseded.isEmpty {
+                state.households[key] = known
+                try saveState(state)
             }
             guard !changed.isEmpty else { continue }
             var outgoing = changed
@@ -247,6 +342,7 @@ struct SyncEngine {
             }
             for (rowKey, row) in changed {
                 known.fingerprints["\(table.rawValue)/\(rowKey)"] = Self.fingerprint(row)
+                known.changedAt?["\(table.rawValue)/\(rowKey)"] = nil
             }
             report.uploaded += rows.count
             // Remember each finished step, so an interrupted run resumes.
@@ -387,6 +483,9 @@ struct SyncEngine {
                         receiptWasSynced: known.receipts?[rowKey] != nil
                     )
                     applied.append((table, rowKey))
+                    if let version = row.string("updated_at") {
+                        known.versions = (known.versions ?? [:]).merging(["\(table.rawValue)/\(rowKey)": version]) { _, new in new }
+                    }
                     if table == .transactions { serverReceipts[rowKey] = row.string(SyncReceipt.column) }
                 }
             }
@@ -395,6 +494,8 @@ struct SyncEngine {
                     guard let rowKey = row.string("id") else { continue }
                     try mapping.delete(rowKey: rowKey, table: table, household: household)
                     known.fingerprints["\(table.rawValue)/\(rowKey)"] = nil
+                    known.versions?["\(table.rawValue)/\(rowKey)"] = nil
+                    known.changedAt?["\(table.rawValue)/\(rowKey)"] = nil
                     if table == .transactions { known.receipts?[rowKey] = nil }
                 }
             }
