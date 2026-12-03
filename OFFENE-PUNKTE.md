@@ -37,10 +37,12 @@ Konto-Werkzeuge, Pro testen, Beispieldaten) bleiben nur im Debug-Build.
       bei Apple löscht nichts, Löschen ohne eingerichteten Apple-Schlüssel
       zeigt den Hinweis zum Selbst-Beenden, die Daten bleiben auf dem Gerät.
       Der Widerruf selbst ist damit noch nicht geprüft.
-- [ ] Version 1.6.0 (Build 1.6.1) am 02.12.2026 um 18:04 zur App-Prüfung
-      eingereicht, Veröffentlichung manuell. Nach der Freigabe selbst
-      veröffentlichen; Übergangsfrist für Bestandskunden bis 31.12.2026.
-      Apple rechnet vom 18. bis 25.12. mit längeren Prüfzeiten.
+- [x] Version 1.6.0 (Build 1.6.1) am 02.12.2026 um 18:04 zur App-Prüfung
+      eingereicht und am 03.12.2026 im App Store. Übergangsfrist für
+      Bestandskunden bis 31.12.2026. Der Zweig release/1.6.0 ist in main
+      (PR 96).
+- [ ] Nach dem Release beobachten: neue Konten, Fehler und das Mail-Limit
+      (30 pro Stunde) in Supabase; Free-Tarif bis zu den ersten Abos.
 - [x] Neue Nutzer ohne iCloud-Möglichkeit (Entscheidung 02.12.2026): wer die
       App ohne vorhandene iCloud-Daten der App installiert, bekommt keine
       Umstellungsseite und keine iCloud-Option, nur das Konto. Bestandskunden
