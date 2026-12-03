@@ -1,10 +1,54 @@
--- Konto löschen. Teil 1 legt die Funktion an (am 30.11.2026 ausgeführt),
--- Teil 2 prüft sie mit erfundenen Nutzern und bricht absichtlich ab, damit
--- nichts davon bleibt. Alle 6 Fälle waren erfüllt.
+-- Konto löschen. Teil 1 (Funktion) wurde am 30.11.2026 ausgeführt. Die
+-- Ergänzung "Belegdateien" (Merkliste und Zugriff für den, der geht) ist neu
+-- und kann beliebig oft ausgeführt werden. Begründung und Rest-Risiken:
+-- delete-account.md. Prüfung: check-delete-account.sql (bricht absichtlich ab).
 begin;
 
+-- Belegdateien -----------------------------------------------------------
+-- Dateien lassen sich nur über die Storage-API entfernen (Zeilen in
+-- storage.objects per SQL zu löschen lässt die Datei zurück). Dazu braucht der
+-- Aufrufer Zugriff auf den Ordner, aber mit dem Konto verschwindet seine
+-- Mitgliedschaft. Deshalb merkt sich delete_account, welche Bereiche es
+-- entfernt, und erlaubt genau dem Gehenden, deren Dateien noch zu sehen und
+-- zu löschen. Kein Verweis auf auth.users: Die Zeile überlebt das Konto.
+create table if not exists private.pending_receipt_deletions (
+    household_id uuid not null,
+    user_id uuid not null,
+    created_at timestamptz not null default now(),
+    primary key (household_id, user_id)
+);
+alter table private.pending_receipt_deletions enable row level security;
+-- Ohne Regeln und ohne Rechte: nur die Funktionen unten kommen heran.
+revoke all on private.pending_receipt_deletions from public, anon, authenticated;
+
+-- Mitglieder, und wer gerade einen Bereich mit dem Konto entfernt hat.
+create or replace function private.may_handle_receipts(household uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+    select private.is_member(household)
+        or exists (
+            select 1 from private.pending_receipt_deletions p
+            where p.household_id = household and p.user_id = auth.uid()
+        );
+$$;
+
+-- Nur lesen und löschen; Ablegen und Ersetzen bleiben Mitgliedern vorbehalten.
+drop policy if exists "members read receipts" on storage.objects;
+drop policy if exists "members remove receipts" on storage.objects;
+drop policy if exists "members or leavers read receipts" on storage.objects;
+drop policy if exists "members or leavers remove receipts" on storage.objects;
+
+create policy "members or leavers read receipts" on storage.objects for select to authenticated
+using (bucket_id = 'receipts'
+       and private.may_handle_receipts(((storage.foldername(name))[1])::uuid));
+
+create policy "members or leavers remove receipts" on storage.objects for delete to authenticated
+using (bucket_id = 'receipts'
+       and private.may_handle_receipts(((storage.foldername(name))[1])::uuid));
+
+-- Konto löschen -----------------------------------------------------------
 -- Haushalte mit weiteren Mitgliedern gehen an das dienstälteste Mitglied,
--- Haushalte ohne andere Mitglieder werden mit allen Daten entfernt.
+-- Haushalte ohne andere Mitglieder werden mit allen Daten entfernt. Deren
+-- Dateien merkt sich die Funktion für die App (siehe oben).
 create or replace function public.delete_account() returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -26,6 +70,9 @@ begin
         limit 1;
 
         if successor is null then
+            insert into private.pending_receipt_deletions (household_id, user_id)
+            values (owned.household_id, me)
+            on conflict do nothing;
             delete from public.households where id = owned.household_id;
             delete from private.household_counters where household_id = owned.household_id;
         else
@@ -38,50 +85,16 @@ begin
 end;
 $$;
 
+-- Die App ruft das auf, wenn sie die Dateien entfernt hat. Bleibt der Aufruf
+-- aus, bleibt die Zeile als Merkzettel für Reste stehen.
+create or replace function public.finish_account_deletion() returns void
+language sql security definer set search_path = '' as $$
+    delete from private.pending_receipt_deletions where user_id = auth.uid();
+$$;
+
 revoke all on function public.delete_account() from public, anon;
 grant execute on function public.delete_account() to authenticated;
+revoke all on function public.finish_account_deletion() from public, anon;
+grant execute on function public.finish_account_deletion() to authenticated;
 
 commit;
-
-do $$
-declare
-    a uuid := gen_random_uuid();
-    b uuid := gen_random_uuid();
-    shared uuid := gen_random_uuid();
-    alone uuid := gen_random_uuid();
-    n integer;
-    r text := '';
-begin
-    insert into auth.users (id) values (a), (b);
-    perform set_config('role', 'authenticated', true);
-    perform set_config('request.jwt.claims', json_build_object('sub', a)::text, true);
-    insert into public.households (id, name) values (shared, 'Gemeinsam');
-    insert into public.households (id, name) values (alone, 'Allein');
-    insert into public.budgets (id, household_id, name) values (gen_random_uuid(), shared, 'G');
-    insert into public.budgets (id, household_id, name) values (gen_random_uuid(), alone, 'A');
-    insert into public.household_invitations (household_id, code_hash)
-    values (shared, encode(sha256(convert_to('pruefung', 'UTF8')), 'hex'));
-    perform set_config('request.jwt.claims', json_build_object('sub', b)::text, true);
-    perform public.accept_invitation('pruefung');
-
-    perform set_config('request.jwt.claims', json_build_object('sub', a)::text, true);
-    perform public.delete_account();
-    perform set_config('role', 'postgres', true);
-
-    select count(*) into n from auth.users where id = a;
-    r := r || ' | 1 Konto ist weg=' || (n = 0);
-    select count(*) into n from public.households where id = alone;
-    r := r || ' | 2 eigener Bereich ist weg=' || (n = 0);
-    select count(*) into n from public.budgets where household_id = alone;
-    r := r || ' | 3 seine Daten auch=' || (n = 0);
-    select count(*) into n from public.budgets where household_id = shared;
-    r := r || ' | 4 gemeinsame Daten bleiben=' || (n = 1);
-    select count(*) into n from public.household_members
-    where household_id = shared and user_id = b and role = 'owner';
-    r := r || ' | 5 Mitglied wird Besitzer=' || (n = 1);
-    select count(*) into n from public.household_members where user_id = a;
-    r := r || ' | 6 keine Mitgliedschaft bleibt=' || (n = 0);
-
-    raise exception 'ERGEBNIS%', r;
-end;
-$$;

@@ -101,6 +101,33 @@ final class FakeSyncServer: SyncBackend {
         return result
     }
 
+    /// Which person is signed in; each has their own sorting and archiving.
+    var account = "a"
+    /// "person" to "household key" to the row, as the table `user_area_prefs`.
+    var areaPrefRows: [String: [String: SyncRow]] = [:]
+    /// False: a database that does not have the table yet.
+    var supportsAreaPrefs = true
+    var areaPrefRequests = 0
+    var areaPrefUploads = 0
+
+    func areaPrefs() async throws -> [SyncRow]? {
+        areaPrefRequests += 1
+        guard supportsAreaPrefs else { return nil }
+        // Only the own rows, and only of areas the person belongs to.
+        let households = Set(try await householdIDs().map(SyncFormat.key))
+        return (areaPrefRows[account] ?? [:]).filter { households.contains($0.key) }.map(\.value)
+    }
+
+    func saveAreaPrefs(_ rows: [SyncRow]) async throws -> Bool {
+        guard supportsAreaPrefs else { return false }
+        for row in rows {
+            guard let household = row.string("household_id") else { continue }
+            areaPrefRows[account, default: [:]][household, default: [:]].merge(row) { _, new in new }
+            areaPrefUploads += 1
+        }
+        return true
+    }
+
     func markDeleted(_ ids: [String], in table: SyncTable) async throws {
         for id in ids {
             guard var row = tables[table]?[id] else { continue }

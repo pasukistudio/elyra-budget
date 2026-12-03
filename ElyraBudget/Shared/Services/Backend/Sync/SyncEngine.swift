@@ -26,6 +26,12 @@ protocol SyncBackend {
     /// Server time of the last change (`updated_at`) of these rows, by row key.
     /// Rows the server does not have are missing from the result.
     func versions(of ids: [String], in table: SyncTable) async throws -> [String: String]
+    /// The signed-in account's own choices of sorting and archiving, one row
+    /// per area (`household_id`, `sort_order`, `is_archived`). Nil if the server
+    /// has no place for them yet.
+    func areaPrefs() async throws -> [SyncRow]?
+    /// Writes the account's own rows; false if the server has no place for them yet.
+    func saveAreaPrefs(_ rows: [SyncRow]) async throws -> Bool
 }
 
 /// What this device knows the server has.
@@ -50,6 +56,10 @@ struct SyncState: Codable, Equatable {
     var households: [String: Household] = [:]
     /// Settings of the account as last synced, by table and column.
     var account: [String: [String: String]]?
+    /// Sorting and archiving of each area as last synced, by household key.
+    var areaPrefs: [String: AreaPref]?
+    /// The server had no place for `areaPrefs`; not asked again before this time.
+    var areaPrefsRetry: Date?
     /// "table/rowKey" of entries the user chose to keep on this device only.
     var held: Set<String>?
     /// Held entries to take off this device once the transfer is verified.
@@ -96,6 +106,8 @@ enum SyncError: Error, LocalizedError, Equatable {
     /// The server does not take this file, for example because the household
     /// has used up its room for receipts.
     case receiptRefused
+    /// The server did not remove any of the files it was asked to remove.
+    case receiptsNotRemoved
 
     var errorDescription: String? {
         switch self {
@@ -103,6 +115,8 @@ enum SyncError: Error, LocalizedError, Equatable {
             return "Abgleich von „\(household)“ angehalten: \(count) Einträge würden auf einmal gelöscht."
         case .receiptRefused:
             return "Der Beleg wurde nicht angenommen."
+        case .receiptsNotRemoved:
+            return "Die Belege konnten nicht entfernt werden."
         case .householdBelongsToSomeoneElse:
             return "Dieser Bereich wurde schon von jemand anderem angelegt. Lass dir einen Einladungscode geben und tritt bei."
         }
@@ -191,6 +205,13 @@ struct SyncEngine {
                 let name = (try? mapping.groups().first { $0.id == id }?.name) ?? "Unbekannt"
                 report.problems.append("„\(name)“: \(ServerMessage.german(error))")
             }
+        }
+        do {
+            try await syncAreaPrefs(remote: remote, state: &state)
+        } catch let error as CancellationError {
+            throw error
+        } catch {
+            report.problems.append("Reihenfolge der Bereiche: \(ServerMessage.german(error))")
         }
         do {
             try await syncSettings(state: &state)
