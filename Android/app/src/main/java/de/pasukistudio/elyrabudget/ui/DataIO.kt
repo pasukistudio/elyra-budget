@@ -7,6 +7,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -212,40 +214,48 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
 
 // MARK: - CSV-Vorschau
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CsvImportPreview(rows: List<CsvImportRow>, onCancel: () -> Unit, onImport: () -> Unit) {
     val zone = ZoneId.systemDefault()
-    Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            topBar = {
-                TopAppBar(
-                    title = { Text("CSV importieren") },
-                    navigationIcon = { TextButton(onClick = onCancel) { Text("Abbrechen") } },
-                    actions = { TextButton(onClick = onImport) { Text("Importieren") } },
-                )
-            },
-        ) { padding ->
-            LazyColumn(Modifier.padding(padding).fillMaxSize()) {
-                item {
-                    Text(
-                        "${rows.size} Buchungen werden importiert. Bestehende Buchungen bleiben unverändert.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp),
-                    )
-                    Section("Vorschau") {}
+    Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+        val dark = LocalDark.current
+        androidx.compose.runtime.SideEffect {
+            window?.let { androidx.core.view.WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = !dark }
+        }
+        androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                    BarPill("Abbrechen", true, onCancel, Modifier.align(Alignment.CenterStart))
+                    Text("CSV importieren", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    BarPill("Importieren", true, onImport, Modifier.align(Alignment.CenterEnd))
                 }
-                items(rows.take(50)) { row ->
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(row.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                            Text(day(row.date(zone)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
+                    verticalArrangement = Arrangement.spacedBy(26.dp),
+                ) {
+                    FormCard {
+                        Text(
+                            "${rows.size} Buchungen werden importiert. Bestehende Buchungen bleiben unverändert.",
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(17.dp),
+                        )
+                    }
+                    FormSection("Vorschau") {
+                        val shown = rows.take(50)
+                        shown.forEachIndexed { index, row ->
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(row.title, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1)
+                                    Text(day(row.date(zone)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Text(money(row.amount))
+                            }
+                            if (index < shown.lastIndex) FormDivider()
                         }
-                        Text(money(row.amount))
                     }
                 }
             }
