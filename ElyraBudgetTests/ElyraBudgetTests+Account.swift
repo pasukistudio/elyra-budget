@@ -194,5 +194,12 @@ extension ElyraBudgetTests {
         #expect(ServerMessage.german("Keine Verbindung zum Internet.") == "Keine Verbindung zum Internet.")
         #expect(ServerMessage.german("Der Server ist nicht erreichbar.") == "Der Server ist nicht erreichbar.")
     }
+
+    @Test func backupImportNoteFollowsTheSwitch() {
+        #expect(BackupImportNote.text(switchedToAccount: false).contains("iCloud-Daten werden nicht gelöscht"))
+        let switched = BackupImportNote.text(switchedToAccount: true)
+        #expect(!switched.contains("iCloud"))
+        #expect(switched.contains("Konto"))
+    }
 }
 #endif
