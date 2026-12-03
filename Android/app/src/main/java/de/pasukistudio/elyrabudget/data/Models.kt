@@ -242,6 +242,7 @@ data class Goal(
     val schedule: Schedule = Schedule.FIXED_DAY,
     val dayOfMonth: Int = 1,
     val skipped: String = "",
+    val note: String = "",
 ) {
     val saved: BigDecimal get() = contributions.fold(BigDecimal.ZERO) { sum, c -> sum + c.amount }
 
@@ -273,6 +274,7 @@ data class Goal(
             schedule = Schedule.from(row.str("schedule")),
             dayOfMonth = row.int("day_of_month") ?: 1,
             skipped = row.str("skipped_occurrences").orEmpty(),
+            note = row.str("note").orEmpty(),
         )
     }
 }

@@ -503,6 +503,10 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
     var frequency by remember { mutableStateOf(existing?.frequency ?: Frequency.MONTHLY) }
     var schedule by remember { mutableStateOf(existing?.schedule ?: Schedule.FIXED_DAY) }
     var anchor by remember { mutableStateOf(existing?.anchorDate ?: LocalDate.now()) }
+    var budgetId by remember { mutableStateOf(existing?.budgetId) }
+    var note by remember { mutableStateOf(existing?.note.orEmpty()) }
+    val goalBudgets = snapshot.budgets.filter { it.householdId == household && !it.isArchived }
+    val chosenBudget = goalBudgets.firstOrNull { it.id == budgetId }
     val targetValue = parseAmount(target)
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     EditorPage(
@@ -513,7 +517,7 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
             repo.saveGoal(
                 existing, household, name, reserve, if (reserve) null else targetValue, if (hasDate && !reserve) targetDate else null,
                 parseAmount(contribution) ?: BigDecimal.ZERO, icon, color, automatic, anchor, frequency, schedule,
-                fixed?.id,
+                fixed?.id, if (chosenBudget != null) chosenBudget.id else null, true, note,
             )
             onClose()
         },
@@ -550,6 +554,11 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
                 }
             }
         }
+        FormSection("Budgetbereich") {
+            Box(Modifier.padding(horizontal = 13.dp, vertical = 14.dp)) {
+                AreaRow(activeHouseholds(snapshot), household, locked = existing != null) { household = it; budgetId = null }
+            }
+        }
         AppearanceSection(icon, color, { icon = it }, { color = it })
         FormSection("Intervall") {
             FormRow("Automatisch sparen") { Switch(checked = automatic, onCheckedChange = { automatic = it }) }
@@ -566,11 +575,25 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
                 FormRow("Startdatum") { DatePill(anchor) { anchor = it } }
             }
         }
-        FormSection("Budgetbereich") {
-            Box(Modifier.padding(horizontal = 13.dp, vertical = 14.dp)) {
-                AreaRow(activeHouseholds(snapshot), household, locked = existing != null) { household = it }
+        FormSection(
+            "Zuordnung", footer = "Automatische Sparbuchungen werden als Ausgabe vom ausgewählten Budget erfasst.",
+        ) {
+            FormRow("Budget") {
+                MenuValue(
+                    listOf<Triple<String?, String, @Composable (() -> Unit)?>>(Triple(null, "Kein Budget", null)) +
+                        goalBudgets.map { b -> Triple<String?, String, @Composable (() -> Unit)?>(b.id, b.name) { Icon(Icons2.of(b.iconName), null, tint = hex(b.colorHex), modifier = Modifier.size(20.dp)) } },
+                    budgetId,
+                    valueContent = {
+                        if (chosenBudget != null) {
+                            Icon(Icons2.of(chosenBudget.iconName), null, tint = hex(chosenBudget.colorHex), modifier = Modifier.size(18.dp))
+                            Text(chosenBudget.name, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        } else Text("Kein Budget", color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                    },
+                    onSelect = { budgetId = it },
+                )
             }
         }
+        FormSection("Notiz") { FormTextField(note, { note = it }, "Optional", singleLine = false, minHeight = 80) }
     }
 }
 
