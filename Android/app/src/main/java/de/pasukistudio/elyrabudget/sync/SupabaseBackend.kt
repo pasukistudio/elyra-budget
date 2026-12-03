@@ -202,31 +202,43 @@ class SupabaseBackend(private val auth: AuthService) : SyncBackend {
         }
     }
 
-    /** Entfernt die Belegdateien der Bereiche, in denen niemand sonst Mitglied ist. */
-    suspend fun deleteReceiptsOfOwnHouseholds() {
-        for (household in householdIds()) {
-            val members = parseRows(
-                call {
-                    Request.Builder().url(url("/rest/v1/household_members") {
-                        addQueryParameter("select", "user_id")
-                        addQueryParameter("household_id", "eq.$household")
-                    }).get().build()
-                },
-            )
-            if (members.size != 1) continue
-            // Ein Ordner je Buchung; wiederholen, bis nichts mehr da ist.
-            while (true) {
-                val paths = mutableListOf<String>()
-                for (folder in listStorage(household)) {
-                    for (file in listStorage("$household/$folder")) paths += "$household/$folder/$file"
-                }
-                if (paths.isEmpty()) break
-                call {
-                    Request.Builder().url(url("/storage/v1/object/receipts"))
-                        .delete(body(buildJsonObject { put("prefixes", JsonArray(paths.map { JsonPrimitive(it) })) }))
-                        .build()
-                }
+    /** Bereiche, in denen niemand sonst Mitglied ist; ihre Dateien gehen mit dem Konto. Nur lesend. */
+    suspend fun soleMemberHouseholds(): List<String> = householdIds().filter { household ->
+        parseRows(
+            call {
+                Request.Builder().url(url("/rest/v1/household_members") {
+                    addQueryParameter("select", "user_id")
+                    addQueryParameter("household_id", "eq.$household")
+                }).get().build()
+            },
+        ).size == 1
+    }
+
+    /** Entfernt jede Belegdatei eines Bereichs. */
+    suspend fun deleteReceiptsOf(household: String) {
+        // Ein Ordner je Buchung; wiederholen, bis nichts mehr da ist.
+        while (true) {
+            val paths = mutableListOf<String>()
+            for (folder in listStorage(household)) {
+                for (file in listStorage("$household/$folder")) paths += "$household/$folder/$file"
             }
+            if (paths.isEmpty()) break
+            val removed = call {
+                Request.Builder().url(url("/storage/v1/object/receipts"))
+                    .delete(body(buildJsonObject { put("prefixes", JsonArray(paths.map { JsonPrimitive(it) })) }))
+                    .build()
+            }
+            // Dateien, die der Server nicht entfernen lässt, meldet er nicht als Fehler;
+            // ohne Fortschritt würde das nie enden.
+            if (parseRows(removed).isEmpty()) throw SyncException("Die Belege konnten nicht entfernt werden.")
+        }
+    }
+
+    /** Meldet dem Server, dass die Dateien entfernt sind (löscht seinen Merkzettel). */
+    suspend fun finishAccountDeletion() {
+        call {
+            Request.Builder().url(url("/rest/v1/rpc/finish_account_deletion"))
+                .post(body(JsonObject(emptyMap()))).build()
         }
     }
 

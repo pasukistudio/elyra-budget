@@ -13,6 +13,7 @@ import de.pasukistudio.elyrabudget.sync.SupabaseBackend
 import de.pasukistudio.elyrabudget.sync.SyncEngine
 import de.pasukistudio.elyrabudget.sync.SyncReport
 import de.pasukistudio.elyrabudget.sync.SyncState
+import de.pasukistudio.elyrabudget.sync.deleteAccountWithFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -259,9 +260,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val result = runCatching {
                 withContext(Dispatchers.IO) {
                     syncLock.withLock {
-                        // Erst die Dateien, dann das Konto: danach käme niemand mehr an sie heran.
-                        backend.deleteReceiptsOfOwnHouseholds()
-                        backend.deleteAccount()
+                        // Erst das Konto (nichts davor ist unumkehrbar), danach die Dateien.
+                        deleteAccountWithFiles(
+                            households = backend::soleMemberHouseholds,
+                            deleteAccount = backend::deleteAccount,
+                            deleteFiles = backend::deleteReceiptsOf,
+                            finish = backend::finishAccountDeletion,
+                            log = { android.util.Log.w("AppViewModel", it) },
+                        )
                     }
                 }
                 val user = auth.session?.userId
