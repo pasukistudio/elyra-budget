@@ -581,7 +581,10 @@ fun BudgetsScreen(
     val items = snapshot.budgets.filter { (selected == null || it.householdId == selected) && !it.isArchived }
     var menuFor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     var deleting by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<de.pasukistudio.elyrabudget.data.Budget?>(null) }
-    if (sorting) ReorderDialog("Budgets verwalten", items.map { it.id to it.name }, { onReorder(it); onSorting(false) }, { onSorting(false) })
+    if (sorting) ManagePage(
+        "Budgets verwalten", listOf(null to items.map { ManageItem(it.id, it.name, null, it.iconName, it.colorHex) }),
+        "Keine Budgets", "Lege zuerst ein Budget an.", { onReorder(it); onSorting(false) }, { onSorting(false) },
+    )
     deleting?.let { b ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { deleting = null },
@@ -775,7 +778,14 @@ fun SavingsScreen(
     onArchive: (String) -> Unit = {}, onDelete: (String) -> Unit = {},
 ) {
     val items = snapshot.goals.filter { (selected == null || it.householdId == selected) && !it.isArchived }
-    if (sorting) ReorderDialog("Sparen verwalten", items.map { it.id to it.name }, { onReorder(it); onSorting(false) }, { onSorting(false) })
+    if (sorting) ManagePage(
+        "Verwalten",
+        listOf(
+            "Sparziele" to items.filter { !it.isReserve }.map { ManageItem(it.id, it.name, "Sparziel", it.iconName, it.colorHex) },
+            "Freie Rücklagen" to items.filter { it.isReserve }.map { ManageItem(it.id, it.name, "Freie Rücklage", it.iconName, it.colorHex) },
+        ),
+        "Keine aktiven Einträge", "Lege zuerst ein Sparziel oder eine freie Rücklage an.", { onReorder(it); onSorting(false) }, { onSorting(false) },
+    )
     var menuFor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     var archiving by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<de.pasukistudio.elyrabudget.data.Goal?>(null) }
     var deleting by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<de.pasukistudio.elyrabudget.data.Goal?>(null) }

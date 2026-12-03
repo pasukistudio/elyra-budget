@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -325,38 +328,75 @@ fun EmptyHint(text: String) {
 @Composable
 fun Gap(height: Int = 8) = Spacer(Modifier.height(height.dp))
 
-/** Reihenfolge ändern: Einträge mit Pfeilen nach oben oder unten schieben. */
+/** Ein Eintrag der Verwalten-Seite. */
+data class ManageItem(val id: String, val name: String, val subtitle: String?, val icon: String, val colorHex: String)
+
+/** Verwalten wie in der iOS-App: Seite mit Abschnitten, Reihenfolge per Pfeilen, „Fertig“ sichert. */
 @androidx.compose.runtime.Composable
-fun ReorderDialog(title: String, items: List<Pair<String, String>>, onSave: (List<String>) -> Unit, onDismiss: () -> Unit) {
-    val order = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateListOf(*items.toTypedArray()) }
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { androidx.compose.material3.Text(title) },
-        text = {
-            androidx.compose.foundation.layout.Column(
-                androidx.compose.ui.Modifier.then(Modifier.androidxVerticalScroll()),
-            ) {
-                order.forEachIndexed { i, item ->
-                    androidx.compose.foundation.layout.Row(
-                        androidx.compose.ui.Modifier.fillMaxWidth(),
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                    ) {
-                        androidx.compose.material3.Text(item.second, Modifier.weight(1f))
-                        androidx.compose.material3.TextButton(
-                            enabled = i > 0,
-                            onClick = { val t = order[i]; order[i] = order[i - 1]; order[i - 1] = t },
-                        ) { androidx.compose.material3.Text("▲") }
-                        androidx.compose.material3.TextButton(
-                            enabled = i < order.lastIndex,
-                            onClick = { val t = order[i]; order[i] = order[i + 1]; order[i + 1] = t },
-                        ) { androidx.compose.material3.Text("▼") }
+fun ManagePage(
+    title: String,
+    sections: List<Pair<String?, List<ManageItem>>>,
+    emptyTitle: String,
+    emptyText: String,
+    onSave: (List<String>) -> Unit,
+    onClose: () -> Unit,
+) {
+    val orders = androidx.compose.runtime.remember { sections.map { s -> androidx.compose.runtime.mutableStateListOf(*s.second.toTypedArray()) } }
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onClose,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+        val dark = LocalDark.current
+        androidx.compose.runtime.SideEffect {
+            window?.let { androidx.core.view.WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = !dark }
+        }
+        androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    BarPill("Fertig", true, { onSave(orders.flatMap { o -> o.map { it.id } }) }, Modifier.align(Alignment.CenterEnd))
+                }
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
+                    verticalArrangement = Arrangement.spacedBy(26.dp),
+                ) {
+                    if (orders.all { it.isEmpty() }) {
+                        FormCard {
+                            Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(emptyTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(emptyText, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                        }
+                    }
+                    sections.forEachIndexed { sectionIndex, section ->
+                        val order = orders[sectionIndex]
+                        if (order.isNotEmpty()) FormSection(section.first) {
+                            order.forEachIndexed { i, item ->
+                                Row(
+                                    Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 17.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    IconBadge(item.icon, item.colorHex, 38)
+                                    Column(Modifier.weight(1f)) {
+                                        Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                        if (item.subtitle != null) Text(item.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    androidx.compose.material3.IconButton(enabled = i > 0, onClick = { val t = order[i]; order[i] = order[i - 1]; order[i - 1] = t }) {
+                                        Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowUp, "Nach oben")
+                                    }
+                                    androidx.compose.material3.IconButton(enabled = i < order.lastIndex, onClick = { val t = order[i]; order[i] = order[i + 1]; order[i + 1] = t }) {
+                                        Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown, "Nach unten")
+                                    }
+                                }
+                                if (i < order.lastIndex) FormDivider()
+                            }
+                        }
                     }
                 }
             }
-        },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { onSave(order.map { it.first }) }) { androidx.compose.material3.Text("Sichern") } },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { androidx.compose.material3.Text("Abbrechen") } },
-    )
+        }
+    }
 }
 
 @androidx.compose.runtime.Composable
