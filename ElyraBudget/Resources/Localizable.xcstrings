@@ -77,6 +77,9 @@
     "Achte auf dein Budget" : {
 
     },
+    "ausgegeben in diesem Monat" : {
+
+    },
     "Aktionen für %@" : {
 
     },
@@ -344,6 +347,9 @@
 
     },
     "Budget überschritten" : {
+
+    },
+    "Budget ausgeschöpft" : {
 
     },
     "Budgetaktionen" : {
@@ -911,6 +917,9 @@
 
     },
     "Kein Limit" : {
+
+    },
+    "Kein Monatslimit" : {
 
     },
     "Keine aktiven Einträge" : {

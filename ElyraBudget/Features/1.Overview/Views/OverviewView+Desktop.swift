@@ -34,7 +34,7 @@ extension OverviewView {
                 )
                 DashboardMetricTile(
                     title: "Verfügbar",
-                    value: monthlyAvailable,
+                    value: monthlyLimit > 0 ? monthlyAvailable : 0,
                     currencyCode: currencyCode,
                     systemImage: "checkmark.circle",
                     tint: statusColor
