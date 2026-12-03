@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.EventRepeat
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -505,6 +506,15 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
     var anchor by remember { mutableStateOf(existing?.anchorDate ?: LocalDate.now()) }
     var budgetId by remember { mutableStateOf(existing?.budgetId) }
     var note by remember { mutableStateOf(existing?.note.orEmpty()) }
+    var fixedCostId by remember { mutableStateOf(existing?.fixedCostId ?: fixed?.id) }
+    var prefillFrom by remember { mutableStateOf<FixedCost?>(null) }
+    val availableFixed = snapshot.fixedCosts.filter { cost ->
+        cost.id == fixedCostId || (
+            cost.householdId == household &&
+                snapshot.goals.none { it.fixedCostId == cost.id && it.id != existing?.id && !it.isArchived }
+            )
+    }
+    val chosenFixed = availableFixed.firstOrNull { it.id == fixedCostId }
     val goalBudgets = snapshot.budgets.filter { it.householdId == household && !it.isArchived }
     val chosenBudget = goalBudgets.firstOrNull { it.id == budgetId }
     val targetValue = parseAmount(target)
@@ -517,7 +527,7 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
             repo.saveGoal(
                 existing, household, name, reserve, if (reserve) null else targetValue, if (hasDate && !reserve) targetDate else null,
                 parseAmount(contribution) ?: BigDecimal.ZERO, icon, color, automatic, anchor, frequency, schedule,
-                fixed?.id, if (chosenBudget != null) chosenBudget.id else null, true, note,
+                fixedCostId, if (chosenBudget != null) chosenBudget.id else null, true, note, true,
             )
             onClose()
         },
@@ -575,6 +585,24 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
                 FormRow("Startdatum") { DatePill(anchor) { anchor = it } }
             }
         }
+        if (!reserve) FormSection("Ziel", footer = "Eine verknüpfte Fixkostenposition bestimmt, wofür das Sparziel aufgebaut wird.") {
+            FormRow("Fixkosten") {
+                MenuValue(
+                    listOf<Triple<String?, String, @Composable (() -> Unit)?>>(Triple(null, "Keine Fixkosten", null)) +
+                        availableFixed.map { c -> Triple<String?, String, @Composable (() -> Unit)?>(c.id, c.title) { Icon(Icons.Filled.EventRepeat, null, modifier = Modifier.size(20.dp)) } },
+                    fixedCostId,
+                    valueContent = {
+                        Text(chosenFixed?.title ?: "Keine Fixkosten", color = if (chosenFixed == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    },
+                    onSelect = { id ->
+                        if (id != fixedCostId) {
+                            fixedCostId = id
+                            prefillFrom = availableFixed.firstOrNull { it.id == id }
+                        }
+                    },
+                )
+            }
+        }
         FormSection(
             "Zuordnung", footer = "Automatische Sparbuchungen werden als Ausgabe vom ausgewählten Budget erfasst.",
         ) {
@@ -594,6 +622,21 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
             }
         }
         FormSection("Notiz") { FormTextField(note, { note = it }, "Optional", singleLine = false, minHeight = 80) }
+        prefillFrom?.let { cost ->
+            AlertDialog(
+                onDismissRequest = { prefillFrom = null },
+                title = { Text("Sparziel automatisch ausfüllen?") },
+                text = { Text("Zielbetrag, Monatsbetrag und automatische Buchung werden aus „${cost.title}“ übernommen.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        name = cost.title; target = plain(cost.amount); contribution = plain(recommendedContribution(cost))
+                        automatic = true; frequency = Frequency.MONTHLY; schedule = Schedule.FIXED_DAY; anchor = LocalDate.now()
+                        prefillFrom = null
+                    }) { Text("Daten übernehmen") }
+                },
+                dismissButton = { TextButton(onClick = { prefillFrom = null }) { Text("Nur verknüpfen") } },
+            )
+        }
     }
 }
 

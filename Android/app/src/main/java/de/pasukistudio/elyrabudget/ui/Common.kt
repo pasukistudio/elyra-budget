@@ -162,6 +162,14 @@ object Icons2 {
         "paperclip" to Icons.Filled.AttachFile,
         "camera" to Icons.Filled.PhotoCamera,
         "folder" to Icons.Filled.Folder,
+        // Namen aus dem Symbolvorrat der iPhone-App, die Android sonst nicht kennt.
+        "banknote.fill" to Icons.Filled.Payments,
+        "eurosign.circle.fill" to Icons.Filled.EuroSymbol,
+        "target" to Icons.Filled.GpsFixed,
+        "chart.line.uptrend.xyaxis" to Icons.Filled.TrendingUp,
+        "laptopcomputer" to Icons.Filled.Laptop,
+        "sofa.fill" to Icons.Filled.Weekend,
+        "figure.2.and.child.holdinghands" to Icons.Filled.FamilyRestroom,
     )
 
     fun of(name: String): ImageVector = map[name] ?: extra[name] ?: Icons.Filled.Category
