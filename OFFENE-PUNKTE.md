@@ -76,6 +76,13 @@ Konto-Werkzeuge, Pro testen, Beispieldaten) bleiben nur im Debug-Build.
       supabase.com/legal/customer-resources/subprocessor-list.
 - [ ] Datensicherung klären: Die kostenlose Stufe hat keine Sicherungen; Pro
       sichert täglich und hebt 7 Tage auf. Siehe Tarif unten.
+- [ ] Beim Wechsel auf Supabase Pro die Texte zu Sicherungen ändern (03.12.2026):
+      Die Seite `pasukistudio.de/apps/elyra-budget/konto-loeschen/` und die
+      Datenschutzerklärung sagen jetzt: "Wir legen keine Server-Sicherungen an.
+      Gelöschte Daten liegen deshalb nicht in Sicherungskopien weiter." Das
+      stimmt nur im kostenlosen Tarif. Mit Pro (tägliche Sicherung, 7 Tage)
+      bleiben gelöschte Daten bis zu 7 Tage in Sicherungen; beide Texte müssen
+      vorher angepasst sein, auch die Angaben bei Google Play zur Datenlöschung.
 - [x] Eigener Mailversand eingerichtet (02.12.2026): über das IONOS-Postfach
       `support@pasukistudio.de` (`smtp.ionos.de`, Port 587), Absender "Elyra
       Budget"; beide Vorlagen zeigen den Code. Geprüft: Mail kam an, Anmeldung
