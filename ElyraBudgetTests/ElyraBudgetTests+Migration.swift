@@ -79,13 +79,36 @@ extension ElyraBudgetTests {
         let server = FakeSyncServer()
         let device = try FakeDevice(server: server)
         try device.fill()
-        device.context.insert(Transaction(title: "Ohne Bereich", amount: 5))
+        // Not repairable by itself: an impossible day of the month.
+        let group = try #require(device.all(BudgetGroup.self).first)
+        let broken = FixedCost(title: "Kaputt", amount: 5, group: group)
+        broken.dayOfMonth = 40
+        device.context.insert(broken)
         let model = assistant(for: device, defaults: emptyDefaults())
 
         await run(model)
 
-        #expect(model.step == .failed(["1 Buchungen ohne Bereich"]))
+        #expect(model.step == .failed(["1 ungültige Tage im Monat"]))
         #expect(server.uploads == 0)
+    }
+
+    /// Entries without an area, doubled IDs and long amounts are repaired
+    /// instead of stopping the switch, and the person is told.
+    @Test func migrationRepairsWhatItCanAndGoesOn() async throws {
+        let server = FakeSyncServer()
+        let device = try FakeDevice(server: server)
+        try device.fill()
+        device.context.insert(Transaction(title: "Ohne Bereich", amount: Decimal(string: "5.004")!))
+        let model = assistant(for: device, defaults: emptyDefaults())
+
+        await run(model)
+
+        guard case .done = model.step else {
+            Issue.record("expected success, got \(model.step)")
+            return
+        }
+        #expect(model.repairSummary?.contains("1 Einträge ohne Bereich einem Bereich zugeordnet") == true)
+        #expect(model.repairSummary?.contains("1 Beträge auf zwei Nachkommastellen gerundet") == true)
     }
 
     /// The other device still has an entry that was deleted before the switch.
