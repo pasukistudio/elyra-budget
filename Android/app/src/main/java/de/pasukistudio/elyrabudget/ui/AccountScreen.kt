@@ -2,6 +2,23 @@ package de.pasukistudio.elyrabudget.ui
 
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.PanTool
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,9 +56,8 @@ import de.pasukistudio.elyrabudget.AppViewModel
 import java.text.DateFormat
 import java.util.Date
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit) {
+private fun AccountDetailScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit) {
     val snapshot by vm.snapshot.collectAsState()
     val session by vm.session.collectAsState()
     val status by vm.status.collectAsState()
@@ -59,76 +75,53 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
     var joining by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val authError by vm.authError.collectAsState()
-    var showNotifications by remember { mutableStateOf(false) }
-    var showWhatsNew by remember { mutableStateOf(false) }
-    if (showNotifications) {
-        de.pasukistudio.elyrabudget.notify.NotificationSettingsScreen(vm) { showNotifications = false }
-        return
-    }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Konto und Einstellungen") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") } },
-            )
-        },
-    ) { padding ->
-        Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+    SettingsPage("Konto", onBack) {
             // MARK: Konto
             val current = session
-            Group("Konto") {
-                if (current == null) {
+            if (current == null) {
+                FormCard {
                     Text(
-                        "Ohne Konto bleiben deine Daten auf diesem Gerät. Mit Konto gleicht die App sie mit deinen anderen Geräten ab, auch mit der iPhone-App.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        "Mit einem Konto werden deine Daten abgeglichen, und du kannst Budgetbereiche mit anderen teilen.",
+                        style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(17.dp),
                     )
-                    OutlinedTextField(
-                        email, { email = it }, label = { Text("E-Mail-Adresse") }, singleLine = true, enabled = !codeSent,
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Email),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        "Mit Apple angelegt? Gib dieselbe E-Mail-Adresse ein. Hast du bei Apple „E-Mail verbergen“ gewählt, " +
-                            "gib die Relay-Adresse aus den Apple-Einstellungen ein.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                }
+                FormSection(
+                    "Mit E-Mail",
+                    footer = "Mit Apple angelegt? Gib dieselbe E-Mail-Adresse ein. Hast du bei Apple „E-Mail verbergen“ gewählt, gib die Relay-Adresse aus den Apple-Einstellungen ein.",
+                ) {
                     if (!codeSent) {
-                        Button(
-                            enabled = email.contains("@") && !busy,
-                            onClick = {
+                        FormTextField(email, { email = it }, "E-Mail-Adresse", keyboardType = KeyboardType.Email)
+                        FormDivider()
+                        SettingsAction(Icons.Filled.Email, "Code senden", tint = if (email.contains("@") && !busy) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)) {
+                            if (email.contains("@") && !busy) {
                                 busy = true; error = null
                                 vm.requestCode(email) { result ->
                                     busy = false
                                     result.onSuccess { codeSent = true }.onFailure { error = it.message }
                                 }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text("Code per E-Mail senden") }
+                            }
+                        }
                     } else {
-                        OutlinedTextField(
-                            code, { code = it.filter(Char::isDigit).take(10) }, label = { Text("Code aus der E-Mail") }, singleLine = true,
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Button(
-                            enabled = code.length >= 6 && !busy,
-                            onClick = {
+                        FormTextField(code, { code = it.filter(Char::isDigit).take(10) }, "Code aus der E-Mail", keyboardType = KeyboardType.NumberPassword)
+                        FormDivider()
+                        SettingsAction(Icons.Filled.Email, "Anmelden", tint = if (code.length >= 6 && !busy) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)) {
+                            if (code.length >= 6 && !busy) {
                                 busy = true; error = null
                                 vm.verifyCode(email, code) { result ->
                                     busy = false
                                     result.onFailure { error = it.message }
                                 }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text("Anmelden") }
-                        TextButton(onClick = { codeSent = false; code = "" }) { Text("Andere Adresse") }
+                            }
+                        }
+                        FormDivider()
+                        SettingsAction(Icons.Filled.Edit, "Andere Adresse") { codeSent = false; code = "" }
                     }
-                    (error ?: authError)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                } else {
+                }
+                (error ?: authError)?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 17.dp)) }
+            }
+            if (current != null) Group("Konto") {
+                run {
                     Text(current.email ?: "Angemeldet")
                     val last = status.lastSuccess
                     Text(
@@ -177,82 +170,8 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
                 }
             }
 
-            // MARK: Darstellung
-            Group("Darstellung") {
-                OutlinedTextField(
-                    settings.name, { value -> vm.settings.update { copy(name = value) } },
-                    label = { Text("Dein Name") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for ((raw, title) in listOf("system" to "System", "light" to "Hell", "dark" to "Dunkel")) {
-                        FilterChip(selected = settings.appearance == raw, onClick = { vm.settings.update { copy(appearance = raw) } }, label = { Text(title) })
-                    }
-                }
-            }
-
-            // MARK: Währung
-            Group("Währung") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for ((code, title) in listOf("EUR" to "€", "USD" to "$", "GBP" to "£", "CHF" to "CHF")) {
-                        FilterChip(selected = settings.currency == code, onClick = { vm.settings.update { copy(currency = code) } }, label = { Text(title) })
-                    }
-                }
-                Text(
-                    "Die Währung gilt für alle Beträge in der App.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            // MARK: Benachrichtigungen
-            Group("") {
-                de.pasukistudio.elyrabudget.notify.NotificationSettingsRow(vm) { showNotifications = true }
-            }
-
-            // MARK: Akzentfarbe
-            Group("Akzentfarbe") {
-                ColorPicker(
-                    selected = when (settings.accent) {
-                        "custom" -> settings.customHex
-                        "blue" -> Presets.BRAND_LIGHT
-                        else -> Presets.all.firstOrNull { it.first == settings.accent }?.second ?: Presets.BRAND_LIGHT
-                    },
-                    onSelect = { value ->
-                        vm.settings.update {
-                            if (value.equals(Presets.BRAND_LIGHT, ignoreCase = true)) copy(accent = "blue")
-                            else copy(accent = "custom", customHex = value)
-                        }
-                    },
-                )
-            }
-
-            // MARK: Pro
-            Group("") { ProSettingsSection(vm) }
-
-            // MARK: Hilfe & Support
-            Group("Hilfe & Support") {
-                LinkRow("Support per E-Mail", "mailto:support@pasukistudio.de?subject=Elyra%20Budget%20Support")
-            }
-
-            // MARK: Daten übertragen
-            Group("Daten übertragen") { DataTransferSection(vm) }
-
-            // MARK: Rechtliches
-            Group("Rechtliches") {
-                LinkRow("Datenschutz", "https://pasukistudio.de/datenschutz/")
-                Divider()
-                LinkRow("Nutzungsbedingungen", "https://play.google.com/about/play-terms/")
-            }
-
-            // MARK: Über
-            Group("Über Elyra Budget") {
-                ValueRow("Version", de.pasukistudio.elyrabudget.BuildConfigInfo.VERSION)
-                Divider()
-                ValueRow("Was ist neu", "") { showWhatsNew = true }
-            }
-        }
     }
 
-    if (showWhatsNew) WhatsNewSheet { showWhatsNew = false }
     snapshot.household(sharingArea)?.let { SharingSheet(vm, it, onClose = { sharingArea = null }, onLeft = { vm.selectedHousehold.value = null }) }
     if (joining) JoinSheet(vm) { joining = false }
 
@@ -272,22 +191,140 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
     }
 }
 
-/** Ein Abschnitt in den Einstellungen: Überschrift und eine Karte. */
+/** Ein Abschnitt in den Einstellungen: graue Überschrift, weiße Karte. */
 @Composable
 private fun Group(title: String, trailing: @Composable () -> Unit = {}, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        if (title.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (title.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(title, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
             trailing()
         }
-        Card(Modifier.padding(top = 6.dp)) { Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content) }
+        FormCard { Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content) }
+    }
+}
+
+/** Seite mit rundem Zurück-Knopf und Titel in der Mitte, darunter die Abschnitte. */
+@Composable
+fun SettingsPage(title: String, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    androidx.activity.compose.BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            androidx.compose.foundation.layout.Box(Modifier.align(androidx.compose.ui.Alignment.CenterStart)) {
+                RoundBarButton("Zurück", onBack) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, tint = MaterialTheme.colorScheme.primary) }
+            }
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        }
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
+            verticalArrangement = Arrangement.spacedBy(26.dp), content = content,
+        )
+    }
+}
+
+/** Zeile mit Symbol und Text in der Akzentfarbe, wie ein Button in einem iOS-Formular. */
+@Composable
+fun SettingsAction(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, tint: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified, onClick: () -> Unit) {
+    val color = if (tint == androidx.compose.ui.graphics.Color.Unspecified) MaterialTheme.colorScheme.primary else tint
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(horizontal = 17.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(icon, null, tint = color)
+        Text(title, color = color, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
 @Composable
-private fun LinkRow(title: String, url: String) {
+private fun LinkRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, url: String) {
     val context = LocalContext.current
-    ValueRow(title, "›") {
+    SettingsAction(icon, title) {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
+}
+
+/** Die Einstellungen in der Reihenfolge der iOS-App; „Konto“ öffnet die eigene Kontoseite. */
+@Composable
+fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit) {
+    val session by vm.session.collectAsState()
+    val settings by vm.settings.values.collectAsState()
+    var showAccount by remember { mutableStateOf(false) }
+    var showNotifications by remember { mutableStateOf(false) }
+    var showWhatsNew by remember { mutableStateOf(false) }
+    if (showAccount) { AccountDetailScreen(vm, { showAccount = false }, onEdit); return }
+    if (showNotifications) { de.pasukistudio.elyrabudget.notify.NotificationSettingsScreen(vm) { showNotifications = false }; return }
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    SettingsPage("Einstellungen", onBack) {
+        FormSection("Profil") {
+            FormTextField(settings.name, { value -> vm.settings.update { copy(name = value) } }, "Dein Name")
+        }
+        FormCard {
+            Row(
+                Modifier.fillMaxWidth().clickable { showAccount = true }.padding(horizontal = 17.dp, vertical = 14.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Icon(Icons.Filled.AccountCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Konto", style = MaterialTheme.typography.bodyLarge)
+                    Text(session?.let { it.email ?: "Angemeldet" } ?: "Nicht angemeldet", style = MaterialTheme.typography.bodyMedium, color = grey)
+                }
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = grey.copy(alpha = 0.6f))
+            }
+        }
+        FormSection("Darstellung") {
+            Box(Modifier.padding(17.dp)) {
+                Segmented(listOf("system" to "System", "light" to "Hell", "dark" to "Dunkel"), settings.appearance, onSelect = { raw -> vm.settings.update { copy(appearance = raw) } })
+            }
+        }
+        FormSection("Währung") {
+            FormRow("Hauptwährung") {
+                MenuValue(
+                    listOf("EUR" to "Euro (€)", "USD" to "US-Dollar ($)", "GBP" to "Britisches Pfund (£)", "CHF" to "Schweizer Franken (CHF)")
+                        .map { Triple<String, String, @Composable (() -> Unit)?>(it.first, it.second, null) },
+                    settings.currency,
+                    valueContent = { Text(when (settings.currency) { "USD" -> "US-Dollar ($)"; "GBP" -> "Britisches Pfund (£)"; "CHF" -> "Schweizer Franken (CHF)"; else -> "Euro (€)" }, color = MaterialTheme.colorScheme.primary) },
+                    onSelect = { code -> vm.settings.update { copy(currency = code) } },
+                )
+            }
+        }
+        FormSection("Benachrichtigungen") {
+            de.pasukistudio.elyrabudget.notify.NotificationSettingsRow(vm) { showNotifications = true }
+        }
+        FormSection("Akzentfarbe", footer = "Eigene Farben sind Bestandteil von Elyra Budget Pro.") {
+            Box(Modifier.padding(17.dp)) {
+                ColorPicker(
+                    selected = when (settings.accent) {
+                        "custom" -> settings.customHex
+                        "blue" -> Presets.BRAND_LIGHT
+                        else -> Presets.all.firstOrNull { it.first == settings.accent }?.second ?: Presets.BRAND_LIGHT
+                    },
+                    onSelect = { value ->
+                        vm.settings.update {
+                            if (value.equals(Presets.BRAND_LIGHT, ignoreCase = true)) copy(accent = "blue")
+                            else copy(accent = "custom", customHex = value)
+                        }
+                    },
+                )
+            }
+        }
+        FormSection("Elyra Budget Pro") { ProSettingsSection(vm) }
+        FormSection("Hilfe & Support") {
+            LinkRow(Icons.Filled.Email, "Support per E-Mail", "mailto:support@pasukistudio.de?subject=Elyra%20Budget%20Support")
+        }
+        FormSection("Daten übertragen", footer = "Übertrage deine Daten lokal zwischen App-Versionen. Belege werden mitgesichert.") { DataTransferSection(vm) }
+        FormSection("Rechtliches") {
+            LinkRow(Icons.Filled.PanTool, "Datenschutz", "https://pasukistudio.de/datenschutz/")
+            FormDivider()
+            LinkRow(Icons.Filled.Description, "Nutzungsbedingungen", "https://play.google.com/about/play-terms/")
+        }
+        FormSection("Über Elyra Budget") {
+            FormRow("Version") { Text(de.pasukistudio.elyrabudget.BuildConfigInfo.VERSION, color = grey) }
+            FormDivider()
+            SettingsAction(Icons.Filled.AutoAwesome, "Was ist neu") { showWhatsNew = true }
+            FormDivider()
+            LinkRow(Icons.Filled.Code, "Projekt auf GitHub", "https://github.com/pasukistudio/elyra-budget")
+            FormDivider()
+            LinkRow(Icons.Filled.BugReport, "Fehler auf GitHub melden", "https://github.com/pasukistudio/elyra-budget/issues")
+        }
+    }
+    if (showWhatsNew) WhatsNewSheet { showWhatsNew = false }
 }

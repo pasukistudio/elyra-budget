@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,12 +44,14 @@ import de.pasukistudio.elyrabudget.ui.SwitchRow
 fun NotificationSettingsRow(vm: AppViewModel, onClick: () -> Unit) {
     val config by vm.settings.notifications.values.collectAsState()
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 17.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Benachrichtigungen", style = MaterialTheme.typography.bodyLarge)
+        androidx.compose.material3.Icon(Icons.Filled.NotificationsActive, null, tint = MaterialTheme.colorScheme.primary)
+        Text("Benachrichtigungen", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         Text(config.summary, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
     }
 }
 
