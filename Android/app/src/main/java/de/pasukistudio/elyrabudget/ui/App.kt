@@ -123,7 +123,7 @@ fun ElyraApp(vm: AppViewModel) {
         val openBudget = snapshot.budget(subId.removePrefix("budget:")).takeIf { subId.startsWith("budget:") }
         when {
             subId == "stats" -> StatisticsScreen(vm, snapshot, selected, month, { vm.month.value = it }, { sub = null })
-            subId == "archive" -> ArchiveScreen(snapshot, vm.repo, { sub = null })
+            subId == "archive" || subId == "archive-budgets" -> ArchiveScreen(snapshot, vm.repo, { sub = null }, budgetsOnly = subId == "archive-budgets")
             subId.startsWith("goal:") -> GoalDetailScreen(vm, snapshot, subId.removePrefix("goal:"), { editor = it }, { sub = null })
             openBudget != null -> BudgetDetailScreen(snapshot, openBudget, month, { vm.month.value = it }, { editor = it }, { sub = null })
             else -> sub = null
@@ -205,7 +205,7 @@ fun ElyraApp(vm: AppViewModel) {
                                             DropdownMenuItem(text = { Text("Neues Budget") }, leadingIcon = { Icon(Icons.Filled.Add, null) }, onClick = { menuOpen = false; editor = Editor.BudgetItem(null, selected) })
                                             DropdownMenuItem(text = { Text("Budgets verwalten") }, leadingIcon = { Icon(Icons.Filled.SwapVert, null) }, onClick = { menuOpen = false; budgetSort = true })
                                             androidx.compose.material3.HorizontalDivider()
-                                            DropdownMenuItem(text = { Text("Archivierte Budgets") }, leadingIcon = { Icon(Icons.Filled.Archive, null) }, onClick = { menuOpen = false; sub = "archive" })
+                                            DropdownMenuItem(text = { Text("Archivierte Budgets") }, leadingIcon = { Icon(Icons.Filled.Archive, null) }, onClick = { menuOpen = false; sub = "archive-budgets" })
                                         }
                                         else -> {
                                             DropdownMenuItem(text = { Text("Neues Sparziel") }, leadingIcon = { Icon(Icons.Filled.TrackChanges, null) }, onClick = { menuOpen = false; editor = Editor.Saving(null, selected) })
@@ -253,7 +253,7 @@ fun ElyraApp(vm: AppViewModel) {
                                 )
                             }
                             1 -> TransactionsScreen(snapshot, selected, month, { vm.month.value = it }, { editor = it }, { vm.repo.deleteTransaction(it) })
-                            2 -> BudgetsScreen(snapshot, selected, month, { vm.month.value = it }, { editor = it }, { sub = "budget:" + it.id }, { vm.repo.reorder(de.pasukistudio.elyrabudget.data.Table.BUDGETS, it) }, budgetSort) { budgetSort = it }
+                            2 -> BudgetsScreen(snapshot, selected, month, { vm.month.value = it }, { editor = it }, { sub = "budget:" + it.id }, { vm.repo.reorder(de.pasukistudio.elyrabudget.data.Table.BUDGETS, it) }, budgetSort, { budgetSort = it }, { vm.repo.archiveBudget(it, true) }, { vm.repo.deleteBudget(it) })
                             3 -> SavingsScreen(snapshot, selected, { editor = it }, { sub = "goal:" + it }, { vm.repo.reorder(de.pasukistudio.elyrabudget.data.Table.SAVINGS_GOALS, it) }, goalSort) { goalSort = it }
                             else -> FixedCostsScreen(snapshot, vm.repo, selected, { editor = it })
                         }
