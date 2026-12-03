@@ -7,6 +7,8 @@ struct CurrencyAmountTextField: UIViewRepresentable {
     @Binding var text: String
     let fontSize: CGFloat
     let decimalSeparator: String
+    /// Opens the number pad right away, for a new entry.
+    var focusOnAppear = false
 
     func makeCoordinator() -> Coordinator {
         Coordinator(text: $text, decimalSeparator: decimalSeparator)
@@ -26,6 +28,12 @@ struct CurrencyAmountTextField: UIViewRepresentable {
         field.minimumFontSize = 22
         field.font = .systemFont(ofSize: fontSize, weight: .semibold)
         field.text = text
+        if focusOnAppear {
+            // Only once the sheet has arrived can the field take the focus.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak field] in
+                field?.becomeFirstResponder()
+            }
+        }
         return field
     }
 
@@ -233,6 +241,7 @@ struct CurrencyAmountTextField: View {
     @Binding var text: String
     let fontSize: CGFloat
     let decimalSeparator: String
+    var focusOnAppear = false
 
     var body: some View {
         TextField("0\(decimalSeparator)00", text: $text)

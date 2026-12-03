@@ -1,0 +1,181 @@
+#if ACCOUNT
+import Foundation
+import Supabase
+
+/// The sync backend against the Supabase project.
+@MainActor
+struct SupabaseSyncBackend: SyncBackend {
+    private let client = BackendClient.shared
+    private let pageSize = 1_000
+
+    func householdIDs() async throws -> [UUID] {
+        let user = try await client.auth.session.user.id
+        let rows: [SyncRow] = try await client.from("household_members")
+            .select("household_id")
+            .eq("user_id", value: SyncFormat.key(user))
+            .execute()
+            .value
+        return rows.compactMap { $0.uuid("household_id") }
+    }
+
+    func sequence(of household: UUID) async throws -> Int {
+        try await client
+            .rpc("household_seq", params: ["household": SyncFormat.key(household)])
+            .execute()
+            .value
+    }
+
+    func rows(_ table: SyncTable, household: UUID, after: Int, upTo: Int) async throws -> [SyncRow] {
+        var result: [SyncRow] = []
+        while true {
+            let page: [SyncRow] = try await client.from(table.rawValue)
+                .select()
+                .eq(table.householdColumn, value: SyncFormat.key(household))
+                .gt("change_seq", value: after)
+                .lte("change_seq", value: upTo)
+                .order("change_seq")
+                .range(from: result.count, to: result.count + pageSize - 1)
+                .execute()
+                .value
+            result += page
+            if page.count < pageSize { return result }
+        }
+    }
+
+    func createHousehold(_ row: SyncRow) async throws {
+        // A plain insert: the membership only exists after the database
+        // trigger ran, so the new row cannot be returned yet.
+        do {
+            try await client.from(SyncTable.households.rawValue)
+                .insert(row, returning: .minimal)
+                .execute()
+        } catch let error as PostgrestError where error.code == "23505" {
+            // Duplicate key: someone else, for example the person this area
+            // was shared with via iCloud, already created it.
+            throw SyncError.householdBelongsToSomeoneElse
+        }
+    }
+
+    func upsert(_ rows: [SyncRow], into table: SyncTable) async throws {
+        try await client.from(table.rawValue)
+            .upsert(rows, returning: .minimal)
+            .execute()
+    }
+
+    func markDeleted(_ ids: [String], in table: SyncTable) async throws {
+        guard case .string(let now) = SyncFormat.timestamp(.now) else { return }
+        try await client.from(table.rawValue)
+            .update(["deleted_at": now], returning: .minimal)
+            .in("id", values: ids)
+            .execute()
+    }
+}
+
+extension SupabaseSyncBackend {
+    func accountRow(_ table: AccountSettingsTable) async throws -> SyncRow? {
+        let user = try await BackendClient.shared.auth.session.user.id
+        let rows: [SyncRow] = try await BackendClient.shared.from(table.rawValue)
+            .select()
+            .eq("id", value: SyncFormat.key(user))
+            .execute()
+            .value
+        return rows.first
+    }
+
+    func saveAccountRow(_ values: SyncRow, in table: AccountSettingsTable) async throws {
+        var row = values
+        row["id"] = SyncFormat.value(try await BackendClient.shared.auth.session.user.id)
+        try await BackendClient.shared.from(table.rawValue)
+            .upsert(row, returning: .minimal)
+            .execute()
+    }
+}
+
+extension SupabaseSyncBackend {
+    private var receipts: StorageFileApi {
+        BackendClient.shared.storage.from(SyncReceipt.bucket)
+    }
+
+    func uploadReceipt(_ data: Data, path: String) async throws {
+        do {
+            _ = try await receipts.upload(
+                path,
+                data: data,
+                options: FileOptions(contentType: SyncReceipt.contentType(of: data), upsert: true)
+            )
+        } catch let error as StorageError
+            where error.statusCode == "413" || error.message.contains("row-level security") {
+            throw SyncError.receiptRefused
+        }
+    }
+
+    func downloadReceipt(path: String) async throws -> Data? {
+        do {
+            return try await receipts.download(path: path)
+        } catch let error as StorageError where error.statusCode == "404" || error.error == "not_found" {
+            return nil
+        }
+    }
+
+    func deleteReceipts(_ paths: [String]) async throws {
+        _ = try await receipts.remove(paths: paths)
+    }
+
+    /// Removes the files of households only this account belongs to, before
+    /// the account and with it the households are deleted.
+    func deleteReceiptsOfOwnHouseholds() async throws {
+        for household in try await householdIDs() {
+            let members: [SyncRow] = try await BackendClient.shared.from("household_members")
+                .select("user_id")
+                .eq("household_id", value: SyncFormat.key(household))
+                .execute()
+                .value
+            guard members.count == 1 else { continue }
+            try await deleteReceipts(of: household)
+        }
+    }
+
+    /// Removes every file of one household.
+    func deleteReceipts(of household: UUID) async throws {
+        let folder = SyncFormat.key(household)
+        // One folder per transaction; repeat until none is left.
+        while true {
+            var paths: [String] = []
+            for entry in try await receipts.list(path: folder) {
+                for file in try await receipts.list(path: "\(folder)/\(entry.name)") {
+                    paths.append("\(folder)/\(entry.name)/\(file.name)")
+                }
+            }
+            guard !paths.isEmpty else { break }
+            try await deleteReceipts(paths)
+        }
+    }
+}
+
+/// Where the memory of the last sync is kept, one file per account.
+struct SyncStateStore {
+    let url: URL
+
+    init(user: UUID) {
+        url = URL.applicationSupportDirectory
+            .appending(path: "sync-state-\(SyncFormat.key(user)).json")
+    }
+
+    func load() -> SyncState {
+        guard let data = try? Data(contentsOf: url),
+              let state = try? JSONDecoder().decode(SyncState.self, from: data) else { return SyncState() }
+        return state
+    }
+
+    func remove() {
+        try? FileManager.default.removeItem(at: url)
+    }
+
+    func save(_ state: SyncState) throws {
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        try JSONEncoder().encode(state).write(to: url, options: .atomic)
+    }
+}
+#endif

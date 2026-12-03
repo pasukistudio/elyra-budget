@@ -49,3 +49,6 @@ playground.xcworkspace
 *.swp
 *.swo
 *~
+
+# Generated store screenshots
+AppStore/Screenshots/

@@ -4,6 +4,9 @@
     "" : {
 
     },
+    "-48,60 €" : {
+
+    },
     "·" : {
 
     },
@@ -29,6 +32,9 @@
     "%@ ist in Elyra Budget Pro enthalten." : {
 
     },
+    "%@ löschen" : {
+
+    },
     "%@ verschieben" : {
 
     },
@@ -41,7 +47,22 @@
     "%lld Buchungen werden importiert. Bestehende Buchungen bleiben unverändert." : {
 
     },
+    "%lld Prozent" : {
+
+    },
+    "%lld%%" : {
+
+    },
     "0,00" : {
+
+    },
+    "0,00 € von 23.000,00 €" : {
+
+    },
+    "0%@00" : {
+
+    },
+    "16. Aug. 2026" : {
 
     },
     "Ab %lld:00 Uhr" : {
@@ -62,6 +83,9 @@
     "Aktiv" : {
 
     },
+    "Aktuell wird das Standardbudget verwendet." : {
+
+    },
     "Akzentfarbe" : {
       "localizations" : {
         "en" : {
@@ -72,7 +96,7 @@
         }
       }
     },
-    "Alle Tage" : {
+    "Alle Budgetbereiche" : {
 
     },
     "Alle verfügbaren Pro-Funktionen sind aktiv." : {
@@ -87,7 +111,7 @@
     "Anpassen" : {
 
     },
-    "Anteil" : {
+    "Arbeitsbereich" : {
 
     },
     "Archiv" : {
@@ -109,12 +133,6 @@
 
     },
     "Archivierten Eintrag löschen?" : {
-
-    },
-    "Art" : {
-
-    },
-    "Auf Budget buchen" : {
 
     },
     "Aufrundung aktivieren" : {
@@ -139,6 +157,9 @@
 
     },
     "Auszahlung" : {
+
+    },
+    "Auszahlung buchen" : {
 
     },
     "Automatisch %@" : {
@@ -223,6 +244,9 @@
     "Bereiche verwalten" : {
 
     },
+    "Bereite einen CloudKit-Link für „%@“ vor." : {
+
+    },
     "Bericht nicht möglich" : {
 
     },
@@ -230,6 +254,9 @@
 
     },
     "Beschreibung" : {
+
+    },
+    "Bestehende Daten erscheinen erst, wenn iCloud sie liefert (zum Beispiel nach freiem iCloud-Speicher oder Internetverbindung). Was du jetzt neu anlegst, kann dann doppelt vorhanden sein. Es wird nichts gelöscht." : {
 
     },
     "Bestehende Daten ersetzen" : {
@@ -245,6 +272,9 @@
 
     },
     "Blau" : {
+
+    },
+    "BMW S1000RR" : {
 
     },
     "Buchung" : {
@@ -271,7 +301,13 @@
     "Buchungen automatisch aufrunden?" : {
 
     },
+    "Buchungen suchen" : {
+
+    },
     "Buchungsaktionen" : {
+
+    },
+    "Buchungsart" : {
 
     },
     "Buchungstyp" : {
@@ -287,6 +323,9 @@
 
     },
     "Budget bearbeiten" : {
+
+    },
+    "Budget diesen Monat" : {
 
     },
     "Budget endgültig löschen?" : {
@@ -316,7 +355,13 @@
     "Budgetbereich %@" : {
 
     },
+    "Budgetbereich auswählen" : {
+
+    },
     "Budgetbereiche" : {
+
+    },
+    "Budgetbereiche verwalten" : {
 
     },
     "Budgetname" : {
@@ -367,6 +412,9 @@
     "Das Pro-Angebot ist noch nicht im App Store konfiguriert." : {
 
     },
+    "Das Standardbudget wird für alle Monate verwendet, für die du keinen eigenen Monatswert festlegst." : {
+
+    },
     "Dashboard-Seite %lld von 2" : {
 
     },
@@ -407,10 +455,16 @@
     "Deine Einnahmen und Ausgaben erscheinen hier." : {
 
     },
-    "Deine Finanzdaten bleiben geschützt." : {
+    "Deine Finanzen im Blick" : {
 
     },
     "Deine Finanzen, einfach im Blick" : {
+
+    },
+    "Deine kostenlose 7-Tage-Testphase auf dem Mac ist abgelaufen. Kaufe Pro, um deine Budgets, Buchungen und alle Pro-Funktionen weiter auf dem Mac zu nutzen." : {
+
+    },
+    "Dem Budget gutschreiben" : {
 
     },
     "Der Bereich %@ und alle darin enthaltenen Daten werden dauerhaft gelöscht." : {
@@ -428,7 +482,10 @@
     "Detaillierte Sparprognosen sind in Pro verfügbar." : {
 
     },
-    "Die Auszahlung wird als Einnahme im ausgewählten Budget erfasst." : {
+    "Die App wartet auf den sicheren Import deiner bestehenden Daten. Es wurde noch nichts überschrieben." : {
+
+    },
+    "Die Auszahlung wird dem ausgewählten Budget gutgeschrieben." : {
 
     },
     "Die Buchung „%@“ wird dauerhaft gelöscht." : {
@@ -437,10 +494,16 @@
     "Die Einzahlung wird als Ausgabe vom ausgewählten Budget erfasst." : {
 
     },
-    "Die Farben zeigen, wie viel des Monatsbudgets bereits verwendet wurde." : {
+    "Die Farben der Budgetkarte zeigen, wie viel dieses Bereichs bereits verwendet wurde." : {
 
     },
-    "Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Dieser Schritt kann nicht rückgängig gemacht werden." : {
+    "Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Bestehende iCloud-Daten werden nicht gelöscht; wiederhergestellte geteilte Bereiche müssen anschließend bewusst neu geteilt werden." : {
+
+    },
+    "Dieser Betrag gilt nur für %@. In allen anderen Monaten wird das Standardbudget verwendet." : {
+
+    },
+    "Dieses Budget gilt automatisch für Monate ohne eigene Anpassung." : {
 
     },
     "Du erhältst am Fälligkeitstag eine lokale Mitteilung." : {
@@ -476,6 +539,9 @@
     "Eigene Farben sind Bestandteil von Elyra Budget Pro." : {
 
     },
+    "Ein neuer Monat hat begonnen. Lege jetzt dein Budget für %@ fest." : {
+
+    },
     "Ein Sparziel benötigt einen Zielbetrag." : {
 
     },
@@ -488,6 +554,15 @@
     "Einführung ansehen" : {
 
     },
+    "Einladungslink teilen" : {
+
+    },
+    "Einnahmen" : {
+
+    },
+    "Einnahmen und Ausgaben der letzten sechs Monate" : {
+
+    },
     "Einstellungen" : {
       "localizations" : {
         "en" : {
@@ -498,28 +573,37 @@
         }
       }
     },
+    "Einstellungen öffnen" : {
+
+    },
     "Einzahlen" : {
+
+    },
+    "Elyra Budget" : {
 
     },
     "Elyra Budget hilft dir, Budgets, Buchungen, Fixkosten und Sparziele an einem Ort zu organisieren." : {
 
     },
-    "Elyra Budget ist gesperrt" : {
-
-    },
     "Elyra Budget Pro" : {
 
     },
-    "Elyra Budget startet mit iOS. Eine optimierte iPadOS-Version und die Mac-App folgen nach einer eigenen Testphase. Die Mac-App kann zunächst 7 Tage kostenlos getestet werden und benötigt danach Pro." : {
+    "Elyra Budget Pro erforderlich" : {
 
     },
-    "Elyra Budget wird beim Verlassen der App geschützt." : {
+    "Elyra Budget Pro freischalten" : {
+
+    },
+    "Elyra Budget startet mit iOS. Eine optimierte iPadOS-Version und die Mac-App folgen nach einer eigenen Testphase. Die Mac-App kann zunächst 7 Tage kostenlos getestet werden und benötigt danach Pro." : {
 
     },
     "Endgültig löschen" : {
 
     },
     "Entfernen" : {
+
+    },
+    "Erneut versuchen" : {
 
     },
     "Erscheinungsbild" : {
@@ -540,12 +624,6 @@
     "Export nicht möglich" : {
 
     },
-    "Face ID-/Touch-ID-Sperre" : {
-
-    },
-    "Face ID-/Touch-ID-Sperre mit Pro" : {
-
-    },
     "Fällig" : {
 
     },
@@ -555,10 +633,25 @@
     "Fehler ausblenden" : {
 
     },
+    "Fehler für geteilte Bereiche ausblenden" : {
+
+    },
     "Fertig" : {
 
     },
     "Festlegen" : {
+
+    },
+    "Filter" : {
+
+    },
+    "Filter zurücksetzen" : {
+
+    },
+    "Filtern" : {
+
+    },
+    "Finanzielle Einblicke" : {
 
     },
     "Fixkosten" : {
@@ -591,6 +684,9 @@
     "Fixkosten-Erinnerungen werden direkt bei der jeweiligen Fixkostenregel gesteuert." : {
 
     },
+    "Fortschritt" : {
+
+    },
     "Foto oder PDF hinzufügen" : {
 
     },
@@ -606,16 +702,28 @@
     "Freie Rücklagen" : {
 
     },
+    "Freigabe konnte nicht vorbereitet werden" : {
+
+    },
+    "Freigabe vorbereiten" : {
+
+    },
     "Freigabe wird vorbereitet …" : {
 
     },
     "Füge die erste Einzahlung für dieses %@ hinzu." : {
 
     },
+    "Für %@ kannst du das Standardbudget einmalig überschreiben." : {
+
+    },
     "Für diese Fixkosten wurden noch keine Buchungen oder geplanten Termine gefunden." : {
 
     },
     "Für diesen Bereich ist noch kein Monatsbudget festgelegt." : {
+
+    },
+    "Gedrückt halten" : {
 
     },
     "Gesamt" : {
@@ -633,10 +741,19 @@
     "Gespart" : {
 
     },
+    "Geteilte Bereiche aktualisiert" : {
+
+    },
+    "Geteilte Bereiche: %@" : {
+
+    },
     "Geteilte Budgetbereiche" : {
 
     },
     "Grau" : {
+
+    },
+    "Größte Ausgabe" : {
 
     },
     "Grün" : {
@@ -678,6 +795,9 @@
     "Guten Nachmittag," : {
 
     },
+    "Halte eine Karte oder einen Eintrag länger gedrückt, um ein Untermenü zu öffnen." : {
+
+    },
     "Häufigkeit" : {
 
     },
@@ -694,6 +814,12 @@
 
     },
     "Hinzugefügt" : {
+
+    },
+    "iCloud" : {
+
+    },
+    "iCloud-Daten werden noch vorbereitet" : {
 
     },
     "iCloud-Synchronisierung" : {
@@ -738,7 +864,7 @@
     "Indigo" : {
 
     },
-    "Individuellen Monatswert verwenden" : {
+    "Individueller Betrag für %@" : {
 
     },
     "Intervall" : {
@@ -757,7 +883,13 @@
         }
       }
     },
+    "Jeden Monat automatisch" : {
+
+    },
     "Jetzt buchen" : {
+
+    },
+    "Kategorie" : {
 
     },
     "Kauf nicht möglich" : {
@@ -802,9 +934,6 @@
     "Keine variablen Buchungen in diesem Monat" : {
 
     },
-    "Kontingent für diesen Monat" : {
-
-    },
     "Lege regelmäßige Ausgaben an und behalte deine monatliche Belastung im Blick." : {
 
     },
@@ -847,9 +976,6 @@
     "Mit einer Beispielbuchung siehst du direkt, wie Einnahmen und Ausgaben in Elyra Budget funktionieren." : {
 
     },
-    "Mit Face ID oder Touch ID entsperren" : {
-
-    },
     "Möchtest du die Einführung von Elyra Budget noch einmal ansehen?" : {
 
     },
@@ -869,9 +995,6 @@
     "Monatlicher Sparbetrag" : {
 
     },
-    "Monatliches Kontingent" : {
-
-    },
     "Monatsbericht als PDF teilen" : {
 
     },
@@ -884,13 +1007,16 @@
     "Monatsbudget festlegen" : {
 
     },
-    "Monatsbudget für (selectedGroup.name)" : {
+    "Monatsbudgets für %@" : {
 
     },
-    "Monatsbudgets für (monthTitle)" : {
+    "Monatsverlauf" : {
 
     },
     "Nach diesem Datum wird die Fixkostenbuchung wieder fällig." : {
+
+    },
+    "Nach links wischen" : {
 
     },
     "Nach oben oder unten ziehen" : {
@@ -930,6 +1056,9 @@
     "Neuer Bereich" : {
 
     },
+    "Neuer Budgetbereich" : {
+
+    },
     "Neues Budget" : {
 
     },
@@ -943,9 +1072,6 @@
 
     },
     "Neues Sparziel" : {
-
-    },
-    "Nicht angepasste Monate verwenden automatisch den Standardwert." : {
 
     },
     "Noch keine aktiven Sparziele oder freien Rücklagen." : {
@@ -981,13 +1107,22 @@
     "Notiz (optional)" : {
 
     },
-    "Nur dieser Tag" : {
-
-    },
     "Nur verknüpfen" : {
 
     },
     "Nutzungsbedingungen (EULA)" : {
+
+    },
+    "Ø pro Tag" : {
+
+    },
+    "Offene Fixkosten" : {
+
+    },
+    "Ohne iCloud-Daten fortfahren" : {
+
+    },
+    "Ohne iCloud-Daten fortfahren?" : {
 
     },
     "OK" : {
@@ -1050,7 +1185,7 @@
     "Projekt auf GitHub" : {
 
     },
-    "Prüfe Identität …" : {
+    "Prüfe deine iCloud-Verbindung und versuche es erneut." : {
 
     },
     "Rechtliches" : {
@@ -1074,10 +1209,7 @@
     "Schnellaktionen" : {
 
     },
-    "Schritt %lld von 6" : {
-
-    },
-    "Sicherheit" : {
+    "Schritt %lld von 8" : {
 
     },
     "Sobald eine Ausgabe regelmäßig wiederkehrt, wird sie hier vorgeschlagen." : {
@@ -1128,7 +1260,16 @@
     "Speichern fehlgeschlagen" : {
 
     },
-    "Standard pro Monat" : {
+    "Standard" : {
+
+    },
+    "Standardbudget" : {
+
+    },
+    "Standardbudget verwenden" : {
+
+    },
+    "Stärkstes Budget" : {
 
     },
     "Startdatum" : {
@@ -1140,6 +1281,15 @@
     "Statistiken und Monatsberichte" : {
 
     },
+    "Status" : {
+
+    },
+    "Suche schließen" : {
+
+    },
+    "Supermarkt" : {
+
+    },
     "Supermarkt · 48,60 €" : {
 
     },
@@ -1149,10 +1299,10 @@
     "System" : {
 
     },
-    "Tag" : {
+    "Tag auswählen" : {
 
     },
-    "Tag auswählen" : {
+    "Tage" : {
 
     },
     "Teile dein Gesamtbudget auf, zum Beispiel für Lebensmittel oder Freizeit." : {
@@ -1165,6 +1315,9 @@
 
     },
     "Trage Einnahmen und Ausgaben ein – Elyra zeigt dir, was noch verfügbar ist." : {
+
+    },
+    "Trotzdem fortfahren" : {
 
     },
     "Türkis" : {
@@ -1192,6 +1345,9 @@
 
     },
     "Verbleibend" : {
+
+    },
+    "Verbrauch" : {
 
     },
     "Verfügbar" : {
@@ -1264,6 +1420,9 @@
 
     },
     "Willkommen zurück" : {
+
+    },
+    "Wische eine Karte nach links, um weitere Inhalte oder Funktionen zu sehen." : {
 
     },
     "Ziehe den Griff links, um die Reihenfolge der Budgets zu ändern." : {

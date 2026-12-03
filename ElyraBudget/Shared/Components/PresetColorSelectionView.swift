@@ -8,9 +8,10 @@ struct PresetColorSelectionView: View {
     @Binding var selection: String
     var title: LocalizedStringResource = "Icon-Farbe"
     var onSelectionChanged: ((String) -> Void)? = nil
+    // The app's green and ten presets fit into two rows of six.
     var columns: [GridItem] = Array(
-        repeating: GridItem(.flexible(), spacing: 8),
-        count: 5
+        repeating: GridItem(.flexible(), spacing: 4),
+        count: 6
     )
 
     @State private var showingProUpgrade = false
@@ -38,10 +39,14 @@ struct PresetColorSelectionView: View {
                 .foregroundStyle(.secondary)
 
             LazyVGrid(columns: columns, spacing: 10) {
+                swatch(hex: BrandColor.lightHex, color: BrandColor.color, title: "Elyra-Grün")
                 ForEach(ColorPreset.allCases) { preset in
-                    presetButton(preset)
+                    swatch(hex: preset.hex, color: preset.color, title: preset.title)
                 }
             }
+
+            Divider()
+                .padding(.vertical, 4)
 
             if proAccess.hasPro {
                 ColorPicker(
@@ -78,18 +83,18 @@ struct PresetColorSelectionView: View {
         }
     }
 
-    private func presetButton(_ preset: ColorPreset) -> some View {
-        let isSelected = selection.caseInsensitiveCompare(preset.hex) == .orderedSame
+    private func swatch(hex: String, color: Color, title: LocalizedStringResource) -> some View {
+        let isSelected = selection.caseInsensitiveCompare(hex) == .orderedSame
 
         return Button {
                 withAnimation(.easeInOut(duration: 0.15)) {
-                    selection = preset.hex
-                    onSelectionChanged?(preset.hex)
+                    selection = hex
+                    onSelectionChanged?(hex)
                 }
         } label: {
             ZStack {
                 Circle()
-                    .fill(preset.color)
+                    .fill(color)
                     .frame(width: 36, height: 36)
 
                 if isSelected {
@@ -101,7 +106,7 @@ struct PresetColorSelectionView: View {
             .frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(preset.title)
+        .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

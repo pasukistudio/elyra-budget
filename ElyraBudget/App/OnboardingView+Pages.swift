@@ -1,0 +1,280 @@
+import SwiftData
+import SwiftUI
+import os
+
+extension OnboardingView {
+    var welcomePage: some View {
+        OnboardingPage(
+            title: "Deine Finanzen, einfach im Blick",
+            systemImage: "chart.pie.fill",
+            description: "Budgets, Buchungen, Fixkosten und Sparziele an einem Ort."
+        ) {
+            VStack(alignment: .leading, spacing: 8) {
+                TextField("Dein Name (freiwillig)", text: $name)
+                    .textFieldStyle(.roundedBorder)
+                    .textContentType(.name)
+                    .submitLabel(.done)
+                    .focused($focusedField, equals: .name)
+                Text("Er erscheint in der Begrüßung.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    var templatesPage: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                OnboardingPageHeader(
+                    title: "Dein Monatsrahmen",
+                    systemImage: "square.grid.2x2.fill",
+                    description: "Das Gesamtbudget ist dein monatlicher Rahmen. Budgets zeigen dir, wofür du ihn ausgibst."
+                )
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Gesamtbudget pro Monat")
+                        .font(.headline)
+                    TextField("Zum Beispiel 1.800 €", text: $monthlyBudgetText)
+                        .textFieldStyle(.roundedBorder)
+                        .focused($focusedField, equals: .monthlyBudget)
+                        #if os(iOS)
+                        .keyboardType(.decimalPad)
+                        #endif
+                    Text("Du kannst den Betrag später für jeden Monat anpassen.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Text("Budgets zum Start (freiwillig)")
+                    .font(.title3.bold())
+                    .padding(.top, 4)
+
+                ForEach(Self.templates) { template in
+                    Button {
+                        if selectedTemplates.contains(template.id) {
+                            selectedTemplates.remove(template.id)
+                        } else {
+                            selectedTemplates.insert(template.id)
+                        }
+                    } label: {
+                        HStack(spacing: 12) {
+                            IconBadgeView(
+                                iconName: template.iconName,
+                                color: Color(hexString: template.iconColorHex),
+                                size: 42
+                            )
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(template.name)
+                                    .font(.headline)
+                                    .foregroundStyle(.primary)
+                                Text(template.limit, format: .currency(code: currencyCode))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                            Spacer()
+                            Image(systemName: selectedTemplates.contains(template.id) ? "checkmark.circle.fill" : "circle")
+                                .font(.title3)
+                                .foregroundStyle(selectedTemplates.contains(template.id) ? Color.accentColor : .secondary)
+                        }
+                        .padding(12)
+                        .background(cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .stroke(
+                                    selectedTemplates.contains(template.id) ? Color.accentColor : .clear,
+                                    lineWidth: 2
+                                )
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Text("Du kannst Budgets, Währung und weitere Einstellungen später jederzeit ändern.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .padding()
+        }
+    }
+
+    var examplesPage: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                OnboardingPageHeader(
+                    title: "Zum Ausprobieren",
+                    systemImage: "sparkles",
+                    description: "Alles hier ist freiwillig. Beispiele kannst du später ändern oder löschen."
+                )
+
+                exampleToggle(
+                    isOn: $includeExampleTransaction,
+                    systemImage: "cart.fill",
+                    color: .orange,
+                    title: "Beispielbuchung",
+                    text: "Supermarkt · 48,60 €"
+                )
+
+                exampleSelectionSection(
+                    title: "Sparziele",
+                    description: "Wofür du regelmäßig Geld zurücklegst.",
+                    examples: Self.savingsExamples,
+                    selection: $selectedSavingsExamples
+                )
+
+                exampleSelectionSection(
+                    title: "Fixkosten",
+                    description: "Was jeden Monat wiederkehrt.",
+                    examples: Self.fixedCostExamples,
+                    selection: $selectedFixedCostExamples
+                )
+            }
+            .padding()
+        }
+    }
+
+    /// With the account the page also says
+    /// what it takes to use several devices.
+    private var readyDescription: LocalizedStringKey {
+        #if ACCOUNT
+        "Drei Dinge, die dir den Start leichter machen.\n\nMehrere Geräte? Mit einem Konto (Einstellungen › Konto) gleichen sie sich ab. Ohne Konto bleibt alles auf diesem Gerät."
+        #else
+        "Drei Dinge, die dir den Start leichter machen."
+        #endif
+    }
+
+    var readyPage: some View {
+        OnboardingPage(
+            title: "Alles bereit",
+            systemImage: "checkmark",
+            description: readyDescription
+        ) {
+            VStack(spacing: 8) {
+                onboardingInfoCard(
+                    systemImage: "plus",
+                    color: .accentColor,
+                    title: "Oben rechts",
+                    text: "Neue Buchung, Budget, Fixkosten oder Sparziel."
+                )
+                onboardingInfoCard(
+                    systemImage: "square.grid.2x2.fill",
+                    color: .teal,
+                    title: "Oben links",
+                    text: "Budgetbereiche und Einstellungen."
+                )
+                onboardingInfoCard(
+                    systemImage: "hand.tap.fill",
+                    color: .orange,
+                    title: "Gedrückt halten",
+                    text: "Einträge bearbeiten, archivieren oder löschen."
+                )
+            }
+        }
+    }
+
+    func onboardingInfoCard(
+        systemImage: String,
+        color: Color,
+        title: LocalizedStringKey,
+        text: LocalizedStringKey
+    ) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: systemImage)
+                .foregroundStyle(color)
+                .frame(width: 24)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.subheadline.weight(.semibold))
+                Text(text)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    func exampleToggle(
+        isOn: Binding<Bool>,
+        systemImage: String,
+        color: Color,
+        title: LocalizedStringKey,
+        text: LocalizedStringKey
+    ) -> some View {
+        Toggle(isOn: isOn) {
+            HStack(spacing: 10) {
+                Image(systemName: systemImage)
+                    .foregroundStyle(color)
+                    .frame(width: 24)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.subheadline.weight(.semibold))
+                    Text(text)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .toggleStyle(.switch)
+        .padding(12)
+        .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    func exampleSelectionSection(
+        title: LocalizedStringKey,
+        description: LocalizedStringKey,
+        examples: [StarterExample],
+        selection: Binding<Set<String>>
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title).font(.subheadline.bold())
+            Text(description)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            ForEach(examples) { example in
+                let isSelected = selection.wrappedValue.contains(example.id)
+                Button {
+                    if isSelected {
+                        selection.wrappedValue.remove(example.id)
+                    } else {
+                        selection.wrappedValue.insert(example.id)
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        IconBadgeView(
+                            iconName: example.iconName,
+                            color: Color(hexString: example.iconColorHex),
+                            size: 34
+                        )
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(example.title)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            Text(example.description)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                        Spacer(minLength: 0)
+                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(isSelected ? Color.accentColor : .secondary)
+                    }
+                    .padding(10)
+                    .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .stroke(isSelected ? Color.accentColor : .clear, lineWidth: 2)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}

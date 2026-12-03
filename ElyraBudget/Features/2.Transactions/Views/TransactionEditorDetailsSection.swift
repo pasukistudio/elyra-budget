@@ -24,6 +24,7 @@ struct TransactionEditorDetailsSection: View {
                     Spacer(minLength: 8)
 
                     Button {
+                        closeKeyboard()
                         withAnimation(.easeInOut(duration: 0.16)) {
                             showingBudgetMenu.toggle()
                         }

@@ -1,4 +1,6 @@
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 
 enum TransactionReceiptService {
     nonisolated private static let directoryName = "TransactionReceipts"
@@ -12,6 +14,24 @@ enum TransactionReceiptService {
         return filename
     }
 
+    /// Stores a photo from the camera or the photo library, already reduced.
+    /// It expects JPEG, so the file name matches the content.
+    static func importPhoto(_ jpeg: Data, date: Date = .now) throws -> (filename: String, data: Data) {
+        let data = reducedImageData(jpeg) ?? jpeg
+        let day = date.formatted(.iso8601.year().month().day())
+        let filename = "\(UUID().uuidString)-Beleg-\(day).jpg"
+        try data.write(to: receiptDirectory().appendingPathComponent(filename), options: .atomic)
+        return (filename, data)
+    }
+
+    /// The name without the ID that keeps stored files apart.
+    nonisolated static func displayName(for filename: String) -> String {
+        let parts = filename.split(separator: "-", maxSplits: 5, omittingEmptySubsequences: false)
+        guard parts.count == 6, UUID(uuidString: parts[0..<5].joined(separator: "-")) != nil,
+              !parts[5].isEmpty else { return filename }
+        return String(parts[5])
+    }
+
     nonisolated static func url(for filename: String) -> URL? {
         try? receiptDirectory().appendingPathComponent(filename)
     }
@@ -19,6 +39,53 @@ enum TransactionReceiptService {
     nonisolated static func data(for filename: String) -> Data? {
         guard let url = url(for: filename) else { return nil }
         return try? Data(contentsOf: url)
+    }
+
+    /// Receipt bytes that travel through iCloud. Photos from the camera are
+    /// several MB each and count against the iCloud storage of the account
+    /// that owns a shared area (and again against the user's own storage via
+    /// the SwiftData mirror). Images are therefore downscaled; PDFs and
+    /// unreadable files are returned unchanged.
+    nonisolated static func syncableData(for filename: String) -> Data? {
+        guard let data = data(for: filename) else { return nil }
+        return reducedImageData(data) ?? data
+    }
+
+    /// The size receipts are kept in: readable, and small enough to store.
+    nonisolated static func reducedImageData(_ data: Data) -> Data? {
+        downscaledImageData(data, maxPixelSize: 1_600, quality: 0.5)
+    }
+
+    nonisolated static func downscaledImageData(
+        _ data: Data,
+        maxPixelSize: Int,
+        quality: Double
+    ) -> Data? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              CGImageSourceGetCount(source) > 0 else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+            return nil
+        }
+        let output = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(
+            output,
+            UTType.jpeg.identifier as CFString,
+            1,
+            nil
+        ) else { return nil }
+        CGImageDestinationAddImage(
+            destination,
+            image,
+            [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary
+        )
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        // Never make a file larger than it already is.
+        return output.length < data.count ? output as Data : nil
     }
 
     static func temporaryURL(for filename: String, data: Data) throws -> URL {

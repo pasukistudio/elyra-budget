@@ -143,18 +143,7 @@ enum TransactionImportService {
 
     private nonisolated static func amount(at index: Int, values: [String]) -> Decimal? {
         guard let value = value(at: index, values: values) else { return nil }
-        let trimmed = value
-            .replacingOccurrences(of: "€", with: "")
-            .replacingOccurrences(of: " ", with: "")
-        let cleaned: String
-        if trimmed.contains(",") {
-            cleaned = trimmed
-                .replacingOccurrences(of: ".", with: "")
-                .replacingOccurrences(of: ",", with: ".")
-        } else {
-            cleaned = trimmed
-        }
-        return Decimal(string: cleaned, locale: Locale(identifier: "en_US_POSIX"))
+        return AmountParser.parse(value)
     }
 
     private nonisolated static func transactionType(at index: Int?, values: [String]) -> TransactionType {

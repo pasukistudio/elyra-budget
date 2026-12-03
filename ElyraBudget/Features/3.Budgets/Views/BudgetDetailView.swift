@@ -30,6 +30,7 @@ struct BudgetDetailView: View {
     @State private var selectedMonth: Date
     @State private var showingMonthPicker = false
     @State private var showingNewTransaction = false
+    @State private var showingBudgetEditor = false
     @State private var editingTransaction: Transaction?
     @State private var transactionToDelete: Transaction?
 
@@ -55,6 +56,11 @@ struct BudgetDetailView: View {
             .padding(.horizontal, 17)
             .padding(.top, 14)
             .padding(.bottom, 40)
+            #if os(macOS)
+            .frame(maxWidth: 1_120)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 28)
+            #endif
         }
         .scrollIndicators(.hidden)
         .background(pageBackground)
@@ -101,6 +107,9 @@ struct BudgetDetailView: View {
             MonthPickerSheet(
                 selectedDate: $selectedMonth
             )
+        }
+        .sheet(isPresented: $showingBudgetEditor) {
+            BudgetEditorView(budget: budget)
         }
         .sheet(isPresented: $showingNewTransaction) {
             TransactionEditorView(
@@ -193,7 +202,8 @@ struct BudgetDetailView: View {
             refundAmount: refundAmount,
             occupiedAmount: occupiedAmount,
             remainingAmount: remainingAmount,
-            visualProgress: visualProgress
+            visualProgress: visualProgress,
+            onEdit: { showingBudgetEditor = true }
         )
     }
 
@@ -346,7 +356,7 @@ struct BudgetDetailView: View {
                 return result
             }
 
-            return result + transaction.amount
+            return result + abs(transaction.amount)
         }
     }
 
@@ -359,12 +369,14 @@ struct BudgetDetailView: View {
                 return result
             }
 
-            return result + transaction.amount
+            return result + abs(transaction.amount)
         }
     }
 
     private var occupiedAmount: Decimal {
-        expenseAmount - refundAmount
+        monthTransactions.reduce(.zero) { result, transaction in
+            result + budget.budgetImpact(for: transaction)
+        }
     }
 
     private var remainingAmount: Decimal {
@@ -458,39 +470,23 @@ struct BudgetDetailView: View {
     private func deleteTransaction(
         _ transaction: Transaction
     ) {
-        modelContext.delete(transaction)
-
         do {
-            try modelContext.save()
-            transactionToDelete = nil
+            try SwiftDataTransactionRepository(modelContext: modelContext).delete(transaction)
         } catch {
             AppLogger.persistence.error(
                 "Buchung konnte nicht gelöscht werden: \(error)"
             )
         }
+        transactionToDelete = nil
     }
 
     // MARK: - Akzentfarbe
 
     private var effectiveAccentColor: Color {
-        guard let settings = userSettings.first else {
-            return ColorPreset.blue.color
-        }
-
-        let accentColor = AppAccentColor(
-            rawValue: settings.accentColorRawValue
-        ) ?? .blue
-
-        switch accentColor {
-        case .custom:
-            return Color(
-                hexString: settings.customAccentHex
-            )
-
-        default:
-            return accentColor.color
-                ?? ColorPreset.blue.color
-        }
+        BrandColor.accent(
+            rawValue: userSettings.first?.accentColorRawValue,
+            customHex: userSettings.first?.customAccentHex ?? ""
+        )
     }
 
     // MARK: - Darstellung

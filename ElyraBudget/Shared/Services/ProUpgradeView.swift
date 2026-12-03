@@ -19,7 +19,6 @@ struct ProUpgradeView: View {
                 VStack(spacing: 24) {
                     hero
                     benefits
-                    platformNote
                     planSelection
                     purchaseAction
                 }
@@ -55,7 +54,7 @@ struct ProUpgradeView: View {
                 RoundedRectangle(cornerRadius: 28, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: [.accentColor, .blue],
+                            colors: [.accentColor, .accentColor.opacity(0.7)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -77,21 +76,55 @@ struct ProUpgradeView: View {
     }
 
     private var benefits: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            benefit("Detaillierte Prognosen", systemImage: "chart.line.uptrend.xyaxis")
-            benefit("CSV- und PDF-Export", systemImage: "doc.richtext")
-            benefit("CSV-Import", systemImage: "square.and.arrow.down")
-            benefit("Face ID-/Touch-ID-Sperre", systemImage: "faceid")
-            benefit("Statistiken und Monatsberichte", systemImage: "chart.xyaxis.line")
-            benefit("Belege an Buchungen", systemImage: "paperclip")
-            benefit("Wiederkehrende Buchungen erkennen", systemImage: "arrow.triangle.2.circlepath")
-            benefit("Geteilte Budgetbereiche", systemImage: "person.2.badge.plus")
-            benefit("Eigene Akzentfarben", systemImage: "paintpalette.fill")
-            benefit("Mehr Kontrolle über deine Planung", systemImage: "slider.horizontal.3")
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Das ist enthalten").font(.headline)
+                Spacer()
+                Text("Frei").frame(width: 44)
+                Text("Pro").frame(width: 44).bold()
+            }
+            .font(.subheadline)
+
+            comparison("Buchungen, Budgets, Fixkosten, Sparziele", free: true)
+            comparison("Datensicherung und deine Geräte", free: true)
+            comparison("Einladung in einen Haushalt annehmen", free: true)
+            Divider()
+            comparison("Haushalt teilen", detail: "Eine Person zahlt, Eingeladene nichts")
+            comparison("Statistiken und Monatsberichte")
+            comparison("Sparprognosen und Hinweise dazu")
+            comparison("CSV-Import, CSV- und PDF-Export")
+            comparison("Belege an Buchungen")
+            comparison("Wiederkehrende Buchungen erkennen")
+            comparison("Eigene Farben")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private func comparison(
+        _ title: LocalizedStringKey,
+        detail: LocalizedStringKey? = nil,
+        free: Bool = false
+    ) -> some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                if let detail {
+                    Text(detail).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 8)
+            Image(systemName: free ? "checkmark" : "minus")
+                .foregroundStyle(free ? Color.accentColor : .secondary)
+                .frame(width: 44)
+                .accessibilityLabel(free ? "frei enthalten" : "nicht frei")
+            Image(systemName: "checkmark")
+                .foregroundStyle(.tint)
+                .frame(width: 44)
+                .accessibilityLabel("in Pro enthalten")
+        }
+        .font(.subheadline)
     }
 
     private var purchaseAction: some View {
@@ -103,8 +136,14 @@ struct ProUpgradeView: View {
                 Button {
                     Task { await proAccess.purchase(plan: proAccess.selectedPlan) }
                 } label: {
-                    Text("Pro kaufen – \(product.displayPrice)")
-                        .frame(maxWidth: .infinity)
+                    Group {
+                        if let days = proAccess.selectedTrialDays {
+                            Text("\(days) Tage kostenlos testen")
+                        } else {
+                            Text("Pro kaufen – \(product.displayPrice)")
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
@@ -132,6 +171,17 @@ struct ProUpgradeView: View {
             }
             .buttonStyle(.borderless)
             .disabled(proAccess.isRestoringPurchases)
+
+            #if STOREKIT_DIAGNOSTICS
+            NavigationLink("Kaufdiagnose") { StoreDiagnosticsView() }
+                .font(.footnote)
+            #endif
+
+            if let days = proAccess.selectedTrialDays, let product = proAccess.selectedProduct {
+                Text("\(days) Tage kostenlos, danach \(product.displayPrice). Während der Testphase jederzeit kündbar.")
+                    .font(.footnote)
+                    .multilineTextAlignment(.center)
+            }
 
             Text("Du kannst Pro später jederzeit in deinen Apple‑Account‑Einstellungen verwalten.")
                 .font(.caption)
@@ -208,24 +258,6 @@ struct ProUpgradeView: View {
         }
     }
 
-    private var platformNote: some View {
-        Label {
-            Text("Elyra Budget startet mit iOS. Eine optimierte iPadOS-Version und die Mac-App folgen nach einer eigenen Testphase. Die Mac-App kann zunächst 7 Tage kostenlos getestet werden und benötigt danach Pro.")
-        } icon: {
-            Image(systemName: "info.circle.fill")
-                .foregroundStyle(.tint)
-        }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-    }
-
-    private func benefit(_ title: LocalizedStringKey, systemImage: String) -> some View {
-        Label(title, systemImage: systemImage)
-            .font(.headline)
-    }
 }
 
 #if os(macOS)

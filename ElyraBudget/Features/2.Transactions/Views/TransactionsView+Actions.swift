@@ -1,0 +1,58 @@
+import OSLog
+import SwiftData
+import SwiftUI
+import UniformTypeIdentifiers
+
+// Löschen und Bindings.
+extension TransactionsView {
+    // MARK: - Löschen
+
+    func deleteTransaction(
+        _ transaction: Transaction
+    ) {
+        do {
+            try SwiftDataTransactionRepository(modelContext: modelContext).delete(transaction)
+        } catch TransactionRepositoryError.linkedContributionsUnavailable(let error) {
+            AppLogger.persistence.error(
+                "Zugehöriger Sparbeitrag konnte nicht geladen werden: \(error)"
+            )
+            saveErrorMessage = "Der zugehörige Sparbeitrag konnte nicht geladen werden. Die Buchung wurde nicht gelöscht."
+        } catch {
+            AppLogger.persistence.error(
+                "Buchung konnte nicht gelöscht werden: \(error)"
+            )
+            saveErrorMessage = "Die Buchung konnte nicht gelöscht werden."
+        }
+        transactionToDelete = nil
+    }
+
+    // MARK: - Bindings
+
+    var editingTransactionIsPresented:
+        Binding<Bool> {
+        Binding(
+            get: {
+                editingTransaction != nil
+            },
+            set: { isPresented in
+                if !isPresented {
+                    editingTransaction = nil
+                }
+            }
+        )
+    }
+
+    var deleteConfirmationIsPresented:
+        Binding<Bool> {
+        Binding(
+            get: {
+                transactionToDelete != nil
+            },
+            set: { isPresented in
+                if !isPresented {
+                    transactionToDelete = nil
+                }
+            }
+        )
+    }
+}

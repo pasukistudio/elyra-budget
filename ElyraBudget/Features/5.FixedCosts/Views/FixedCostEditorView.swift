@@ -5,7 +5,11 @@ import os
 struct FixedCostEditorView: View {
     let fixedCost: FixedCost?
     let budgets: [Budget]
-    let group: BudgetGroup?
+    /// Chosen when adding; an existing fixed cost stays where it is, with its
+    /// bookings and savings goal.
+    @State private var group: BudgetGroup?
+    @Query(sort: \BudgetGroup.sortOrder) private var allGroups: [BudgetGroup]
+    @Query(sort: \Budget.sortOrder) private var allBudgets: [Budget]
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -34,7 +38,7 @@ struct FixedCostEditorView: View {
     init(fixedCost: FixedCost?, budgets: [Budget], group: BudgetGroup? = nil) {
         self.fixedCost = fixedCost
         self.budgets = budgets
-        self.group = group ?? fixedCost?.group
+        _group = State(initialValue: group ?? fixedCost?.group)
         _title = State(initialValue: fixedCost?.title ?? "")
         _amount = State(initialValue: fixedCost?.amount)
         _frequency = State(initialValue: fixedCost?.frequency ?? .monthly)
@@ -52,11 +56,31 @@ struct FixedCostEditorView: View {
         group ?? selectedBudget?.group
     }
 
+    private var areaChoices: [BudgetGroup] {
+        allGroups.filter { !$0.isArchived }
+    }
+
+    private var budgetChoices: [Budget] {
+        guard fixedCost == nil, let group else { return budgets }
+        return allBudgets.filter { $0.group === group && !$0.isArchived }
+    }
+
+    private func choose(_ area: BudgetGroup) {
+        guard area !== effectiveGroup else { return }
+        let budgetName = selectedBudget?.name
+        group = area
+        // Budgets belong to an area; take the one with the same name, if any.
+        selectedBudget = allBudgets.first {
+            $0.group === area && !$0.isArchived
+                && $0.name.localizedCaseInsensitiveCompare(budgetName ?? "") == .orderedSame
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
                 Form {
-                    Section("Grunddaten") {
+                    Section {
                         VStack(spacing: 0) {
                             TextField("Bezeichnung", text: $title)
                                 .padding(.horizontal, 17)
@@ -73,10 +97,29 @@ struct FixedCostEditorView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
+                    } header: {
+                        Text("Grunddaten")
+                    } footer: {
+                        if let hint = MissingInput.hint(
+                            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+                            // Zero is allowed here, an empty field is not.
+                            amount: amount == nil ? 0 : 1
+                        ) {
+                            Text(hint)
+                        }
                     }
-
-                    Section("Budgetbereich") {
-                        BudgetGroupContextRow(group: effectiveGroup)
+                    Section {
+                        if fixedCost == nil, areaChoices.count > 1 {
+                            BudgetGroupPickerRow(group: effectiveGroup, choices: areaChoices, choose: choose)
+                        } else {
+                            BudgetGroupContextRow(group: effectiveGroup)
+                        }
+                    } header: {
+                        Text("Budgetbereich")
+                    } footer: {
+                        if fixedCost != nil, areaChoices.count > 1 {
+                            Text("Der Bereich lässt sich nur beim Anlegen wählen.")
+                        }
                     }
 
                     Section("Intervall") {
@@ -96,6 +139,7 @@ struct FixedCostEditorView: View {
                             Text("Budget")
                             Spacer(minLength: 8)
                             Button {
+                                closeKeyboard()
                                 withAnimation(.easeInOut(duration: 0.16)) {
                                     showingBudgetMenu.toggle()
                                 }
@@ -159,7 +203,7 @@ struct FixedCostEditorView: View {
                         HStack {
                             Spacer()
                             TransactionEditorBudgetMenu(
-                                budgets: budgets,
+                                budgets: budgetChoices,
                                 selectedBudget: $selectedBudget,
                                 isPresented: $showingBudgetMenu
                             )
@@ -170,7 +214,12 @@ struct FixedCostEditorView: View {
                     .zIndex(2)
                 }
             }
-            .navigationTitle(fixedCost == nil ? "Neue Fixkosten" : "Fixkosten bearbeiten")
+            #if os(macOS)
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 24)
+            #endif
+            .navigationTitle("Fixkosten")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -187,7 +236,7 @@ struct FixedCostEditorView: View {
             .sheet(isPresented: $showingSavingsGoalEditor) {
                 SavingsGoalEditorView(
                     goal: nil,
-                    budgets: budgets,
+                    budgets: budgetChoices,
                     type: .goal,
                     group: effectiveGroup,
                     linkedFixedCost: fixedCost
@@ -214,60 +263,29 @@ struct FixedCostEditorView: View {
             saveErrorMessage = "Das ausgewählte Budget gehört zu einem anderen Budgetbereich."
             return
         }
-        let value = fixedCost ?? FixedCost()
-        let normalizedAnchorDate = Calendar.autoupdatingCurrent.startOfDay(for: anchorDate)
-        let normalizedPauseDate = isPaused
-            ? Calendar.autoupdatingCurrent.startOfDay(for: pauseUntil)
-            : nil
-        let normalizedDayOfMonth = min(
-            max(Calendar.autoupdatingCurrent.component(.day, from: anchorDate), 1),
-            31
+        let draft = FixedCostDraft(
+            title: title,
+            amount: amount,
+            frequency: frequency,
+            schedule: schedule,
+            anchorDate: anchorDate,
+            automaticBooking: automaticBooking,
+            reminderEnabled: reminderEnabled,
+            isPaused: isPaused,
+            pauseUntil: pauseUntil,
+            note: note,
+            budget: selectedBudget,
+            group: effectiveGroup
         )
-        let configurationChanged = fixedCost.map {
-            $0.amount != abs(amount)
-                || $0.frequency != frequency
-                || $0.schedule != schedule
-                || $0.anchorDate != normalizedAnchorDate
-                || $0.dayOfMonth != normalizedDayOfMonth
-                || $0.automaticBooking != automaticBooking
-                || $0.reminderEnabled != reminderEnabled
-                || $0.isPaused != isPaused
-                || $0.pauseUntil != normalizedPauseDate
-                || $0.budget !== selectedBudget
-                || $0.group !== effectiveGroup
-        } ?? false
-        value.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        value.amount = abs(amount)
-        value.frequency = frequency
-        value.schedule = schedule
-        value.anchorDate = normalizedAnchorDate
-        value.dayOfMonth = normalizedDayOfMonth
-        if fixedCost == nil {
-            value.configurationEffectiveDate = normalizedAnchorDate
-        } else if configurationChanged {
-            value.configurationEffectiveDate = max(
-                Calendar.autoupdatingCurrent.startOfDay(for: .now),
-                normalizedAnchorDate
-            )
-        }
-        value.automaticBooking = automaticBooking
-        value.reminderEnabled = reminderEnabled
-        value.isPaused = isPaused
-        value.pauseUntil = normalizedPauseDate
-        value.note = note
-        value.budget = selectedBudget
-        value.group = effectiveGroup
-        value.updatedAt = .now
-        if fixedCost == nil { modelContext.insert(value) }
+        let repository: any FixedCostRepository = SwiftDataFixedCostRepository(modelContext: modelContext)
         do {
-            try modelContext.save()
+            let value = try repository.save(draft, to: fixedCost)
 
             if value.automaticBooking {
-                try FixedCostScheduler.processAutomaticBookings(
-                    fixedCosts: [value],
+                try repository.processAutomaticBookings(
+                    for: value,
                     savingsGoals: savingsGoals,
-                    transactions: transactions,
-                    modelContext: modelContext
+                    transactions: transactions
                 )
             }
 
@@ -278,9 +296,7 @@ struct FixedCostEditorView: View {
 
                 let allFixedCosts: [FixedCost]
                 do {
-                    allFixedCosts = try modelContext.fetch(
-                        FetchDescriptor<FixedCost>(sortBy: [SortDescriptor(\.createdAt)])
-                    )
+                    allFixedCosts = try repository.allFixedCosts()
                 } catch {
                     AppLogger.persistence.error(
                         "Fixkosten für die Benachrichtigungsplanung konnten nicht geladen werden: \(error)"

@@ -1,0 +1,213 @@
+// Account feature: built where ACCOUNT is set (see the project settings).
+#if ACCOUNT
+import AuthenticationServices
+import CryptoKit
+import Foundation
+import Observation
+import Supabase
+import SwiftData
+import os
+
+/// What happens to "Sign in with Apple" when the account goes.
+enum AppleRevocation: Equatable {
+    case notNeeded
+    case revoked
+    /// The account is deleted anyway; the person is told how to end it.
+    case failed
+
+    static let manualHint = "Dein Konto ist gelöscht. Die Anmeldung mit Apple ließ sich nicht widerrufen. Du kannst sie selbst beenden: Einstellungen > dein Name > Anmelden & Sicherheit > Mit Apple anmelden > Elyra Budget."
+
+    /// Throws only if the person cancels, so that nothing gets deleted then.
+    static func run(
+        usesApple: Bool,
+        code: () async throws -> String,
+        revoke: (String) async throws -> Void
+    ) async throws -> AppleRevocation {
+        guard usesApple else { return .notNeeded }
+        do {
+            try await revoke(try await code())
+            return .revoked
+        } catch let error as ASAuthorizationError where error.code == .canceled {
+            throw error
+        } catch {
+            AppLogger.persistence.error("Apple-Widerruf fehlgeschlagen: \(error.localizedDescription)")
+            return .failed
+        }
+    }
+}
+
+/// Sign-in against the backend. Signing in changes nothing about the local
+/// data or the iCloud sync yet.
+@MainActor
+@Observable
+final class AccountService {
+    private(set) var email: String?
+    private(set) var isSignedIn = false
+    private(set) var isWorking = false
+    var errorMessage: String?
+
+    private var nonce: String?
+    private var client: SupabaseClient { BackendClient.shared }
+
+    /// Follows the stored session until the calling task is cancelled.
+    func observeSession() async {
+        for await (_, session) in client.auth.authStateChanges {
+            // The stored sign-in counts: offline is not signed out.
+            let stored = session ?? client.auth.currentSession
+            isSignedIn = client.auth.currentSession != nil
+            if isSignedIn { SwitchStage.adoptAccountIfNew() }
+            email = stored?.user.email
+        }
+    }
+
+    func prepare(_ request: ASAuthorizationAppleIDRequest) {
+        let value = Self.makeNonce()
+        nonce = value
+        request.requestedScopes = [.email]
+        request.nonce = Self.sha256(value)
+    }
+
+    func completeAppleSignIn(_ result: Result<ASAuthorization, Error>) async {
+        switch result {
+        case .failure(let error):
+            // Closing the sheet is not an error worth showing.
+            if (error as? ASAuthorizationError)?.code != .canceled {
+                report(error)
+            }
+        case .success(let authorization):
+            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+                  let data = credential.identityToken,
+                  let token = String(data: data, encoding: .utf8),
+                  let nonce else {
+                errorMessage = "Apple hat keine gültige Anmeldung geliefert."
+                return
+            }
+            await perform {
+                try await client.auth.signInWithIdToken(
+                    credentials: .init(provider: .apple, idToken: token, nonce: nonce)
+                )
+            }
+        }
+    }
+
+    func sendCode(to email: String) async -> Bool {
+        await perform {
+            try await client.auth.signInWithOTP(email: email)
+        }
+    }
+
+    func verify(code: String, email: String) async {
+        await perform {
+            try await client.auth.verifyOTP(email: email, token: code, type: .email)
+        }
+    }
+
+    func signOut() async {
+        await perform {
+            // iCloud stays off after a switch. Until the next sign-in the data
+            // is only on this device.
+            try await client.auth.signOut()
+        }
+    }
+
+    /// Syncs first, so the area exists on the server.
+    func invite(to group: BudgetGroup, context: ModelContext) async -> String? {
+        var code: String?
+        await perform {
+            await SyncCoordinator.shared.sync(context)
+            code = try await HouseholdInvitation.create(for: group.id)
+        }
+        return code
+    }
+
+    func join(code: String, context: ModelContext) async -> Bool {
+        let joined = await perform {
+            let household = try await HouseholdInvitation.accept(code)
+            // Someone who was a member before gets the area anew.
+            let store = SyncStateStore(user: try await client.auth.session.user.id)
+            var state = store.load()
+            state.households[SyncFormat.key(household)] = nil
+            try store.save(state)
+        }
+        if joined {
+            await SyncCoordinator.shared.sync(context)
+        }
+        return joined
+    }
+
+    /// Removes the account and its own data on the server. Data on this device
+    /// stays. Shared areas pass to another member. `appleCode` signs in with
+    /// Apple once more, which is needed to end that sign-in.
+    func deleteAccount(appleCode: () async throws -> String) async {
+        let revocation: AppleRevocation
+        do {
+            let identities = try await client.auth.session.user.identities ?? []
+            revocation = try await AppleRevocation.run(
+                usesApple: identities.contains { $0.provider == "apple" },
+                code: appleCode,
+                revoke: { code in
+                    try await client.functions.invoke(
+                        "revoke-apple",
+                        options: FunctionInvokeOptions(body: [
+                            "code": code,
+                            "client_id": Bundle.main.bundleIdentifier ?? ""
+                        ])
+                    )
+                }
+            )
+        } catch let error as ASAuthorizationError where error.code == .canceled {
+            return
+        } catch {
+            report(error)
+            return
+        }
+        let deleted = await perform {
+            let user = try await client.auth.session.user.id
+            UserDefaults.standard.set(false, forKey: SyncCoordinator.automaticKey)
+            // Files are not removed with the database rows.
+            try await SupabaseSyncBackend().deleteReceiptsOfOwnHouseholds()
+            try await client.rpc("delete_account").execute()
+            SyncStateStore(user: user).remove()
+            SwitchStage.forgetAccount()
+            SyncCoordinator.shared.forgetLastRun()
+            // The server session is already gone with the account.
+            try? await client.auth.signOut(scope: .local)
+        }
+        if deleted, revocation == .failed {
+            errorMessage = AppleRevocation.manualHint
+        }
+    }
+
+    @discardableResult
+    private func perform(_ operation: () async throws -> Void) async -> Bool {
+        isWorking = true
+        errorMessage = nil
+        defer { isWorking = false }
+        do {
+            try await operation()
+            return true
+        } catch {
+            report(error)
+            return false
+        }
+    }
+
+    private func report(_ error: Error) {
+        AppLogger.persistence.error("Anmeldung fehlgeschlagen: \(error.localizedDescription)")
+        errorMessage = error.localizedDescription
+    }
+
+    /// Random value that ties Apple's token to this sign-in attempt.
+    static func makeNonce() -> String {
+        SymmetricKey(size: .bits256).withUnsafeBytes { bytes in
+            bytes.map { String(format: "%02x", $0) }.joined()
+        }
+    }
+
+    static func sha256(_ value: String) -> String {
+        SHA256.hash(data: Data(value.utf8))
+            .map { String(format: "%02x", $0) }
+            .joined()
+    }
+}
+#endif

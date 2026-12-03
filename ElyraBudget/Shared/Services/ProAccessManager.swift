@@ -77,9 +77,17 @@ final class ProAccessManager {
 
     #if DEBUG
     private static let testingProKey = "elyraBudget.debug.proEnabled"
+    /// Shows the app as a free user sees it, although debug builds have Pro.
+    static let showFreeVersionKey = "elyraBudget.debug.showFreeVersion"
     #endif
 
     init() {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: Self.showFreeVersionKey) {
+            hasPro = false
+            return
+        }
+        #endif
         #if INTERNAL_PRO
         hasPro = true
         #else
@@ -105,8 +113,22 @@ final class ProAccessManager {
     private(set) var products: [String: Product] = [:]
     var selectedPlan: ProProductPlan = .yearly
     private(set) var isLoadingProduct = false
+    /// Free trial length per product, only if this account may still use it.
+    private(set) var trialDays: [String: Int] = [:]
+
+    var selectedTrialDays: Int? { trialDays[selectedPlan.productID] }
     private(set) var isRestoringPurchases = false
     var purchaseError: String?
+    #if STOREKIT_DIAGNOSTICS
+    /// What happened during this launch, shown on the diagnostics screen.
+    private(set) var storeEvents: [String] = []
+    #endif
+
+    private func record(_ event: @autoclosure () -> String) {
+        #if STOREKIT_DIAGNOSTICS
+        storeEvents.append("\(Date.now.formatted(date: .omitted, time: .standard)) \(event())")
+        #endif
+    }
 
     var selectedProduct: Product? {
         products[selectedPlan.productID]
@@ -142,6 +164,7 @@ final class ProAccessManager {
                 uniqueKeysWithValues: loadedProducts.map { ($0.id, $0) }
             )
             products = productsByID
+            await loadTrials(productsByID.values)
 
             if productsByID[selectedPlan.productID] == nil,
                let fallbackPlan = ProProductPlan.allCases.first(where: {
@@ -158,8 +181,35 @@ final class ProAccessManager {
         }
     }
 
+    /// Reads the free trial that is set up in App Store Connect.
+    @MainActor
+    private func loadTrials(_ loaded: some Collection<Product>) async {
+        var result: [String: Int] = [:]
+        for product in loaded {
+            guard let subscription = product.subscription,
+                  let offer = subscription.introductoryOffer,
+                  offer.paymentMode == .freeTrial,
+                  await subscription.isEligibleForIntroOffer else { continue }
+            let unitDays: Int = switch offer.period.unit {
+            case .day: 1
+            case .week: 7
+            case .month: 30
+            case .year: 365
+            @unknown default: 0
+            }
+            result[product.id] = unitDays * offer.period.value * offer.periodCount
+        }
+        trialDays = result
+    }
+
     @MainActor
     func refreshEntitlement() async {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: Self.showFreeVersionKey) {
+            hasPro = false
+            return
+        }
+        #endif
         #if INTERNAL_PRO
         hasPro = true
         return
@@ -173,19 +223,55 @@ final class ProAccessManager {
 
         // Recalculate the entitlement from StoreKit instead of keeping a stale
         // in-memory value after a restore, revocation, or account change.
-        hasPro = false
-
-        for productID in Self.productIDs {
+        // Compute first and assign once. Setting `hasPro = false` up front
+        // made the UI (and on macOS the full-screen Pro gate) flicker on
+        // every refresh.
+        var entitled = false
+        search: for productID in Self.productIDs {
             for await result in StoreKit.Transaction.currentEntitlements(for: productID) {
                 guard case .verified(let transaction) = result else { continue }
                 if transaction.productID == productID,
                    transaction.revocationDate == nil {
-                    hasPro = true
-                    return
+                    entitled = true
+                    break search
                 }
             }
         }
+        if !entitled {
+            entitled = await latestTransactionGrantsPro()
+        }
+        record("Prüfung: Pro \(entitled ? "ja" : "nein")")
+        hasPro = entitled
         #endif
+    }
+
+    /// StoreKit sometimes lists no current entitlement although a valid
+    /// purchase exists, so the newest transaction per product counts too.
+    @MainActor
+    private func latestTransactionGrantsPro() async -> Bool {
+        for plan in ProProductPlan.allCases {
+            guard case .verified(let transaction) = await StoreKit.Transaction.latest(for: plan.productID) else { continue }
+            if Self.grantsPro(
+                plan: plan,
+                revoked: transaction.revocationDate != nil,
+                upgraded: transaction.isUpgraded,
+                expires: transaction.expirationDate,
+                now: .now
+            ) {
+                record("Freigeschaltet über den letzten Kauf (\(plan.rawValue))")
+                return true
+            }
+        }
+        return false
+    }
+
+    nonisolated static func grantsPro(
+        plan: ProProductPlan, revoked: Bool, upgraded: Bool, expires: Date?, now: Date
+    ) -> Bool {
+        guard !revoked, !upgraded else { return false }
+        if plan == .lifetime { return true }
+        guard let expires else { return false }
+        return expires > now
     }
 
     @MainActor
@@ -193,16 +279,10 @@ final class ProAccessManager {
         for await result in StoreKit.Transaction.updates {
             guard case .verified(let transaction) = result else { continue }
 
+            // One revoked product must not take Pro away while another one is
+            // still valid, so recompute from all entitlements.
             if Self.productIDs.contains(transaction.productID) {
-                #if DEBUG
-                if UserDefaults.standard.bool(forKey: Self.testingProKey) {
-                    hasPro = true
-                } else {
-                    hasPro = transaction.revocationDate == nil
-                }
-                #else
-                hasPro = transaction.revocationDate == nil
-                #endif
+                await refreshEntitlement()
             }
 
             await transaction.finish()
@@ -222,16 +302,19 @@ final class ProAccessManager {
             switch result {
             case .success(let verification):
                 let transaction = try checkVerified(verification)
+                record("Kauf bestätigt: \(transaction.productID), bis \(transaction.expirationDate?.formatted() ?? "unbegrenzt")")
                 hasPro = true
                 await transaction.finish()
             case .userCancelled:
-                break
+                record("Kauf: abgebrochen")
             case .pending:
+                record("Kauf: wartet auf Bestätigung")
                 purchaseError = "Der Kauf wartet noch auf Bestätigung."
             @unknown default:
                 purchaseError = "Der Kauf konnte nicht abgeschlossen werden."
             }
         } catch {
+            record("Kauf fehlgeschlagen: \(String(reflecting: error))")
             purchaseError = error.localizedDescription
         }
     }
@@ -246,7 +329,12 @@ final class ProAccessManager {
             try await AppStore.sync()
             await refreshEntitlement()
         } catch {
-            purchaseError = error.localizedDescription
+            record("Wiederherstellen fehlgeschlagen: \(String(reflecting: error))")
+            // The purchases on this device may be enough even so.
+            await refreshEntitlement()
+            if !hasPro {
+                purchaseError = error.localizedDescription
+            }
         }
     }
 

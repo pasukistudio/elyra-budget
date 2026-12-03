@@ -144,7 +144,13 @@ struct BudgetsView: View {
                     }
                 }
             }
+            #if os(macOS)
+            .frame(maxWidth: 1_120, alignment: .leading)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 20)
+            #else
             .padding()
+            #endif
         }
     }
 
@@ -208,14 +214,15 @@ struct BudgetsView: View {
 
     // MARK: - Archivieren
 
+    private var repository: any BudgetRepository {
+        SwiftDataBudgetRepository(modelContext: modelContext)
+    }
+
     private func archiveBudget(
         _ budget: Budget
     ) {
-        budget.isArchived = true
-        budget.updatedAt = .now
-
         do {
-            try modelContext.save()
+            try repository.archive(budget, remaining: [])
         } catch {
             AppLogger.persistence.error(
                 "Budget konnte nicht archiviert werden: \(error)"
@@ -229,10 +236,8 @@ struct BudgetsView: View {
     private func deleteBudget(
         _ budget: Budget
     ) {
-        modelContext.delete(budget)
-
         do {
-            try modelContext.save()
+            try repository.delete(budget, remaining: [])
             budgetToDelete = nil
         } catch {
             AppLogger.persistence.error(

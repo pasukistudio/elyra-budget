@@ -9,6 +9,7 @@ struct BudgetSummaryView: View {
     let occupiedAmount: Decimal
     let remainingAmount: Decimal
     let visualProgress: Double
+    let onEdit: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
@@ -61,6 +62,14 @@ struct BudgetSummaryView: View {
                 Text("Budgetübersicht").font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
+            Button(action: onEdit) {
+                Label("Bearbeiten", systemImage: "pencil")
+                    .font(.caption.weight(.semibold))
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .tint(budgetColor)
+            .accessibilityLabel("Budget bearbeiten")
         }
     }
 

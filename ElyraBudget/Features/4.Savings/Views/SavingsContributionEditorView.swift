@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-private enum SavingsContributionKind: String, CaseIterable, Identifiable {
+enum SavingsContributionKind: String, CaseIterable, Identifiable {
     case deposit
     case withdrawal
 
@@ -18,6 +18,7 @@ private enum SavingsContributionKind: String, CaseIterable, Identifiable {
 struct SavingsContributionEditorView: View {
     let goal: SavingsGoal
     let budgets: [Budget]
+    let kind: SavingsContributionKind
 
     private var effectiveGroup: BudgetGroup? {
         goal.group ?? selectedBudget?.group
@@ -35,15 +36,19 @@ struct SavingsContributionEditorView: View {
     @Environment(\.appCurrencyCode) private var currencyCode
 
     @State private var amount: Decimal?
-    @State private var kind: SavingsContributionKind = .deposit
     @State private var date = Date.now
     @State private var note = ""
     @State private var selectedBudget: Budget?
     @State private var saveErrorMessage: String?
 
-    init(goal: SavingsGoal, budgets: [Budget]) {
+    init(
+        goal: SavingsGoal,
+        budgets: [Budget],
+        kind: SavingsContributionKind = .deposit
+    ) {
         self.goal = goal
         self.budgets = budgets
+        self.kind = kind
         _amount = State(initialValue: nil)
         _selectedBudget = State(initialValue: goal.budget)
     }
@@ -59,7 +64,7 @@ struct SavingsContributionEditorView: View {
 
                 Section {
                     HStack {
-                        Text(kind == .deposit ? "Vom Budget abziehen" : "Auf Budget buchen")
+                        Text(kind == .deposit ? "Vom Budget abziehen" : "Dem Budget gutschreiben")
                         Spacer()
                         Menu {
                             Button("Kein Budget") { selectedBudget = nil }
@@ -80,14 +85,18 @@ struct SavingsContributionEditorView: View {
                         }
                     }
                 } footer: {
-                    Text(
-                        kind == .deposit
-                            ? "Die Einzahlung wird als Ausgabe vom ausgewählten Budget erfasst."
-                            : "Die Auszahlung wird als Einnahme im ausgewählten Budget erfasst."
-                    )
+                    Text(kind == .deposit
+                        ? "Die Einzahlung wird als Ausgabe vom ausgewählten Budget erfasst."
+                        : "Die Auszahlung wird dem ausgewählten Budget gutgeschrieben.")
                 }
             }
-            .navigationTitle("Einzahlen")
+            #if os(macOS)
+            .formStyle(.grouped)
+            .frame(maxWidth: 680)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 24)
+            #endif
+            .navigationTitle(kind.title)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -106,18 +115,6 @@ struct SavingsContributionEditorView: View {
 
     private var contributionDetailsCard: some View {
         VStack(spacing: 0) {
-            Picker("Art", selection: $kind) {
-                ForEach(SavingsContributionKind.allCases) { kind in
-                    Text(kind.title).tag(kind)
-                }
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 17)
-            .padding(.vertical, 15)
-
-            Divider()
-                .padding(.horizontal, 17)
-
             Text(goal.name)
                 .font(.headline)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -167,34 +164,16 @@ struct SavingsContributionEditorView: View {
             return
         }
 
-        if goal.group == nil {
-            goal.group = effectiveGroup
-        }
-
-        let contribution = SavingsContribution(
-            amount: signedAmount,
+        let draft = SavingsContributionDraft(
+            amount: amount,
+            isDeposit: kind == .deposit,
             date: date,
             note: note,
-            goal: goal
-        )
-
-        let transaction = Transaction(
-            title: goal.name,
-            amount: amount,
-            date: date,
-            note: note.isEmpty ? goal.note : note,
-            type: kind == .deposit ? .expense : .income,
             budget: selectedBudget,
             group: effectiveGroup
         )
-        transaction.savingsGoalID = goal.id
-        transaction.savingsContributionID = contribution.id
-        contribution.transactionID = transaction.id
-        modelContext.insert(contribution)
-        modelContext.insert(transaction)
-
         do {
-            try modelContext.save()
+            try SwiftDataSavingsRepository(modelContext: modelContext).add(draft, to: goal)
             dismiss()
         } catch {
             saveErrorMessage = error.localizedDescription

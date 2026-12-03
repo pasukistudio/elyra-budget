@@ -8,8 +8,50 @@ import UIKit
 final class CloudKitShareAppDelegate: NSObject, UIApplicationDelegate {
     func application(
         _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        application.registerForRemoteNotifications()
+        return true
+    }
+
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        // Pushes of SwiftData's own CloudKit mirroring are handled by the
+        // system; only react to the subscriptions registered for shared areas.
+        guard let notification = CKNotification(fromRemoteNotificationDictionary: userInfo),
+              let subscriptionID = notification.subscriptionID,
+              CloudKitSharedAreaService.isSharedAreaSubscription(subscriptionID) else {
+            completionHandler(.noData)
+            return
+        }
+        NotificationCenter.default.post(name: .elyraSharedAreaRemoteChange, object: nil)
+        completionHandler(.newData)
+    }
+
+    func application(
+        _ application: UIApplication,
+        configurationForConnecting connectingSceneSession: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(
+            name: "Default Configuration",
+            sessionRole: connectingSceneSession.role
+        )
+        configuration.delegateClass = CloudKitShareSceneDelegate.self
+        return configuration
+    }
+
+    func application(
+        _ application: UIApplication,
         userDidAcceptCloudKitShareWith metadata: CKShare.Metadata
     ) {
+        Self.accept(metadata: metadata)
+    }
+
+    static func accept(metadata: CKShare.Metadata) {
         guard let recordID = metadata.hierarchicalRootRecordID else {
             AppLogger.persistence.error("CloudKit-Bereich enthält keine Root-Record-ID.")
             return
@@ -26,14 +68,25 @@ final class CloudKitShareAppDelegate: NSObject, UIApplicationDelegate {
                 defaults.set(true, forKey: "elyraBudget.pendingCloudKitShare.failed")
             } else {
                 defaults.set(false, forKey: "elyraBudget.pendingCloudKitShare.failed")
-                NotificationCenter.default.post(
-                    name: .elyraBudgetCloudKitShareAccepted,
-                    object: nil
-                )
+                DispatchQueue.main.async {
+                    NotificationCenter.default.post(
+                        name: .elyraBudgetCloudKitShareAccepted,
+                        object: nil
+                    )
+                }
             }
         }
         CKContainer(identifier: CloudKitSharedAreaService.containerIdentifier)
             .add(operation)
+    }
+}
+
+final class CloudKitShareSceneDelegate: UIResponder, UIWindowSceneDelegate {
+    func windowScene(
+        _ windowScene: UIWindowScene,
+        userDidAcceptCloudKitShareWith cloudKitShareMetadata: CKShare.Metadata
+    ) {
+        CloudKitShareAppDelegate.accept(metadata: cloudKitShareMetadata)
     }
 }
 #endif

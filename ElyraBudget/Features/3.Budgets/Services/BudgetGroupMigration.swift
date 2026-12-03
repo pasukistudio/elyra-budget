@@ -2,6 +2,38 @@ import Foundation
 import SwiftData
 
 enum BudgetGroupMigration {
+    static func migrateBudgetStatusThresholds(
+        in modelContext: ModelContext
+    ) throws {
+        let groups = try modelContext.fetch(FetchDescriptor<BudgetGroup>())
+        guard !groups.isEmpty,
+              let profile = try modelContext.fetch(FetchDescriptor<UserSettings>()).first,
+              profile.greenBudgetThreshold != 70 || profile.orangeBudgetThreshold != 100
+        else {
+            return
+        }
+
+        var didChange = false
+        for group in groups where group.greenBudgetThreshold == 70 && group.orangeBudgetThreshold == 100 {
+            group.greenBudgetThreshold = profile.greenBudgetThreshold
+            group.orangeBudgetThreshold = max(
+                profile.orangeBudgetThreshold,
+                profile.greenBudgetThreshold + 1
+            )
+            group.updatedAt = .now
+            didChange = true
+        }
+
+        if didChange {
+            do {
+                try modelContext.save()
+            } catch {
+                modelContext.rollback()
+                throw error
+            }
+        }
+    }
+
     static func ensureAtLeastOneActiveGroup(
         in modelContext: ModelContext
     ) throws {
@@ -13,7 +45,32 @@ enum BudgetGroupMigration {
 
         group.isArchived = false
         group.updatedAt = .now
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
+    }
+
+    static let personalColorKey = "elyraBudget.personalAreaColorMigrated"
+
+    /// "Persönlich" used to start blue. Done once, so choosing blue again
+    /// afterwards stays.
+    static func useBrandColorForPersonalArea(
+        in modelContext: ModelContext,
+        defaults: UserDefaults = .standard
+    ) throws {
+        guard !defaults.bool(forKey: personalColorKey) else { return }
+        let personal = try modelContext.fetch(FetchDescriptor<BudgetGroup>()).filter(\.isPersonal)
+        // Without the area, for example before an import, try again later.
+        guard !personal.isEmpty else { return }
+        for group in personal where group.iconColorHex.caseInsensitiveCompare(ColorPreset.blue.hex) == .orderedSame {
+            group.iconColorHex = BrandColor.lightHex
+            group.updatedAt = .now
+        }
         try modelContext.save()
+        defaults.set(true, forKey: personalColorKey)
     }
 
     @discardableResult
@@ -22,16 +79,11 @@ enum BudgetGroupMigration {
     ) throws -> BudgetGroup {
         let groups = try modelContext.fetch(FetchDescriptor<BudgetGroup>())
         let activeGroups = groups.filter { !$0.isArchived }
-        let group = activeGroups.first(where: isPersonalGroup)
+        let group = activeGroups.first(where: \.isPersonal)
             ?? activeGroups.first
-            ?? groups.first(where: isPersonalGroup)
+            ?? groups.first(where: \.isPersonal)
             ?? groups.first
-            ?? BudgetGroup(
-                name: "Persönlich",
-                iconName: "person.fill",
-                iconColorHex: ColorPreset.blue.hex,
-                sortOrder: 0
-            )
+            ?? BudgetGroup.personal()
 
         var didChange = false
         if group.isArchived {
@@ -68,14 +120,14 @@ enum BudgetGroupMigration {
         }
 
         if didChange {
-            try modelContext.save()
+            do {
+                try modelContext.save()
+            } catch {
+                modelContext.rollback()
+                throw error
+            }
         }
 
         return group
-    }
-
-    private nonisolated static func isPersonalGroup(_ group: BudgetGroup) -> Bool {
-        group.name.trimmingCharacters(in: .whitespacesAndNewlines)
-            .localizedCaseInsensitiveCompare("Persönlich") == .orderedSame
     }
 }

@@ -56,6 +56,12 @@ struct RecurringTransactionsView: View {
                         }
                         .padding(.vertical, 6)
                     }
+                    #if os(macOS)
+                    .listStyle(.inset)
+                    .frame(maxWidth: 900)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 24)
+                    #endif
                 }
             }
             .navigationTitle("Wiederkehrende Buchungen")
@@ -83,9 +89,8 @@ struct RecurringTransactionsView: View {
             budget: candidate.budget,
             group: candidate.group
         )
-        modelContext.insert(fixedCost)
         do {
-            try modelContext.save()
+            try SwiftDataFixedCostRepository(modelContext: modelContext).insert(fixedCost)
             addedTitles.insert(candidate.title)
         } catch {
             // The editor's regular save-error presentation remains the source of truth.

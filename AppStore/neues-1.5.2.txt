@@ -1,0 +1,9 @@
+Neu in 1.5.2:
+• Pro erst ansehen, dann entscheiden: Vorschau auf Statistiken und Prognosen, ein Vergleich mit der kostenlosen Version und 14 Tage Testphase für die Abos
+• Geteilte Budgetbereiche gleichen zuverlässiger ab
+• Eingeladene können einen geteilten Bereich in ihr eigenes iCloud-Konto übernehmen
+• Gelöschte automatische Buchungen werden nicht erneut angelegt
+• Beträge werden beim CSV-Import und beim Einrichten mit Komma und Punkt richtig gelesen
+• Datensicherungen lassen sich auch dann wiederherstellen, wenn Fixkosten gelöscht wurden
+• Neue Einladungen in geteilte Bereiche und Prognose-Mitteilungen gehören jetzt zu Pro
+• Das Widget entfällt vorerst

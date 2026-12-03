@@ -8,6 +8,7 @@ struct SettingsView: View {
     @Environment(CloudKitSyncMonitor.self) private var cloudKitSyncMonitor
     @Environment(\.modelContext) private var modelContext
 
+    @State private var showingWhatsNew = false
     @State private var draftName = ""
     @State private var showingProUpgrade = false
     @State private var proUpgradeFeature = "Mehr Funktionen"
@@ -26,16 +27,22 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            #if ACCOUNT
+                AccountSwitchSettingsSection()
+            #endif
             profileSection
+            #if ACCOUNT
+                AccountSettingsSection()
+            #endif
             appearanceSection
             currencySection
-            budgetStatusSection
-            securitySection
             notificationsSection
             accentColorSection
             proSection
             supportSection
-            cloudKitSyncSection
+            if !AppRuntimeConfiguration.accountSwitchedAtLaunch {
+                cloudKitSyncSection
+            }
             dataTransferSection
             legalSection
             aboutSection
@@ -44,6 +51,12 @@ struct SettingsView: View {
                 developerSection
             #endif
         }
+        #if os(macOS)
+        .formStyle(.grouped)
+        .frame(maxWidth: 820)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 24)
+        #endif
         .navigationTitle("Einstellungen")
 
         #if os(iOS)
@@ -95,7 +108,7 @@ struct SettingsView: View {
                     pendingBackupData = nil
                 }
             } message: {
-                Text("Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Dieser Schritt kann nicht rückgängig gemacht werden.")
+                Text("Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Bestehende iCloud-Daten werden nicht gelöscht; wiederhergestellte geteilte Bereiche müssen anschließend bewusst neu geteilt werden.")
             }
     }
 
@@ -137,6 +150,37 @@ struct SettingsView: View {
                     cloudKitSyncMonitor.clearError()
                 }
             }
+
+            if cloudKitSyncMonitor.sharedStatus != .idle {
+                Divider()
+
+                HStack(spacing: 12) {
+                    Label(
+                        "Geteilte Bereiche: \(cloudKitSyncMonitor.sharedStatus.title)",
+                        systemImage: cloudKitSyncMonitor.sharedStatus.systemImage
+                    )
+                    Spacer()
+                    if cloudKitSyncMonitor.sharedStatus == .syncing {
+                        ProgressView()
+                    }
+                }
+
+                if let sharedLastSyncDate = cloudKitSyncMonitor.sharedLastSyncDate {
+                    LabeledContent("Geteilte Bereiche aktualisiert") {
+                        Text(sharedLastSyncDate, format: .dateTime.day().month().year().hour().minute())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                if let sharedErrorMessage = cloudKitSyncMonitor.sharedErrorMessage {
+                    Text(sharedErrorMessage)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                    Button("Fehler für geteilte Bereiche ausblenden") {
+                        cloudKitSyncMonitor.clearSharedError()
+                    }
+                }
+            }
         }
     }
 
@@ -165,6 +209,15 @@ struct SettingsView: View {
             LabeledContent("Version") {
                 Text(appVersion)
                     .foregroundStyle(.secondary)
+            }
+
+            Button {
+                showingWhatsNew = true
+            } label: {
+                Label("Was ist neu", systemImage: "sparkles")
+            }
+            .sheet(isPresented: $showingWhatsNew) {
+                WhatsNewView()
             }
 
             Link(destination: URL(string: "https://github.com/pasukistudio/elyra-budget")!) {
@@ -235,34 +288,6 @@ struct SettingsView: View {
         return enabledCount == 0 ? "Aus" : "\(enabledCount) aktiv"
     }
 
-    private var securitySection: some View {
-        Section("Sicherheit") {
-            if let profile = profiles.first, proAccess.hasPro {
-                Toggle(
-                    "Face ID-/Touch-ID-Sperre",
-                    isOn: Binding(
-                        get: { profile.appLockEnabled },
-                        set: {
-                            profile.appLockEnabled = $0
-                            profile.updatedAt = .now
-                            saveSettings()
-                        }
-                    )
-                )
-                Text("Elyra Budget wird beim Verlassen der App geschützt.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            } else {
-                Button {
-                    proUpgradeFeature = "Face ID-/Touch-ID-Sperre"
-                    showingProUpgrade = true
-                } label: {
-                    Label("Face ID-/Touch-ID-Sperre mit Pro", systemImage: "faceid")
-                }
-            }
-        }
-    }
-
     private func requestNotificationPermissionIfNeeded(for isEnabled: Bool) {
         guard isEnabled else { return }
         Task {
@@ -294,58 +319,6 @@ struct SettingsView: View {
                     }
                 }
             }
-        }
-    }
-
-    // MARK: - Budgetstatus
-
-    private var budgetStatusSection: some View {
-        Section {
-            if let profile = profiles.first {
-                Stepper {
-                    LabeledContent("Grün bis") {
-                        Text("\(profile.greenBudgetThreshold) %")
-                            .foregroundStyle(.green)
-                    }
-                } onIncrement: {
-                    profile.greenBudgetThreshold = min(
-                        profile.greenBudgetThreshold + 1,
-                        profile.orangeBudgetThreshold - 1
-                    )
-                    saveSettings()
-                } onDecrement: {
-                    profile.greenBudgetThreshold = max(
-                        profile.greenBudgetThreshold - 1,
-                        1
-                    )
-                    saveSettings()
-                }
-
-                Stepper {
-                    LabeledContent("Orange bis") {
-                        Text("\(profile.orangeBudgetThreshold) %")
-                            .foregroundStyle(.orange)
-                    }
-                } onIncrement: {
-                    profile.orangeBudgetThreshold += 1
-                    saveSettings()
-                } onDecrement: {
-                    profile.orangeBudgetThreshold = max(
-                        profile.orangeBudgetThreshold - 1,
-                        profile.greenBudgetThreshold + 1
-                    )
-                    saveSettings()
-                }
-
-                LabeledContent("Rot ab") {
-                    Text("\(profile.orangeBudgetThreshold + 1) %")
-                        .foregroundStyle(.red)
-                }
-            }
-        } header: {
-            Text("Budgetstatus")
-        } footer: {
-            Text("Die Farben zeigen, wie viel des Monatsbudgets bereits verwendet wurde.")
         }
     }
 
@@ -432,10 +405,15 @@ struct SettingsView: View {
     ) -> some View {
         PresetColorSelectionView(
             selection: Binding(
-                get: { profile.customAccentHex },
+                get: {
+                    BrandColor.selectedHex(
+                        rawValue: profile.accentColorRawValue,
+                        customHex: profile.customAccentHex
+                    )
+                },
                 set: { profile.customAccentHex = $0 }
             ),
-            title: "Akzentfarbe"
+            title: "Farbe"
         ) { hex in
             profile.customAccentHex = hex
             profile.accentColorRawValue = AppAccentColor.custom.rawValue
@@ -486,6 +464,21 @@ struct SettingsView: View {
     #if DEBUG
         private var developerSection: some View {
             Section("Entwicklung") {
+                SwitchStagePicker()
+
+                Toggle("Free-Ansicht testen", isOn: Binding(
+                    get: { UserDefaults.standard.bool(forKey: ProAccessManager.showFreeVersionKey) },
+                    set: { value in
+                        UserDefaults.standard.set(value, forKey: ProAccessManager.showFreeVersionKey)
+                        proAccess.hasPro = !value
+                        Task { await proAccess.refreshEntitlement() }
+                    }
+                ))
+
+                NavigationLink("Konto-Werkzeuge") {
+                    AccountToolsView()
+                }
+
                 Toggle(
                     "Pro zum Testen aktivieren",
                     isOn: Binding(
@@ -556,6 +549,7 @@ struct SettingsView: View {
         do {
             try modelContext.save()
         } catch {
+            modelContext.rollback()
             AppLogger.persistence.error(
                 "UserSettings konnten nicht gespeichert werden: \(error)"
             )
@@ -610,7 +604,7 @@ struct SettingsView: View {
     .environment(ProAccessManager())
     .environment(CloudKitSyncMonitor(environment: ["ELYRA_BUDGET_USE_CLOUDKIT": "NO"]))
     .modelContainer(
-        for: UserSettings.self,
+        for: [UserSettings.self, SharedBudgetAreaTombstoneRecord.self],
         inMemory: true
     )
 }
@@ -625,7 +619,7 @@ struct SettingsView: View {
     .environment(proAccess)
     .environment(CloudKitSyncMonitor(environment: ["ELYRA_BUDGET_USE_CLOUDKIT": "NO"]))
     .modelContainer(
-        for: UserSettings.self,
+        for: [UserSettings.self, SharedBudgetAreaTombstoneRecord.self],
         inMemory: true
     )
 }

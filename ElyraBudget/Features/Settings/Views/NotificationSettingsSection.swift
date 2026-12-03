@@ -8,13 +8,13 @@ struct NotificationSettingsSection: View {
     var body: some View {
         Section("Benachrichtigungen") {
             if let profile {
-                notificationToggle("Budgetwarnungen", value: \.budgetNotificationsEnabled, profile: profile)
+                notificationToggle("Budgetwarnungen und Monatsstart", value: \.budgetNotificationsEnabled, profile: profile)
                 notificationToggle("Sparbeiträge", value: \.savingsContributionNotificationsEnabled, profile: profile)
                 notificationToggle("iCloud-Synchronisierungsfehler", value: \.syncErrorNotificationsEnabled, profile: profile)
                 notificationToggle("Sparziel erreicht", value: \.savingsGoalCompletionNotificationsEnabled, profile: profile)
                 notificationToggle("Fehlgeschlagene automatische Buchungen", value: \.automaticBookingFailureNotificationsEnabled, profile: profile)
                 notificationToggle("Monatlicher Finanzüberblick", value: \.monthlySummaryNotificationsEnabled, profile: profile)
-                notificationToggle("Sparziel-Prognose", value: \.forecastRiskNotificationsEnabled, profile: profile)
+                notificationToggle("Sparziel-Prognose (Pro)", value: \.forecastRiskNotificationsEnabled, profile: profile)
                 notificationToggle("Überfällige Fixkosten", value: \.overdueFixedCostNotificationsEnabled, profile: profile)
                 notificationToggle("iCloud wieder synchronisiert", value: \.syncRecoveryNotificationsEnabled, profile: profile)
                 notificationToggle("Ungewöhnlich hohe Ausgaben", value: \.unusualExpenseNotificationsEnabled, profile: profile)

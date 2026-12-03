@@ -5,6 +5,7 @@
 //  Created by Pascal Smigielski on 06.08.26.
 //
 
+import PhotosUI
 import SwiftData
 import OSLog
 import QuickLook
@@ -60,11 +61,18 @@ struct TransactionEditorView: View {
     @State private var receiptData: Data?
     @State private var selectedType: TransactionType
     @State private var selectedBudget: Budget?
+    @State private var selectedGroup: BudgetGroup?
+    @State private var confirmingMove = false
+
+    @Query(sort: \BudgetGroup.sortOrder) private var allGroups: [BudgetGroup]
 
     // MARK: - Budgetmenü
 
     @State private var showingBudgetMenu = false
     @State private var showingReceiptImporter = false
+    @State private var showingReceiptCamera = false
+    @State private var showingReceiptLibrary = false
+    @State private var pickedPhoto: PhotosPickerItem?
     @State private var showingReceiptPreview = false
     @State private var showingProUpgrade = false
     @State private var saveErrorMessage: String?
@@ -115,16 +123,56 @@ struct TransactionEditorView: View {
                 transaction?.budget
                 ?? preselectedBudget
         )
+
+        _selectedGroup = State(
+            initialValue: group ?? transaction?.group
+        )
     }
 
     private var visibleBudgets: [Budget] {
         budgets.filter { budget in
-            group == nil || budget.group === group
+            selectedGroup == nil || budget.group === selectedGroup
         }
     }
 
     private var effectiveGroup: BudgetGroup? {
-        group ?? selectedBudget?.group
+        selectedGroup ?? selectedBudget?.group
+    }
+
+    private var areaChoices: [BudgetGroup] {
+        allGroups.filter { !$0.isArchived }
+    }
+
+    private var staysInItsArea: Bool {
+        transaction.map { !SwiftDataTransactionRepository.canChangeArea($0) } ?? false
+    }
+
+    /// The area the booking leaves, if the user chose another one.
+    private var leftArea: BudgetGroup? {
+        guard let old = transaction?.effectiveGroup, let new = effectiveGroup, old !== new else {
+            return nil
+        }
+        return old
+    }
+
+    /// Others may see an area. With an account the app cannot tell which, so it
+    /// asks every time.
+    private var moveNeedsConfirmation: Bool {
+        guard let old = leftArea, let new = effectiveGroup else { return false }
+        return AppRuntimeConfiguration.isAccountSwitched
+            || CloudKitSharedAreaService.isShared(groupID: old.id)
+            || CloudKitSharedAreaService.isShared(groupID: new.id)
+    }
+
+    private func choose(_ area: BudgetGroup) {
+        guard area !== effectiveGroup else { return }
+        let budgetName = selectedBudget?.name
+        selectedGroup = area
+        // Budgets belong to an area; take the one with the same name, if any.
+        selectedBudget = budgets.first {
+            $0.group === area && !$0.isArchived
+                && $0.name.localizedCaseInsensitiveCompare(budgetName ?? "") == .orderedSame
+        }
     }
 
     // MARK: - Hauptansicht
@@ -156,11 +204,16 @@ struct TransactionEditorView: View {
                     .zIndex(2)
                 }
             }
+            #if os(macOS)
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 24)
+            #endif
             .background(editorBackground)
             .navigationTitle(
                 transaction == nil
                     ? "Neue Buchung"
-                    : "Buchung bearbeiten"
+                    : "Buchung"
             )
 
             #if os(iOS)
@@ -180,19 +233,40 @@ struct TransactionEditorView: View {
                     placement: .confirmationAction
                 ) {
                     Button("Speichern") {
-                        saveTransaction()
+                        if moveNeedsConfirmation {
+                            confirmingMove = true
+                        } else {
+                            saveTransaction()
+                        }
                     }
                     .disabled(!canSave)
                 }
             }
             .saveErrorAlert(message: $saveErrorMessage)
+            .alert("In anderen Bereich verschieben?", isPresented: $confirmingMove) {
+                Button("Verschieben") { saveTransaction() }
+                Button("Abbrechen", role: .cancel) {}
+            } message: {
+                Text("Wer „\(effectiveGroup?.name ?? "")“ mit dir teilt, sieht die Buchung dann samt Notiz und Beleg. Aus „\(leftArea?.name ?? "")“ verschwindet sie.")
+            }
             .sheet(isPresented: $showingProUpgrade) {
                 ProUpgradeView(feature: "Belege an Buchungen")
             }
             #if os(iOS)
             .sheet(isPresented: $showingReceiptPreview) {
                 if let url = receiptURL {
-                    ReceiptPreviewView(url: url)
+                    // The system preview brings no way to close it on its own.
+                    NavigationStack {
+                        ReceiptPreviewView(url: url)
+                            .ignoresSafeArea(edges: .bottom)
+                            .navigationTitle("Beleg")
+                            .navigationBarTitleDisplayMode(.inline)
+                            .toolbar {
+                                ToolbarItem(placement: .confirmationAction) {
+                                    Button("Fertig") { showingReceiptPreview = false }
+                                }
+                            }
+                    }
                 }
             }
             #endif
@@ -204,13 +278,64 @@ struct TransactionEditorView: View {
                 do {
                     guard let url = try result.get().first else { return }
                     let filename = try TransactionReceiptService.importFile(from: url)
-                    receiptFilename = filename
-                    receiptData = TransactionReceiptService.data(for: filename)
+                    attachReceipt(filename, data: TransactionReceiptService.syncableData(for: filename))
                 } catch {
-                    saveErrorMessage = "Der Beleg konnte nicht gespeichert werden."
+                    receiptFailed()
                 }
             }
+            .photosPicker(isPresented: $showingReceiptLibrary, selection: $pickedPhoto, matching: .images)
+            .onChange(of: pickedPhoto) { _, item in
+                guard let item else { return }
+                pickedPhoto = nil
+                Task { await attachPhoto(item) }
+            }
+            #if os(iOS)
+            .fullScreenCover(isPresented: $showingReceiptCamera) {
+                ReceiptCameraView { image in
+                    attachPhoto(image.jpegData(compressionQuality: 0.9))
+                }
+                .ignoresSafeArea()
+            }
+            #endif
         }
+    }
+
+    // MARK: - Beleg
+
+    private func attachPhoto(_ item: PhotosPickerItem) async {
+        let data = try? await item.loadTransferable(type: Data.self)
+        #if os(iOS)
+        // The library may hand out HEIC or PNG.
+        attachPhoto(data.flatMap(UIImage.init(data:))?.jpegData(compressionQuality: 0.9))
+        #else
+        attachPhoto(data.flatMap(NSBitmapImageRep.init(data:))?
+            .representation(using: .jpeg, properties: [:]))
+        #endif
+    }
+
+    private func attachPhoto(_ jpeg: Data?) {
+        guard let jpeg, let photo = try? TransactionReceiptService.importPhoto(jpeg) else {
+            receiptFailed()
+            return
+        }
+        attachReceipt(photo.filename, data: photo.data)
+    }
+
+    private func attachReceipt(_ filename: String, data: Data?) {
+        #if ACCOUNT
+        // With an account the receipt has to fit on the server.
+        if AppRuntimeConfiguration.isAccountSwitched,
+           let data, data.count > SyncReceipt.sizeLimit {
+            saveErrorMessage = "Der Beleg ist zu groß. PDFs dürfen höchstens 2 MB haben."
+            return
+        }
+        #endif
+        receiptFilename = filename
+        receiptData = data
+    }
+
+    private func receiptFailed() {
+        saveErrorMessage = "Der Beleg konnte nicht gespeichert werden."
     }
 
     // MARK: - Editor-Inhalt
@@ -224,8 +349,16 @@ struct TransactionEditorView: View {
                 TransactionEditorAmountSection(
                     amount: $amount,
                     selectedType: $selectedType,
-                    cardBackground: cardBackground
+                    cardBackground: cardBackground,
+                    focusOnAppear: transaction == nil
                 )
+                if let hint = MissingInput.hint(title: cleanedTitle, amount: normalizedAmount) {
+                    Text(hint)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, -16)
+                }
                 TransactionEditorDetailsSection(
                     title: $title,
                     date: $date,
@@ -234,7 +367,7 @@ struct TransactionEditorView: View {
                     footerText: budgetFooterText,
                     cardBackground: cardBackground
                 )
-                BudgetGroupContextRow(group: effectiveGroup)
+                areaRow
                     .padding(.horizontal, 4)
                 TransactionEditorNoteSection(
                     note: $note,
@@ -341,6 +474,22 @@ struct TransactionEditorView: View {
         }
     }
 
+    @ViewBuilder
+    private var areaRow: some View {
+        if staysInItsArea || areaChoices.count < 2 {
+            VStack(alignment: .leading, spacing: 6) {
+                BudgetGroupContextRow(group: effectiveGroup)
+                if staysInItsArea, areaChoices.count > 1 {
+                    Text("Aus Fixkosten oder einem Sparziel gebucht, deshalb bleibt der Bereich.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        } else {
+            BudgetGroupPickerRow(group: effectiveGroup, choices: areaChoices, choose: choose)
+        }
+    }
+
     private var receiptSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             TransactionEditorSectionHeader(title: "Beleg")
@@ -354,7 +503,7 @@ struct TransactionEditorView: View {
                         #endif
                     } label: {
                         HStack {
-                            Label(url.lastPathComponent, systemImage: "doc.fill")
+                            Label(TransactionReceiptService.displayName(for: url.lastPathComponent), systemImage: "doc.fill")
                                 .lineLimit(1)
                             Spacer()
                             Image(systemName: "eye")
@@ -377,18 +526,35 @@ struct TransactionEditorView: View {
                 .padding(16)
                 .background(cardBackground)
                 .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            } else {
-                Button {
-                    if proAccess.hasPro {
+            } else if proAccess.hasPro {
+                Menu {
+                    #if os(iOS)
+                    if ReceiptCameraView.isAvailable {
+                        Button("Kamera", systemImage: "camera") {
+                            closeKeyboard()
+                            showingReceiptCamera = true
+                        }
+                    }
+                    #endif
+                    Button("Galerie", systemImage: "photo.on.rectangle") {
+                        closeKeyboard()
+                        showingReceiptLibrary = true
+                    }
+                    Button("Dateien", systemImage: "folder") {
+                        closeKeyboard()
                         showingReceiptImporter = true
-                    } else {
-                        showingProUpgrade = true
                     }
                 } label: {
-                    Label(
-                        proAccess.hasPro ? "Foto oder PDF hinzufügen" : "Foto oder PDF hinzufügen · PRO",
-                        systemImage: proAccess.hasPro ? "paperclip" : "lock.fill"
-                    )
+                    Label("Foto oder PDF hinzufügen", systemImage: "paperclip")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .menuOrder(.fixed)
+                .buttonStyle(.bordered)
+            } else {
+                Button {
+                    showingProUpgrade = true
+                } label: {
+                    Label("Foto oder PDF hinzufügen · PRO", systemImage: "lock.fill")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.bordered)
@@ -416,88 +582,31 @@ struct TransactionEditorView: View {
             return
         }
 
-        if let existingTransaction =
-            transaction {
-            existingTransaction.title =
-                cleanedTitle
-
-            let amountChanged = existingTransaction.amount != normalizedAmount
-            existingTransaction.amount =
-                normalizedAmount
-
-            existingTransaction.date =
-                date
-
-            existingTransaction.note =
-                cleanedNote
-
-            existingTransaction.receiptFilename = receiptFilename
-            existingTransaction.receiptData = receiptData
-
-            existingTransaction.type =
-                selectedType
-
-            existingTransaction.budget =
-                selectedBudget
-
-            existingTransaction.group =
-                effectiveGroup
-
-            // Only reset the base amount when the user actually changed the amount.
-            // Editing the title or note must preserve an existing round-up.
-            if amountChanged {
-                existingTransaction.roundUpOriginalAmount = nil
-            }
-
-            existingTransaction.updatedAt =
-                .now
-
-            do {
-                try TransactionRoundUpService.applyIfNeeded(
-                    to: existingTransaction,
-                    group: effectiveGroup,
-                    savingsGoals: savingsGoals,
-                    contributions: savingsContributions,
-                    modelContext: modelContext
-                )
-            } catch {
-                saveErrorMessage = "Die Buchung konnte nicht aufgerundet werden."
-                return
-            }
-        } else {
-            let newTransaction = Transaction(
-                title: cleanedTitle,
-                amount: normalizedAmount,
-                date: date,
-                note: cleanedNote,
-                type: selectedType,
-                budget: selectedBudget,
-                group: effectiveGroup
-            )
-            newTransaction.receiptFilename = receiptFilename
-            newTransaction.receiptData = receiptData
-
-            do {
-                try TransactionRoundUpService.applyIfNeeded(
-                    to: newTransaction,
-                    group: effectiveGroup,
-                    savingsGoals: savingsGoals,
-                    contributions: savingsContributions,
-                    modelContext: modelContext
-                )
-            } catch {
-                saveErrorMessage = "Die Buchung konnte nicht aufgerundet werden."
-                return
-            }
-
-            modelContext.insert(
-                newTransaction
-            )
-        }
-
+        let draft = TransactionDraft(
+            title: cleanedTitle,
+            amount: normalizedAmount,
+            date: date,
+            note: cleanedNote,
+            type: selectedType,
+            budget: selectedBudget,
+            group: effectiveGroup,
+            receiptFilename: receiptFilename,
+            receiptData: receiptData
+        )
+        let roundUp = RoundUpContext(
+            savingsGoals: savingsGoals,
+            contributions: savingsContributions
+        )
+        let repository: any TransactionRepository = SwiftDataTransactionRepository(modelContext: modelContext)
         do {
-            try modelContext.save()
+            if let transaction {
+                try repository.update(transaction, with: draft, roundUp: roundUp)
+            } else {
+                try repository.create(draft, roundUp: roundUp)
+            }
             dismiss()
+        } catch TransactionRepositoryError.roundUpFailed {
+            saveErrorMessage = "Die Buchung konnte nicht aufgerundet werden."
         } catch {
             AppLogger.persistence.error(
                 "Buchung konnte nicht gespeichert werden: \(error)"

@@ -57,6 +57,8 @@ struct GroupBackup: Codable {
     let createdAt: Date
     let updatedAt: Date
     let standardMonthlyBudget: Decimal
+    let greenBudgetThreshold: Int?
+    let orangeBudgetThreshold: Int?
     let roundUpTransactionsEnabled: Bool
     let roundUpReserveID: UUID?
 }
@@ -101,6 +103,8 @@ struct FixedCostBackup: Codable {
     let groupID: UUID?
     let createdAt: Date
     let updatedAt: Date
+    // Optional: backups from older versions do not carry it.
+    var skippedOccurrences: String? = nil
 }
 
 struct SavingsGoalBackup: Codable {
@@ -125,12 +129,16 @@ struct SavingsGoalBackup: Codable {
     let fixedCostID: UUID?
     let createdAt: Date
     let updatedAt: Date
+    // Optional: backups from older versions do not carry it.
+    var skippedOccurrences: String? = nil
 }
 
 struct ContributionBackup: Codable {
     let id: UUID
     let amount: Decimal
     let date: Date
+    /// Optional so backups created before contribution timestamps remain readable.
+    let updatedAt: Date?
     let note: String
     let automatic: Bool
     let occurrenceDate: Date?
@@ -145,6 +153,7 @@ struct TransactionBackup: Codable {
     let date: Date
     let note: String
     let receiptFilename: String?
+    let receiptRecordName: String?
     let receiptData: Data?
     let typeRawValue: String
     let budgetID: UUID?
@@ -165,6 +174,7 @@ struct TransactionBackup: Codable {
 enum ElyraBudgetBackupError: LocalizedError {
     case invalidFile
     case unsupportedVersion(Int)
+    case cleanupFailed(Error)
     case saveFailed(Error)
 
     var errorDescription: String? {
@@ -173,6 +183,8 @@ enum ElyraBudgetBackupError: LocalizedError {
             return "Die Sicherungsdatei ist ungültig oder unvollständig."
         case .unsupportedVersion(let version):
             return "Diese Sicherungsdatei benötigt eine neuere App-Version (Version \(version))."
+        case .cleanupFailed(let error):
+            return "Die bestehenden Daten konnten vor dem Import nicht sicher vorbereitet werden: \(error.localizedDescription)"
         case .saveFailed(let error):
             return "Die importierten Daten konnten nicht gespeichert werden: \(error.localizedDescription)"
         }
@@ -217,9 +229,23 @@ enum ElyraBudgetBackupService {
             throw ElyraBudgetBackupError.unsupportedVersion(backup.schemaVersion)
         }
 
-        deleteCurrentData(from: modelContext)
+        guard hasUniqueIDs(backup.groups.map(\.id)),
+              hasUniqueIDs(backup.budgets.map(\.id)),
+              hasUniqueIDs(backup.fixedCosts.map(\.id)),
+              hasUniqueIDs(backup.savingsGoals.map(\.id)),
+              hasUniqueIDs(backup.contributions.map(\.id)),
+              hasUniqueIDs(backup.transactions.map(\.id)) else {
+            throw ElyraBudgetBackupError.invalidFile
+        }
+        try validateReferences(in: backup)
 
-        let groups = Dictionary(uniqueKeysWithValues: backup.groups.map { item in
+        do {
+            try deleteCurrentData(from: modelContext)
+        } catch {
+            throw ElyraBudgetBackupError.cleanupFailed(error)
+        }
+
+        let groups = Dictionary(backup.groups.map { item in
             let group = BudgetGroup(name: item.name)
             group.id = item.id
             group.iconName = item.iconName
@@ -229,11 +255,13 @@ enum ElyraBudgetBackupService {
             group.createdAt = item.createdAt
             group.updatedAt = item.updatedAt
             group.standardMonthlyBudget = item.standardMonthlyBudget
+            group.greenBudgetThreshold = item.greenBudgetThreshold ?? 70
+            group.orangeBudgetThreshold = item.orangeBudgetThreshold ?? 100
             group.roundUpTransactionsEnabled = item.roundUpTransactionsEnabled
             group.roundUpReserveID = item.roundUpReserveID
             modelContext.insert(group)
             return (item.id, group)
-        })
+        }, uniquingKeysWith: { _, last in last })
 
         for item in backup.allocations {
             guard let group = groups[item.groupID] else { continue }
@@ -247,7 +275,7 @@ enum ElyraBudgetBackupService {
             modelContext.insert(allocation)
         }
 
-        let budgets = Dictionary(uniqueKeysWithValues: backup.budgets.map { item in
+        let budgets = Dictionary(backup.budgets.map { item in
             let budget = Budget(name: item.name, group: item.groupID.flatMap { groups[$0] })
             budget.id = item.id
             budget.iconName = item.iconName
@@ -260,9 +288,9 @@ enum ElyraBudgetBackupService {
             budget.updatedAt = item.updatedAt
             modelContext.insert(budget)
             return (item.id, budget)
-        })
+        }, uniquingKeysWith: { _, last in last })
 
-        let fixedCosts = Dictionary(uniqueKeysWithValues: backup.fixedCosts.map { item in
+        let fixedCosts = Dictionary(backup.fixedCosts.map { item in
             let fixedCost = FixedCost(
                 title: item.title,
                 amount: item.amount,
@@ -280,13 +308,14 @@ enum ElyraBudgetBackupService {
             fixedCost.isPaused = item.isPaused
             fixedCost.pauseUntil = item.pauseUntil
             fixedCost.note = item.note
+            fixedCost.skippedOccurrences = item.skippedOccurrences ?? ""
             fixedCost.createdAt = item.createdAt
             fixedCost.updatedAt = item.updatedAt
             modelContext.insert(fixedCost)
             return (item.id, fixedCost)
-        })
+        }, uniquingKeysWith: { _, last in last })
 
-        let savingsGoals = Dictionary(uniqueKeysWithValues: backup.savingsGoals.map { item in
+        let savingsGoals = Dictionary(backup.savingsGoals.map { item in
             let goal = SavingsGoal(
                 name: item.name,
                 type: SavingsGoalType(rawValue: item.typeRawValue) ?? .goal,
@@ -304,6 +333,7 @@ enum ElyraBudgetBackupService {
             goal.id = item.id
             goal.dayOfMonth = item.dayOfMonth
             goal.note = item.note
+            goal.skippedOccurrences = item.skippedOccurrences ?? ""
             goal.iconName = item.iconName
             goal.iconColorHex = item.iconColorHex
             goal.sortOrder = item.sortOrder
@@ -312,7 +342,7 @@ enum ElyraBudgetBackupService {
             goal.updatedAt = item.updatedAt
             modelContext.insert(goal)
             return (item.id, goal)
-        })
+        }, uniquingKeysWith: { _, last in last })
 
         for item in backup.contributions {
             let contribution = SavingsContribution(
@@ -324,6 +354,7 @@ enum ElyraBudgetBackupService {
                 goal: item.goalID.flatMap { savingsGoals[$0] }
             )
             contribution.id = item.id
+            contribution.updatedAt = item.updatedAt ?? item.date
             contribution.transactionID = item.transactionID
             modelContext.insert(contribution)
         }
@@ -340,6 +371,7 @@ enum ElyraBudgetBackupService {
             )
             transaction.id = item.id
             transaction.receiptFilename = item.receiptFilename
+            transaction.receiptRecordName = item.receiptRecordName
             transaction.receiptData = item.receiptData
             transaction.fixedCostID = item.fixedCostID
             transaction.fixedCostOccurrenceDate = item.fixedCostOccurrenceDate
@@ -389,27 +421,86 @@ enum ElyraBudgetBackupService {
         do {
             try modelContext.save()
         } catch {
+            // A failed restore must not leave staged deletes or inserts in the
+            // context. Otherwise a later unrelated save could commit the
+            // destructive part of this restore.
+            modelContext.rollback()
             throw ElyraBudgetBackupError.saveFailed(error)
         }
+
+        // Keep existing CloudKit records untouched. The restored records are
+        // disconnected from old local sharing metadata and can be shared
+        // again explicitly by the user if desired.
+        CloudKitSharedAreaService.isolateSharedAreasAfterRestore(
+            restoredGroupIDs: Set(groups.keys)
+        )
     }
 
-    private static func deleteCurrentData(from modelContext: ModelContext) {
-        delete(SavingsContribution.self, from: modelContext)
-        delete(Transaction.self, from: modelContext)
-        delete(SavingsGoal.self, from: modelContext)
-        delete(FixedCost.self, from: modelContext)
-        delete(Budget.self, from: modelContext)
-        delete(BudgetGroupMonthlyAllocation.self, from: modelContext)
-        delete(BudgetGroup.self, from: modelContext)
-        delete(UserSettings.self, from: modelContext)
+    private static func deleteCurrentData(from modelContext: ModelContext) throws {
+        // Fetch everything before staging any deletion so a failed fetch cannot
+        // leave a partial destructive restore pending in the context.
+        let contributions = try modelContext.fetch(FetchDescriptor<SavingsContribution>())
+        let transactions = try modelContext.fetch(FetchDescriptor<Transaction>())
+        let goals = try modelContext.fetch(FetchDescriptor<SavingsGoal>())
+        let fixedCosts = try modelContext.fetch(FetchDescriptor<FixedCost>())
+        let budgets = try modelContext.fetch(FetchDescriptor<Budget>())
+        let allocations = try modelContext.fetch(FetchDescriptor<BudgetGroupMonthlyAllocation>())
+        let groups = try modelContext.fetch(FetchDescriptor<BudgetGroup>())
+        let settings = try modelContext.fetch(FetchDescriptor<UserSettings>())
+        let tombstones = try modelContext.fetch(FetchDescriptor<SharedBudgetAreaTombstoneRecord>())
+
+        contributions.forEach(modelContext.delete)
+        transactions.forEach(modelContext.delete)
+        goals.forEach(modelContext.delete)
+        fixedCosts.forEach(modelContext.delete)
+        budgets.forEach(modelContext.delete)
+        allocations.forEach(modelContext.delete)
+        groups.forEach(modelContext.delete)
+        settings.forEach(modelContext.delete)
+        tombstones.forEach(modelContext.delete)
     }
 
-    private static func delete<Model: PersistentModel>(
-        _ type: Model.Type,
-        from modelContext: ModelContext
-    ) {
-        if let items = try? modelContext.fetch(FetchDescriptor<Model>()) {
-            items.forEach(modelContext.delete)
+    private static func hasUniqueIDs(_ ids: [UUID]) -> Bool {
+        Set(ids).count == ids.count
+    }
+
+    private static func validateReferences(in backup: ElyraBudgetBackup) throws {
+        let groupIDs = Set(backup.groups.map(\.id))
+        let budgetIDs = Set(backup.budgets.map(\.id))
+        let fixedCostIDs = Set(backup.fixedCosts.map(\.id))
+        let savingsGoalIDs = Set(backup.savingsGoals.map(\.id))
+        var allocationKeys = Set<String>()
+        for allocation in backup.allocations {
+            let key = "\(allocation.groupID.uuidString)|\(CloudKitSharedAreaService.allocationKey(for: allocation.monthStart))"
+            guard allocationKeys.insert(key).inserted else {
+                throw ElyraBudgetBackupError.invalidFile
+            }
+        }
+
+        // Only real relationships are validated. The plain UUIDs on transactions
+        // and contributions (fixed cost, savings goal, contribution, booking)
+        // are history links that legitimately outlive their target, for example
+        // after a fixed cost is deleted. Rejecting them would make the app's own
+        // backups unrestorable.
+        guard backup.allocations.allSatisfy({ groupIDs.contains($0.groupID) }),
+              backup.budgets.allSatisfy({ $0.groupID.map(groupIDs.contains) ?? true }),
+              backup.fixedCosts.allSatisfy({
+                  ($0.groupID.map(groupIDs.contains) ?? true)
+                      && ($0.budgetID.map(budgetIDs.contains) ?? true)
+              }),
+              backup.savingsGoals.allSatisfy({
+                  ($0.groupID.map(groupIDs.contains) ?? true)
+                      && ($0.budgetID.map(budgetIDs.contains) ?? true)
+                      && ($0.fixedCostID.map(fixedCostIDs.contains) ?? true)
+              }),
+              backup.contributions.allSatisfy({
+                  $0.goalID.map(savingsGoalIDs.contains) ?? true
+              }),
+              backup.transactions.allSatisfy({
+                  ($0.groupID.map(groupIDs.contains) ?? true)
+                      && ($0.budgetID.map(budgetIDs.contains) ?? true)
+              }) else {
+            throw ElyraBudgetBackupError.invalidFile
         }
     }
 }
@@ -455,6 +546,8 @@ private extension GroupBackup {
         createdAt = group.createdAt
         updatedAt = group.updatedAt
         standardMonthlyBudget = group.standardMonthlyBudget
+        greenBudgetThreshold = group.greenBudgetThreshold
+        orangeBudgetThreshold = group.orangeBudgetThreshold
         roundUpTransactionsEnabled = group.roundUpTransactionsEnabled
         roundUpReserveID = group.roundUpReserveID
     }
@@ -508,6 +601,7 @@ private extension FixedCostBackup {
         groupID = fixedCost.group?.id
         createdAt = fixedCost.createdAt
         updatedAt = fixedCost.updatedAt
+        skippedOccurrences = fixedCost.skippedOccurrences
     }
 }
 
@@ -534,6 +628,7 @@ private extension SavingsGoalBackup {
         fixedCostID = goal.fixedCost?.id
         createdAt = goal.createdAt
         updatedAt = goal.updatedAt
+        skippedOccurrences = goal.skippedOccurrences
     }
 }
 
@@ -542,6 +637,7 @@ private extension ContributionBackup {
         id = contribution.id
         amount = contribution.amount
         date = contribution.date
+        updatedAt = contribution.updatedAt
         note = contribution.note
         automatic = contribution.automatic
         occurrenceDate = contribution.occurrenceDate
@@ -558,6 +654,10 @@ private extension TransactionBackup {
         date = transaction.date
         note = transaction.note
         receiptFilename = transaction.receiptFilename
+        receiptRecordName = transaction.receiptRecordName
+            ?? ((transaction.receiptData != nil || transaction.receiptFilename != nil)
+                ? "receipt-\(transaction.id.uuidString)"
+                : nil)
         receiptData = transaction.receiptData ?? transaction.receiptFilename.flatMap(TransactionReceiptService.data(for:))
         typeRawValue = transaction.typeRawValue
         budgetID = transaction.budget?.id

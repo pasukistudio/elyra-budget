@@ -1,0 +1,353 @@
+import SwiftData
+import SwiftUI
+import os
+
+struct BudgetGroupEditorView: View {
+    let group: BudgetGroup?
+    private let onCreate: (BudgetGroup) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.appCurrencyCode) private var currencyCode
+    @Query private var transactions: [Transaction]
+    @Query private var allGroups: [BudgetGroup]
+    @Query private var savingsGoals: [SavingsGoal]
+    @Query private var savingsContributions: [SavingsContribution]
+    @State private var name: String
+    @State private var selectedIcon: String
+    @State private var selectedColorHex: String
+    @State private var standardMonthlyBudget: Decimal?
+    @State private var greenBudgetThreshold: Int
+    @State private var orangeBudgetThreshold: Int
+    private let selectedMonth: Date
+    @State private var hasMonthlyOverride: Bool
+    @State private var monthlyOverride: Decimal?
+    @State private var showingIconPicker = false
+    @State private var roundUpTransactionsEnabled: Bool
+    @State private var showingRoundUpConfirmation = false
+    @State private var saveErrorMessage: String?
+    /// Carried out once the page is gone, so it never shows a deleted area.
+    @State private var removal: AreaRemoval?
+
+    private let iconColumns = Array(
+        repeating: GridItem(.flexible(), spacing: 12),
+        count: 5
+    )
+
+    private let featuredIcons = CategoryIconLibrary.budgetFeatured
+
+    init(
+        group: BudgetGroup?,
+        selectedDate: Date = .now,
+        onCreate: @escaping (BudgetGroup) -> Void = { _ in }
+    ) {
+        self.onCreate = onCreate
+        self.group = group
+        _name = State(initialValue: group?.name ?? "")
+        _selectedIcon = State(initialValue: group?.iconName ?? "person.2.fill")
+        _selectedColorHex = State(initialValue: group?.iconColorHex ?? BrandColor.lightHex)
+        _standardMonthlyBudget = State(initialValue: group.flatMap { $0.standardMonthlyBudget > 0 ? $0.standardMonthlyBudget : nil })
+        _greenBudgetThreshold = State(initialValue: group?.greenBudgetThreshold ?? 70)
+        _orangeBudgetThreshold = State(initialValue: group?.orangeBudgetThreshold ?? 100)
+        let month = Calendar.current.dateInterval(of: .month, for: selectedDate)?.start ?? selectedDate
+        self.selectedMonth = month
+        _hasMonthlyOverride = State(initialValue: group?.monthlyAllocation(for: month) != nil)
+        _monthlyOverride = State(initialValue: group?.monthlyAllocation(for: month)?.amount)
+        _roundUpTransactionsEnabled = State(initialValue: group?.roundUpTransactionsEnabled ?? false)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Bezeichnung", text: $name)
+                        .disabled(keepsName)
+                        .foregroundStyle(keepsName ? .secondary : .primary)
+                } header: {
+                    Text("Budgetbereich")
+                } footer: {
+                    if keepsName {
+                        Text("„Persönlich“ behält seinen Namen.")
+                    } else if isNameTaken {
+                        Text("Es gibt schon einen Bereich „Persönlich“.")
+                    }
+                }
+
+                if let group {
+                    BudgetGroupSharingSection(group: group, remove: close)
+                }
+
+                Section {
+                    HStack {
+                        Text("Jeden Monat automatisch")
+                        Spacer()
+                        TextField("Kein Kontingent", value: $standardMonthlyBudget, format: .number.precision(.fractionLength(0 ... 2)))
+                            .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 130)
+                        Text(currencySymbol)
+                            .foregroundStyle(.secondary)
+                    }
+
+                } header: {
+                    Text("Standardbudget")
+                } footer: {
+                    Text("Dieses Budget gilt automatisch für Monate ohne eigene Anpassung.")
+                }
+
+                Section {
+                    HStack {
+                        Text("Individueller Betrag für \(monthTitle)")
+                        Spacer()
+                        TextField(
+                            "Standard",
+                            value: monthlyOverrideBinding,
+                            format: .number.precision(.fractionLength(0 ... 2))
+                        )
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: 130)
+                        Text(currencySymbol)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    if hasMonthlyOverride {
+                        Button("Standardbudget verwenden") {
+                            hasMonthlyOverride = false
+                            monthlyOverride = nil
+                        }
+                    } else {
+                        Text("Aktuell wird das Standardbudget verwendet.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("Budget diesen Monat")
+                } footer: {
+                    Text("Dieser Betrag gilt nur für \(monthTitle). In allen anderen Monaten wird das Standardbudget verwendet.")
+                }
+
+                budgetStatusSection
+
+                Section("Automatisches Sparen") {
+                    Toggle("Buchungen aufrunden", isOn: Binding(
+                        get: { roundUpTransactionsEnabled },
+                        set: { newValue in
+                            if newValue {
+                                showingRoundUpConfirmation = true
+                            } else {
+                                roundUpTransactionsEnabled = false
+                            }
+                        }
+                    ))
+
+                    Text("Ausgaben werden auf den nächsten vollen Euro aufgerundet. Die Differenz wird automatisch als freie Rücklage gespeichert.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+
+                Section("Darstellung") {
+                    Text("Icon")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+
+                    LazyVGrid(columns: iconColumns, spacing: 12) {
+                        ForEach(featuredIcons, id: \.self) { iconName in
+                            iconButton(iconName)
+                        }
+                    }
+
+                    Button {
+                        showingIconPicker = true
+                    } label: {
+                        Label("Weitere Icons", systemImage: "chevron.right")
+                            .labelStyle(.titleAndIcon)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
+                    PresetColorSelectionView(selection: $selectedColorHex)
+                }
+
+                if let group {
+                    BudgetGroupRemovalSection(group: group, remove: close)
+                }
+            }
+            .onDisappear {
+                if let removal, let group {
+                    removal.perform(on: group, context: modelContext)
+                }
+            }
+            #if os(macOS)
+            .formStyle(.grouped)
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 24)
+            #endif
+            .navigationTitle(group?.name ?? "Neuer Bereich")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .sheet(isPresented: $showingIconPicker) {
+                IconPickerView(selectedIcon: $selectedIcon)
+            }
+            .alert("Buchungen automatisch aufrunden?", isPresented: $showingRoundUpConfirmation) {
+                Button("Aufrundung aktivieren") {
+                    roundUpTransactionsEnabled = true
+                }
+                Button("Abbrechen", role: .cancel) { }
+            } message: {
+                Text("Wenn du diese Funktion aktivierst, werden die Ausgaben in diesem Bereich auf den nächsten vollen Euro aufgerundet. Die jeweilige Differenz wird automatisch in einer neuen freien Rücklage gesammelt.")
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Abbrechen") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Speichern") { save() }
+                        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isNameTaken)
+                }
+            }
+            .saveErrorAlert(message: $saveErrorMessage)
+        }
+    }
+
+    private var keepsName: Bool {
+        BudgetGroup.keepsName(group, among: allGroups)
+    }
+
+    private var isNameTaken: Bool {
+        BudgetGroup.isNameTaken(name, for: group, among: allGroups)
+    }
+
+    private func close(_ value: AreaRemoval) {
+        removal = value
+        dismiss()
+    }
+
+    private var budgetStatusSection: some View {
+        Section {
+            Stepper {
+                LabeledContent("Grün bis") {
+                    Text("\(greenBudgetThreshold) %")
+                        .foregroundStyle(.green)
+                }
+            } onIncrement: {
+                greenBudgetThreshold = min(greenBudgetThreshold + 1, orangeBudgetThreshold - 1)
+            } onDecrement: {
+                greenBudgetThreshold = max(greenBudgetThreshold - 1, 1)
+            }
+
+            Stepper {
+                LabeledContent("Orange bis") {
+                    Text("\(orangeBudgetThreshold) %")
+                        .foregroundStyle(.orange)
+                }
+            } onIncrement: {
+                orangeBudgetThreshold += 1
+            } onDecrement: {
+                orangeBudgetThreshold = max(orangeBudgetThreshold - 1, greenBudgetThreshold + 1)
+            }
+
+            LabeledContent("Rot ab") {
+                Text("\(orangeBudgetThreshold + 1) %")
+                    .foregroundStyle(.red)
+            }
+        } header: {
+            Text("Budgetstatus")
+        } footer: {
+            Text("Die Farben der Budgetkarte zeigen, wie viel dieses Bereichs bereits verwendet wurde.")
+        }
+    }
+
+    private func save() {
+        let cleanedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanedName.isEmpty else { return }
+
+        let monthStart = Calendar.current.dateInterval(of: .month, for: selectedMonth)?.start ?? selectedMonth
+        let draft = BudgetGroupDraft(
+            name: cleanedName,
+            iconName: selectedIcon,
+            iconColorHex: selectedColorHex,
+            standardMonthlyBudget: normalizedStandardMonthlyBudget,
+            greenBudgetThreshold: greenBudgetThreshold,
+            orangeBudgetThreshold: orangeBudgetThreshold,
+            monthStart: monthStart,
+            monthlyOverride: hasMonthlyOverride ? normalizedMonthlyOverride : nil,
+            roundUpTransactionsEnabled: roundUpTransactionsEnabled
+        )
+        let roundUp = RoundUpActivationContext(
+            transactions: transactions,
+            savingsGoals: savingsGoals,
+            contributions: savingsContributions
+        )
+
+        do {
+            let saved = try SwiftDataBudgetGroupRepository(modelContext: modelContext)
+                .save(draft, to: group, roundUp: roundUp)
+            if group == nil {
+                onCreate(saved)
+            }
+            dismiss()
+        } catch BudgetGroupRepositoryError.roundUpActivationFailed {
+            saveErrorMessage = "Die Aufrundung konnte nicht aktiviert werden."
+        } catch {
+            saveErrorMessage = "Der Budgetbereich konnte nicht gespeichert werden."
+        }
+    }
+
+    private var selectedColor: Color {
+        Color(hexString: selectedColorHex)
+    }
+
+    private var monthTitle: String {
+        selectedMonth.formatted(.dateTime.month(.wide).year())
+    }
+
+    private var monthlyOverrideBinding: Binding<Decimal> {
+        Binding(
+            get: {
+                monthlyOverride ?? standardMonthlyBudget ?? .zero
+            },
+            set: { newValue in
+                monthlyOverride = newValue
+                hasMonthlyOverride = true
+            }
+        )
+    }
+
+    private var currencySymbol: String {
+        AppCurrency(rawValue: currencyCode)?.symbol ?? currencyCode
+    }
+
+    private var normalizedStandardMonthlyBudget: Decimal {
+        guard let standardMonthlyBudget, standardMonthlyBudget > 0 else { return 0 }
+        return standardMonthlyBudget
+    }
+
+    private var normalizedMonthlyOverride: Decimal {
+        guard let monthlyOverride, monthlyOverride >= 0 else { return 0 }
+        return monthlyOverride
+    }
+
+    private func iconButton(_ iconName: String) -> some View {
+        let isSelected = selectedIcon == iconName
+
+        return Button {
+            selectedIcon = iconName
+        } label: {
+            ZStack {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(isSelected ? selectedColor.opacity(0.18) : Color.secondary.opacity(0.08))
+                    .frame(width: 48, height: 48)
+                Image(systemName: iconName)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(isSelected ? selectedColor : .secondary)
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(selectedColor, lineWidth: 2)
+                        .frame(width: 48, height: 48)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+}

@@ -210,14 +210,9 @@ struct ArchivedBudgetsView: View {
     private func restoreBudget(
         _ budget: Budget
     ) {
-        budget.isArchived = false
-        budget.sortOrder = nextSortOrder
-        budget.updatedAt = .now
-
-        saveChanges(
-            errorMessage:
-                "Budget konnte nicht wiederhergestellt werden"
-        )
+        perform("Budget konnte nicht wiederhergestellt werden") {
+            try repository.restore(budget, sortOrder: nextSortOrder)
+        }
     }
 
     private var nextSortOrder: Int {
@@ -237,27 +232,23 @@ struct ArchivedBudgetsView: View {
     private func deleteBudget(
         _ budget: Budget
     ) {
-        modelContext.delete(budget)
-
-        saveChanges(
-            errorMessage:
-                "Budget konnte nicht gelöscht werden"
-        )
-
+        perform("Budget konnte nicht gelöscht werden") {
+            try repository.delete(budget, remaining: [])
+        }
         budgetToDelete = nil
     }
 
     // MARK: - Speichern
 
-    private func saveChanges(
-        errorMessage: String
-    ) {
+    private var repository: any BudgetRepository {
+        SwiftDataBudgetRepository(modelContext: modelContext)
+    }
+
+    private func perform(_ errorMessage: String, _ write: () throws -> Void) {
         do {
-            try modelContext.save()
+            try write()
         } catch {
-            AppLogger.persistence.error(
-                "\(errorMessage): \(error)"
-            )
+            AppLogger.persistence.error("\(errorMessage): \(error)")
             saveErrorMessage = errorMessage
         }
     }

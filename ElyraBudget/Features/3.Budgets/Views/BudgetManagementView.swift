@@ -41,6 +41,11 @@ struct BudgetManagementView: View {
                     budgetList
                 }
             }
+            #if os(macOS)
+            .frame(maxWidth: 900)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 24)
+            #endif
             .navigationTitle("Budgets verwalten")
 
             #if os(iOS)
@@ -401,9 +406,8 @@ struct BudgetManagementView: View {
         guard targetIndex != sourceIndex else {
             resetDragState()
 
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 0.12
-            ) {
+            Task {
+                try? await Task.sleep(for: .milliseconds(120))
                 finishingBudgetID = nil
             }
 
@@ -426,21 +430,15 @@ struct BudgetManagementView: View {
         animationTransaction.disablesAnimations = true
 
         withTransaction(animationTransaction) {
-            updateSortOrder(
-                for: reorderedBudgets
-            )
+            perform("Budget-Reihenfolge konnte nicht gespeichert werden") {
+                try repository.reorder(reorderedBudgets)
+            }
 
             resetDragState()
         }
 
-        saveChanges(
-            errorMessage:
-                "Budget-Reihenfolge konnte nicht gespeichert werden"
-        )
-
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 0.15
-        ) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(150))
             finishingBudgetID = nil
         }
     }
@@ -505,42 +503,17 @@ struct BudgetManagementView: View {
         )
     }
 
-    // MARK: - Reihenfolge speichern
-
-    private func updateSortOrder(
-        for reorderedBudgets: [Budget]
-    ) {
-        for (
-            index,
-            budget
-        ) in reorderedBudgets.enumerated() {
-            budget.sortOrder = index
-            budget.updatedAt = .now
-        }
-    }
-
     // MARK: - Archivieren
 
     private func archiveBudget(
         _ budget: Budget
     ) {
-        budget.isArchived = true
-        budget.updatedAt = .now
-
-        let remainingBudgets =
-            budgets.filter {
-                $0.persistentModelID !=
-                    budget.persistentModelID
-            }
-
-        updateSortOrder(
-            for: remainingBudgets
-        )
-
-        saveChanges(
-            errorMessage:
-                "Budget konnte nicht archiviert werden"
-        )
+        let remainingBudgets = budgets.filter {
+            $0.persistentModelID != budget.persistentModelID
+        }
+        perform("Budget konnte nicht archiviert werden") {
+            try repository.archive(budget, remaining: remainingBudgets)
+        }
     }
 
     // MARK: - Löschen
@@ -548,23 +521,12 @@ struct BudgetManagementView: View {
     private func deleteBudget(
         _ budget: Budget
     ) {
-        let remainingBudgets =
-            budgets.filter {
-                $0.persistentModelID !=
-                    budget.persistentModelID
-            }
-
-        modelContext.delete(budget)
-
-        updateSortOrder(
-            for: remainingBudgets
-        )
-
-        saveChanges(
-            errorMessage:
-                "Budget konnte nicht gelöscht werden"
-        )
-
+        let remainingBudgets = budgets.filter {
+            $0.persistentModelID != budget.persistentModelID
+        }
+        perform("Budget konnte nicht gelöscht werden") {
+            try repository.delete(budget, remaining: remainingBudgets)
+        }
         budgetToDelete = nil
     }
 
@@ -586,15 +548,15 @@ struct BudgetManagementView: View {
 
     // MARK: - Speichern
 
-    private func saveChanges(
-        errorMessage: String
-    ) {
+    private var repository: any BudgetRepository {
+        SwiftDataBudgetRepository(modelContext: modelContext)
+    }
+
+    private func perform(_ errorMessage: String, _ write: () throws -> Void) {
         do {
-            try modelContext.save()
+            try write()
         } catch {
-            AppLogger.persistence.error(
-                "\(errorMessage): \(error)"
-            )
+            AppLogger.persistence.error("\(errorMessage): \(error)")
             saveErrorMessage = errorMessage
         }
     }

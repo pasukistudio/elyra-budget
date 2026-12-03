@@ -122,7 +122,7 @@ struct FixedCostsView: View {
             Text("„\(fixedCost.title)“ wird dauerhaft gelöscht.")
         }
         .saveErrorAlert(message: $saveErrorMessage)
-        .onChange(of: addRequested) { _, requested in
+        .onChange(of: addRequested, initial: true) { _, requested in
             guard requested else { return }
             fixedCostEditorRequest = FixedCostEditorRequest(fixedCost: nil)
             addRequested = false
@@ -212,6 +212,8 @@ struct FixedCostsView: View {
         .listStyle(.insetGrouped)
         #else
         .listStyle(.inset)
+        .frame(maxWidth: 1_120)
+        .frame(maxWidth: .infinity)
         #endif
     }
 
@@ -254,10 +256,13 @@ struct FixedCostsView: View {
         )
     }
 
+    private var repository: any FixedCostRepository {
+        SwiftDataFixedCostRepository(modelContext: modelContext)
+    }
+
     private func delete(_ fixedCost: FixedCost) {
-        modelContext.delete(fixedCost)
         do {
-            try modelContext.save()
+            try repository.delete(fixedCost)
             rescheduleNotifications()
         } catch {
             saveErrorMessage = error.localizedDescription
@@ -267,38 +272,19 @@ struct FixedCostsView: View {
 
     private func book(_ item: FixedCostDueItem) {
         do {
-            try FixedCostScheduler.book(
-                fixedCost: item.fixedCost,
-                dueDate: item.dueDate,
-                savingsGoals: savingsGoals,
-                modelContext: modelContext
-            )
-            let allTransactions = try modelContext.fetch(FetchDescriptor<Transaction>())
-            let allContributions = try modelContext.fetch(FetchDescriptor<SavingsContribution>())
-            for transaction in allTransactions {
-                try TransactionRoundUpService.applyIfNeeded(
-                    to: transaction,
-                    group: transaction.effectiveGroup,
-                    savingsGoals: savingsGoals,
-                    contributions: allContributions,
-                    modelContext: modelContext
-                )
-            }
+            try repository.book(item, savingsGoals: savingsGoals)
             rescheduleNotifications()
+        } catch {
+            saveErrorMessage = error.localizedDescription
         }
-        catch { saveErrorMessage = error.localizedDescription }
     }
 
     private func rescheduleNotifications() {
         var allFixedCosts = fixedCosts
         var allTransactions = transactions
         do {
-            allFixedCosts = try modelContext.fetch(
-                FetchDescriptor<FixedCost>(sortBy: [SortDescriptor(\.createdAt)])
-            )
-            allTransactions = try modelContext.fetch(
-                FetchDescriptor<Transaction>(sortBy: [SortDescriptor(\.date)])
-            )
+            allFixedCosts = try repository.allFixedCosts()
+            allTransactions = try repository.allTransactions()
         } catch {
             AppLogger.persistence.error(
                 "Daten für Fixkostenbenachrichtigungen konnten nicht geladen werden: \(error)"
@@ -455,5 +441,5 @@ private struct FixedCostHistoryView: View {
 
 #Preview {
     FixedCostsView()
-        .modelContainer(for: [UserSettings.self, BudgetGroup.self, BudgetGroupMonthlyAllocation.self, Budget.self, Transaction.self, FixedCost.self], inMemory: true)
+        .modelContainer(for: [UserSettings.self, BudgetGroup.self, BudgetGroupMonthlyAllocation.self, Budget.self, Transaction.self, FixedCost.self, SharedBudgetAreaTombstoneRecord.self], inMemory: true)
 }
