@@ -379,10 +379,13 @@ den Namen in `profiles`), bevor es scharf wird.
    bestehender Bereich läuft weiter, solange irgendein Mitglied zahlt.
 7. **Belege ohne Teilen:** vorerst kein Serverzwang, die App sperrt weiter selbst.
    Später prüfen.
-8. **Test-App (`…elyrabudget.dev`) und ihre Produkte:** **Noch offen.** Pascal
-   klärt mit dem Release-Chat in App Store Connect, ob die Test-App eigene
-   Produkte hat. Wenn ja, ist eine zweite Benachrichtigungs-URL nötig; sonst
-   verknüpft nur die App.
+8. **Test-App (`…elyrabudget.dev`) und ihre Produkte:** Geklärt am 03.12.2026
+   in App Store Connect: Es gibt dort nur drei Apps (Elyra Budget, KeyMatch,
+   Elyra Teams), keine Test-App. Produkte hängen bei Apple an einer App, die
+   Test-App hat also keine eigenen. Eine zweite Benachrichtigungs-URL ist nicht
+   nötig; Apple meldet nur für die Store-App. Die Test-App verknüpft Käufe nur
+   selbst (lokale StoreKit-Testdatei in Xcode, nicht geprüft). Die Pro-Prüfung
+   testen wir mit der Sandbox und TestFlight der Store-App.
 9. **Reihenfolge:** Schattenphase jetzt, Scharfschalten erst mit Supabase Pro und
    den ersten Abos.
 10. **Bibliothek:** Apples `app-store-server-library`, kein Eigenbau.
