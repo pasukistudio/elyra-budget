@@ -17,7 +17,7 @@ extension ElyraBudgetTests {
     @Test func monthlyStatusExactlyAtLimitIsExhaustedNotExceeded() {
         #expect(status(100, limit: 100) == .exhausted)
         #expect(status(100.01, limit: 100) == .exceeded)
-        #expect(status(99, limit: 100) == .warning)
+        #expect(status(99, limit: 100) == .orange)
     }
 
     @Test func monthlyStatusFollowsThresholds() {
