@@ -18,6 +18,10 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.PanTool
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -290,20 +294,45 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
             de.pasukistudio.elyrabudget.notify.NotificationSettingsRow(vm) { showNotifications = true }
         }
         FormSection("Akzentfarbe", footer = "Eigene Farben sind Bestandteil von Elyra Budget Pro.") {
-            Box(Modifier.padding(17.dp)) {
-                ColorPicker(
-                    selected = when (settings.accent) {
-                        "custom" -> settings.customHex
-                        "blue" -> Presets.BRAND_LIGHT
-                        else -> Presets.all.firstOrNull { it.first == settings.accent }?.second ?: Presets.BRAND_LIGHT
-                    },
-                    onSelect = { value ->
-                        vm.settings.update {
-                            if (value.equals(Presets.BRAND_LIGHT, ignoreCase = true)) copy(accent = "blue")
-                            else copy(accent = "custom", customHex = value)
-                        }
-                    },
-                )
+            val pro by vm.isPro.collectAsState()
+            var customDialog by remember { mutableStateOf(false) }
+            Column {
+                Box(Modifier.padding(17.dp)) {
+                    ColorPicker(
+                        selected = when (settings.accent) {
+                            "custom" -> settings.customHex
+                            "blue" -> Presets.BRAND_LIGHT
+                            else -> Presets.all.firstOrNull { it.first == settings.accent }?.second ?: Presets.BRAND_LIGHT
+                        },
+                        onSelect = { value ->
+                            vm.settings.update {
+                                if (value.equals(Presets.BRAND_LIGHT, ignoreCase = true)) copy(accent = "blue")
+                                else copy(accent = "custom", customHex = value)
+                            }
+                        },
+                    )
+                }
+                FormDivider()
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { vm.requirePro("Eigene Farben") { customDialog = true } }.padding(horizontal = 17.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Icon(Icons.Filled.Palette, null, tint = MaterialTheme.colorScheme.primary)
+                    Text("Eigene Farbe", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    if (pro) {
+                        Box(Modifier.size(28.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (settings.accent == "custom") hex(settings.customHex) else grey.copy(alpha = 0.3f)))
+                    } else {
+                        Text(
+                            "PRO", fontSize = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)).padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                        Icon(Icons.Filled.Lock, null, tint = grey)
+                    }
+                }
+            }
+            if (customDialog) CustomColorDialog(settings.customHex, { customDialog = false }) { value ->
+                customDialog = false
+                vm.settings.update { copy(accent = "custom", customHex = value) }
             }
         }
         FormSection("Elyra Budget Pro") { ProSettingsSection(vm) }
@@ -327,4 +356,30 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
         }
     }
     if (showWhatsNew) WhatsNewSheet { showWhatsNew = false }
+}
+
+/** Eigene Akzentfarbe (Pro): Regler für Rot, Grün und Blau mit Vorschau. */
+@Composable
+private fun CustomColorDialog(start: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val initial = hex(start)
+    var r by remember { mutableStateOf(initial.red) }
+    var g by remember { mutableStateOf(initial.green) }
+    var b by remember { mutableStateOf(initial.blue) }
+    val color = androidx.compose.ui.graphics.Color(r, g, b)
+    fun code() = "#%02X%02X%02X".format((r * 255).toInt(), (g * 255).toInt(), (b * 255).toInt())
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Eigene Farbe") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.fillMaxWidth().height(48.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(color))
+                Text(code(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                androidx.compose.material3.Slider(r, { r = it })
+                androidx.compose.material3.Slider(g, { g = it })
+                androidx.compose.material3.Slider(b, { b = it })
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { onPick(code()) }) { Text("Übernehmen") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+    )
 }
