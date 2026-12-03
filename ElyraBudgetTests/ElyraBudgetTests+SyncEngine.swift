@@ -16,6 +16,10 @@ final class FakeSyncServer: SyncBackend {
     var foreignHouseholds: Set<String> = []
     /// Runs once while a download is in progress.
     var duringDownload: (() -> Void)?
+    /// The server's clock for `updated_at`; every write moves it on a second.
+    var time = Date(timeIntervalSince1970: 1_800_000_000)
+    /// No connection: the first request fails.
+    var offline = false
 
     struct Offline: Error {}
 
@@ -23,7 +27,8 @@ final class FakeSyncServer: SyncBackend {
     var left: Set<String> = []
 
     func householdIDs() async throws -> [UUID] {
-        (tables[.households] ?? [:]).keys.filter { !left.contains($0) }.compactMap(UUID.init(uuidString:))
+        if offline { throw Offline() }
+        return (tables[.households] ?? [:]).keys.filter { !left.contains($0) }.compactMap(UUID.init(uuidString:))
     }
 
     func sequence(of household: UUID) async throws -> Int {
@@ -88,6 +93,14 @@ final class FakeSyncServer: SyncBackend {
         counters[household] = nil
     }
 
+    func versions(of ids: [String], in table: SyncTable) async throws -> [String: String] {
+        var result: [String: String] = [:]
+        for id in ids {
+            if let version = tables[table]?[id]?.string("updated_at") { result[id] = version }
+        }
+        return result
+    }
+
     func markDeleted(_ ids: [String], in table: SyncTable) async throws {
         for id in ids {
             guard var row = tables[table]?[id] else { continue }
@@ -105,6 +118,8 @@ final class FakeSyncServer: SyncBackend {
         if let deleted, deleted != .null, row["deleted_at"] != .null { merged["deleted_at"] = deleted }
         counters[household, default: 0] += 1
         merged["change_seq"] = .int(counters[household]!)
+        time = time.addingTimeInterval(1)
+        merged["updated_at"] = SyncFormat.timestamp(time)
         tables[table, default: [:]][id] = merged
         uploads += 1
     }
@@ -115,6 +130,12 @@ final class FakeDevice {
     let container: ModelContainer
     let server: FakeSyncServer
     var state = SyncState()
+    /// What this device's clock says; by default a moment after the server's.
+    var clockOverride: Date?
+    var clock: Date {
+        get { clockOverride ?? server.time.addingTimeInterval(1) }
+        set { clockOverride = newValue }
+    }
     var context: ModelContext { container.mainContext }
 
     init(server: FakeSyncServer) throws {
@@ -136,7 +157,8 @@ final class FakeDevice {
             context: context,
             backend: server,
             loadState: { self.state },
-            saveState: { self.state = $0 }
+            saveState: { self.state = $0 },
+            now: { self.clock }
         ).sync()
     }
 

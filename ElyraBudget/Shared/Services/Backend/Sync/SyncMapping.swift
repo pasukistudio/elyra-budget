@@ -39,8 +39,8 @@ struct SyncMapping {
             "name": .string(group.name),
             "icon_name": .string(group.iconName),
             "icon_color_hex": .string(group.iconColorHex),
-            "sort_order": .int(group.sortOrder),
-            "is_archived": .bool(group.isArchived),
+            // Sorting and archiving an area is a choice of each member, not of
+            // the area, so neither column is sent; each device keeps its own.
             "standard_monthly_budget": .number(group.standardMonthlyBudget),
             "green_budget_threshold": .int(group.greenBudgetThreshold),
             "orange_budget_threshold": .int(group.orangeBudgetThreshold),
@@ -205,12 +205,17 @@ struct SyncMapping {
 
         switch table {
         case .households:
-            let value = try group(id) ?? insert(BudgetGroup()) { $0.id = id }
+            let existing = try group(id)
+            // A new area goes to the end of this device's own order.
+            let nextOrder = existing == nil ? (try groups().map(\.sortOrder).max() ?? -1) + 1 : 0
+            let value = try existing ?? insert(BudgetGroup()) { $0.id = id }
+            if existing == nil {
+                value.sortOrder = nextOrder
+                value.isArchived = false
+            }
             value.name = row.string("name") ?? value.name
             value.iconName = row.string("icon_name") ?? value.iconName
             value.iconColorHex = row.string("icon_color_hex") ?? value.iconColorHex
-            value.sortOrder = row.int("sort_order") ?? 0
-            value.isArchived = row.bool("is_archived") ?? false
             value.standardMonthlyBudget = row.decimal("standard_monthly_budget") ?? 0
             value.greenBudgetThreshold = row.int("green_budget_threshold") ?? 70
             value.orangeBudgetThreshold = row.int("orange_budget_threshold") ?? 100

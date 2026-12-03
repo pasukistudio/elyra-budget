@@ -62,6 +62,23 @@ struct SupabaseSyncBackend: SyncBackend {
             .execute()
     }
 
+    func versions(of ids: [String], in table: SyncTable) async throws -> [String: String] {
+        var result: [String: String] = [:]
+        // The IDs travel in the URL, so ask in portions.
+        for start in stride(from: 0, to: ids.count, by: 100) {
+            let portion = Array(ids[start..<min(start + 100, ids.count)])
+            let rows: [SyncRow] = try await client.from(table.rawValue)
+                .select("id, updated_at")
+                .in("id", values: portion)
+                .execute()
+                .value
+            for row in rows {
+                if let id = row.string("id"), let version = row.string("updated_at") { result[id] = version }
+            }
+        }
+        return result
+    }
+
     func markDeleted(_ ids: [String], in table: SyncTable) async throws {
         guard case .string(let now) = SyncFormat.timestamp(.now) else { return }
         try await client.from(table.rawValue)
