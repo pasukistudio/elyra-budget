@@ -1,0 +1,162 @@
+<title>Projektübersicht Pasuki Studio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{
+  /* Layout: Spaltenraster mit einer Karte je Projekt, Stand oben, Aufgaben darunter */
+  --bg:#f4f5f3; --surface:#ffffff; --fg:#1b2420; --muted:#5d6b64; --line:#d9ded9;
+  --accent:#1f6b52; --ok:#2e7d4f; --wait:#9a6a00; --work:#2c5d9e; --idle:#6b7570;
+  --ok-bg:#e3f2e8; --wait-bg:#fbf0d2; --work-bg:#e1ebf8; --idle-bg:#e9ece9;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --head:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121715; --surface:#1a211e; --fg:#e8ede9; --muted:#9aa8a0; --line:#2c3732;
+  --accent:#5fc9a0; --ok:#6fd194; --wait:#e3b64f; --work:#7eaaf0; --idle:#94a09a;
+  --ok-bg:#1c3326; --wait-bg:#38301a; --work-bg:#1b2a40; --idle-bg:#232b27; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121715; --surface:#1a211e; --fg:#e8ede9; --muted:#9aa8a0; --line:#2c3732;
+  --accent:#5fc9a0; --ok:#6fd194; --wait:#e3b64f; --work:#7eaaf0; --idle:#94a09a;
+  --ok-bg:#1c3326; --wait-bg:#38301a; --work-bg:#1b2a40; --idle-bg:#232b27; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.5;
+  padding-block:32px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-family:var(--head);font-size:clamp(1.6rem,4vw,2.2rem);margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 28px;max-width:62ch}
+h2{font-family:var(--head);font-size:.8rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:34px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:0}
+.card h3{font-family:var(--head);font-size:1.08rem;margin:0 0 2px}
+.where{color:var(--muted);font-size:.82rem;margin:0 0 10px;overflow-wrap:anywhere}
+.pill{display:inline-block;font-size:.76rem;font-weight:600;padding:2px 9px;border-radius:99px;margin:0 6px 8px 0}
+.ok{background:var(--ok-bg);color:var(--ok)}.wait{background:var(--wait-bg);color:var(--wait)}
+.work{background:var(--work-bg);color:var(--work)}.idle{background:var(--idle-bg);color:var(--idle)}
+.card p{margin:0 0 8px}
+.card ul{margin:0;padding:0;list-style:none}
+.card li{display:flex;gap:9px;padding:5px 0;border-top:1px solid var(--line)}
+.card li:first-child{border-top:0}
+.box{flex:none;width:15px;height:15px;margin-top:3px;border:1.5px solid var(--muted);border-radius:4px;background:transparent}
+.done .box{background:var(--ok);border-color:var(--ok)}
+.done span.t{color:var(--muted);text-decoration:line-through}
+.li-t{min-width:0;overflow-wrap:anywhere}
+.note{color:var(--muted);font-size:.84rem}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:.9rem;vertical-align:top}
+th{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px 8px}
+.src{margin-top:34px;color:var(--muted);font-size:.82rem;max-width:70ch}
+a{color:var(--accent)}
+@media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}.card:hover{border-color:var(--accent)}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+
+<div class="wrap">
+<h1>Projektübersicht</h1>
+<p class="sub">Stand 02.12.2026, 18:30. Gelesen aus den Repos, App Store Connect und GitHub. Bei Elyra Teams, Vita und KeyMatch steht nur, was dort sichtbar war.</p>
+
+<h2>Elyra Budget</h2>
+<div class="grid">
+  <div class="card">
+    <h3>Elyra Budget für iOS</h3>
+    <p class="where">~/Developer/ElyraBudget · Zweig release/1.6.0</p>
+    <span class="pill wait">1.6.0 in App-Prüfung</span><span class="pill ok">1.5.5 im Store</span>
+    <p>Version 1.6.0 (Build 1.6.1) am 02.12. um 18:04 eingereicht. Veröffentlichung ist auf manuell gestellt. Konto und Abgleich über Supabase ersetzen iCloud, neue Nutzer sehen keine iCloud-Option.</p>
+    <ul>
+      <li class="done"><i class="box"></i><span class="li-t t">App-Datenschutz in App Store Connect eingetragen</span></li>
+      <li class="done"><i class="box"></i><span class="li-t t">Neuinstallation mit TestFlight 1.6.1 geprüft</span></li>
+      <li><i class="box"></i><span class="li-t">Nach der Freigabe selbst veröffentlichen</span></li>
+      <li><i class="box"></i><span class="li-t">Übergangsfrist für Bestandskunden endet 31.12.2026</span></li>
+      <li><i class="box"></i><span class="li-t">Kopie des Auftragsverarbeitungsvertrags mit Supabase aufbewahren, Liste der Unterauftragnehmer abonnieren</span></li>
+      <li><i class="box"></i><span class="li-t">Apple-Schlüssel (.p8) in den Passwortmanager legen</span></li>
+      <li><i class="box"></i><span class="li-t">Supabase auf Pro, sobald die ersten Abos kommen oder Fremde Konten anlegen</span></li>
+      <li><i class="box"></i><span class="li-t">Branches release/1.6.0 und feature/android-app erst nach deinem Ja mergen</span></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Elyra Budget für Android</h3>
+    <p class="where">~/Developer/ElyraBudget/Android · Zweig feature/android-app</p>
+    <span class="pill work">In Arbeit</span><span class="pill idle">nicht im Play Store</span>
+    <p>Kotlin und Jetpack Compose auf demselben Supabase-Projekt wie iOS. Läuft ohne Konto und mit Konto, teilen per Einladungscode geht.</p>
+    <ul>
+      <li><i class="box"></i><span class="li-t">Belege ansehen und aufnehmen</span></li>
+      <li><i class="box"></i><span class="li-t">Rundungs-Sparen, Erinnerungen und Mitteilungen, App-Sperre</span></li>
+      <li><i class="box"></i><span class="li-t">CSV-Import und -Export</span></li>
+      <li><i class="box"></i><span class="li-t">Pro und Abos</span></li>
+      <li><i class="box"></i><span class="li-t">Mitglieder verwalten, Bereich löschen oder übergeben</span></li>
+    </ul>
+    <p class="note">Liste aus dem README der Android-App. Veröffentlichung im Play Store ist nirgends vermerkt.</p>
+  </div>
+</div>
+
+<h2>Weitere Apps</h2>
+<div class="grid">
+  <div class="card">
+    <h3>KeyMatch</h3>
+    <p class="where">~/Developer/KeyMatch · Zweig feature/hid-mapping</p>
+    <span class="pill wait">macOS 1.0 wartet auf Prüfung</span>
+    <p>Letzter Commit: erneute Einreichung bei der App-Prüfung vermerkt. Pro-Kauf und Layout-Installation sind getestet, neues Symbol drin.</p>
+    <ul>
+      <li><i class="box"></i><span class="li-t">Ergebnis der App-Prüfung abwarten</span></li>
+      <li><i class="box"></i><span class="li-t">Danach Website anpassen: Status „Im App Store“, storeId und Store-Link (steht in OFFEN.md der Website)</span></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Elyra Vita</h3>
+    <p class="where">~/Developer/elyra_vita · Zweig feature/supabase</p>
+    <span class="pill work">In Arbeit</span>
+    <p>Gesundheits- und Alltags-App (SwiftUI). Daten liegen lokal, der Umzug auf Supabase läuft: Schema für Stufe 1 und Anmelde-Code sind drin, Anmeldung ist bis zum Eintragen des Schlüssels aus.</p>
+    <ul>
+      <li><i class="box"></i><span class="li-t">Abgleich über Supabase fertigstellen (Plan im Ordner docs)</span></li>
+    </ul>
+    <p class="note">Weitere offene Punkte stehen in den Sitzungen elyra-vita und vita-icon.</p>
+  </div>
+  <div class="card">
+    <h3>Elyra Teams</h3>
+    <p class="where">~/Developer/elyra_teams · Zweig main</p>
+    <span class="pill wait">iOS 1.0 in Vorbereitung</span>
+    <p>Flutter-App für Teams und Vereine. Der letzte Commit ist vom 13.08.2026, in App Store Connect steht 1.0 „in Vorbereitung zur Übermittlung“.</p>
+    <ul>
+      <li><i class="box"></i><span class="li-t">Stand und offene Punkte noch nicht erhoben</span></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Website</h3>
+    <p class="where">~/Developer/pasukistudio-website · Zweig main</p>
+    <span class="pill ok">Online seit 01.12.2026</span>
+    <p>Datenschutz mit Konto und Supabase seit 02.12. veröffentlicht, Seiten für KeyMatch stehen.</p>
+    <ul>
+      <li><i class="box"></i><span class="li-t">Rechtliche Prüfung der Datenschutzerklärung, auch Hinweis zu Apple und Drittländern</span></li>
+      <li><i class="box"></i><span class="li-t">Impressum: Text unverändert übernommen, prüfen</span></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Spiele-Prototypen</h3>
+    <p class="where">elyra_game (Neon Shift) · elyra_manor_prototype (Das Anwesen)</p>
+    <span class="pill idle">Prototyp</span>
+    <p>Zwei Godot-Prototypen für iOS und Android. Das Anwesen ist ohne Commit, zu Neon Shift gibt es keinen Eintrag zum Stand.</p>
+  </div>
+</div>
+
+<h2>Minecraft-Mods</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Mod</th><th>Inhalt</th><th>Plattformen</th><th>Stand</th></tr></thead>
+  <tbody>
+    <tr><td>Colorful Redstone Lamps</td><td>32 farbige und invertierte Redstone-Lampen mit Platten, Stufen und Treppen</td><td>NeoForge, Fabric</td><td>Letzter Push 02.12.</td></tr>
+    <tr><td>Colorful Redstone</td><td>30 unabhängige Redstone-Kanäle mit Staub, Fackeln, Repeatern, Komparatoren und Blöcken</td><td>NeoForge, Fabric</td><td>Letzter Push 02.12.</td></tr>
+    <tr><td>Create Double Ores</td><td>Create-Addon: Bonus-Erz und XP-Nuggets in Crushing Wheels</td><td>NeoForge 1.21.1, Forge 1.20.1</td><td>Letzter Push 02.12.</td></tr>
+    <tr><td>Create Programmable Pals</td><td>Create-Addon: Helfer craften und mit Bändern programmieren</td><td>NeoForge 1.21.1</td><td>Letzter Push 02.12.</td></tr>
+    <tr><td>Glowing Glass Reborn</td><td>Leuchtendes Buntglas und Scheiben in 16 Farben</td><td>NeoForge 1.21.1</td><td>Letzter Push 02.12.</td></tr>
+  </tbody>
+</table></div>
+<div class="card" style="margin-top:14px">
+  <p class="where">GitHub pasukistudio · CurseForge und Modrinth</p>
+  <span class="pill work">Abgleich läuft</span>
+  <ul>
+    <li class="done"><i class="box"></i><span class="li-t t">Upload-Workflow entfernt, Release-Ankündigung für Discord #mod-updates eingerichtet (01.–02.12.)</span></li>
+    <li><i class="box"></i><span class="li-t">Mods von CurseForge und Modrinth abgleichen (eigene Sitzung läuft)</span></li>
+    <li><i class="box"></i><span class="li-t">Bei jedem Release: von Hand hochladen, dann GitHub-Release anlegen. Auf GitHub gibt es bisher noch keine Releases.</span></li>
+  </ul>
+  <p class="note">Offene Issues und Pull Requests: in allen fünf Repos keine.</p>
+</div>
+
+<p class="src">Quellen: OFFENE-PUNKTE.md und Android-README im Budget-Repo, OFFEN.md der Website, Git-Verläufe der Projekte, App Store Connect, GitHub-Repos von pasukistudio. Die Seite ist eine Momentaufnahme und aktualisiert sich nicht selbst.</p>
+</div>
