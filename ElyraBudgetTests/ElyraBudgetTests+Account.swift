@@ -1,4 +1,5 @@
 import AuthenticationServices
+import SwiftData
 import Testing
 @testable import ElyraBudget
 
@@ -120,6 +121,85 @@ extension ElyraBudgetTests {
         #expect(BudgetGroup(name: " persönlich ").isPersonal)
         #expect(!BudgetGroup(name: "Haushalt").isPersonal)
         #expect(!BudgetGroup(name: "Persönliche Ausgaben").isPersonal)
+    }
+
+    @Test func personalAreaIsNeverInvitedTo() async throws {
+        let personal = BudgetGroup(name: "Persönlich")
+        let home = BudgetGroup(name: "Haushalt")
+        let archived = BudgetGroup(name: "Alt")
+        archived.isArchived = true
+        #expect(!AccountService.canInvite(to: personal))
+        #expect(AccountService.canInvite(to: home))
+        #expect(!AccountService.canInvite(to: archived))
+
+        // The service itself refuses, before anything is synced or created.
+        let container = try ModelContainer(
+            for: Schema([BudgetGroup.self, BudgetGroupMonthlyAllocation.self, Budget.self, Transaction.self,
+                         FixedCost.self, SavingsGoal.self, SavingsContribution.self]),
+            configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
+        )
+        let account = AccountService()
+        let code = await account.invite(to: personal, context: container.mainContext)
+        #expect(code == nil)
+        #expect(account.errorMessage == AccountService.personalAreaNotShareable)
+    }
+
+    @Test func anotherAccountAsksBeforeTakingTheDeviceData() throws {
+        // Another account, data here, an earlier account synced: ask.
+        #expect(AccountTakeover.isNeeded(switched: true, otherAccountSynced: true, hasSyncMemory: false, hasLocalData: true))
+        // The same account again, an empty device, a first sign-in, no switch: no question.
+        #expect(!AccountTakeover.isNeeded(switched: true, otherAccountSynced: true, hasSyncMemory: true, hasLocalData: true))
+        #expect(!AccountTakeover.isNeeded(switched: true, otherAccountSynced: true, hasSyncMemory: false, hasLocalData: false))
+        #expect(!AccountTakeover.isNeeded(switched: true, otherAccountSynced: false, hasSyncMemory: false, hasLocalData: true))
+        #expect(!AccountTakeover.isNeeded(switched: false, otherAccountSynced: true, hasSyncMemory: false, hasLocalData: true))
+
+        let name = "Takeover-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let container = try ModelContainer(
+            for: Schema([BudgetGroup.self, BudgetGroupMonthlyAllocation.self, Budget.self, Transaction.self,
+                         FixedCost.self, SavingsGoal.self, SavingsContribution.self]),
+            configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
+        )
+        let context = container.mainContext
+        let group = BudgetGroup(name: "Haushalt")
+        context.insert(group)
+        context.insert(Transaction(title: "A", amount: 10, group: group))
+        try context.save()
+        defaults.set(true, forKey: SwitchStage.completedKey)
+
+        let user = UUID()
+        #expect(AccountTakeover.holdsSync(user: user, context: context, defaults: defaults, hasSyncMemory: false, otherAccountSynced: true))
+        #expect(AccountTakeover.isPending(for: user, defaults: defaults))
+        // Stays held until answered.
+        #expect(AccountTakeover.holdsSync(user: user, context: context, defaults: defaults, hasSyncMemory: false, otherAccountSynced: true))
+        AccountTakeover.keepData(defaults: defaults)
+        #expect(!AccountTakeover.isPending(for: user, defaults: defaults))
+
+        // Resetting empties the device and ends the question.
+        _ = AccountTakeover.holdsSync(user: user, context: context, defaults: defaults, hasSyncMemory: false, otherAccountSynced: true)
+        try AccountTakeover.resetDevice(context, defaults: defaults)
+        #expect(!AccountTakeover.hasLocalData(context))
+        #expect(try context.fetch(FetchDescriptor<BudgetGroup>()).isEmpty)
+        #expect(!AccountTakeover.isPending(for: user, defaults: defaults))
+    }
+
+    @Test func englishServerTextsBecomeGerman() {
+        #expect(ServerMessage.german("new row violates row-level security policy") == "Dafür fehlt die Berechtigung.")
+        #expect(ServerMessage.german("Token has expired or is invalid").hasPrefix("Der Code stimmt nicht"))
+        #expect(ServerMessage.german("Email rate limit exceeded").hasPrefix("Zu viele Versuche"))
+        // Unknown English text gets the German fallback.
+        #expect(ServerMessage.german("The request could not be completed") == ServerMessage.fallback)
+        // German text stays as it is.
+        #expect(ServerMessage.german("Keine Verbindung zum Internet.") == "Keine Verbindung zum Internet.")
+        #expect(ServerMessage.german("Der Server ist nicht erreichbar.") == "Der Server ist nicht erreichbar.")
+    }
+
+    @Test func backupImportNoteFollowsTheSwitch() {
+        #expect(BackupImportNote.text(switchedToAccount: false).contains("iCloud-Daten werden nicht gelöscht"))
+        let switched = BackupImportNote.text(switchedToAccount: true)
+        #expect(!switched.contains("iCloud"))
+        #expect(switched.contains("Konto"))
     }
 }
 #endif

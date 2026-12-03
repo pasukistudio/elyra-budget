@@ -48,37 +48,64 @@ enum SwitchMemory {
     /// The data came from the account, so there is nothing to set up.
     static let restoredKey = "elyraBudget.migration.restored"
 
+    /// The answer about iCloud is missing: asked again on a later launch.
+    static let iCloudCheckPendingKey = "elyraBudget.migration.iCloudCheckPending"
+
     /// Runs before the store is opened. The note only counts without a local
     /// store: a device that still has its data keeps using iCloud until it
     /// switches itself.
     /// A new user has no store, no note and nothing in iCloud: they start with
-    /// the account only. Without an answer from iCloud they count as new.
+    /// the account only. Only a clear answer from iCloud decides that. Without
+    /// one (bad network, no reply in time, an error) nothing is remembered and
+    /// the question is asked again on the next launch.
     static func prepare(
         storeExists: Bool,
         defaults: UserDefaults,
         marker: SwitchMarker,
-        iCloudHasData: () -> Bool = { true }
+        iCloudAnswer: () -> ICloudAnswer = { .unknown }
     ) {
         if SwitchStage.isSwitchedFromICloud(defaults) {
+            defaults.set(false, forKey: iCloudCheckPendingKey)
             marker.set()
         } else if !storeExists && marker.isSet() {
+            defaults.set(false, forKey: iCloudCheckPendingKey)
             defaults.set(true, forKey: SwitchStage.iCloudEndedKey)
             defaults.set(true, forKey: restorePendingKey)
-        } else if !storeExists && !SwitchStage.isAccountOnly(defaults) && !iCloudHasData() {
-            SwitchStage.startAccountOnly(defaults)
+        } else if SwitchStage.isAccountOnly(defaults) {
+            defaults.set(false, forKey: iCloudCheckPendingKey)
+        } else if !storeExists || defaults.bool(forKey: iCloudCheckPendingKey) {
+            switch iCloudAnswer() {
+            case .none:
+                defaults.set(false, forKey: iCloudCheckPendingKey)
+                SwitchStage.startAccountOnly(defaults)
+            case .has:
+                defaults.set(false, forKey: iCloudCheckPendingKey)
+            case .unknown:
+                defaults.set(true, forKey: iCloudCheckPendingKey)
+            }
         }
     }
 
     static func prepareForLaunch() {
         guard AppRuntimeConfiguration.isCloudKitEnabled() else { return }
         let store = ModelConfiguration("ElyraBudget").url
+        let defaults = UserDefaults.standard
         prepare(
             storeExists: FileManager.default.fileExists(atPath: store.path),
-            defaults: .standard,
+            defaults: defaults,
             marker: .keychain,
-            iCloudHasData: { ICloudData.exists() }
+            iCloudAnswer: { ICloudData.check() }
         )
     }
+}
+
+/// What iCloud said about earlier data of this Apple ID.
+enum ICloudAnswer: Equatable {
+    case has
+    /// A clear answer: the account is there and holds no app data.
+    case none
+    /// No answer in time, an error, or no iCloud account to ask.
+    case unknown
 }
 
 /// Whether this Apple ID has used the app with iCloud before.
@@ -87,28 +114,37 @@ enum ICloudData {
 
     private final class Answer: @unchecked Sendable {
         private let lock = NSLock()
-        private var value = false
-        func set(_ newValue: Bool) { lock.lock(); value = newValue; lock.unlock() }
-        func get() -> Bool { lock.lock(); defer { lock.unlock() }; return value }
+        private var value = ICloudAnswer.unknown
+        func set(_ newValue: ICloudAnswer) { lock.lock(); value = newValue; lock.unlock() }
+        func get() -> ICloudAnswer { lock.lock(); defer { lock.unlock() }; return value }
     }
 
-    /// Only asked on the very first launch, so waiting briefly is fine. No
-    /// iCloud account, no answer in time or an error all mean: nothing there.
-    static func exists(timeout: TimeInterval = 5) -> Bool {
+    /// The store is configured at launch, so the answer is needed before the
+    /// first screen. The question runs on its own task and the caller waits
+    /// only briefly. Only a reply counts: no answer in time and errors are
+    /// `unknown` and are asked again later.
+    static func check(timeout: TimeInterval = 5) -> ICloudAnswer {
         let answer = Answer()
         let done = DispatchSemaphore(value: 0)
         Task.detached {
             defer { done.signal() }
             let container = CKContainer(identifier: "iCloud.de.pasukistudio.elyrabudget")
             do {
-                guard try await container.accountStatus() == .available else { return }
-                let zones = try await container.privateCloudDatabase.allRecordZones()
-                answer.set(zones.contains { $0.zoneID.zoneName == zoneName })
+                switch try await container.accountStatus() {
+                case .available:
+                    let zones = try await container.privateCloudDatabase.allRecordZones()
+                    answer.set(zones.contains { $0.zoneID.zoneName == zoneName } ? .has : .none)
+                case .noAccount:
+                    // Without iCloud there was never iCloud data on this device.
+                    answer.set(.none)
+                default:
+                    break
+                }
             } catch {
                 AppLogger.persistence.error("iCloud-Daten konnten nicht geprüft werden: \(error.localizedDescription)")
             }
         }
-        _ = done.wait(timeout: .now() + timeout)
+        guard done.wait(timeout: .now() + timeout) == .success else { return .unknown }
         return answer.get()
     }
 }

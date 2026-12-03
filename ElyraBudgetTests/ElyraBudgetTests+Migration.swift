@@ -79,13 +79,36 @@ extension ElyraBudgetTests {
         let server = FakeSyncServer()
         let device = try FakeDevice(server: server)
         try device.fill()
-        device.context.insert(Transaction(title: "Ohne Bereich", amount: 5))
+        // Not repairable by itself: an impossible day of the month.
+        let group = try #require(device.all(BudgetGroup.self).first)
+        let broken = FixedCost(title: "Kaputt", amount: 5, group: group)
+        broken.dayOfMonth = 40
+        device.context.insert(broken)
         let model = assistant(for: device, defaults: emptyDefaults())
 
         await run(model)
 
-        #expect(model.step == .failed(["1 Buchungen ohne Bereich"]))
+        #expect(model.step == .failed(["1 ungültige Tage im Monat"]))
         #expect(server.uploads == 0)
+    }
+
+    /// Entries without an area, doubled IDs and long amounts are repaired
+    /// instead of stopping the switch, and the person is told.
+    @Test func migrationRepairsWhatItCanAndGoesOn() async throws {
+        let server = FakeSyncServer()
+        let device = try FakeDevice(server: server)
+        try device.fill()
+        device.context.insert(Transaction(title: "Ohne Bereich", amount: Decimal(string: "5.004")!))
+        let model = assistant(for: device, defaults: emptyDefaults())
+
+        await run(model)
+
+        guard case .done = model.step else {
+            Issue.record("expected success, got \(model.step)")
+            return
+        }
+        #expect(model.repairSummary?.contains("1 Einträge ohne Bereich einem Bereich zugeordnet") == true)
+        #expect(model.repairSummary?.contains("1 Beträge auf zwei Nachkommastellen gerundet") == true)
     }
 
     /// The other device still has an entry that was deleted before the switch.
@@ -296,15 +319,15 @@ extension ElyraBudgetTests {
         let marker = SwitchMarker(isSet: { noted }, set: { noted = true })
 
         // Existing data in iCloud: the transition stays.
-        SwitchMemory.prepare(storeExists: false, defaults: defaults, marker: marker, iCloudHasData: { true })
+        SwitchMemory.prepare(storeExists: false, defaults: defaults, marker: marker, iCloudAnswer: { .has })
         #expect(!SwitchStage.isICloudEnded(defaults) && !SwitchStage.isAccountOnly(defaults))
 
         // An install that already has its data is never new.
-        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker, iCloudHasData: { false })
+        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker, iCloudAnswer: { .none })
         #expect(!SwitchStage.isICloudEnded(defaults))
 
         // Nothing in iCloud, nothing here: no iCloud, no transition, no note yet.
-        SwitchMemory.prepare(storeExists: false, defaults: defaults, marker: marker, iCloudHasData: { false })
+        SwitchMemory.prepare(storeExists: false, defaults: defaults, marker: marker, iCloudAnswer: { .none })
         #expect(SwitchStage.isAccountOnly(defaults) && SwitchStage.isICloudEnded(defaults))
         #expect(!SwitchStage.isSwitchedFromICloud(defaults) && !noted)
         #expect(defaults.bool(forKey: SyncCoordinator.automaticKey))
@@ -324,6 +347,36 @@ extension ElyraBudgetTests {
         // The first sign-in makes it like a switched install.
         SwitchStage.adoptAccountIfNew(defaults)
         #expect(defaults.bool(forKey: SwitchStage.completedKey))
+    }
+
+    @Test func anUnclearICloudAnswerIsNotRemembered() throws {
+        let name = "NoAnswer-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let marker = SwitchMarker(isSet: { false }, set: {})
+
+        // Timeout or error: not a new user, but asked again.
+        SwitchMemory.prepare(storeExists: false, defaults: defaults, marker: marker, iCloudAnswer: { .unknown })
+        #expect(!SwitchStage.isAccountOnly(defaults))
+        #expect(defaults.bool(forKey: SwitchMemory.iCloudCheckPendingKey))
+
+        // Still no answer on the next launch: still open.
+        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker, iCloudAnswer: { .unknown })
+        #expect(!SwitchStage.isAccountOnly(defaults))
+        #expect(defaults.bool(forKey: SwitchMemory.iCloudCheckPendingKey))
+
+        // A clear answer later decides.
+        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker, iCloudAnswer: { .none })
+        #expect(SwitchStage.isAccountOnly(defaults))
+        #expect(!defaults.bool(forKey: SwitchMemory.iCloudCheckPendingKey))
+
+        // Data in iCloud ends the question without a new user.
+        let other = "HasData-\(UUID().uuidString)"
+        let more = try #require(UserDefaults(suiteName: other))
+        defer { more.removePersistentDomain(forName: other) }
+        SwitchMemory.prepare(storeExists: false, defaults: more, marker: marker, iCloudAnswer: { .unknown })
+        SwitchMemory.prepare(storeExists: true, defaults: more, marker: marker, iCloudAnswer: { .has })
+        #expect(!SwitchStage.isAccountOnly(more) && !more.bool(forKey: SwitchMemory.iCloudCheckPendingKey))
     }
 
     @Test func restoreFillsAnEmptyDeviceFromTheAccount() async throws {

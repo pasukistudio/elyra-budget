@@ -121,18 +121,19 @@ extension SupabaseSyncBackend {
         _ = try await receipts.remove(paths: paths)
     }
 
-    /// Removes the files of households only this account belongs to, before
-    /// the account and with it the households are deleted.
-    func deleteReceiptsOfOwnHouseholds() async throws {
+    /// Households only this account belongs to. Their files go with the
+    /// account, so they have to be known before the account is deleted.
+    func soleMemberHouseholds() async throws -> [UUID] {
+        var result: [UUID] = []
         for household in try await householdIDs() {
             let members: [SyncRow] = try await BackendClient.shared.from("household_members")
                 .select("user_id")
                 .eq("household_id", value: SyncFormat.key(household))
                 .execute()
                 .value
-            guard members.count == 1 else { continue }
-            try await deleteReceipts(of: household)
+            if members.count == 1 { result.append(household) }
         }
+        return result
     }
 
     /// Removes every file of one household.

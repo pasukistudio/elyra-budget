@@ -1,5 +1,6 @@
 // Account feature: built where ACCOUNT is set (see the project settings).
 #if ACCOUNT
+import Observation
 import SwiftUI
 
 /// Which hint about the switch the app shows.
@@ -274,6 +275,26 @@ struct AccountSwitchPageView: View {
     }
 }
 
+/// Whether the page about the switch or the assistant is on screen, so that
+/// the "What's new" page waits for it instead of appearing on top.
+@MainActor
+@Observable
+final class SwitchPagePresentation {
+    static let shared = SwitchPagePresentation()
+    var isActive = false
+
+    /// The page is still to come: not seen yet, and the switch is running.
+    static func isDue(introSeen: Bool, reminderSeen: Bool, defaults: UserDefaults = .standard) -> Bool {
+        SwitchStage.current(defaults).page(
+            completed: SwitchStage.isCompleted,
+            introSeen: introSeen,
+            reminderSeen: reminderSeen,
+            deadline: SwitchStage.releaseDeadline,
+            accountOnly: SwitchStage.isAccountOnly(defaults)
+        ) != nil
+    }
+}
+
 private struct AccountSwitchPageModifier: ViewModifier {
     let ready: Bool
 
@@ -281,8 +302,13 @@ private struct AccountSwitchPageModifier: ViewModifier {
     @State private var assistantRequested = false
     @State private var showingAssistant = false
 
+    private var isBusy: Bool { page != nil || assistantRequested || showingAssistant }
+
     func body(content: Content) -> some View {
         content
+            .onChange(of: isBusy) { _, busy in
+                SwitchPagePresentation.shared.isActive = busy
+            }
             .task(id: ready) {
                 guard ready else { return }
                 let defaults = UserDefaults.standard

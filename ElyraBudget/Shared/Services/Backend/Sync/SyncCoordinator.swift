@@ -94,6 +94,8 @@ final class SyncCoordinator {
                 let user = try await BackendClient.shared.auth.session.user.id
                 let store = SyncStateStore(user: user)
                 try context.save()
+                // Another account than before: the person decides first.
+                if AccountTakeover.holdsSync(user: user, context: context) { return }
                 // Left over from the time iCloud ran beside the account.
                 try DuplicateRecordCleaner.run(in: context)
                 let report = try await SyncEngine(
@@ -116,7 +118,7 @@ final class SyncCoordinator {
                     .joined(separator: "\n")
             } catch {
                 AppLogger.persistence.error("Abgleich fehlgeschlagen: \(error.localizedDescription)")
-                lastSummary = "Abgleich fehlgeschlagen: \(error.localizedDescription)"
+                lastSummary = "Abgleich fehlgeschlagen: \(ServerMessage.german(error))"
                 problems = ["Der Abgleich ist fehlgeschlagen. Prüfe deine Internetverbindung."]
             }
         } while runAgain

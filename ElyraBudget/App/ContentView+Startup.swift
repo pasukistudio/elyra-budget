@@ -291,6 +291,18 @@ extension ContentView {
         initialCloudKitImportTimedOut = false
     }
 
+    /// The page about the switch comes before "What's new", so the two do not
+    /// open at the same time on the first launch of a new version.
+    var switchPageComesFirst: Bool {
+        #if ACCOUNT
+        SwitchPagePresentation.shared.isActive
+            || (SwitchPagePresentation.isDue(introSeen: switchIntroSeen, reminderSeen: switchReminderSeen)
+                && !(transactions.isEmpty && fixedCosts.isEmpty && savingsGoals.isEmpty && budgets.isEmpty))
+        #else
+        false
+        #endif
+    }
+
     func registerAppLaunchIfNeeded() {
         guard !showsOnboardingPreview, !hasCountedCurrentLaunch else { return }
         hasCountedCurrentLaunch = true

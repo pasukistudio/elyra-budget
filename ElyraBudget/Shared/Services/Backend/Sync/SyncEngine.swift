@@ -160,7 +160,7 @@ struct SyncEngine {
             } catch {
                 // One failing area must not keep the others from syncing.
                 let name = (try? mapping.groups().first { $0.id == id }?.name) ?? "Unbekannt"
-                report.problems.append("„\(name)“: \(error.localizedDescription)")
+                report.problems.append("„\(name)“: \(ServerMessage.german(error))")
             }
         }
         do {
@@ -168,7 +168,7 @@ struct SyncEngine {
         } catch let error as CancellationError {
             throw error
         } catch {
-            report.problems.append("Einstellungen: \(error.localizedDescription)")
+            report.problems.append("Einstellungen: \(ServerMessage.german(error))")
         }
         return report
     }

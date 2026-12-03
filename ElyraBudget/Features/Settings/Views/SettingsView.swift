@@ -108,7 +108,7 @@ struct SettingsView: View {
                     pendingBackupData = nil
                 }
             } message: {
-                Text("Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Bestehende iCloud-Daten werden nicht gelöscht; wiederhergestellte geteilte Bereiche müssen anschließend bewusst neu geteilt werden.")
+                Text(BackupImportNote.text(switchedToAccount: AppRuntimeConfiguration.isAccountSwitched))
             }
     }
 
@@ -622,4 +622,14 @@ struct SettingsView: View {
         for: [UserSettings.self, SharedBudgetAreaTombstoneRecord.self],
         inMemory: true
     )
+}
+
+/// What the person is told before a backup replaces the local data.
+enum BackupImportNote {
+    static func text(switchedToAccount: Bool) -> String {
+        if switchedToAccount {
+            return "Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Dein Konto wird beim nächsten Abgleich an diesen Stand angeglichen, das kann auch Einträge im Konto ändern oder entfernen. Wiederhergestellte geteilte Bereiche müssen anschließend bewusst neu geteilt werden."
+        }
+        return "Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Bestehende iCloud-Daten werden nicht gelöscht; wiederhergestellte geteilte Bereiche müssen anschließend bewusst neu geteilt werden."
+    }
 }

@@ -110,8 +110,19 @@ final class AccountService {
         }
     }
 
+    static let personalAreaNotShareable = "Der Bereich „Persönlich“ bleibt privat und lässt sich nicht teilen oder einladen."
+
+    /// „Persönlich“ is never shared, and an archived area is not invited to.
+    static func canInvite(to group: BudgetGroup) -> Bool {
+        !group.isPersonal && !group.isArchived
+    }
+
     /// Syncs first, so the area exists on the server.
     func invite(to group: BudgetGroup, context: ModelContext) async -> String? {
+        guard Self.canInvite(to: group) else {
+            errorMessage = Self.personalAreaNotShareable
+            return nil
+        }
         var code: String?
         await perform {
             await SyncCoordinator.shared.sync(context)
@@ -161,17 +172,35 @@ final class AccountService {
             report(error)
             return
         }
+        let defaults = UserDefaults.standard
+        let wasAutomatic = defaults.bool(forKey: SyncCoordinator.automaticKey)
+        var ownHouseholds: [UUID] = []
         let deleted = await perform {
             let user = try await client.auth.session.user.id
-            UserDefaults.standard.set(false, forKey: SyncCoordinator.automaticKey)
-            // Files are not removed with the database rows.
-            try await SupabaseSyncBackend().deleteReceiptsOfOwnHouseholds()
+            let backend = SupabaseSyncBackend()
+            // Only read here: nothing on the server goes before the account does.
+            ownHouseholds = try await backend.soleMemberHouseholds()
+            // A sync must not upload into the account while it is deleted.
+            defaults.set(false, forKey: SyncCoordinator.automaticKey)
             try await client.rpc("delete_account").execute()
             SyncStateStore(user: user).remove()
             SwitchStage.forgetAccount()
             SyncCoordinator.shared.forgetLastRun()
+            // Files are not removed with the database rows. Only now, and the
+            // account is gone either way, so a failure is only logged.
+            for household in ownHouseholds {
+                do {
+                    try await backend.deleteReceipts(of: household)
+                } catch {
+                    AppLogger.persistence.error("Belege konnten nicht entfernt werden: \(error.localizedDescription)")
+                }
+            }
             // The server session is already gone with the account.
             try? await client.auth.signOut(scope: .local)
+        }
+        if !deleted {
+            // Nothing was deleted: the automatic sync goes on as before.
+            defaults.set(wasAutomatic, forKey: SyncCoordinator.automaticKey)
         }
         if deleted, revocation == .failed {
             errorMessage = AppleRevocation.manualHint
@@ -194,7 +223,7 @@ final class AccountService {
 
     private func report(_ error: Error) {
         AppLogger.persistence.error("Anmeldung fehlgeschlagen: \(error.localizedDescription)")
-        errorMessage = error.localizedDescription
+        errorMessage = ServerMessage.german(error)
     }
 
     /// Random value that ties Apple's token to this sign-in attempt.
