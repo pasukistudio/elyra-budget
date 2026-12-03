@@ -81,13 +81,6 @@ final class Budget {
 
     // MARK: - Berechnete Buchungen
 
-    var sortedTransactions: [Transaction] {
-        (transactions ?? [])
-            .sorted {
-                $0.date > $1.date
-            }
-    }
-
     // MARK: - Berechnete Budgetwerte
 
     var spentAmount: Decimal {
@@ -153,10 +146,6 @@ final class Budget {
             max(progress, 0),
             1
         )
-    }
-
-    var progressPercentage: Double {
-        progress * 100
     }
 
     var isOverBudget: Bool {
