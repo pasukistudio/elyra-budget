@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -166,25 +167,23 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
         trigger { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
-                text = { Text("Neue Buchung") }, leadingIcon = { Icon(Icons.Filled.Add, null) },
+                text = { Text("Neue Buchung") }, leadingIcon = { Icon(Icons.Filled.AddCircle, null, tint = MaterialTheme.colorScheme.primary) },
                 onClick = { open = false; onNewTransaction() },
             )
-            HorizontalDivider()
             DropdownMenuItem(
-                text = { Text("CSV exportieren") }, leadingIcon = { Icon(Icons.Filled.TableChart, null) },
+                text = { Text("CSV exportieren") }, leadingIcon = { Icon(Icons.Filled.TableChart, null, tint = MaterialTheme.colorScheme.primary) },
                 onClick = { open = false; export(pdf = false) },
             )
             DropdownMenuItem(
-                text = { Text("PDF exportieren") }, leadingIcon = { Icon(Icons.Filled.PictureAsPdf, null) },
+                text = { Text("PDF exportieren") }, leadingIcon = { Icon(Icons.Filled.PictureAsPdf, null, tint = MaterialTheme.colorScheme.primary) },
                 onClick = { open = false; export(pdf = true) },
             )
-            HorizontalDivider()
             DropdownMenuItem(
-                text = { Text("CSV importieren") }, leadingIcon = { Icon(Icons.Filled.FileDownload, null) },
+                text = { Text("CSV importieren") }, leadingIcon = { Icon(Icons.Filled.FileDownload, null, tint = MaterialTheme.colorScheme.primary) },
                 onClick = { open = false; vm.requirePro("CSV-Import") { picker.launch(arrayOf("*/*")) } },
             )
             DropdownMenuItem(
-                text = { Text("Wiederkehrende Buchungen") }, leadingIcon = { Icon(Icons.Filled.Autorenew, null) },
+                text = { Text("Wiederkehrende Buchungen") }, leadingIcon = { Icon(Icons.Filled.Autorenew, null, tint = MaterialTheme.colorScheme.primary) },
                 onClick = { open = false; vm.requirePro("Wiederkehrende Buchungen") { showRecurring = true } },
             )
         }
@@ -382,7 +381,7 @@ fun DataTransferSection(vm: AppViewModel) {
             Text("  Backup exportieren")
         }
         OutlinedButton(onClick = { opener.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) }, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Filled.FileDownload, null)
+            Icon(Icons.Filled.FileDownload, null, tint = MaterialTheme.colorScheme.primary)
             Text("  Backup importieren")
         }
         Text(

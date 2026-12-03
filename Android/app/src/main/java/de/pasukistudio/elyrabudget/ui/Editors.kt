@@ -1,5 +1,10 @@
 package de.pasukistudio.elyrabudget.ui
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -178,22 +183,62 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
             dismissButton = { TextButton(onClick = { confirmingMove = false }) { Text("Abbrechen") } },
         )
     }
-    EditorScaffold(
+    val missing = listOfNotNull(if (value == null || value.signum() <= 0) "Betrag" else null, if (title.isBlank()) "Beschreibung" else null)
+    val budgets = snapshot.budgets.filter { it.householdId == household && !it.isArchived }
+    val chosen = budgets.firstOrNull { it.id == budgetId }
+    EditorPage(
         title = if (existing == null) "Neue Buchung" else "Buchung",
         onClose = onClose,
         saveEnabled = title.isNotBlank() && value != null && value.signum() > 0,
         onSave = { if (moved) confirmingMove = true else save() },
         onDelete = existing?.let { { repo.deleteTransaction(it.id); onClose() } },
+        deleteTitle = "Buchung löschen",
         deleteText = if (existing?.fixedCostId != null) "Diese Fixkosten-Buchung wird nicht erneut gebucht." else "Diese Buchung wird gelöscht.",
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (option in TransactionType.entries) {
-                FilterChip(selected = type == option, onClick = { type = option }, label = { Text(option.title) })
+        FormCard(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(27.dp))) {
+            Box(Modifier.padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 15.dp)) {
+                Segmented(TransactionType.entries.map { it to it.title }, type, { type = it })
             }
+            FormDivider()
+            BigAmount(amount) { amount = it }
         }
-        OutlinedTextField(title, { title = it }, label = { Text("Titel") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        AmountField("Betrag", amount, { amount = it })
-        DateField("Datum", date, { date = it })
+        if (missing.isNotEmpty()) {
+            Text(
+                "Zum Speichern fehlt noch: " + missing.joinToString(" und "),
+                Modifier.fillMaxWidth().offset(y = (-16).dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FormHeader("Details")
+            FormCard {
+                FormTextField(title, { title = it }, "Beschreibung")
+                FormDivider()
+                FormRow("Budget") {
+                    MenuValue(
+                        listOf<Triple<String?, String, @Composable (() -> Unit)?>>(Triple(null, "Kein Budget", null)) +
+                            budgets.map { b -> Triple<String?, String, @Composable (() -> Unit)?>(b.id, b.name) { Icon(Icons2.of(b.iconName), null, tint = hex(b.colorHex), modifier = Modifier.size(20.dp)) } },
+                        budgetId,
+                        valueContent = {
+                            if (chosen != null) {
+                                Icon(Icons2.of(chosen.iconName), null, tint = hex(chosen.colorHex), modifier = Modifier.size(18.dp))
+                                Text(chosen.name, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            } else Text("Kein Budget", color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                        },
+                        onSelect = { budgetId = it },
+                    )
+                }
+                FormDivider()
+                FormRow("Datum") { DatePill(date) { date = it } }
+            }
+            FormFooter(
+                when (type) {
+                    TransactionType.EXPENSE -> "Ausgaben erhöhen den verwendeten Betrag des ausgewählten Budgets."
+                    TransactionType.REFUND -> "Rückerstattungen reduzieren den verwendeten Betrag des ausgewählten Budgets."
+                    TransactionType.INCOME -> "Einnahmen beeinflussen das Budget nicht."
+                },
+            )
+        }
         HouseholdChoice(snapshot, household, locked = false) { area ->
             if (area != household) {
                 // Budgets gehören zu einem Bereich; das gleichnamige im neuen Bereich übernehmen.
@@ -204,16 +249,14 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
                 household = area
             }
         }
-        val budgets = snapshot.budgets.filter { it.householdId == household && !it.isArchived }
-        if (budgets.isNotEmpty()) {
-            Dropdown(
-                "Budget",
-                listOf<Pair<String?, String>>(null to "Kein Budget") + budgets.map { it.id to it.name },
-                budgetId,
-            ) { budgetId = it }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FormHeader("Notiz")
+            FormCard { FormTextField(note, { note = it }, "Optional", singleLine = false, minHeight = 125) }
         }
-        OutlinedTextField(note, { note = it }, label = { Text("Notiz") }, modifier = Modifier.fillMaxWidth())
-        ReceiptSection(vm, household, transactionId, receiptPath) { receiptPath = it }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FormHeader("Beleg")
+            ReceiptSection(vm, household, transactionId, receiptPath) { receiptPath = it }
+        }
     }
 }
 
@@ -484,7 +527,6 @@ fun ReceiptSection(vm: de.pasukistudio.elyrabudget.AppViewModel, household: Stri
         if (ok && file != null) take(file.readBytes())
         file?.delete()
     }
-    Text("Beleg", style = MaterialTheme.typography.titleSmall)
     if (path != null) {
         val data = bytes
         val bitmap = remember(data) { data?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) } }
@@ -498,14 +540,24 @@ fun ReceiptSection(vm: de.pasukistudio.elyrabudget.AppViewModel, household: Stri
             else -> Text("Der Beleg ist hier noch nicht verfügbar (offline?).", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        androidx.compose.material3.OutlinedButton(onClick = {
-            val file = java.io.File(context.cacheDir, "camera").apply { mkdirs() }.let { java.io.File(it, "${java.util.UUID.randomUUID()}.jpg") }
-            cameraFile = file
-            camera.launch(androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file))
-        }) { Text("Foto") }
-        androidx.compose.material3.OutlinedButton(onClick = { picker.launch("*/*") }) { Text("Datei") }
-        if (path != null) androidx.compose.material3.TextButton(onClick = { onChange(null) }) { Text("Entfernen") }
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        val tone = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), contentColor = MaterialTheme.colorScheme.primary,
+        )
+        androidx.compose.material3.FilledTonalButton(onClick = { if (path != null) onChange(null) else menu = true }, colors = tone, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)) {
+            Icon(if (path != null) Icons.Filled.Delete else Icons2.of("paperclip"), null, modifier = Modifier.size(18.dp))
+            Text(if (path != null) "Entfernen" else "Foto oder PDF hinzufügen", Modifier.weight(1f).padding(start = 8.dp), maxLines = 1)
+        }
+        androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            androidx.compose.material3.DropdownMenuItem(text = { Text("Kamera") }, leadingIcon = { Icon(Icons2.of("camera"), null, tint = MaterialTheme.colorScheme.primary) }, onClick = {
+                menu = false
+                val file = java.io.File(context.cacheDir, "camera").apply { mkdirs() }.let { java.io.File(it, "${java.util.UUID.randomUUID()}.jpg") }
+                cameraFile = file
+                camera.launch(androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file))
+            })
+            androidx.compose.material3.DropdownMenuItem(text = { Text("Dateien") }, leadingIcon = { Icon(Icons2.of("folder"), null, tint = MaterialTheme.colorScheme.primary) }, onClick = { menu = false; picker.launch("*/*") })
+        }
     }
     problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
 }

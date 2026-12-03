@@ -24,6 +24,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.EventRepeat
@@ -365,9 +372,10 @@ private fun fold(text: String) =
 private fun dayTitle(date: LocalDate): String = when (date) {
     LocalDate.now() -> "Heute"
     LocalDate.now().minusDays(1) -> "Gestern"
-    else -> day(date)
+    else -> java.time.format.DateTimeFormatter.ofPattern("EEEE, d. MMMM", java.util.Locale.GERMANY).format(date)
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun TransactionsScreen(
     snapshot: Snapshot, selected: String?, month: YearMonth, onMonth: (YearMonth) -> Unit, onEdit: (Editor) -> Unit,
@@ -386,113 +394,176 @@ fun TransactionsScreen(
         .filter { when (budgetFilter) { null -> true; "none" -> it.budgetId == null; else -> it.budgetId == budgetFilter } }
         .filter { typeFilter == null || it.type == typeFilter }
         .filter { needle.isEmpty() || fold(it.title + " " + it.note + " " + snapshot.budget(it.budgetId)?.name.orEmpty()).contains(needle) }
-    val total = items.fold(BigDecimal.ZERO) { sum, t -> sum + t.signed }
     val groups = items.groupBy { it.date }.toSortedMap(compareByDescending<LocalDate> { it })
-    LazyColumn(Modifier.fillMaxSize()) {
-        item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    var searching by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    var menuFor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val showHousehold = selected == null && snapshot.households.size > 1
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f)).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (searching) {
                 androidx.compose.material3.OutlinedTextField(
-                    query, { query = it }, singleLine = true, placeholder = { Text("Suchen") },
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                    query, { query = it }, singleLine = true, placeholder = { Text("Buchungen suchen") },
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = { filtering = true }) {
-                    Icon(
-                        if (filterActive) Icons.Filled.FilterAlt else Icons.Outlined.FilterAlt, "Filtern",
-                        tint = if (filterActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                IconButton(onClick = { query = ""; searching = false }) {
+                    Icon(Icons.Filled.Clear, "Suche schließen", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                val tone = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), contentColor = MaterialTheme.colorScheme.primary,
+                )
+                androidx.compose.material3.FilledTonalButton(onClick = { filtering = true }, colors = tone, modifier = Modifier.height(36.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp)) {
+                    Icon(Icons.Filled.FilterList, null, modifier = Modifier.size(20.dp))
+                    Text("Filtern", Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelLarge)
+                }
+                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                androidx.compose.material3.FilledTonalButton(onClick = { searching = true }, colors = tone, modifier = Modifier.height(36.dp).semantics { contentDescription = "Buchungen suchen" }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp)) {
+                    Icon(Icons.Filled.Search, null, modifier = Modifier.size(20.dp))
                 }
             }
         }
-        item {
-            Card(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(if (items.size == 1) "1 Buchung" else "${items.size} Buchungen", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Saldo ${money(total)}", fontWeight = FontWeight.SemiBold, color = if (total.signum() < 0) Ios.red() else Ios.green())
-                }
+        if (items.isEmpty()) {
+            Column(Modifier.weight(1f).fillMaxWidth().padding(bottom = 88.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Icon(Icons2.of("list.bullet.rectangle"), null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(48.dp))
+                Text("Noch keine Buchungen", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Deine Einnahmen und Ausgaben erscheinen hier.", Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
-        }
-        if (items.isEmpty()) item { EmptyHint(if (needle.isEmpty()) "Keine Buchungen in diesem Monat.\nMit + legst du eine an." else "Nichts gefunden.") }
-        for ((date, rows) in groups) {
-            item(key = "day-$date") {
-                Section(dayTitle(date)) {
-                    Column {
-                        rows.forEachIndexed { index, t -> androidx.compose.runtime.key(t.id) {
-                            val (icon, color, subtitle) = snapshot.transactionRow(t, selected == null && snapshot.households.size > 1)
-                            val (text, textColor) = amountText(t)
-                            val extra = listOfNotNull(subtitle.takeIf { it.isNotEmpty() }, if (t.hasReceipt) "Beleg" else null).joinToString(" · ")
-                            val current by androidx.compose.runtime.rememberUpdatedState(t)
-                            val dismiss = androidx.compose.material3.rememberSwipeToDismissBoxState(
-                                confirmValueChange = { value ->
-                                    if (value == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) deleting = current
-                                    false
-                                },
-                            )
-                            androidx.compose.material3.SwipeToDismissBox(
-                                state = dismiss, enableDismissFromStartToEnd = false,
-                                backgroundContent = {
-                                    val swiping = dismiss.dismissDirection != androidx.compose.material3.SwipeToDismissBoxValue.Settled
-                                    Row(Modifier.fillMaxWidth().background(if (swiping) Ios.red() else Color.Transparent).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                                        if (swiping) Icon(Icons.Filled.Delete, "Löschen", tint = Color.White)
+        } else LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            for ((date, rows) in groups) {
+                item(key = "day-$date") {
+                    Column(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp)) {
+                        Text(dayTitle(date), Modifier.padding(start = 16.dp, bottom = 6.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+                            Column {
+                                rows.forEachIndexed { index, t -> androidx.compose.runtime.key(t.id) {
+                                    val current by androidx.compose.runtime.rememberUpdatedState(t)
+                                    val dismiss = androidx.compose.material3.rememberSwipeToDismissBoxState(
+                                        confirmValueChange = { value ->
+                                            if (value == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) deleting = current
+                                            false
+                                        },
+                                    )
+                                    androidx.compose.material3.SwipeToDismissBox(
+                                        state = dismiss, enableDismissFromStartToEnd = false,
+                                        backgroundContent = {
+                                            val swiping = dismiss.dismissDirection != androidx.compose.material3.SwipeToDismissBoxValue.Settled
+                                            Row(Modifier.fillMaxWidth().background(if (swiping) Ios.red() else Color.Transparent).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                                                if (swiping) Icon(Icons.Filled.Delete, "Löschen", tint = Color.White)
+                                            }
+                                        },
+                                    ) {
+                                        Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
+                                            TransactionRow(snapshot, t, showHousehold, onClick = { onEdit(Editor.Transaction(t, null)) }, onLongClick = { menuFor = t.id })
+                                            androidx.compose.material3.DropdownMenu(expanded = menuFor == t.id, onDismissRequest = { menuFor = null }) {
+                                                androidx.compose.material3.DropdownMenuItem(text = { Text("Bearbeiten") }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { menuFor = null; onEdit(Editor.Transaction(t, null)) })
+                                                androidx.compose.material3.DropdownMenuItem(text = { Text("Löschen", color = Ios.red()) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Ios.red()) }, onClick = { menuFor = null; deleting = t })
+                                            }
+                                        }
                                     }
-                                },
-                            ) {
-                                Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
-                                    ListRow(icon, color, t.title, extra, text, textColor) { onEdit(Editor.Transaction(t, null)) }
-                                }
+                                    if (index < rows.lastIndex) HorizontalDivider(Modifier.padding(start = 76.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                                } }
                             }
-                            if (index < rows.lastIndex) Divider()
-                        } }
+                        }
                     }
                 }
             }
+            item { androidx.compose.foundation.layout.Spacer(Modifier.padding(60.dp)) }
         }
-        item { androidx.compose.foundation.layout.Spacer(Modifier.padding(40.dp)) }
     }
     deleting?.let { tx ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text("Buchung löschen?") },
-            text = { Text("„${tx.title}“ wird gelöscht.") },
+            text = { Text("Die Buchung „${tx.title}“ wird dauerhaft gelöscht.") },
             confirmButton = { TextButton(onClick = { deleting = null; onDelete(tx.id) }) { Text("Löschen", color = Ios.red()) } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Abbrechen") } },
         )
     }
     if (filtering) {
-        val budgets = snapshot.budgets.filter { !it.isArchived && (selected == null || it.householdId == selected) }
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { filtering = false },
-            title = { Text("Filter") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Tag", style = MaterialTheme.typography.titleSmall)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.Switch(checked = dayFilter != null, onCheckedChange = { dayFilter = if (it) (dayFilter ?: if (YearMonth.from(LocalDate.now()) == month) LocalDate.now() else month.atDay(1)) else null })
-                        Text("  Nur ein Tag")
-                    }
-                    dayFilter?.let { current -> DateField("Datum", current, { dayFilter = it }) }
-                    Text("Budget", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
-                    FilterLine("Alle Budgets", budgetFilter == null) { budgetFilter = null }
-                    FilterLine("Ohne Budget", budgetFilter == "none") { budgetFilter = "none" }
-                    for (b in budgets) FilterLine(b.name, budgetFilter == b.id) { budgetFilter = b.id }
-                    Text("Buchungsart", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
-                    FilterLine("Alle Arten", typeFilter == null) { typeFilter = null }
-                    for (type in TransactionType.entries) FilterLine(type.title, typeFilter == type) { typeFilter = type }
+        val budgets = snapshot.budgets.filter { !it.isArchived && (selected == null || it.householdId == selected) }.sortedBy { it.name.lowercase() }
+        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { filtering = false }, containerColor = MaterialTheme.colorScheme.background, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+                Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
+                    Text("Filter", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    TextButton(onClick = { filtering = false }, modifier = Modifier.align(Alignment.CenterEnd)) { Text("Fertig") }
                 }
-            },
-            confirmButton = { TextButton(onClick = { filtering = false }) { Text("Fertig") } },
-            dismissButton = {
-                if (filterActive) TextButton(onClick = { dayFilter = null; budgetFilter = null; typeFilter = null }) { Text("Zurücksetzen", color = Ios.red()) }
-            },
-        )
+                FilterSection("Tage") {
+                    FilterLine("Alle Tage", "calendar", dayFilter == null) { dayFilter = null }
+                    FormRow("Tag auswählen") { DatePill(dayFilter ?: if (YearMonth.from(LocalDate.now()) == month) LocalDate.now() else month.atDay(1)) { dayFilter = it } }
+                }
+                FilterSection("Budget") {
+                    FilterLine("Alle Budgets", "square.grid.2x2", budgetFilter == null) { budgetFilter = null }
+                    FilterLine("Ohne Budget", "tray", budgetFilter == "none") { budgetFilter = "none" }
+                    for (b in budgets) FilterLine(b.name, b.iconName, budgetFilter == b.id) { budgetFilter = b.id }
+                }
+                FilterSection("Buchungsart") {
+                    FilterLine("Alle Arten", "arrow.up.arrow.down", typeFilter == null) { typeFilter = null }
+                    for (type in TransactionType.entries) FilterLine(type.title, typeIcon(type), typeFilter == type) { typeFilter = type }
+                }
+                if (filterActive) {
+                    androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 16.dp))
+                    androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+                        Text("Filter zurücksetzen", Modifier.clickable { dayFilter = null; budgetFilter = null; typeFilter = null }.padding(16.dp), color = Ios.red())
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun typeIcon(type: TransactionType) = when (type) {
+    TransactionType.EXPENSE -> "arrow.up.right"
+    TransactionType.INCOME -> "arrow.down.left"
+    TransactionType.REFUND -> "arrow.uturn.backward"
+}
+
+@Composable
+private fun FilterSection(title: String, content: @Composable () -> Unit) {
+    Text(title, Modifier.padding(start = 16.dp, top = 16.dp, bottom = 6.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+        Column { content() }
     }
 }
 
 @Composable
-private fun FilterLine(title: String, selected: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f))
-        if (selected) Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.primary)
+private fun FilterLine(title: String, icon: String, selected: Boolean, onClick: () -> Unit) {
+    val tone = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(Icons2.of(icon), null, tint = tone, modifier = Modifier.size(22.dp))
+        Text(title, Modifier.weight(1f), color = tone)
+        if (selected) Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** Zeile einer Buchung wie in iOS: Symbol, Titel, Budget; rechts Betrag und Datum. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun TransactionRow(snapshot: Snapshot, t: Tx, showHousehold: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+    val budget = snapshot.budget(t.budgetId)
+    val tone = when (t.type) {
+        TransactionType.EXPENSE -> Ios.red()
+        TransactionType.INCOME -> Ios.green()
+        TransactionType.REFUND -> if (LocalDark.current) Color(0xFF0A84FF) else Color(0xFF007AFF)
+    }
+    val accent = budget?.let { hex(it.colorHex) } ?: tone
+    Row(
+        Modifier.fillMaxWidth().combinedClickable(onLongClick = onLongClick, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(44.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(11.dp)).background(accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+            Icon(Icons2.of(budget?.iconName ?: typeIcon(t.type)), null, tint = accent, modifier = Modifier.size(20.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(t.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            if (t.hasReceipt) Text("Beleg", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (budget != null) Text(budget.name, style = MaterialTheme.typography.bodySmall, color = accent, maxLines = 1)
+            if (showHousehold) snapshot.householdName(t.householdId).let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
+        }
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(money(t.signed), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = tone)
+            Text(java.time.format.DateTimeFormatter.ofPattern("d. MMM yyyy", java.util.Locale.GERMANY).format(t.date), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

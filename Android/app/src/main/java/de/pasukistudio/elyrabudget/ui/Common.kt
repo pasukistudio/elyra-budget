@@ -136,6 +136,17 @@ object Icons2 {
         "hand.tap.fill" to Icons.Filled.TouchApp,
         "bell.fill" to Icons.Filled.Notifications,
         "person.crop.circle.fill" to Icons.Filled.AccountCircle,
+        "calendar" to Icons.Filled.CalendarMonth,
+        "square.grid.2x2" to Icons.Filled.Dashboard,
+        "tray" to Icons.Filled.Inbox,
+        "arrow.up.arrow.down" to Icons.Filled.SwapVert,
+        "arrow.up.right" to Icons.Filled.NorthEast,
+        "arrow.down.left" to Icons.Filled.SouthWest,
+        "arrow.uturn.backward" to Icons.Filled.Undo,
+        "list.bullet.rectangle" to Icons.Filled.ListAlt,
+        "paperclip" to Icons.Filled.AttachFile,
+        "camera" to Icons.Filled.PhotoCamera,
+        "folder" to Icons.Filled.Folder,
     )
 
     fun of(name: String): ImageVector = map[name] ?: extra[name] ?: Icons.Filled.Category
