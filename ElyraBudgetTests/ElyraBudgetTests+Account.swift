@@ -143,5 +143,45 @@ extension ElyraBudgetTests {
         #expect(code == nil)
         #expect(account.errorMessage == AccountService.personalAreaNotShareable)
     }
+
+    @Test func anotherAccountAsksBeforeTakingTheDeviceData() throws {
+        // Another account, data here, an earlier account synced: ask.
+        #expect(AccountTakeover.isNeeded(switched: true, otherAccountSynced: true, hasSyncMemory: false, hasLocalData: true))
+        // The same account again, an empty device, a first sign-in, no switch: no question.
+        #expect(!AccountTakeover.isNeeded(switched: true, otherAccountSynced: true, hasSyncMemory: true, hasLocalData: true))
+        #expect(!AccountTakeover.isNeeded(switched: true, otherAccountSynced: true, hasSyncMemory: false, hasLocalData: false))
+        #expect(!AccountTakeover.isNeeded(switched: true, otherAccountSynced: false, hasSyncMemory: false, hasLocalData: true))
+        #expect(!AccountTakeover.isNeeded(switched: false, otherAccountSynced: true, hasSyncMemory: false, hasLocalData: true))
+
+        let name = "Takeover-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let container = try ModelContainer(
+            for: Schema([BudgetGroup.self, BudgetGroupMonthlyAllocation.self, Budget.self, Transaction.self,
+                         FixedCost.self, SavingsGoal.self, SavingsContribution.self]),
+            configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
+        )
+        let context = container.mainContext
+        let group = BudgetGroup(name: "Haushalt")
+        context.insert(group)
+        context.insert(Transaction(title: "A", amount: 10, group: group))
+        try context.save()
+        defaults.set(true, forKey: SwitchStage.completedKey)
+
+        let user = UUID()
+        #expect(AccountTakeover.holdsSync(user: user, context: context, defaults: defaults, hasSyncMemory: false, otherAccountSynced: true))
+        #expect(AccountTakeover.isPending(for: user, defaults: defaults))
+        // Stays held until answered.
+        #expect(AccountTakeover.holdsSync(user: user, context: context, defaults: defaults, hasSyncMemory: false, otherAccountSynced: true))
+        AccountTakeover.keepData(defaults: defaults)
+        #expect(!AccountTakeover.isPending(for: user, defaults: defaults))
+
+        // Resetting empties the device and ends the question.
+        _ = AccountTakeover.holdsSync(user: user, context: context, defaults: defaults, hasSyncMemory: false, otherAccountSynced: true)
+        try AccountTakeover.resetDevice(context, defaults: defaults)
+        #expect(!AccountTakeover.hasLocalData(context))
+        #expect(try context.fetch(FetchDescriptor<BudgetGroup>()).isEmpty)
+        #expect(!AccountTakeover.isPending(for: user, defaults: defaults))
+    }
 }
 #endif

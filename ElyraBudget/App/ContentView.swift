@@ -245,6 +245,7 @@ struct ContentView: View {
         }
         #if ACCOUNT
         .backendSync()
+        .accountTakeover()
         .accountSwitchPage(
             ready: hasCompletedInitialStartup
                 && !showingOnboarding
