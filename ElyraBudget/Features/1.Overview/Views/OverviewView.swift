@@ -33,10 +33,7 @@ struct OverviewView: View {
     )
     var budgetGroups: [BudgetGroup]
 
-    @Query(
-        filter: #Predicate<FixedCost> { !$0.isPaused },
-        sort: [SortDescriptor<FixedCost>(\.createdAt)]
-    )
+    @Query(sort: [SortDescriptor<FixedCost>(\.createdAt)])
     var fixedCosts: [FixedCost]
 
     @Query(

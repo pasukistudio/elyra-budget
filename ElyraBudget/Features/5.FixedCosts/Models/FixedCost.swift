@@ -94,6 +94,11 @@ final class FixedCost {
         return calendar.startOfDay(for: date) > calendar.startOfDay(for: pauseUntil)
     }
 
+    /// Whether the pause is still running. An expired pause counts as active.
+    func isCurrentlyPaused(on date: Date = .now, calendar: Calendar = .autoupdatingCurrent) -> Bool {
+        isPaused && !isActive(on: date, calendar: calendar)
+    }
+
     func occurrenceDates(
         from startDate: Date? = nil,
         through endDate: Date,
@@ -138,6 +143,40 @@ final class FixedCost {
             guard let next = nextOccurrence(after: occurrence, calendar: calendar) else { return nil }
             occurrence = next
             guardCounter += 1
+        }
+        return nil
+    }
+
+    /// The earliest occurrence that is neither booked nor skipped. It lies in
+    /// the past when a due date is still unbooked (overdue).
+    func nextOpenDueDate(
+        transactions: [Transaction],
+        through horizon: Date? = nil,
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> Date? {
+        let booked = Set(
+            transactions.compactMap { transaction -> String? in
+                guard transaction.fixedCostID == id,
+                      let date = transaction.fixedCostOccurrenceDate else { return nil }
+                return FixedCostScheduler.marker(for: id, date: date, calendar: calendar)
+            }
+        )
+        let lowerBound = calendar.startOfDay(
+            for: max(anchorDate, configurationEffectiveDate ?? anchorDate)
+        )
+        var occurrence = firstOccurrenceDate(calendar: calendar)
+        var guardCounter = 0
+
+        while guardCounter < 5000 {
+            if occurrence >= lowerBound,
+               isActive(on: occurrence, calendar: calendar),
+               !SkippedOccurrences.contains(occurrence, in: skippedOccurrences, calendar: calendar),
+               !booked.contains(FixedCostScheduler.marker(for: id, date: occurrence, calendar: calendar)) {
+                return occurrence
+            }
+            guardCounter += 1
+            guard let next = nextOccurrence(after: occurrence, calendar: calendar) else { return nil }
+            occurrence = next
         }
         return nil
     }
