@@ -40,7 +40,8 @@ struct SyncMapping {
             "icon_name": .string(group.iconName),
             "icon_color_hex": .string(group.iconColorHex),
             // Sorting and archiving an area is a choice of each member, not of
-            // the area, so neither column is sent; each device keeps its own.
+            // the area, so neither column is sent. They travel per member, see
+            // `AreaPref`; the columns here stay for older apps.
             "standard_monthly_budget": .number(group.standardMonthlyBudget),
             "green_budget_threshold": .int(group.greenBudgetThreshold),
             "orange_budget_threshold": .int(group.orangeBudgetThreshold),

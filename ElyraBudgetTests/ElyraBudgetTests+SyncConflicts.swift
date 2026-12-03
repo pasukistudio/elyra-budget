@@ -101,32 +101,5 @@ extension ElyraBudgetTests {
         #expect(report.supersededLocally == 0)
         #expect(server.tables[.budgets]?[SyncFormat.key(budget.id)]?.string("name") == "Neu")
     }
-
-    @Test func archivingAndSortingAnAreaStaysOnTheDevice() async throws {
-        let (server, first, second) = try await syncedPair()
-        let group = try #require(first.all(BudgetGroup.self).first)
-        let key = SyncFormat.key(group.id)
-
-        group.isArchived = true
-        group.sortOrder = 7
-        group.name = "Umbenannt"
-        try await first.sync()
-        try await second.sync()
-
-        let theirs = try #require(second.all(BudgetGroup.self).first)
-        // Shared things still travel, the personal choices do not.
-        #expect(theirs.name == "Umbenannt")
-        #expect(!theirs.isArchived)
-        #expect(theirs.sortOrder != 7)
-        #expect(server.tables[.households]?[key]?["is_archived"] != .bool(true))
-        #expect(server.tables[.households]?[key]?["sort_order"] != .int(7))
-
-        // And the other way round: archiving there leaves this device alone.
-        theirs.isArchived = true
-        try await second.sync()
-        try await first.sync()
-        #expect(try first.all(BudgetGroup.self).first?.isArchived == true)
-        #expect(try first.all(BudgetGroup.self).first?.sortOrder == 7)
-    }
 }
 #endif

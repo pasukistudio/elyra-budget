@@ -89,6 +89,41 @@ struct SupabaseSyncBackend: SyncBackend {
 }
 
 extension SupabaseSyncBackend {
+    private static let areaPrefsTable = "user_area_prefs"
+
+    /// The table is not there yet (or the server has not noticed it).
+    private static func lacksAreaPrefs(_ error: PostgrestError) -> Bool {
+        error.code == "42P01" || error.code == "PGRST205"
+    }
+
+    func areaPrefs() async throws -> [SyncRow]? {
+        do {
+            // Row level security leaves only the account's own rows.
+            return try await client.from(Self.areaPrefsTable).select().execute().value
+        } catch let error as PostgrestError where Self.lacksAreaPrefs(error) {
+            return nil
+        }
+    }
+
+    func saveAreaPrefs(_ rows: [SyncRow]) async throws -> Bool {
+        let user = SyncFormat.value(try await client.auth.session.user.id)
+        let full = rows.map { row -> SyncRow in
+            var row = row
+            row["user_id"] = user
+            return row
+        }
+        do {
+            try await client.from(Self.areaPrefsTable)
+                .upsert(full, returning: .minimal)
+                .execute()
+            return true
+        } catch let error as PostgrestError where Self.lacksAreaPrefs(error) {
+            return false
+        }
+    }
+}
+
+extension SupabaseSyncBackend {
     func accountRow(_ table: AccountSettingsTable) async throws -> SyncRow? {
         let user = try await BackendClient.shared.auth.session.user.id
         let rows: [SyncRow] = try await BackendClient.shared.from(table.rawValue)
