@@ -80,7 +80,7 @@ enum TransactionExportService {
         return url
     }
 
-    private static func csv(
+    static func csv(
         transactions: [Transaction],
         calendar: Calendar,
         currencyCode: String
@@ -90,14 +90,14 @@ enum TransactionExportService {
             .sorted { $0.date < $1.date }
             .map { transaction in
                 [
-                    transaction.date.formatted(.dateTime.day().month().year()),
-                    transaction.title,
-                    transaction.type.title,
+                    exportDate(transaction.date),
+                    protectFromFormulaInjection(transaction.title),
+                    protectFromFormulaInjection(transaction.type.title),
                     NSDecimalNumber(decimal: transaction.amount).stringValue,
                     currencyCode,
-                    transaction.budget?.name ?? "",
-                    transaction.effectiveGroup?.name ?? "",
-                    transaction.note
+                    protectFromFormulaInjection(transaction.budget?.name ?? ""),
+                    protectFromFormulaInjection(transaction.effectiveGroup?.name ?? ""),
+                    protectFromFormulaInjection(transaction.note)
                 ]
                 .map(escapeCSV)
                 .joined(separator: ";")
@@ -152,17 +152,37 @@ enum TransactionExportService {
         let income = transactions
             .filter { $0.type == .income }
             .reduce(Decimal.zero) { $0 + abs($1.amount) }
-        draw("Einnahmen: \(income) \(currencyCode)    Ausgaben: \(expenses) \(currencyCode)", bold: true)
+        draw("Einnahmen: \(formatAmount(income, currencyCode: currencyCode))    Ausgaben: \(formatAmount(expenses, currencyCode: currencyCode))", bold: true)
 
         for transaction in transactions.sorted(by: { $0.date < $1.date }) {
             if y < 42 {
                 beginNextPage()
             }
-            let line = "\(transaction.date.formatted(.dateTime.day().month().year()))   \(transaction.title)   \(transaction.type.title)   \(transaction.amount) \(currencyCode)"
+            let line = "\(exportDate(transaction.date))   \(transaction.title)   \(transaction.type.title)   \(formatAmount(transaction.amount, currencyCode: currencyCode))"
             draw(line)
         }
 
         return data as Data
+    }
+
+    /// Fest deutsches Datumsformat, unabhängig von der Geräteregion.
+    nonisolated static func exportDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "dd.MM.yyyy"
+        return formatter.string(from: date)
+    }
+
+    /// Betrag mit Währung, z. B. "1.234,50 €".
+    nonisolated static func formatAmount(_ amount: Decimal, currencyCode: String) -> String {
+        amount.formatted(.currency(code: currencyCode).locale(Locale(identifier: "de_DE")))
+    }
+
+    /// Textfelder, die Tabellenprogramme als Formel lesen würden, bekommen ein
+    /// Apostroph vorangestellt. Betragsspalten laufen nicht hierdurch.
+    nonisolated static func protectFromFormulaInjection(_ value: String) -> String {
+        guard let first = value.first, "=+-@\t\r".contains(first) else { return value }
+        return "'" + value
     }
 
     private nonisolated static func escapeCSV(_ value: String) -> String {
