@@ -121,14 +121,14 @@ fun Bar(progress: Double, color: Color, modifier: Modifier = Modifier, height: D
 /** Runde Anzeige mit Prozent, wie das Messgerät im Kopf der Übersicht. */
 @Composable
 fun Gauge(progress: Double, color: Color, size: Dp = 78.dp, label: String) {
-    val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+    val track = color.copy(alpha = 0.25f)
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
-            val stroke = Stroke(width = 9.dp.toPx(), cap = StrokeCap.Round)
+            val stroke = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
             val inset = stroke.width / 2
             val arc = Size(this.size.width - stroke.width, this.size.height - stroke.width)
-            drawArc(track, 135f, 270f, false, Offset(inset, inset), arc, style = stroke)
-            drawArc(color, 135f, (270f * progress.toFloat().coerceIn(0f, 1f)), false, Offset(inset, inset), arc, style = stroke)
+            drawArc(track, -90f, 360f, false, Offset(inset, inset), arc, style = stroke)
+            drawArc(color, -90f, (360f * progress.toFloat().coerceIn(0f, 1f)), false, Offset(inset, inset), arc, style = stroke)
         }
         Text(label, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
     }
@@ -206,3 +206,21 @@ fun ValueRow(label: String, value: String, valueColor: Color = Color.Unspecified
         Text(value, style = MaterialTheme.typography.bodyLarge, color = if (valueColor == Color.Unspecified) MaterialTheme.colorScheme.onSurfaceVariant else valueColor)
     }
 }
+
+/** Karte der Übersicht: Titel mit Symbol, darunter die Zeilen (Radius 18, Rand 7 %). */
+@Composable
+fun OverviewCard(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, content: @Composable ColumnScope.() -> Unit) {
+    Card(radius = 18.dp, padding = 16.dp, outline = true) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        }
+        Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+    }
+}
+
+@Composable
+fun OverviewEmpty(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+fun shortDay(date: java.time.LocalDate): String =
+    String.format(java.util.Locale.GERMANY, "%d. %s", date.dayOfMonth, date.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.GERMANY))
