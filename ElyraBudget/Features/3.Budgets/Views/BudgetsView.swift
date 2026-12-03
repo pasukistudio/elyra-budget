@@ -123,11 +123,6 @@ struct BudgetsView: View {
                         budgetContextMenu(budget)
                     }
                     .accessibilityAction(
-                        named: "Budget öffnen"
-                    ) {
-                        // NavigationLink übernimmt das Öffnen.
-                    }
-                    .accessibilityAction(
                         named: "Budget bearbeiten"
                     ) {
                         editingBudget = budget

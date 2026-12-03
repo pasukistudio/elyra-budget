@@ -40,6 +40,9 @@ extension TransactionsView {
                             .onTapGesture {
                                 editingTransaction = transaction
                             }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityHint("Buchung bearbeiten")
                             .contextMenu {
                                 transactionContextMenu(
                                     transaction

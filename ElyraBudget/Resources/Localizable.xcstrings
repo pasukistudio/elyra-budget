@@ -47,6 +47,9 @@
     "%lld Buchungen werden importiert. Bestehende Buchungen bleiben unverändert." : {
 
     },
+    "%lld Zeilen wurden übersprungen, weil Datum, Titel oder Betrag nicht erkannt wurden." : {
+
+    },
     "%lld Prozent" : {
 
     },
@@ -347,6 +350,9 @@
 
     },
     "Budget überschritten" : {
+
+    },
+    "Sparziel öffnen" : {
 
     },
     "Budget ausgeschöpft" : {
