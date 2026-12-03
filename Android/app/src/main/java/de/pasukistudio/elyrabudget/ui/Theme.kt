@@ -6,6 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import de.pasukistudio.elyrabudget.AppSettings
 
 /** Farbvorlagen wie `ColorPreset` in der iOS-App. */
@@ -60,7 +61,11 @@ fun ElyraTheme(values: AppSettings.Values, content: @Composable () -> Unit) {
         outlineVariant = if (dark) Color(0xFF38383A) else Color(0xFFD8D8DC),
     )
     androidx.compose.runtime.CompositionLocalProvider(LocalDark provides dark) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        MaterialTheme(
+            colorScheme = scheme,
+            shapes = androidx.compose.material3.Shapes(extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)),
+            content = content,
+        )
     }
 }
 
