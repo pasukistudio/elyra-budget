@@ -262,12 +262,12 @@ fun BudgetDetailScreen(
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.align(Alignment.CenterStart).size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Zurück", tint = accent)
+                Box(Modifier.align(Alignment.CenterStart)) {
+                    RoundBarButton("Zurück", onBack) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, tint = MaterialTheme.colorScheme.primary) }
                 }
                 MonthControl(month, onMonth)
-                Box(Modifier.align(Alignment.CenterEnd).size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { newTransaction() }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Add, "Neue Buchung", tint = accent)
+                Box(Modifier.align(Alignment.CenterEnd)) {
+                    RoundBarButton("Neue Buchung", { newTransaction() }) { PlusIcon() }
                 }
             }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 17.dp, end = 17.dp, top = 14.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {

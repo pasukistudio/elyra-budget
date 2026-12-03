@@ -199,7 +199,7 @@ fun OverviewScreen(
                                 Text("Budgetstatus", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(start = 8.dp))
                                 single?.let {
                                     androidx.compose.material3.FilledTonalButton(
-                                        onClick = { onEdit(Editor.MonthlyBudget(it, month)) },
+                                        onClick = { onEdit(Editor.Area(it, month)) },
                                         colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
                                             containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), contentColor = MaterialTheme.colorScheme.primary,
                                         ),

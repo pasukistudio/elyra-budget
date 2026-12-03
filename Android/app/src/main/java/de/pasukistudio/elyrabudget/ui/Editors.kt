@@ -7,6 +7,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -68,7 +70,7 @@ sealed interface Editor {
     data class BudgetItem(val existing: Budget?, val household: String?) : Editor
     data class Fixed(val existing: FixedCost?, val household: String?) : Editor
     data class Saving(val existing: Goal?, val household: String?, val fromFixed: FixedCost? = null, val asReserve: Boolean = false) : Editor
-    data class Area(val existing: Household?) : Editor
+    data class Area(val existing: Household?, val month: java.time.YearMonth? = null) : Editor
     data class Contribution(val goal: Goal) : Editor
     data class MonthlyBudget(val household: Household, val month: java.time.YearMonth) : Editor
 }
@@ -486,53 +488,100 @@ fun ContributionEditor(editor: Editor.Contribution, repo: Repository, onClose: (
 // MARK: - Bereich
 
 @Composable
-fun AreaEditor(editor: Editor.Area, repo: Repository, onClose: () -> Unit) {
+fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, repo: Repository, onClose: () -> Unit) {
     val existing = editor.existing
+    val month = editor.month ?: java.time.YearMonth.now()
+    val currentOverride = existing?.let { snapshot.allocations[it.id to month] }
     var name by remember { mutableStateOf(existing?.name.orEmpty()) }
     var budget by remember { mutableStateOf(existing?.standardMonthlyBudget?.takeIf { it.signum() > 0 }?.let(::plain).orEmpty()) }
+    var override by remember { mutableStateOf(currentOverride?.let(::plain).orEmpty()) }
     var icon by remember { mutableStateOf(existing?.iconName ?: "person.2.fill") }
     var color by remember { mutableStateOf(existing?.colorHex ?: Repository.BRAND_HEX) }
     var green by remember { mutableStateOf(existing?.greenThreshold ?: 70) }
     var orange by remember { mutableStateOf(existing?.orangeThreshold ?: 100) }
     var roundUp by remember { mutableStateOf(existing?.roundUpEnabled ?: false) }
-    EditorScaffold(
-        title = if (existing == null) "Neuer Bereich" else "Bereich",
+    var confirmRoundUp by remember { mutableStateOf(false) }
+    var allIcons by remember { mutableStateOf(false) }
+    val keepsName = existing?.isPersonal == true
+    EditorPage(
+        title = existing?.name ?: "Neuer Bereich",
         onClose = onClose,
         saveEnabled = name.isNotBlank(),
         onSave = {
             val id = repo.saveHousehold(existing, name, icon, color, parseAmount(budget) ?: BigDecimal.ZERO)
-            repo.saveAreaOptions(id, green, orange.coerceAtLeast(green), roundUp)
+            repo.saveAreaOptions(id, green, orange.coerceAtLeast(green + 1), roundUp)
+            if (existing != null) repo.setMonthlyBudget(id, month, parseAmount(override))
             onClose()
         },
     ) {
-        if (existing?.isPersonal == true) {
-            Text("„Persönlich“ behält seinen Namen.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-            OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        val grey = MaterialTheme.colorScheme.onSurfaceVariant
+        FormSection("Budgetbereich", footer = if (keepsName) "„Persönlich“ behält seinen Namen." else null) {
+            if (keepsName) FormRow("Bezeichnung") { Text(name, color = grey) }
+            else FormTextField(name, { name = it }, "Bezeichnung")
         }
-        AmountField("Monatsbudget (leer = Summe der Budgets)", budget, { budget = it })
-        Text("Farbe", style = MaterialTheme.typography.titleSmall)
-        ColorPicker(color) { color = it }
-        Text("Symbol", style = MaterialTheme.typography.titleSmall)
-        IconPicker(icon, color) { icon = it }
-        Text("Budget-Ampel", style = MaterialTheme.typography.titleSmall)
-        PercentStepper("Orange ab", green, 10, 95) { green = it; if (orange < it) orange = it }
-        PercentStepper("Rot ab", orange, green, 150) { orange = it }
-        SwitchRow("Ausgaben aufrunden", roundUp) { roundUp = it }
-        Text(
-            "Ausgaben werden auf ganze Beträge aufgerundet. Die Differenz sammelt sich in der „Aufrundungs-Rücklage“.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        FormSection("Standardbudget", footer = "Dieses Budget gilt automatisch für Monate ohne eigene Anpassung.") {
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 17.dp, end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Jeden Monat automatisch", Modifier.weight(1f))
+                Box(Modifier.width(120.dp)) {
+                    FormTextField(budget, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) budget = t }, "Kein Kontingent", keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
+                }
+                Text("€", color = grey)
+            }
+        }
+        if (existing != null) {
+            FormSection("Budget diesen Monat", footer = "Dieser Betrag gilt nur für ${monthTitle(month)}. In allen anderen Monaten wird das Standardbudget verwendet.") {
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 17.dp, end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Individueller Betrag für ${monthTitle(month)}", Modifier.weight(1f))
+                    Box(Modifier.width(90.dp)) {
+                        FormTextField(override, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) override = t }, "Standard", keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
+                    }
+                    Text("€", color = grey)
+                }
+                FormDivider()
+                if (override.isNotBlank()) Text("Standardbudget verwenden", Modifier.fillMaxWidth().clickable { override = "" }.padding(17.dp), color = MaterialTheme.colorScheme.primary)
+                else Text("Aktuell wird das Standardbudget verwendet.", Modifier.padding(17.dp), style = MaterialTheme.typography.bodySmall, color = grey)
+            }
+        }
+        FormSection("Budgetstatus", footer = "Die Farben der Budgetkarte zeigen, wie viel dieses Bereichs bereits verwendet wurde.") {
+            StepperRow("Grün bis", "$green %", Ios.green(), { green = (green - 1).coerceAtLeast(1) }, { green = (green + 1).coerceAtMost(orange - 1) })
+            FormDivider()
+            StepperRow("Orange bis", "$orange %", Ios.orange(), { orange = (orange - 1).coerceAtLeast(green + 1) }, { orange += 1 })
+            FormDivider()
+            FormRow("Rot ab") { Text("${orange + 1} %", color = Ios.red()) }
+        }
+        FormSection("Automatisches Sparen") {
+            FormRow("Buchungen aufrunden") { Switch(checked = roundUp, onCheckedChange = { if (it) confirmRoundUp = true else roundUp = false }) }
+            Text("Ausgaben werden auf den nächsten vollen Euro aufgerundet. Die Differenz wird automatisch als freie Rücklage gespeichert.", Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
+        }
+        FormSection("Darstellung") {
+            Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Icon", style = MaterialTheme.typography.bodyMedium, color = grey)
+                IconPicker(icon, color) { icon = it }
+            }
+            FormDivider()
+            Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { ColorPicker(color) { color = it } }
+        }
+    }
+    if (confirmRoundUp) {
+        AlertDialog(
+            onDismissRequest = { confirmRoundUp = false },
+            title = { Text("Buchungen automatisch aufrunden?") },
+            text = { Text("Wenn du diese Funktion aktivierst, werden die Ausgaben in diesem Bereich auf den nächsten vollen Euro aufgerundet. Die jeweilige Differenz wird automatisch in einer neuen freien Rücklage gesammelt.") },
+            confirmButton = { TextButton(onClick = { confirmRoundUp = false; roundUp = true }) { Text("Aufrundung aktivieren") } },
+            dismissButton = { TextButton(onClick = { confirmRoundUp = false }) { Text("Abbrechen") } },
         )
     }
 }
 
 @Composable
-private fun PercentStepper(label: String, value: Int, min: Int, max: Int, onChange: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text("$label $value %")
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { onChange((value - 5).coerceAtLeast(min)) }) { Text("−") }
-            TextButton(onClick = { onChange((value + 5).coerceAtMost(max)) }) { Text("+") }
+private fun StepperRow(label: String, value: String, tint: androidx.compose.ui.graphics.Color, onMinus: () -> Unit, onPlus: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 17.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f))
+        Text(value, color = tint, modifier = Modifier.padding(end = 14.dp))
+        Row(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))) {
+            Text("−", Modifier.clickable(onClick = onMinus).padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.titleMedium)
+            Box(Modifier.width(1.dp).height(20.dp).align(Alignment.CenterVertically).background(MaterialTheme.colorScheme.outline))
+            Text("+", Modifier.clickable(onClick = onPlus).padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.titleMedium)
         }
     }
 }
