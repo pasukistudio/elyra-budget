@@ -227,6 +227,8 @@ struct SavingsView: View {
         .onTapGesture {
             detailGoal = goal
         }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint("Sparziel öffnen")
         .contextMenu {
             Button {
                 savingsEditorRequest = SavingsEditorRequest(

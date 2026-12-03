@@ -81,22 +81,7 @@ final class Budget {
 
     // MARK: - Berechnete Buchungen
 
-    var sortedTransactions: [Transaction] {
-        (transactions ?? [])
-            .sorted {
-                $0.date > $1.date
-            }
-    }
-
     // MARK: - Berechnete Budgetwerte
-
-    var spentAmount: Decimal {
-        (transactions ?? []).reduce(
-            Decimal.zero
-        ) { result, transaction in
-            result + budgetImpact(for: transaction)
-        }
-    }
 
     func transactions(in month: Date, calendar: Calendar = .current) -> [Transaction] {
         return (transactions ?? []).filter {
@@ -118,60 +103,5 @@ final class Budget {
             return 0
         }
         return transaction.budgetImpact
-    }
-
-    var remainingAmount: Decimal? {
-        guard limit > 0 else {
-            return nil
-        }
-
-        return limit - spentAmount
-    }
-
-    var progress: Double {
-        guard limit > 0 else {
-            return 0
-        }
-
-        let spentNumber = NSDecimalNumber(
-            decimal: spentAmount
-        ).doubleValue
-
-        let limitNumber = NSDecimalNumber(
-            decimal: limit
-        ).doubleValue
-
-        guard limitNumber > 0 else {
-            return 0
-        }
-
-        return spentNumber / limitNumber
-    }
-
-    var visualProgress: Double {
-        min(
-            max(progress, 0),
-            1
-        )
-    }
-
-    var progressPercentage: Double {
-        progress * 100
-    }
-
-    var isOverBudget: Bool {
-        guard limit > 0 else {
-            return false
-        }
-
-        return spentAmount > limit
-    }
-
-    var exceededAmount: Decimal {
-        guard isOverBudget else {
-            return 0
-        }
-
-        return spentAmount - limit
     }
 }

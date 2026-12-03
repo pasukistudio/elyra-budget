@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CSVImportPreviewView: View {
     let rows: [CSVImportRow]
+    var skippedCount = 0
     let onImport: () -> Void
     let onCancel: () -> Void
 
@@ -12,6 +13,14 @@ struct CSVImportPreviewView: View {
                     Text("\(rows.count) Buchungen werden importiert. Bestehende Buchungen bleiben unverändert.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                    if skippedCount > 0 {
+                        Label(
+                            "\(skippedCount) Zeilen wurden übersprungen, weil Datum, Titel oder Betrag nicht erkannt wurden.",
+                            systemImage: "exclamationmark.triangle"
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                    }
                 }
 
                 Section("Vorschau") {

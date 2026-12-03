@@ -91,7 +91,9 @@ extension TransactionsView {
             defer {
                 if hasAccess { url.stopAccessingSecurityScopedResource() }
             }
-            importRows = try TransactionImportService.parse(data: Data(contentsOf: url))
+            let result = try TransactionImportService.parse(data: Data(contentsOf: url))
+            importRows = result.rows
+            importSkippedCount = result.skippedCount
             showingImportPreview = true
         } catch {
             importErrorMessage = error.localizedDescription
@@ -129,6 +131,7 @@ extension TransactionsView {
                 )
             )
             importRows = []
+            importSkippedCount = 0
             showingImportPreview = false
         } catch TransactionRepositoryError.roundUpFailed {
             importErrorMessage = "Die importierten Buchungen konnten nicht aufgerundet werden."

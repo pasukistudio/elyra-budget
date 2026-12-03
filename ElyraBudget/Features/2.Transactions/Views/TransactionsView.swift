@@ -40,6 +40,7 @@ struct TransactionsView: View {
     @State var exportErrorMessage: String?
     @State var showingImporter = false
     @State var importRows: [CSVImportRow] = []
+    @State var importSkippedCount = 0
     @State var showingImportPreview = false
     @State var importErrorMessage: String?
     @State var showingRecurringTransactions = false
@@ -246,6 +247,7 @@ struct TransactionsView: View {
         .sheet(isPresented: $showingImportPreview) {
             CSVImportPreviewView(
                 rows: importRows,
+                skippedCount: importSkippedCount,
                 onImport: importRowsIntoStore,
                 onCancel: { showingImportPreview = false }
             )

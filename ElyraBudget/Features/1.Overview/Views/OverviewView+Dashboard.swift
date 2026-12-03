@@ -70,11 +70,11 @@ extension OverviewView {
                     Text(statusTitle)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(statusColor)
-                    Text(monthlyAvailable, format: .currency(code: currencyCode))
+                    Text(monthlyLimit > 0 ? monthlyAvailable : monthlyUsed, format: .currency(code: currencyCode))
                         .font(.system(size: 34, weight: .bold, design: .rounded))
                         .minimumScaleFactor(0.75)
                         .lineLimit(1)
-                    Text("verfügbar in diesem Monat")
+                    Text(monthlyLimit > 0 ? "verfügbar in diesem Monat" : "ausgegeben in diesem Monat")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

@@ -160,6 +160,9 @@ struct FixedCostsView: View {
                         .onTapGesture {
                             fixedCostEditorRequest = FixedCostEditorRequest(fixedCost: fixedCost)
                         }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityHint("Fixkosten bearbeiten")
                         .contextMenu {
                             Button {
                                 historyFixedCost = fixedCost
@@ -189,6 +192,9 @@ struct FixedCostsView: View {
                             .onTapGesture {
                                 fixedCostEditorRequest = FixedCostEditorRequest(fixedCost: fixedCost)
                             }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityHint("Fixkosten bearbeiten")
                             .contextMenu {
                                 Button {
                                     historyFixedCost = fixedCost

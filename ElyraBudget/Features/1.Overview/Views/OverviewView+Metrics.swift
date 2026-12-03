@@ -67,19 +67,31 @@ extension OverviewView {
         )
     }
 
+    var monthlyStatus: MonthlyBudgetStatus {
+        MonthlyBudgetStatus.resolve(
+            used: monthlyUsed,
+            limit: monthlyLimit,
+            greenThreshold: greenThreshold,
+            orangeThreshold: orangeThreshold
+        )
+    }
+
     var statusColor: Color {
-        switch monthlyProgress {
-        case 0 ..< greenThreshold: return .green
-        case greenThreshold ..< orangeThreshold: return .orange
-        default: return .red
+        switch monthlyStatus {
+        case .noLimit: return .secondary
+        case .green: return .green
+        case .orange: return .orange
+        case .warning, .exhausted, .exceeded: return .red
         }
     }
 
     var statusTitle: LocalizedStringKey {
-        switch monthlyProgress {
-        case 0 ..< greenThreshold: return "Im grünen Bereich"
-        case greenThreshold ..< orangeThreshold: return "Achte auf dein Budget"
-        default: return "Budget überschritten"
+        switch monthlyStatus {
+        case .noLimit: return "Kein Monatslimit"
+        case .green: return "Im grünen Bereich"
+        case .orange, .warning: return "Achte auf dein Budget"
+        case .exhausted: return "Budget ausgeschöpft"
+        case .exceeded: return "Budget überschritten"
         }
     }
 
@@ -226,5 +238,40 @@ extension OverviewView {
         visibleSavingsGoals.reduce(.zero) { result, goal in
             result + goal.savedAmount(asOf: monthInterval.end.addingTimeInterval(-1))
         }
+    }
+}
+
+
+/// Zustand des Monatsbudgets in der Übersicht.
+enum MonthlyBudgetStatus: Equatable {
+    /// Kein Monatslimit festgelegt.
+    case noLimit
+    case green
+    case orange
+    /// Rote Warnstufe (Orange-Schwelle erreicht), Limit noch nicht ausgeschöpft.
+    case warning
+    /// Genau 100 % des Limits verbraucht.
+    case exhausted
+    /// Mehr als 100 % des Limits verbraucht.
+    case exceeded
+
+    /// Schwellen werden abgesichert: nie negativ, Orange nie unter Grün
+    /// (z. B. nach einem Sync mit vertauschten Werten).
+    nonisolated static func resolve(
+        used: Decimal,
+        limit: Decimal,
+        greenThreshold: Double,
+        orangeThreshold: Double
+    ) -> MonthlyBudgetStatus {
+        guard limit > 0 else { return .noLimit }
+        let green = max(greenThreshold, 0)
+        let orange = max(orangeThreshold, green)
+        if used > limit { return .exceeded }
+        if used == limit { return .exhausted }
+        let ratio = NSDecimalNumber(decimal: used).doubleValue
+            / NSDecimalNumber(decimal: limit).doubleValue
+        if ratio < green { return .green }
+        if ratio < orange { return .orange }
+        return .warning
     }
 }

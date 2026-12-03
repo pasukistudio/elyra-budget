@@ -47,6 +47,9 @@
     "%lld Buchungen werden importiert. Bestehende Buchungen bleiben unverändert." : {
 
     },
+    "%lld Zeilen wurden übersprungen, weil Datum, Titel oder Betrag nicht erkannt wurden." : {
+
+    },
     "%lld Prozent" : {
 
     },
@@ -75,6 +78,9 @@
 
     },
     "Achte auf dein Budget" : {
+
+    },
+    "ausgegeben in diesem Monat" : {
 
     },
     "Aktionen für %@" : {
@@ -347,6 +353,12 @@
 
     },
     "Budget überschritten" : {
+
+    },
+    "Sparziel öffnen" : {
+
+    },
+    "Budget ausgeschöpft" : {
 
     },
     "Budgetaktionen" : {
@@ -914,6 +926,9 @@
 
     },
     "Kein Limit" : {
+
+    },
+    "Kein Monatslimit" : {
 
     },
     "Keine aktiven Einträge" : {

@@ -11,6 +11,12 @@ struct CSVImportRow: Identifiable, Hashable {
     let note: String
 }
 
+struct CSVImportResult {
+    let rows: [CSVImportRow]
+    /// Zeilen, die nicht erkannt wurden (Datum, Titel oder Betrag fehlen).
+    let skippedCount: Int
+}
+
 enum TransactionImportError: LocalizedError {
     case unreadableFile
     case missingHeader
@@ -29,11 +35,13 @@ enum TransactionImportError: LocalizedError {
 }
 
 enum TransactionImportService {
-    nonisolated static func parse(data: Data) throws -> [CSVImportRow] {
-        guard let text = String(data: data, encoding: .utf8)
+    nonisolated static func parse(data: Data) throws -> CSVImportResult {
+        guard var text = String(data: data, encoding: .utf8)
                 ?? String(data: data, encoding: .windowsCP1252) else {
             throw TransactionImportError.unreadableFile
         }
+        // Excel und andere Programme setzen oft eine UTF-8-Signatur davor.
+        if text.hasPrefix("\u{FEFF}") { text.removeFirst() }
 
         let lines = parseCSV(text)
         guard let header = lines.first else { throw TransactionImportError.missingHeader }
@@ -62,8 +70,8 @@ enum TransactionImportService {
             rows.append(CSVImportRow(
                 date: date,
                 title: title,
-                type: transactionType(at: typeIndex, values: values),
-                amount: amount,
+                type: transactionType(at: typeIndex, values: values, amount: amount),
+                amount: abs(amount),
                 budgetName: optionalValue(at: budgetIndex, values: values),
                 groupName: optionalValue(at: groupIndex, values: values),
                 note: optionalValue(at: noteIndex, values: values) ?? ""
@@ -73,11 +81,41 @@ enum TransactionImportService {
         guard !rows.isEmpty else {
             throw invalidRowCount > 0 ? TransactionImportError.invalidRows(invalidRowCount) : TransactionImportError.missingHeader
         }
-        return rows
+        return CSVImportResult(rows: rows, skippedCount: invalidRowCount)
+    }
+
+    /// Erkennt das Trennzeichen an der Kopfzeile; hat sie keines, entscheiden
+    /// die ersten Zeilen mehrheitlich. Zeichen in Anführungszeichen zählen nicht.
+    nonisolated static func detectSeparator(in text: String) -> Character {
+        let candidates: [Character] = [";", ",", "\t"]
+        var lineCounts: [[Character: Int]] = [[:]]
+        var quoted = false
+        for character in text {
+            if character == "\"" {
+                quoted.toggle()
+            } else if character == "\n" && !quoted {
+                if lineCounts.count >= 6 { break }
+                lineCounts.append([:])
+            } else if !quoted, candidates.contains(character) {
+                lineCounts[lineCounts.count - 1][character, default: 0] += 1
+            }
+        }
+
+        func best(_ counts: [Character: Int]) -> Character? {
+            // Bei Gleichstand gewinnt die Reihenfolge der Kandidaten.
+            candidates.filter { (counts[$0] ?? 0) > 0 }
+                .max { (counts[$0] ?? 0) < (counts[$1] ?? 0) }
+        }
+        if let header = best(lineCounts[0]) { return header }
+        var total: [Character: Int] = [:]
+        for counts in lineCounts {
+            for (key, value) in counts { total[key, default: 0] += value }
+        }
+        return best(total) ?? ","
     }
 
     private nonisolated static func parseCSV(_ text: String) -> [[String]] {
-        let separator: Character = text.firstIndex(of: ";") != nil ? ";" : ","
+        let separator = detectSeparator(in: text)
         var rows: [[String]] = []
         var row: [String] = []
         var field = ""
@@ -146,10 +184,14 @@ enum TransactionImportService {
         return AmountParser.parse(value)
     }
 
-    private nonisolated static func transactionType(at index: Int?, values: [String]) -> TransactionType {
-        guard let index, let raw = value(at: index, values: values)?.lowercased() else { return .expense }
-        if raw.contains("income") || raw.contains("einnah") { return .income }
-        if raw.contains("refund") || raw.contains("erstatt") { return .refund }
-        return .expense
+    /// Eine Typ-Spalte hat Vorrang. Fehlt sie oder ist sie leer/unbekannt,
+    /// entscheidet das Vorzeichen: negativ = Ausgabe, positiv = Einnahme.
+    private nonisolated static func transactionType(at index: Int?, values: [String], amount: Decimal) -> TransactionType {
+        if let index, let raw = value(at: index, values: values)?.lowercased(), !raw.isEmpty {
+            if raw.contains("income") || raw.contains("einnah") { return .income }
+            if raw.contains("refund") || raw.contains("erstatt") { return .refund }
+            if raw.contains("expense") || raw.contains("ausgab") { return .expense }
+        }
+        return amount < 0 ? .expense : .income
     }
 }
