@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package de.pasukistudio.elyrabudget.ui
 
+import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.TwoWheeler
@@ -154,6 +155,7 @@ object Icons2 {
         "arrow.uturn.backward" to Icons.Filled.Undo,
         "list.bullet.rectangle" to Icons.Filled.ListAlt,
         "person.2" to Icons.Filled.Group,
+        "arrow.triangle.2.circlepath" to Icons.Filled.Autorenew,
         "paperclip" to Icons.Filled.AttachFile,
         "camera" to Icons.Filled.PhotoCamera,
         "folder" to Icons.Filled.Folder,

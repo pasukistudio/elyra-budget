@@ -19,6 +19,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (intent?.getBooleanExtra("demoData", false) == true && applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            de.pasukistudio.elyrabudget.data.DemoData.seed(vm.repo, vm.store)
+            vm.settings.onboardingDone = true
+            vm.settings.update { copy(name = "Alex", appearance = "light") }
+        }
         vm.start()
         if (savedInstanceState == null) {
             vm.settings.launchCount += 1

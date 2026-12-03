@@ -146,12 +146,12 @@ data class FixedCost(
     /** Auf einen Monat umgerechnet, wie `FixedCost.monthlyEquivalent`. */
     val monthlyEquivalent: BigDecimal
         get() = when (frequency) {
-            Frequency.DAILY -> amount * BigDecimal(365) / BigDecimal(12)
-            Frequency.WEEKLY -> amount * BigDecimal(52) / BigDecimal(12)
+            Frequency.DAILY -> (amount * BigDecimal(365)).divide(BigDecimal(12), MC)
+            Frequency.WEEKLY -> (amount * BigDecimal(52)).divide(BigDecimal(12), MC)
             Frequency.MONTHLY -> amount
-            Frequency.QUARTERLY -> amount / BigDecimal(3)
-            Frequency.HALF_YEARLY -> amount / BigDecimal(6)
-            Frequency.YEARLY -> amount / BigDecimal(12)
+            Frequency.QUARTERLY -> amount.divide(BigDecimal(3), MC)
+            Frequency.HALF_YEARLY -> amount.divide(BigDecimal(6), MC)
+            Frequency.YEARLY -> amount.divide(BigDecimal(12), MC)
         }
 
     fun isActive(on: LocalDate): Boolean {
@@ -318,3 +318,5 @@ data class Snapshot(
         transactions.filter { it.budgetId == budgetId && YearMonth.from(it.date) == month }
             .fold(BigDecimal.ZERO) { sum, t -> sum + impact(t) }
 }
+
+private val MC = java.math.MathContext.DECIMAL128
