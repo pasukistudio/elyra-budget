@@ -88,9 +88,10 @@ object ProMoments {
     /**
      * Der Vormonat ist in der ersten Woche eines neuen Monats einen Blick wert.
      * Gibt den Schlüssel einmal je Monat zurück, bis er verworfen wird.
+     * Ohne Buchungen im Vormonat gibt es nichts zu sehen, dann bleibt der Hinweis weg.
      */
-    fun monthReviewKey(date: LocalDate, dismissed: String, hasPro: Boolean): String? {
-        if (hasPro || date.dayOfMonth > 7) return null
+    fun monthReviewKey(date: LocalDate, dismissed: String, hasPro: Boolean, previousMonthHasData: Boolean = true): String? {
+        if (hasPro || date.dayOfMonth > 7 || !previousMonthHasData) return null
         val key = "${date.year}-${date.monthValue}"
         return if (key == dismissed) null else key
     }

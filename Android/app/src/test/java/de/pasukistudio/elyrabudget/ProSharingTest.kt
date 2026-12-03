@@ -100,6 +100,12 @@ class ProSharingTest {
     }
 
     @Test
+    fun monthReviewStaysHiddenWithoutLastMonthData() {
+        assertNull(ProMoments.monthReviewKey(LocalDate.of(2026, 12, 3), "", false, previousMonthHasData = false))
+        assertEquals("2026-12", ProMoments.monthReviewKey(LocalDate.of(2026, 12, 3), "", false, previousMonthHasData = true))
+    }
+
+    @Test
     fun sharingGraceLastsSevenDays() {
         val day = 86_400_000L
         val now = 100 * day

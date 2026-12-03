@@ -200,7 +200,12 @@ fun ElyraApp(vm: AppViewModel) {
                         val values by vm.settings.values.collectAsState()
                         val pro by vm.isPro.collectAsState()
                         var dismissed by remember { mutableStateOf(vm.settings.dismissedReview) }
-                        val reviewKey = de.pasukistudio.elyrabudget.pro.ProMoments.monthReviewKey(java.time.LocalDate.now(), dismissed, pro)
+                        val today = java.time.LocalDate.now()
+                        val lastMonth = java.time.YearMonth.from(today).minusMonths(1)
+                        val lastMonthHasData = snapshot.transactions.any {
+                            java.time.YearMonth.from(it.bookedAt.atZone(java.time.ZoneId.systemDefault())) == lastMonth
+                        }
+                        val reviewKey = de.pasukistudio.elyrabudget.pro.ProMoments.monthReviewKey(today, dismissed, pro, lastMonthHasData)
                         OverviewScreen(
                             snapshot, vm.repo, selected, month, { vm.month.value = it }, { editor = it }, { tab = it },
                             name = values.name, reviewKey = reviewKey,
