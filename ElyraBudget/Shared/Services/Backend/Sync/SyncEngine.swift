@@ -95,11 +95,36 @@ struct SyncEngine {
 
     private var mapping: SyncMapping { SyncMapping(context: context) }
 
+    /// First contact with an account: if the account already has a "Persönlich"
+    /// and this device has its own, the two would live side by side. The local
+    /// one takes the account's id instead, so its content joins the account's
+    /// area and nothing is lost. If it is not clear (several of that name on
+    /// either side), both stay as they are.
+    private func adoptAccountPersonal(remote: [UUID]) async throws {
+        let mine = try mapping.groups().filter { $0.isPersonal && !$0.isArchived }
+        guard mine.count == 1, let group = mine.first, !remote.contains(group.id) else { return }
+        var candidates: [UUID] = []
+        for id in remote {
+            let rows = try await backend.rows(.households, household: id, after: 0, upTo: try await backend.sequence(of: id))
+            guard let row = rows.last(where: { $0.string("id") == SyncFormat.key(id) }),
+                  row.string("deleted_at") == nil,
+                  row.bool("is_archived") != true,
+                  row.string("name")?.caseInsensitiveCompare("Persönlich") == .orderedSame else { continue }
+            candidates.append(id)
+        }
+        guard candidates.count == 1, let target = candidates.first else { return }
+        group.id = target
+        try context.save()
+    }
+
     func sync() async throws -> SyncReport {
         var report = SyncReport()
         var state = loadState()
 
         let remote = try await backend.householdIDs()
+        if state.households.isEmpty {
+            try await adoptAccountPersonal(remote: remote)
+        }
         let local = try mapping.groups().map(\.id)
         // A household that is only local is new; one only remote is for a new
         // device. One that vanished locally is deliberately left alone: whole

@@ -173,6 +173,42 @@ extension ElyraBudgetTests {
         return (server, first, second)
     }
 
+    @Test func localPersonalJoinsTheAccountsPersonalOnFirstContact() async throws {
+        let server = FakeSyncServer()
+        let first = try FakeDevice(server: server)
+        let personal = BudgetGroup.personal()
+        first.context.insert(personal)
+        first.context.insert(Transaction(title: "Brot", amount: 3, group: personal))
+        try await first.sync()
+
+        let second = try FakeDevice(server: server)
+        let mine = BudgetGroup.personal()
+        second.context.insert(mine)
+        second.context.insert(Budget(name: "Essen", limit: 200, group: mine))
+        let report = try await second.sync()
+
+        #expect(report.problems.isEmpty)
+        let groups = try second.all(BudgetGroup.self)
+        #expect(groups.map(\.id) == [personal.id])
+        #expect(try second.all(Budget.self).map(\.name) == ["Essen"])
+        #expect(try second.all(Transaction.self).map(\.title) == ["Brot"])
+        #expect(server.tables[.households]?.count == 1)
+        #expect(server.tables[.budgets]?.count == 1)
+    }
+
+    @Test func twoPersonalAreasInTheAccountAreLeftAlone() async throws {
+        let server = FakeSyncServer()
+        let first = try FakeDevice(server: server)
+        first.context.insert(BudgetGroup.personal())
+        first.context.insert(BudgetGroup.personal())
+        try await first.sync()
+
+        let second = try FakeDevice(server: server)
+        second.context.insert(BudgetGroup.personal())
+        try await second.sync()
+        #expect(try second.all(BudgetGroup.self).count == 3)
+    }
+
     @Test func leavingAnAreaDeletesNothingInTheAccount() async throws {
         let (server, first, second) = try await pair()
         let group = try #require(second.all(BudgetGroup.self).first)
