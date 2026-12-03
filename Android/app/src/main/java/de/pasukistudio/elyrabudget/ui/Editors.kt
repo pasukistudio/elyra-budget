@@ -372,8 +372,9 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
     var paused by remember { mutableStateOf(existing?.isPaused ?: false) }
     var pauseUntil by remember { mutableStateOf(existing?.pauseUntil ?: LocalDate.now()) }
     val value = parseAmount(amount)
-    EditorScaffold(
-        title = if (existing == null) "Neue Fixkosten" else "Fixkosten",
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    EditorPage(
+        title = "Fixkosten",
         onClose = onClose,
         saveEnabled = title.isNotBlank() && value != null && value.signum() > 0,
         onSave = {
@@ -381,25 +382,105 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
             onClose()
         },
         onDelete = existing?.let { { repo.deleteFixedCost(it.id); onClose() } },
+        deleteTitle = "Fixkosten löschen",
         deleteText = "Die Fixkosten werden gelöscht. Bereits gebuchte Zahlungen bleiben.",
     ) {
-        OutlinedTextField(title, { title = it }, label = { Text("Titel") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        AmountField("Betrag", amount, { amount = it })
-        Dropdown("Wiederholung", Frequency.entries.map { it to it.title }, frequency) { frequency = it }
-        if (frequency.months != null) {
-            Dropdown("Tag im Monat", Schedule.entries.map { it to it.title }, schedule) { schedule = it }
+        FormSection("Grunddaten") {
+            FormTextField(title, { title = it }, "Bezeichnung")
+            FormDivider()
+            AmountFormRow("Betrag", amount, { amount = it })
         }
-        DateField("Erster Termin", anchor, { anchor = it })
-        HouseholdChoice(snapshot, household, locked = existing != null) { household = it; budgetId = null }
+        FormSection("Budgetbereich", footer = if (existing != null && activeHouseholds(snapshot).size > 1) "Der Bereich lässt sich nur beim Anlegen wählen." else null) {
+            Box(Modifier.padding(horizontal = 13.dp, vertical = 14.dp)) {
+                AreaRow(activeHouseholds(snapshot), household, locked = existing != null) { household = it; budgetId = null }
+            }
+        }
+        FormSection("Intervall") {
+            FormRow("Häufigkeit") { MenuFormValue(Frequency.entries.map { it to it.title }, frequency) { frequency = it } }
+            if (frequency.months != null) {
+                FormDivider()
+                FormRow("Abbuchung") { MenuFormValue(Schedule.entries.map { it to it.title }, schedule) { schedule = it } }
+            }
+            FormDivider()
+            FormRow("Startdatum") { DatePill(anchor) { anchor = it } }
+        }
         val budgets = snapshot.budgets.filter { it.householdId == household && !it.isArchived }
-        if (budgets.isNotEmpty()) {
-            Dropdown("Budget", listOf<Pair<String?, String>>(null to "Kein Budget") + budgets.map { it.id to it.name }, budgetId) { budgetId = it }
+        FormSection("Zuordnung") {
+            FormRow("Budget") {
+                MenuFormValue(listOf<Pair<String?, String>>(null to "Kein Budget") + budgets.map { it.id to it.name }, budgetId) { budgetId = it }
+            }
         }
-        SwitchRow("Automatisch buchen", automatic) { automatic = it }
-        if (!automatic) SwitchRow("Erinnerung bei Fälligkeit", reminder) { reminder = it }
-        SwitchRow("Fixkosten pausieren", paused) { paused = it }
-        if (paused) DateField("Pausiert bis", pauseUntil, { pauseUntil = it })
-        OutlinedTextField(note, { note = it }, label = { Text("Notiz") }, modifier = Modifier.fillMaxWidth())
+        FormSection("Buchung") {
+            FormRow("Automatisch buchen") { Switch(checked = automatic, onCheckedChange = { automatic = it }) }
+            if (!automatic) {
+                FormDivider()
+                FormRow("An Fälligkeit erinnern") { Switch(checked = reminder, onCheckedChange = { reminder = it }) }
+                Text("Du erhältst am Fälligkeitstag eine lokale Mitteilung.", Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
+            }
+            FormDivider()
+            FormTextField(note, { note = it }, "Notiz (optional)", singleLine = false)
+        }
+        FormSection("Pause") {
+            FormRow("Fixkosten pausieren") { Switch(checked = paused, onCheckedChange = { paused = it }) }
+            if (paused) {
+                FormDivider()
+                FormRow("Pausiert bis") { DatePill(pauseUntil) { pauseUntil = it } }
+                Text("Nach diesem Datum wird die Fixkostenbuchung wieder fällig.", Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
+            }
+        }
+    }
+}
+
+/** Betrag als Zeile: Beschriftung links, Eingabe und Währungszeichen rechts. */
+@Composable
+private fun AmountFormRow(label: String, value: String, onChange: (String) -> Unit, placeholder: String = "0,00") {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f).padding(start = 17.dp))
+        Box(Modifier.width(130.dp)) {
+            FormTextField(value, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) onChange(t) }, placeholder, keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
+        }
+        Text("€", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Wert mit Auf-Ab-Pfeil, tippen öffnet ein Menü. */
+@Composable
+private fun <T> MenuFormValue(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    MenuValue(
+        options.map { Triple<T, String, @Composable (() -> Unit)?>(it.first, it.second, null) }, selected,
+        valueContent = { Text(options.firstOrNull { it.first == selected }?.second ?: "", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) },
+        onSelect = onSelect,
+    )
+}
+
+/** Symbol und Farbe wie im iOS-Abschnitt „Darstellung“. */
+@Composable
+private fun AppearanceSection(icon: String, color: String, onIcon: (String) -> Unit, onColor: (String) -> Unit) {
+    var allIcons by remember { mutableStateOf(false) }
+    val accent = hex(color)
+    FormSection("Darstellung") {
+        Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Icon", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (allIcons) IconPicker(icon, color, onIcon)
+            else androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 5, modifier = Modifier.fillMaxWidth()) {
+                for (name in Icons2.budgetFeatured) {
+                    val on = name == icon
+                    Box(
+                        Modifier.size(52.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                            .background(if (on) accent.copy(alpha = 0.18f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                            .let { if (on) it.border(2.dp, accent, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)) else it }
+                            .clickable { onIcon(name) },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons2.of(name), null, tint = if (on) accent else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp)) }
+                }
+            }
+            Row(Modifier.fillMaxWidth().clickable { allIcons = !allIcons }.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (allIcons) "Weniger Icons" else "Weitere Icons", Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+            }
+        }
+        FormDivider()
+        Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { ColorPicker(color, onColor) }
     }
 }
 
@@ -411,7 +492,7 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
     val fixed = editor.fromFixed
     var household by remember { mutableStateOf(existing?.householdId ?: fixed?.householdId ?: editor.household ?: activeHouseholds(snapshot).first().id) }
     var name by remember { mutableStateOf(existing?.name ?: fixed?.title.orEmpty()) }
-    var reserve by remember { mutableStateOf(existing?.isReserve ?: editor.asReserve) }
+    val reserve = existing?.isReserve ?: editor.asReserve
     var target by remember { mutableStateOf(existing?.targetAmount?.let(::plain) ?: fixed?.amount?.let(::plain).orEmpty()) }
     var hasDate by remember { mutableStateOf(existing?.targetDate != null) }
     var targetDate by remember { mutableStateOf(existing?.targetDate ?: LocalDate.now().plusYears(1)) }
@@ -420,53 +501,88 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
     var color by remember { mutableStateOf(existing?.colorHex ?: "#34C759") }
     var automatic by remember { mutableStateOf(existing?.automatic ?: (fixed != null)) }
     var frequency by remember { mutableStateOf(existing?.frequency ?: Frequency.MONTHLY) }
+    var schedule by remember { mutableStateOf(existing?.schedule ?: Schedule.FIXED_DAY) }
     var anchor by remember { mutableStateOf(existing?.anchorDate ?: LocalDate.now()) }
-    EditorScaffold(
-        title = if (existing == null) (if (editor.asReserve) "Neue freie Rücklage" else "Neues Sparziel") else "Sparziel",
+    val targetValue = parseAmount(target)
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    EditorPage(
+        title = if (existing == null) (if (reserve) "Neue freie Rücklage" else "Neues Sparziel") else (if (reserve) "Rücklage bearbeiten" else "Sparziel bearbeiten"),
         onClose = onClose,
-        saveEnabled = name.isNotBlank(),
+        saveEnabled = name.isNotBlank() && (reserve || (targetValue != null && targetValue.signum() > 0)),
         onSave = {
             repo.saveGoal(
-                existing, household, name, reserve, parseAmount(target), if (hasDate) targetDate else null,
-                parseAmount(contribution) ?: BigDecimal.ZERO, icon, color, automatic, anchor, frequency, Schedule.FIXED_DAY,
+                existing, household, name, reserve, if (reserve) null else targetValue, if (hasDate && !reserve) targetDate else null,
+                parseAmount(contribution) ?: BigDecimal.ZERO, icon, color, automatic, anchor, frequency, schedule,
                 fixed?.id,
             )
             onClose()
         },
         onDelete = existing?.let { { repo.deleteGoal(it.id); onClose() } },
+        deleteTitle = if (reserve) "Rücklage löschen" else "Sparziel löschen",
         deleteText = "Das Sparziel wird samt allen Einzahlungen gelöscht.",
     ) {
-        OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !reserve, onClick = { reserve = false }, label = { Text("Ziel") })
-            FilterChip(selected = reserve, onClick = { reserve = true }, label = { Text("Rücklage") })
+        FormSection("Vorschau") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                SquareBadge(icon, color, 48)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(name.trim().ifEmpty { "Sparzielname" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(
+                        if (!reserve) (if (automatic) "Automatisches Sparen" else "Manuelle Einzahlung") else (if (automatic) "Automatische Rücklage" else "Manuelle Rücklage"),
+                        style = MaterialTheme.typography.bodySmall, color = grey,
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(money(BigDecimal.ZERO), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    if (!reserve && targetValue != null && targetValue.signum() > 0) Text("von ${money(targetValue)}", style = MaterialTheme.typography.bodySmall, color = grey)
+                }
+            }
         }
-        AmountField(if (reserve) "Zielbetrag (optional)" else "Zielbetrag", target, { target = it })
-        SwitchRow("Zieldatum", hasDate) { hasDate = it }
-        if (hasDate) DateField("Bis", targetDate, { targetDate = it })
-        HouseholdChoice(snapshot, household, locked = existing != null) { household = it }
-        SwitchRow("Regelmäßig einzahlen", automatic) { automatic = it }
-        if (automatic) {
-            AmountField("Einzahlung", contribution, { contribution = it })
-            Dropdown("Wiederholung", Frequency.entries.map { it to it.title }, frequency) { frequency = it }
-            DateField("Erster Termin", anchor, { anchor = it })
+        FormSection(if (reserve) "Freie Rücklage" else "Sparziel", footer = if (reserve) "Eine freie Rücklage hat keinen festen Zielbetrag." else "Ein Sparziel benötigt einen Zielbetrag.") {
+            FormTextField(name, { name = it }, "Bezeichnung")
+            if (!reserve) {
+                FormDivider()
+                AmountFormRow("Zielbetrag", target, { target = it }, "Kein Ziel")
+                FormDivider()
+                FormRow("Zieldatum festlegen") { Switch(checked = hasDate, onCheckedChange = { hasDate = it }) }
+                if (hasDate) {
+                    FormDivider()
+                    FormRow("Zieldatum") { DatePill(targetDate) { targetDate = it } }
+                }
+            }
         }
-        Text("Farbe", style = MaterialTheme.typography.titleSmall)
-        ColorPicker(color) { color = it }
-        Text("Symbol", style = MaterialTheme.typography.titleSmall)
-        IconPicker(icon, color) { icon = it }
+        AppearanceSection(icon, color, { icon = it }, { color = it })
+        FormSection("Intervall") {
+            FormRow("Automatisch sparen") { Switch(checked = automatic, onCheckedChange = { automatic = it }) }
+            if (automatic) {
+                FormDivider()
+                AmountFormRow("Sparbetrag", contribution, { contribution = it })
+                FormDivider()
+                FormRow("Häufigkeit") { MenuFormValue(Frequency.entries.map { it to it.title }, frequency) { frequency = it } }
+                if (frequency.months != null) {
+                    FormDivider()
+                    FormRow("Abbuchung") { MenuFormValue(Schedule.entries.map { it to it.title }, schedule) { schedule = it } }
+                }
+                FormDivider()
+                FormRow("Startdatum") { DatePill(anchor) { anchor = it } }
+            }
+        }
+        FormSection("Budgetbereich") {
+            Box(Modifier.padding(horizontal = 13.dp, vertical = 14.dp)) {
+                AreaRow(activeHouseholds(snapshot), household, locked = existing != null) { household = it }
+            }
+        }
     }
 }
 
 @Composable
 fun ContributionEditor(editor: Editor.Contribution, repo: Repository, onClose: () -> Unit) {
     var amount by remember { mutableStateOf("") }
-    var withdraw by remember { mutableStateOf(editor.withdrawal) }
+    val withdraw = editor.withdrawal
     var date by remember { mutableStateOf(LocalDate.now()) }
     var note by remember { mutableStateOf("") }
     val value = parseAmount(amount)
-    EditorScaffold(
-        title = editor.goal.name,
+    EditorPage(
+        title = if (withdraw) "Auszahlung" else "Einzahlung",
         onClose = onClose,
         saveEnabled = value != null && value.signum() > 0,
         onSave = {
@@ -474,14 +590,21 @@ fun ContributionEditor(editor: Editor.Contribution, repo: Repository, onClose: (
             onClose()
         },
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !withdraw, onClick = { withdraw = false }, label = { Text("Einzahlung") })
-            FilterChip(selected = withdraw, onClick = { withdraw = true }, label = { Text("Auszahlung") })
+        FormSection("Sparziel") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                SquareBadge(editor.goal.iconName, editor.goal.colorHex, 44)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(editor.goal.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text("Bisher gespart: ${money(editor.goal.saved)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            FormDivider()
+            AmountFormRow("Betrag", amount, { amount = it })
+            FormDivider()
+            FormRow("Datum") { DatePill(date) { date = it } }
+            FormDivider()
+            FormTextField(note, { note = it }, "Notiz (optional)", singleLine = false)
         }
-        AmountField("Betrag", amount, { amount = it })
-        DateField("Datum", date, { date = it })
-        OutlinedTextField(note, { note = it }, label = { Text("Notiz") }, modifier = Modifier.fillMaxWidth())
-        Text("Bisher gespart: ${money(editor.goal.saved)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
