@@ -1,4 +1,5 @@
 import AuthenticationServices
+import SwiftData
 import Testing
 @testable import ElyraBudget
 
@@ -120,6 +121,27 @@ extension ElyraBudgetTests {
         #expect(BudgetGroup(name: " persönlich ").isPersonal)
         #expect(!BudgetGroup(name: "Haushalt").isPersonal)
         #expect(!BudgetGroup(name: "Persönliche Ausgaben").isPersonal)
+    }
+
+    @Test func personalAreaIsNeverInvitedTo() async throws {
+        let personal = BudgetGroup(name: "Persönlich")
+        let home = BudgetGroup(name: "Haushalt")
+        let archived = BudgetGroup(name: "Alt")
+        archived.isArchived = true
+        #expect(!AccountService.canInvite(to: personal))
+        #expect(AccountService.canInvite(to: home))
+        #expect(!AccountService.canInvite(to: archived))
+
+        // The service itself refuses, before anything is synced or created.
+        let container = try ModelContainer(
+            for: Schema([BudgetGroup.self, BudgetGroupMonthlyAllocation.self, Budget.self, Transaction.self,
+                         FixedCost.self, SavingsGoal.self, SavingsContribution.self]),
+            configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
+        )
+        let account = AccountService()
+        let code = await account.invite(to: personal, context: container.mainContext)
+        #expect(code == nil)
+        #expect(account.errorMessage == AccountService.personalAreaNotShareable)
     }
 }
 #endif

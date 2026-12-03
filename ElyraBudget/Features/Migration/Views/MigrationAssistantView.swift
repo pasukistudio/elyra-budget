@@ -248,7 +248,7 @@ struct MigrationAssistantView: View {
             }
         case .sharedOwner:
             Section {
-                ForEach(groups) { group in
+                ForEach(groups.filter(AccountService.canInvite(to:))) { group in
                     Button("Einladen zu „\(group.name)“") { invite(to: group) }
                 }
                 if let invitation {
