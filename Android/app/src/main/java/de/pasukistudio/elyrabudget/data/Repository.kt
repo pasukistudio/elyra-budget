@@ -320,6 +320,9 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         frequency: Frequency,
         schedule: Schedule,
         fixedCostId: String? = null,
+        budgetId: String? = null,
+        setBudget: Boolean = false,
+        note: String? = null,
     ) {
         val id = existing?.id ?: newId()
         val old = store.get(Table.SAVINGS_GOALS, id)
@@ -329,7 +332,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 Table.SAVINGS_GOALS,
                 "id" to F.s(id),
                 "household_id" to F.s(household),
-                "budget_id" to F.s(old?.str("budget_id")),
+                "budget_id" to F.s(if (setBudget) budgetId else old?.str("budget_id")),
                 "fixed_cost_id" to F.s(fixedCostId ?: old?.str("fixed_cost_id")),
                 "name" to F.s(name.trim()),
                 "type" to F.s(if (isReserve) "reserve" else "goal"),
@@ -341,7 +344,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "anchor_date" to F.day(anchor),
                 "day_of_month" to F.i(anchor.dayOfMonth),
                 "automatic_booking" to F.b(automatic),
-                "note" to F.s(old?.str("note").orEmpty()),
+                "note" to F.s(note?.trim() ?: old?.str("note").orEmpty()),
                 "icon_name" to F.s(icon),
                 "icon_color_hex" to F.s(colorHex),
                 "sort_order" to F.i(old?.int("sort_order") ?: store.all(Table.SAVINGS_GOALS, household).size),
