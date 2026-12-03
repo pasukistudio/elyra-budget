@@ -18,14 +18,28 @@ enum SavingsGoalScheduler {
                 continue
             }
 
+            // Stop once the target is reached; the last installment is cut
+            // down to the remaining amount.
+            var remaining: Decimal?
+            if goal.type == .goal, let target = goal.targetAmount, target > 0 {
+                remaining = target - goal.savedAmount
+            }
+
             for occurrenceDate in goal.occurrenceDates(through: date, calendar: calendar) {
                 let marker = marker(for: goal.id, date: occurrenceDate, calendar: calendar)
                 guard !existing.contains(marker),
                       !SkippedOccurrences.contains(occurrenceDate, in: goal.skippedOccurrences, calendar: calendar)
                 else { continue }
 
+                var amount = goal.contributionAmount
+                if let left = remaining {
+                    guard left > 0 else { break }
+                    amount = min(amount, left)
+                    remaining = left - amount
+                }
+
                 let contribution = SavingsContribution(
-                    amount: goal.contributionAmount,
+                    amount: amount,
                     date: occurrenceDate,
                     note: goal.note,
                     automatic: true,
@@ -35,7 +49,7 @@ enum SavingsGoalScheduler {
 
                 let transaction = Transaction(
                     title: goal.name,
-                    amount: goal.contributionAmount,
+                    amount: amount,
                     date: occurrenceDate,
                     note: goal.note,
                     type: .expense,
