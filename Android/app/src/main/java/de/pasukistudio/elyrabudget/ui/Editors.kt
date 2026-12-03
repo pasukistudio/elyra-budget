@@ -56,7 +56,7 @@ sealed interface Editor {
     data class Transaction(val existing: Tx?, val household: String?) : Editor
     data class BudgetItem(val existing: Budget?, val household: String?) : Editor
     data class Fixed(val existing: FixedCost?, val household: String?) : Editor
-    data class Saving(val existing: Goal?, val household: String?, val fromFixed: FixedCost? = null) : Editor
+    data class Saving(val existing: Goal?, val household: String?, val fromFixed: FixedCost? = null, val asReserve: Boolean = false) : Editor
     data class Area(val existing: Household?) : Editor
     data class Contribution(val goal: Goal) : Editor
     data class MonthlyBudget(val household: Household, val month: java.time.YearMonth) : Editor
@@ -307,7 +307,7 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
     val fixed = editor.fromFixed
     var household by remember { mutableStateOf(existing?.householdId ?: fixed?.householdId ?: editor.household ?: activeHouseholds(snapshot).first().id) }
     var name by remember { mutableStateOf(existing?.name ?: fixed?.title.orEmpty()) }
-    var reserve by remember { mutableStateOf(existing?.isReserve ?: false) }
+    var reserve by remember { mutableStateOf(existing?.isReserve ?: editor.asReserve) }
     var target by remember { mutableStateOf(existing?.targetAmount?.let(::plain) ?: fixed?.amount?.let(::plain).orEmpty()) }
     var hasDate by remember { mutableStateOf(existing?.targetDate != null) }
     var targetDate by remember { mutableStateOf(existing?.targetDate ?: LocalDate.now().plusYears(1)) }
@@ -318,7 +318,7 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
     var frequency by remember { mutableStateOf(existing?.frequency ?: Frequency.MONTHLY) }
     var anchor by remember { mutableStateOf(existing?.anchorDate ?: LocalDate.now()) }
     EditorScaffold(
-        title = if (existing == null) "Neues Sparziel" else "Sparziel",
+        title = if (existing == null) (if (editor.asReserve) "Neue freie Rücklage" else "Neues Sparziel") else "Sparziel",
         onClose = onClose,
         saveEnabled = name.isNotBlank(),
         onSave = {
