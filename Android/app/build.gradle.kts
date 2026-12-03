@@ -7,9 +7,9 @@ plugins {
 }
 
 // Upload-Schlüssel für Google Play. Die Zugangsdaten liegen außerhalb des Repos (Pfad in der Umgebungsvariable
-// ELYRA_SIGNING_PROPERTIES, sonst ~/.elyra-budget-signing/signing.properties). Fehlt die Datei, etwa in der CI,
+// ELYRA_SIGNING_PROPERTIES, sonst ~/Documents/Schluessel/Android/signing.properties). Fehlt die Datei, etwa in der CI,
 // wird die Release-Variante unsigniert gebaut.
-val signingFile = File(System.getenv("ELYRA_SIGNING_PROPERTIES") ?: "${System.getProperty("user.home")}/.elyra-budget-signing/signing.properties")
+val signingFile = File(System.getenv("ELYRA_SIGNING_PROPERTIES") ?: "${System.getProperty("user.home")}/Documents/Schluessel/Android/signing.properties")
 val signingProperties = Properties().apply { if (signingFile.exists()) signingFile.inputStream().use { load(it) } }
 
 android {
