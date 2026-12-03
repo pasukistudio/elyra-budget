@@ -26,6 +26,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -262,12 +266,12 @@ fun BudgetDetailScreen(
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.align(Alignment.CenterStart).size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Zurück", tint = accent)
+                Box(Modifier.align(Alignment.CenterStart)) {
+                    RoundBarButton("Zurück", onBack) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, tint = MaterialTheme.colorScheme.primary) }
                 }
                 MonthControl(month, onMonth)
-                Box(Modifier.align(Alignment.CenterEnd).size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { newTransaction() }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Add, "Neue Buchung", tint = accent)
+                Box(Modifier.align(Alignment.CenterEnd)) {
+                    RoundBarButton("Neue Buchung", { newTransaction() }) { PlusIcon() }
                 }
             }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 17.dp, end = 17.dp, top = 14.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -366,70 +370,88 @@ private fun SummaryValue(title: String, value: String, align: Alignment.Horizont
 fun GoalDetailScreen(vm: AppViewModel, snapshot: Snapshot, goalId: String, onEdit: (Editor) -> Unit, onBack: () -> Unit) {
     val goal = snapshot.goal(goalId)
     if (goal == null) { onBack(); return }
+    BackHandler(onBack = onBack)
     val pro by vm.isPro.collectAsState()
     val forecast = de.pasukistudio.elyrabudget.notify.SavingsForecast.calculate(goal, LocalDate.now())
     val hasTarget = goal.targetAmount != null && goal.targetAmount.signum() > 0
     val contributions = goal.contributions.sortedByDescending { it.bookedAt }
-    SubScreen(goal.name, onBack) {
-        LazyColumn(Modifier.fillMaxSize()) {
-            item {
-                Card(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), radius = 24.dp, padding = 20.dp) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        if (hasTarget) Ring(goal.progress, hex(goal.colorHex), 72.dp, "${(goal.progress * 100).toInt()} %")
-                        else SquareBadge(goal.iconName, goal.colorHex, 56)
-                        Column(Modifier.weight(1f)) {
-                            Text(money(goal.saved), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                            Text(
-                                listOfNotNull(
-                                    goal.targetAmount?.takeIf { hasTarget }?.let { "von ${money(it)}" },
-                                    goal.targetDate?.let { "bis ${day(it)}" },
-                                ).joinToString(" · ").ifEmpty { if (goal.isReserve) "Rücklage" else "Ohne Ziel" },
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        androidx.compose.material3.Button(onClick = { onEdit(Editor.Contribution(goal)) }, modifier = Modifier.weight(1f)) { Text("Einzahlen") }
-                        androidx.compose.material3.OutlinedButton(onClick = { onEdit(Editor.Saving(goal, null)) }, modifier = Modifier.weight(1f)) { Text("Bearbeiten") }
-                    }
+    var menu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+            BarPill("Schließen", true, onBack, Modifier.align(Alignment.CenterStart))
+            Text(goal.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Box(Modifier.align(Alignment.CenterEnd)) {
+                RoundBarButton("Mehr", { menu = true }) { Icon(Icons.Filled.MoreHoriz, null, tint = MaterialTheme.colorScheme.primary) }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("Einzahlen") }, onClick = { menu = false; onEdit(Editor.Contribution(goal)) })
+                    DropdownMenuItem(text = { Text("Auszahlung buchen") }, onClick = { menu = false; onEdit(Editor.Contribution(goal, withdrawal = true)) })
+                    DropdownMenuItem(text = { Text("Bearbeiten") }, onClick = { menu = false; onEdit(Editor.Saving(goal, null)) })
                 }
             }
-            if (hasTarget) item {
-                Section("Prognose") {
-                    val content: @Composable () -> Unit = {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            forecast.monthlyRate?.let { ValueRow("Sparrate pro Monat", money(it.setScale(2, RoundingMode.HALF_UP))) }
-                            forecast.requiredMonthlyAmount?.takeIf { goal.targetDate != null }?.let { ValueRow("Nötig pro Monat", money(it.setScale(2, RoundingMode.HALF_UP))) }
-                            forecast.estimatedCompletionDate?.let { ValueRow("Voraussichtlich erreicht", day(it)) }
-                            forecast.isOnTrack?.let { ValueRow("Zieldatum", if (it) "Im Plan" else "Knapp", if (it) Ios.green() else Ios.orange()) }
-                            forecast.explanation?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        }
+        }
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
+            verticalArrangement = Arrangement.spacedBy(26.dp),
+        ) {
+            FormSection("Übersicht") {
+                FormRow("Gespart") { Text(money(goal.saved), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+                if (hasTarget) {
+                    val target = goal.targetAmount!!
+                    FormDivider()
+                    FormRow("Zielbetrag") { Text(money(target), color = grey) }
+                    if (goal.targetDate != null) {
+                        FormDivider()
+                        FormRow("Zieldatum") { Text(day(goal.targetDate), color = grey) }
                     }
-                    if (pro) content() else ProTeaser(vm, "Prognose mit Pro", "Sieh, wann du dein Ziel erreichst.", "forecast", Modifier.fillMaxWidth()) { content() }
+                    FormDivider()
+                    FormRow("Verbleibend") { Text(money((target - goal.saved).max(java.math.BigDecimal.ZERO)), color = grey) }
+                    FormDivider()
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = { goal.progress.toFloat().coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 18.dp),
+                        color = if (goal.progress >= 1) Ios.green() else MaterialTheme.colorScheme.primary,
+                    )
+                } else {
+                    FormDivider()
+                    Text("Freie Rücklage ohne festen Zielbetrag", Modifier.padding(17.dp), color = grey)
                 }
             }
-            item {
-                Section("Einzahlungen") {
+            FormSection("Prognose") {
+                val content: @Composable () -> Unit = {
                     Column {
-                        if (contributions.isEmpty()) EmptyHint("Noch keine Einzahlungen.")
-                        contributions.forEachIndexed { i, c ->
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(if (c.amount.signum() >= 0) "Einzahlung" else "Entnahme")
-                                    Text(
-                                        listOf(day(c.bookedAt.localDate()), c.note).filter { it.isNotBlank() }.joinToString(" · "),
-                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                Text(money(c.amount), fontWeight = FontWeight.SemiBold)
-                                if (!c.automatic) TextButton(onClick = { vm.repo.deleteContribution(c.id) }) { Text("Löschen", color = Ios.red()) }
-                            }
-                            if (i < contributions.lastIndex) Divider()
+                        forecast.monthlyRate?.let { FormRow("Monatlicher Sparbetrag") { Text(money(it.setScale(2, RoundingMode.HALF_UP)), color = grey) } }
+                        forecast.requiredMonthlyAmount?.takeIf { it.signum() > 0 }?.let { FormDivider(); FormRow("Benötigt bis zum Zieldatum") { Text(money(it.setScale(2, RoundingMode.HALF_UP)), color = grey) } }
+                        forecast.estimatedCompletionDate?.let { FormDivider(); FormRow("Voraussichtlich erreicht") { Text(monthTitle(YearMonth.from(it)), color = grey) } }
+                        forecast.explanation?.let {
+                            Text(it, Modifier.padding(17.dp), style = MaterialTheme.typography.bodySmall, color = if (forecast.isOnTrack == false) Ios.orange() else grey)
                         }
                     }
                 }
+                if (pro) content() else ProTeaser(vm, "Wann erreichst du dein Ziel?", "Pro rechnet es aus deinen Einzahlungen aus.", "forecast", Modifier.fillMaxWidth()) { content() }
             }
-            item { androidx.compose.foundation.layout.Spacer(Modifier.padding(32.dp)) }
+            FormSection("Verlauf") {
+                if (contributions.isEmpty()) {
+                    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Noch keine Einzahlungen", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Füge die erste Einzahlung für dieses ${if (goal.isReserve) "Rücklage" else "Sparziel"} hinzu.", color = grey, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                }
+                contributions.forEachIndexed { i, c ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(day(c.bookedAt.localDate()), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                if (c.amount.signum() >= 0) (if (c.automatic) "Automatische Einzahlung" else "Manuelle Einzahlung") else "Auszahlung",
+                                style = MaterialTheme.typography.bodySmall, color = grey,
+                            )
+                            if (c.note.isNotBlank()) Text(c.note, style = MaterialTheme.typography.bodySmall, color = grey)
+                        }
+                        Text(money(c.amount), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    }
+                    if (i < contributions.lastIndex) FormDivider()
+                }
+            }
         }
     }
 }

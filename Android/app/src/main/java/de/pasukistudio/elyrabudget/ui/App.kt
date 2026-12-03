@@ -254,7 +254,7 @@ fun ElyraApp(vm: AppViewModel) {
                             }
                             1 -> TransactionsScreen(snapshot, selected, month, { vm.month.value = it }, { editor = it }, { vm.repo.deleteTransaction(it) })
                             2 -> BudgetsScreen(snapshot, selected, month, { vm.month.value = it }, { editor = it }, { sub = "budget:" + it.id }, { vm.repo.reorder(de.pasukistudio.elyrabudget.data.Table.BUDGETS, it) }, budgetSort, { budgetSort = it }, { vm.repo.archiveBudget(it, true) }, { vm.repo.deleteBudget(it) })
-                            3 -> SavingsScreen(snapshot, selected, { editor = it }, { sub = "goal:" + it }, { vm.repo.reorder(de.pasukistudio.elyrabudget.data.Table.SAVINGS_GOALS, it) }, goalSort) { goalSort = it }
+                            3 -> SavingsScreen(snapshot, selected, month, { editor = it }, { sub = "goal:" + it }, { vm.repo.reorder(de.pasukistudio.elyrabudget.data.Table.SAVINGS_GOALS, it) }, goalSort, { goalSort = it }, { vm.repo.archiveGoal(it, true) }, { vm.repo.deleteGoal(it) })
                             else -> FixedCostsScreen(snapshot, vm.repo, selected, { editor = it })
                         }
                     }
@@ -273,7 +273,7 @@ fun ElyraApp(vm: AppViewModel) {
         is Editor.BudgetItem -> BudgetEditor(e, snapshot, vm.repo, close)
         is Editor.Fixed -> FixedCostEditor(e, snapshot, vm.repo, close)
         is Editor.Saving -> GoalEditor(e, snapshot, vm.repo, close)
-        is Editor.Area -> AreaEditor(e, vm.repo, close)
+        is Editor.Area -> AreaEditor(e, snapshot, vm.repo, close)
         is Editor.Contribution -> ContributionEditor(e, vm.repo, close)
         is Editor.MonthlyBudget -> MonthlyBudgetEditor(e, snapshot, vm.repo, close)
         null -> Unit
