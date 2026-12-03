@@ -102,6 +102,10 @@ struct ContentView: View {
     @AppStorage("elyraBudgetAppLaunchCount")
     var appLaunchCount = 0
     @State var hasCountedCurrentLaunch = false
+    #if ACCOUNT
+    @AppStorage(SwitchStage.introSeenKey) var switchIntroSeen = false
+    @AppStorage(SwitchStage.reminderSeenKey) var switchReminderSeen = false
+    #endif
     @State var sharedSyncInProgress = false
     @State var sharedSyncRequestedWhileBusy = false
     @Environment(CloudKitSyncMonitor.self)
@@ -258,7 +262,8 @@ struct ContentView: View {
             ready: hasCompletedInitialStartup
                 && !showingOnboarding
                 && !showingReturningUserOnboardingPrompt
-                && !showingMonthlyBudgetPrompt,
+                && !showingMonthlyBudgetPrompt
+                && !switchPageComesFirst,
             isSetUp: !userSettings.isEmpty
         ))
         // The first area of a new user is only created by the onboarding.
