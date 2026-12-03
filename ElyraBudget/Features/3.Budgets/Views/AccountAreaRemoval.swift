@@ -102,7 +102,7 @@ struct AccountAreaRemovalRows: View {
                 // The page closes first, then the local copy goes.
                 remove(.leave)
             } catch {
-                problem = error.localizedDescription
+                problem = ServerMessage.german(error)
             }
         }
     }

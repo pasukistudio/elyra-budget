@@ -183,5 +183,16 @@ extension ElyraBudgetTests {
         #expect(try context.fetch(FetchDescriptor<BudgetGroup>()).isEmpty)
         #expect(!AccountTakeover.isPending(for: user, defaults: defaults))
     }
+
+    @Test func englishServerTextsBecomeGerman() {
+        #expect(ServerMessage.german("new row violates row-level security policy") == "Dafür fehlt die Berechtigung.")
+        #expect(ServerMessage.german("Token has expired or is invalid").hasPrefix("Der Code stimmt nicht"))
+        #expect(ServerMessage.german("Email rate limit exceeded").hasPrefix("Zu viele Versuche"))
+        // Unknown English text gets the German fallback.
+        #expect(ServerMessage.german("The request could not be completed") == ServerMessage.fallback)
+        // German text stays as it is.
+        #expect(ServerMessage.german("Keine Verbindung zum Internet.") == "Keine Verbindung zum Internet.")
+        #expect(ServerMessage.german("Der Server ist nicht erreichbar.") == "Der Server ist nicht erreichbar.")
+    }
 }
 #endif

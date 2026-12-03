@@ -222,8 +222,8 @@ final class MigrationModel {
             try await operation()
         } catch {
             AppLogger.persistence.error("Umstellung fehlgeschlagen: \(error.localizedDescription)")
-            errorMessage = error.localizedDescription
-            if step == .transfer { step = .failed([error.localizedDescription]) }
+            errorMessage = ServerMessage.german(error)
+            if step == .transfer { step = .failed([ServerMessage.german(error)]) }
         }
     }
 }

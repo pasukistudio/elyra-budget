@@ -99,7 +99,7 @@ private struct AccountRestoreView: View {
             case .failed(let problems): messages = problems
             }
         } catch {
-            messages = [error.localizedDescription]
+            messages = [ServerMessage.german(error)]
         }
     }
 }

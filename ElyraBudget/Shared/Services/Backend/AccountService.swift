@@ -223,7 +223,7 @@ final class AccountService {
 
     private func report(_ error: Error) {
         AppLogger.persistence.error("Anmeldung fehlgeschlagen: \(error.localizedDescription)")
-        errorMessage = error.localizedDescription
+        errorMessage = ServerMessage.german(error)
     }
 
     /// Random value that ties Apple's token to this sign-in attempt.

@@ -118,7 +118,7 @@ final class SyncCoordinator {
                     .joined(separator: "\n")
             } catch {
                 AppLogger.persistence.error("Abgleich fehlgeschlagen: \(error.localizedDescription)")
-                lastSummary = "Abgleich fehlgeschlagen: \(error.localizedDescription)"
+                lastSummary = "Abgleich fehlgeschlagen: \(ServerMessage.german(error))"
                 problems = ["Der Abgleich ist fehlgeschlagen. Prüfe deine Internetverbindung."]
             }
         } while runAgain

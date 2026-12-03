@@ -21,7 +21,7 @@ enum AccountSharingText {
         if message.contains("invitation invalid or expired") {
             return "Der Code stimmt nicht oder ist abgelaufen. Lass dir einen neuen geben."
         }
-        return message
+        return ServerMessage.german(message)
     }
 }
 
@@ -195,7 +195,7 @@ struct AccountSharingView: View {
             await SyncCoordinator.shared.sync(modelContext)
             members = try await AreaMembers.list(of: group.id)
         } catch {
-            problem = error.localizedDescription
+            problem = ServerMessage.german(error)
         }
     }
 
@@ -208,7 +208,7 @@ struct AccountSharingView: View {
             code = nil
             await load()
         } catch {
-            problem = error.localizedDescription
+            problem = ServerMessage.german(error)
         }
     }
 
@@ -221,7 +221,7 @@ struct AccountSharingView: View {
             code = nil
             await load()
         } catch {
-            problem = error.localizedDescription
+            problem = ServerMessage.german(error)
         }
     }
 
@@ -237,7 +237,7 @@ struct AccountSharingView: View {
             onLeft()
             dismiss()
         } catch {
-            problem = error.localizedDescription
+            problem = ServerMessage.german(error)
         }
     }
 }

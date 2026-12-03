@@ -289,7 +289,7 @@ private struct LostAreaSection: View {
                     do {
                         try await SyncCoordinator.shared.keepOnThisDevice(area.id)
                     } catch {
-                        failed(error.localizedDescription)
+                        failed(ServerMessage.german(error))
                     }
                 }
             }
@@ -347,7 +347,7 @@ struct AccountToolsView: View {
                     do {
                         check = try TransferCheck.run(modelContext)
                     } catch {
-                        errorMessage = error.localizedDescription
+                        errorMessage = ServerMessage.german(error)
                     }
                 }
                 if let check {
