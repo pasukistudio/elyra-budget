@@ -21,6 +21,10 @@
 - Neu Angelegtes mit gleicher ID wieder zulassen (`revive-deleted.sql`,
   `check-revive-deleted.sql`): seit dem 01.12.2026 angelegt, 4 Prüffälle
   erfüllt.
+- Entwürfe vom 03.12.2026, noch nicht ausgeführt: Archivieren und Sortieren je
+  Mitglied (`area-prefs.sql`, `area-prefs.md`, `check-area-prefs.sql`) und
+  Belegdateien beim Konto-Löschen (`delete-account.sql` ergänzt,
+  `delete-account.md`, `check-delete-account.sql`).
 - `check-access.sql` wurde danach in Fall 10 angepasst und seither nicht erneut
   ausgeführt.
 - Die App verbindet sich noch nicht mit diesem Projekt.
