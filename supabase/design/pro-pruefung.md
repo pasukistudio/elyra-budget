@@ -28,9 +28,16 @@ Regel schon, bekommt aber kein Datum vom Server.
 4. **Erst beobachten, dann sperren:** Phase "Schatten" (Status wird berechnet und
    angezeigt, aber nichts gesperrt), danach ein Schalter in der Datenbank.
 5. Pause sperrt nur das Abgleichen mit **anderen Personen**; Daten bleiben
-   überall erhalten, der Besitzer gleicht seine eigenen Geräte weiter ab.
+   überall erhalten, der Besitzer gleicht seine eigenen Geräte weiter ab
+   (Entscheidung 1).
+6. **Neue Einladungen** setzen eigenes Pro des Besitzers voraus, und das prüft
+   auch der Server. Ein bestehender Bereich läuft weiter, solange irgendein
+   Mitglied zahlt (Entscheidung 6).
 
-Aufwand grob 8 bis 10 Arbeitstage, siehe unten. Größtes Risiko: ein zahlendes
+Die Entscheidungen von Pascal vom 03.12.2026 stehen am Ende und sind überall
+eingearbeitet.
+
+Aufwand grob 9 bis 10 Arbeitstage, siehe unten. Größtes Risiko: ein zahlendes
 Mitglied wird fälschlich gesperrt. Dagegen helfen Schattenphase, Kulanzfrist,
 Abgleich mit Apple, Warnhinweise und ein Notschalter.
 
@@ -47,9 +54,9 @@ laufenden Betrieb, Server API als Netz unter dem Seil.
 
 Die JWS-Prüfung verlangt keinen geheimen Schlüssel: Die Signatur wird gegen die
 mitgelieferte Zertifikatskette geprüft, die Kette gegen Apples öffentliches
-Root-Zertifikat. Empfohlen wird Apples eigene Bibliothek
-`@apple/app-store-server-library` (in Deno per `npm:`), statt die Prüfung selbst
-zu schreiben wie bei `revoke-apple`. Das Wurzelzertifikat (öffentlich) kommt ins
+Root-Zertifikat. Verwendet wird Apples eigene Bibliothek
+`@apple/app-store-server-library` (in Deno per `npm:`; Entscheidung 10), statt
+die Prüfung selbst zu schreiben wie bei `revoke-apple`. Das Wurzelzertifikat (öffentlich) kommt ins
 Projekt.
 
 ## Verknüpfung Kauf und Konto
@@ -60,8 +67,9 @@ Projekt.
   Token. Hier verknüpft `link-purchase` über die von der App geschickte
   `originalTransactionId`. Der Nutzer muss nichts tun, nur angemeldet sein.
 - Ein Kauf gehört zu **einem** Konto. Meldet sich dieselbe Apple-ID unter einem
-  zweiten Konto an und verknüpft dort, wird neu verknüpft (letzter gewinnt,
-  Zeitpunkt wird festgehalten). Offene Frage 5.
+  zweiten Konto an und verknüpft dort, wird neu verknüpft: **der letzte gewinnt**
+  (Entscheidung 5), der Zeitpunkt wird in `linked_at` festgehalten. Das erste
+  Konto verliert damit das Pro dieses Kaufs und sein "Pro bis" sinkt entsprechend.
 - Wer Pro ohne Konto nutzt, braucht nichts davon; die App prüft wie bisher
   lokal. Der Server ist nur für Teilen wichtig.
 
@@ -134,8 +142,8 @@ pro_until(Nutzer) = max über seine Käufe (nur Production, außer Tester) und p
   `ONE_TIME_CHARGE`, bei Rückerstattung `REFUND`. Wer ihn schon hat, behält
   alles, sobald er verknüpft ist.
 - **Familienfreigabe:** Für Abos in App Store Connect nur einschaltbar, wenn man
-  das will, und danach nicht mehr abschaltbar. Empfehlung: ausgeschaltet lassen
-  (Offene Frage 4). Falls an, zählt nur `ownership = PURCHASED`.
+  das will, und danach nicht mehr abschaltbar. **Bleibt aus** (Entscheidung 4).
+  Zur Sicherheit zählt auf dem Server nur `ownership = PURCHASED`.
 - **Google später:** Die Spalte `store` ist dafür da. Play-Meldungen (RTDN)
   bekommen eine eigene Funktion; der Rest bleibt gleich.
 
@@ -155,14 +163,17 @@ create table private.household_sharing (
 `grace_days`, mit Untergrenze `enforced_since + grace_days`. Zwei Folgen:
 
 - Jedes Mitglied kann zahlen: Jeder Kauf eines Mitglieds hebt `max` an.
-- Wer beim Scharfschalten noch nicht verknüpft ist, hat mindestens 7 Tage, um
-  das nachzuholen (auch Haushalte, in denen nie Pro verknüpft war: Frist ab
-  `greatest(shared_since, enforced_since)`).
+- Beim Scharfschalten hat **jeder geteilte Bereich mindestens 7 Tage Kulanz**
+  ab `enforced_since` (Entscheidung 3), auch wenn Pro schon lange ausgelaufen ist
+  oder nie verknüpft wurde. Danach gilt die normale Regel: 7 Tage nach Ablauf
+  von Pro, dann Pause, bis irgendein Mitglied zahlt. Für Bereiche ohne jedes Pro
+  zählt die Frist ab `greatest(shared_since, enforced_since)`.
 
 Neu berechnet wird **bei Ereignissen**, nicht nach der Uhr:
 
 - Kauf wird verknüpft oder durch eine Meldung geändert (`pro_purchases`).
-- Mitglied tritt bei oder geht (`household_members`), Konto wird gelöscht.
+- Mitglied tritt bei oder geht (`household_members`), Konto wird gelöscht, ein
+  Kauf wird einem anderen Konto zugeordnet.
 - Zur Sicherheit einmal nachts über `pg_cron` (gibt es im Projekt schon für
   `purge-deleted`).
 
@@ -177,7 +188,7 @@ language sql stable security definer set search_path = '' as $$
     select coalesce(
         (select not s.shared or s.open_until is null or s.open_until > now()
                 or not (select enforce from private.pro_config)
-                or private.is_owner(target)          -- Entscheidung 6
+                or private.is_owner(target)          -- Entscheidung 1
          from private.household_sharing s where s.household_id = target),
         true);
 $$;
@@ -188,23 +199,30 @@ Die Richtlinie `members only` der sieben Datentabellen wird um
 `households`, `household_members` und `profiles` bleibt alles wie bisher, damit
 Mitglieder ihren Bereich, die Mitgliederliste und den Pausen-Hinweis sehen und
 den Bereich verlassen können. Für Belege (`storage.objects`) gilt dieselbe
-Prüfung beim Hochladen (das schließt nebenbei die offene Lücke "der Server prüft
-beim Beleg-Upload nicht, ob Pro vorliegt", jedenfalls für geteilte Bereiche; für
-einzelne Nutzer wäre eine eigene Regel nötig, siehe Offene Frage 7).
+Prüfung beim Hochladen, aber nur als Folge der Pause eines geteilten Bereichs.
+Ob jemand für Belege **ohne Teilen** Pro hat, erzwingt der Server vorerst nicht;
+das sperrt weiter nur die App (Entscheidung 7, später prüfen).
+
+**Neue Einladungen:** Die Richtlinie `owners manage invitations` verlangt beim
+Anlegen zusätzlich, dass der Besitzer selbst Pro hat
+(`private.has_pro(auth.uid())`, also `pro_until(Nutzer) > now()`). Bestehende
+Einladungen und Mitglieder bleiben davon unberührt; wer nicht zahlt, lädt nicht
+neu ein, der Bereich bleibt aber offen, solange irgendein Mitglied zahlt
+(Entscheidung 6). Das gilt erst mit `enforce = true`.
 
 Was Pause **nicht** tut:
 
 - Kein Löschen, auch nicht auf dem Server. Alles bleibt, wie es war.
 - Kein Eingriff in Bereiche mit nur einem Mitglied. Eigene Geräte gleichen frei
   ab (`shared = false`).
-- Der **Besitzer** gleicht seine eigenen Geräte weiter ab (Vorschlag). Andere
+- Der **Besitzer** gleicht seine eigenen Geräte weiter ab (Entscheidung 1). Andere
   Mitglieder können lokal weiterarbeiten, aber nicht hoch- oder herunterladen.
   Ihre Änderungen bleiben auf dem Gerät und werden beim Wiederaufleben des Pro
   durch den bestehenden Abgleich zusammengeführt (Hochladen ist je Datensatz ein
   `upsert` mit Fingerabdruck; was nicht hochgeladen wurde, wird später
   hochgeladen). Das passt zu "mit Pro läuft der Abgleich weiter und führt
-  zusammen". Gegenvorschlag: Auch den Besitzer pausieren, dann ist es für alle
-  gleich, aber die Regel "eigene Geräte frei" hätte eine Ausnahme.
+  zusammen". Der Besitzer lädt weiter hoch und herunter, bekommt aber in der
+  Pause keine Änderungen der anderen und sieht seine eigenen als einziger.
 
 ## App-Änderungen
 
@@ -219,7 +237,8 @@ Was Pause **nicht** tut:
   Test, die Anzeige nimmt den Serverwert. Lifetime kommt als `infinity` an und
   wird zu `.distantFuture`.
 - **Hinweise für alle Mitglieder** (nicht nur den Besitzer), damit jeder zahlen
-  kann: Beginn der Kulanz ("Pro ist abgelaufen, das Teilen pausiert in X Tagen"
+  kann. Nur als Hinweis in der App, vorerst keine Mail und kein Push
+  (Entscheidung 2): Beginn der Kulanz ("Pro ist abgelaufen, das Teilen pausiert in X Tagen"
   mit Kaufseite), nach 5 Tagen noch einmal, bei Pause ein ruhiger Hinweis in
   Bereich und Kontoseite ("Teilen pausiert. Deine Daten sind sicher."), beim
   Wiederaufleben ein kurzes "läuft wieder".
@@ -230,8 +249,10 @@ Was Pause **nicht** tut:
   dabei unverändert, sodass später alles nachgeholt wird. Die bestehende
   Schutzregel gegen Massenlöschung greift beim Wiederaufleben nicht fälschlich,
   weil gelöschte Einträge nur markiert werden.
-- **Einladen** bleibt Pro in der App; zusätzlich kann der Server das in der
-  Einladungsregel prüfen (Pro des Besitzers), optional.
+- **Einladen** bleibt Pro in der App; zusätzlich prüft der Server das in der
+  Einladungsregel (Pro des Besitzers). Lehnt der Server ab, zeigt die App die
+  Kaufseite statt eines Fehlers. Teilnehmen und Weiterarbeiten in bestehenden
+  Bereichen hängt nicht daran.
 - **Konto löschen:** `delete-account.sql` setzt `user_id` in `pro_purchases` auf
   `null` (passiert durch `on delete set null`), der Kauf bleibt erhalten und
   kann sich mit einem neuen Konto wieder verknüpfen.
@@ -314,8 +335,9 @@ Fehlers auf "Teilen steht kurz still".
 
 ## Reihenfolge
 
-1. **Datenbank (Schatten)**, 1 bis 1,5 Tage: Tabellen, `pro_until`,
-   `household_sharing`, `sharing_status`, Ereignisse, SQL-Prüffälle. Noch keine
+1. **Datenbank (Schatten)**, 1,5 bis 2 Tage: Tabellen, `pro_until`,
+   `household_sharing`, `sharing_status`, Ereignisse, SQL-Prüffälle, vorbereitete
+   (noch nicht eingespielte) Regeln inklusive Einladungsregel. Noch keine
    RLS-Änderung.
 2. **Edge Functions**, 2 Tage: `apple-notifications`, `link-purchase`, Tests in
    Node. Dazu Einrichtung bei Apple/Supabase (Pascal).
@@ -327,13 +349,15 @@ Fehlers auf "Teilen steht kurz still".
    Store Connect). Keine Sperre.
 6. **Nächtlicher Abgleich mit Apple** (Server API), etwa 1 Tag, vor dem nächsten
    Schritt.
-7. **Scharfschalten**: RLS-Änderung ausrollen, `enforce = true`, `enforced_since`
-   setzen. Mindestens eine App-Version mit den Hinweisen muss vorher breit
-   verteilt sein.
-8. Danach: Beleg-Upload-Prüfung auf Nutzerebene (Offene Frage 7), Datenschutz
-   ergänzen.
+7. **Scharfschalten**, erst mit Supabase Pro und den ersten Abos (Entscheidung
+   9): RLS-Änderung und Einladungsregel ausrollen, `enforce = true`,
+   `enforced_since` setzen. Mindestens eine App-Version mit den Hinweisen muss
+   vorher breit verteilt sein.
+8. Danach: Beleg-Upload-Prüfung auf Nutzerebene später prüfen (Entscheidung 7).
+   Die Datenschutzerklärung wird ergänzt, bevor Schritt 7 kommt.
 
-Zusammen etwa 8 bis 10 Arbeitstage, plus Wartezeit der Schattenphase.
+Zusammen etwa 9 bis 10 Arbeitstage (die Bibliothek spart Eigenbau, die
+Einladungsregel kostet einen halben Tag), plus Wartezeit der Schattenphase.
 
 ## Datenschutz
 
@@ -341,28 +365,24 @@ Gespeichert werden Kennung des Kaufs, Produkt, Ablauf und Konto-Verknüpfung, ke
 Zahlungsdaten. Gehört in die Datenschutzerklärung (zusammen mit dem Eintrag zu
 den Namen in `profiles`), bevor es scharf wird.
 
-## Offene Fragen an Pascal
+## Entscheidungen (03.12.2026)
 
-1. **Besitzer bei Pause:** Soll der Besitzer seine eigenen Geräte weiter
-   abgleichen (Vorschlag), oder pausiert der Bereich für alle?
-2. **Wer sieht was:** Reicht ein Hinweis in der App, oder soll bei Beginn der
-   Kulanz zusätzlich eine Mitteilung kommen (Mail/Push gibt es noch nicht)?
-3. **Kulanz bei Neustart:** Gilt beim Scharfschalten für jeden geteilten Bereich
-   mindestens 7 Tage ab Start (Vorschlag)?
-4. **Familienfreigabe** bei den Abos: aus (Vorschlag) oder soll sie gelten?
-5. **Ein Kauf, mehrere Konten:** Letzter gewinnt (Vorschlag), oder darf ein Kauf
-   nur einmal verknüpft werden und Umziehen läuft über dich?
-6. **Zahlendes Mitglied ist nicht der Besitzer** und der Besitzer hat nie Pro:
-   Das Teilen läuft, solange irgendwer zahlt. Soll der Besitzer dann trotzdem
-   Einladungen aussprechen dürfen? (Heute: Einladen nur mit eigenem Pro.)
-7. **Belege ohne Teilen:** Soll der Server Beleg-Uploads auch für einzelne
-   Nutzer von Pro abhängig machen? Das braucht dieselbe Verknüpfung, hat aber
-   mehr Folgen (falsch Gesperrte verlieren dann Belege hochladen).
-8. **Test-App** (`…elyrabudget.dev`): Hat sie eigene Produkte bei Apple? Wenn
-   ja, wäre eine zweite Benachrichtigungs-URL nötig; sonst verknüpft nur die
-   App.
-9. **Reihenfolge:** Soll die Prüfung vor oder nach den ersten Abos
-   (Supabase Pro) kommen? Empfehlung: Schatten-Phase jetzt, Scharfschalten erst
-   mit Supabase Pro und den ersten Abos.
-10. **Bibliothek:** Einverstanden mit Apples `app-store-server-library` als
-    Abhängigkeit statt Eigenbau?
+1. **Besitzer bei Pause:** Er gleicht seine eigenen Geräte weiter ab. Nur der
+   Abgleich mit anderen Personen pausiert.
+2. **Hinweise:** Nur in der App, vorerst keine Mail und kein Push.
+3. **Scharfschalten:** Mindestens 7 Tage Kulanz für jeden geteilten Bereich.
+   Danach die normale Regel: 7 Tage nach Ablauf von Pro, dann Pause, bis
+   irgendein Mitglied zahlt.
+4. **Familienfreigabe:** aus.
+5. **Ein Kauf, mehrere Konten:** Der letzte gewinnt.
+6. **Einladen:** Neue Einladungen setzen eigenes Pro des Besitzers voraus. Ein
+   bestehender Bereich läuft weiter, solange irgendein Mitglied zahlt.
+7. **Belege ohne Teilen:** vorerst kein Serverzwang, die App sperrt weiter selbst.
+   Später prüfen.
+8. **Test-App (`…elyrabudget.dev`) und ihre Produkte:** **Noch offen.** Pascal
+   klärt mit dem Release-Chat in App Store Connect, ob die Test-App eigene
+   Produkte hat. Wenn ja, ist eine zweite Benachrichtigungs-URL nötig; sonst
+   verknüpft nur die App.
+9. **Reihenfolge:** Schattenphase jetzt, Scharfschalten erst mit Supabase Pro und
+   den ersten Abos.
+10. **Bibliothek:** Apples `app-store-server-library`, kein Eigenbau.
