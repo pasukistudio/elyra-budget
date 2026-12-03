@@ -71,7 +71,7 @@ sealed interface Editor {
     data class Fixed(val existing: FixedCost?, val household: String?) : Editor
     data class Saving(val existing: Goal?, val household: String?, val fromFixed: FixedCost? = null, val asReserve: Boolean = false) : Editor
     data class Area(val existing: Household?, val month: java.time.YearMonth? = null) : Editor
-    data class Contribution(val goal: Goal) : Editor
+    data class Contribution(val goal: Goal, val withdrawal: Boolean = false) : Editor
     data class MonthlyBudget(val household: Household, val month: java.time.YearMonth) : Editor
 }
 
@@ -461,7 +461,7 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
 @Composable
 fun ContributionEditor(editor: Editor.Contribution, repo: Repository, onClose: () -> Unit) {
     var amount by remember { mutableStateOf("") }
-    var withdraw by remember { mutableStateOf(false) }
+    var withdraw by remember { mutableStateOf(editor.withdrawal) }
     var date by remember { mutableStateOf(LocalDate.now()) }
     var note by remember { mutableStateOf("") }
     val value = parseAmount(amount)

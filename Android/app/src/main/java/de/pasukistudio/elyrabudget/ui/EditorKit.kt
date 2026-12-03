@@ -112,7 +112,7 @@ fun EditorPage(
 }
 
 @Composable
-private fun BarPill(text: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun BarPill(text: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick, enabled = enabled, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer,
         shadowElevation = 3.dp, modifier = modifier.heightIn(min = 44.dp),
