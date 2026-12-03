@@ -1,7 +1,6 @@
 package de.pasukistudio.elyrabudget.ui
 
 import android.content.Intent
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -92,6 +91,11 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Email),
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    Text(
+                        "Mit Apple angelegt? Gib dieselbe E-Mail-Adresse ein. Hast du bei Apple „E-Mail verbergen“ gewählt, " +
+                            "gib die Relay-Adresse aus den Apple-Einstellungen ein.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     if (!codeSent) {
                         Button(
                             enabled = email.contains("@") && !busy,
@@ -123,13 +127,6 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
                         ) { Text("Anmelden") }
                         TextButton(onClick = { codeSent = false; code = "" }) { Text("Andere Adresse") }
                     }
-                    OutlinedButton(
-                        onClick = {
-                            // Die Anmeldung läuft im Browser, danach kehrt die App über den Link zurück.
-                            CustomTabsIntent.Builder().build().launchUrl(context, vm.oauthUri("apple"))
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Mit Apple anmelden") }
                     (error ?: authError)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 } else {
                     Text(current.email ?: "Angemeldet")

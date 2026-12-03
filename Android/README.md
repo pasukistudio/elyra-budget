@@ -30,7 +30,7 @@ einen Eintrag in `Table.columns` und im Modell.
 
 ## Was geht, was fehlt
 
-Geht: Ohne Konto benutzen; Anmeldung per E-Mail-Code und im Browser (Apple); Abgleich mit dem Konto
+Geht: Ohne Konto benutzen; Anmeldung per E-Mail-Code; Abgleich mit dem Konto
 (auch mit iOS), Teilen per Einladungscode, Konto löschen, Name/Darstellung/Farbe folgen dem Konto;
 Einführung und "Was ist neu"; Übersicht mit Begrüßung, Budgetstatus, Ausgabenverteilung und dem
 Hinweis auf die Monatsauswertung; Buchungen mit Suche, Filter, Tagesgruppen, Wischen zum Löschen und
@@ -60,8 +60,8 @@ Geprüft auf dem Emulator, gegen das echte Supabase-Projekt, mit einem eigenen T
 Noch nicht geprüft:
 
 - Abgleich mit der iPhone-App und zwei Geräte, die gleichzeitig ändern.
-- Anmeldung mit Apple im Browser (braucht die Services-ID, siehe unten) und ob ein Apple-Konto mit
-  Relay-Adresse und ein E-Mail-Konto zusammenlaufen.
+- Ob ein mit Apple und "E-Mail verbergen" angelegtes Konto mit der Relay-Adresse auf Android ankommt.
+  Mit Apple und echter Adresse landet man per E-Mail-Code im selben Konto, das wurde geprüft.
 - Eine Sicherung von iOS auf Android und zurück.
 - Der Kauf in Google Play, Benachrichtigungen im Hintergrund und die Bewertungsabfrage (die Play-Bibliothek
   zeigt sie nur in Test-Tracks und Store-Versionen).
@@ -73,11 +73,10 @@ Nach dem Einspielen einer Sicherung kann die Schutzgrenze gegen Massenlöschunge
 ## Vor dem ersten echten Einsatz (macht der Kontoinhaber)
 
 1. **E-Mail-Anmeldung:** läuft. Das Limit liegt bei 30 Mails pro Stunde.
-2. **Apple im Browser:** `elyrabudget://login` steht schon unter "Redirect URLs". Bei Apple eine Services-ID anlegen (Return URL
-   `https://kebnrmyeyirwlpepqgxu.supabase.co/auth/v1/callback`), ihre ID bei Supabase im Apple-Provider
-   zu den bestehenden Client-IDs hinzufügen (kommagetrennt) und das Secret mit dem Schlüssel erzeugen.
-   Das Secret läuft alle sechs Monate ab. Wer sich schon auf dem iPhone mit Apple angemeldet hat, bekommt
-   so dasselbe Konto.
+2. **Apple im Browser:** vorerst weggelassen, die Android-App hat keinen Apple-Knopf. Der Redirect
+   `elyrabudget://login` steht trotzdem schon unter "Redirect URLs". Soll es später kommen: Services-ID bei Apple
+   anlegen (Return URL `https://kebnrmyeyirwlpepqgxu.supabase.co/auth/v1/callback`), ihre ID bei Supabase im
+   Apple-Provider zu den Client-IDs hinzufügen und das Secret erzeugen (läuft alle sechs Monate ab).
 3. **Play Store:** Signierschlüssel anlegen (Play App Signing), Datenschutzerklärung und Angaben zur
    Datensicherheit, Konto-Löschung im Store-Eintrag nennen.
 4. **Pro in der Play Console:** Abos `de.pasukistudio.elyrabudget.pro.monthly` und `.pro.yearly` (je ein Basisplan mit
