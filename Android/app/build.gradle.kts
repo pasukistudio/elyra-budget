@@ -1,8 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
+
+// Upload-Schlüssel für Google Play. Die Zugangsdaten liegen außerhalb des Repos (Pfad in der Umgebungsvariable
+// ELYRA_SIGNING_PROPERTIES, sonst ~/.elyra-budget-signing/signing.properties). Fehlt die Datei, etwa in der CI,
+// wird die Release-Variante unsigniert gebaut.
+val signingFile = File(System.getenv("ELYRA_SIGNING_PROPERTIES") ?: "${System.getProperty("user.home")}/.elyra-budget-signing/signing.properties")
+val signingProperties = Properties().apply { if (signingFile.exists()) signingFile.inputStream().use { load(it) } }
 
 android {
     namespace = "de.pasukistudio.elyrabudget"
@@ -18,9 +26,21 @@ android {
         manifestPlaceholders["authScheme"] = "elyrabudget"
     }
 
+    signingConfigs {
+        if (signingProperties.containsKey("storeFile")) {
+            create("upload") {
+                storeFile = file(signingProperties.getProperty("storeFile"))
+                storePassword = signingProperties.getProperty("storePassword")
+                keyAlias = signingProperties.getProperty("keyAlias")
+                keyPassword = signingProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfigs.findByName("upload")?.let { signingConfig = it }
         }
     }
     compileOptions {
