@@ -323,6 +323,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         budgetId: String? = null,
         setBudget: Boolean = false,
         note: String? = null,
+        setFixedCost: Boolean = false,
     ) {
         val id = existing?.id ?: newId()
         val old = store.get(Table.SAVINGS_GOALS, id)
@@ -333,7 +334,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "id" to F.s(id),
                 "household_id" to F.s(household),
                 "budget_id" to F.s(if (setBudget) budgetId else old?.str("budget_id")),
-                "fixed_cost_id" to F.s(fixedCostId ?: old?.str("fixed_cost_id")),
+                "fixed_cost_id" to F.s(if (setFixedCost) fixedCostId else (fixedCostId ?: old?.str("fixed_cost_id"))),
                 "name" to F.s(name.trim()),
                 "type" to F.s(if (isReserve) "reserve" else "goal"),
                 "target_amount" to F.n(target),
