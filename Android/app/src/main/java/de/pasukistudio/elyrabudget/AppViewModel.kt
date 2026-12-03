@@ -179,6 +179,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             receipts.clear()
         } else if (owner == null && repo.isPristine() && backend.householdIds().isNotEmpty()) {
             repo.removePristineHousehold()
+        } else if (owner == null) {
+            de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount(repo, backend)
         }
         settings.dataOwner = user
     }
