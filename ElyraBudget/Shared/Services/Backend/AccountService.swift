@@ -172,17 +172,35 @@ final class AccountService {
             report(error)
             return
         }
+        let defaults = UserDefaults.standard
+        let wasAutomatic = defaults.bool(forKey: SyncCoordinator.automaticKey)
+        var ownHouseholds: [UUID] = []
         let deleted = await perform {
             let user = try await client.auth.session.user.id
-            UserDefaults.standard.set(false, forKey: SyncCoordinator.automaticKey)
-            // Files are not removed with the database rows.
-            try await SupabaseSyncBackend().deleteReceiptsOfOwnHouseholds()
+            let backend = SupabaseSyncBackend()
+            // Only read here: nothing on the server goes before the account does.
+            ownHouseholds = try await backend.soleMemberHouseholds()
+            // A sync must not upload into the account while it is deleted.
+            defaults.set(false, forKey: SyncCoordinator.automaticKey)
             try await client.rpc("delete_account").execute()
             SyncStateStore(user: user).remove()
             SwitchStage.forgetAccount()
             SyncCoordinator.shared.forgetLastRun()
+            // Files are not removed with the database rows. Only now, and the
+            // account is gone either way, so a failure is only logged.
+            for household in ownHouseholds {
+                do {
+                    try await backend.deleteReceipts(of: household)
+                } catch {
+                    AppLogger.persistence.error("Belege konnten nicht entfernt werden: \(error.localizedDescription)")
+                }
+            }
             // The server session is already gone with the account.
             try? await client.auth.signOut(scope: .local)
+        }
+        if !deleted {
+            // Nothing was deleted: the automatic sync goes on as before.
+            defaults.set(wasAutomatic, forKey: SyncCoordinator.automaticKey)
         }
         if deleted, revocation == .failed {
             errorMessage = AppleRevocation.manualHint
