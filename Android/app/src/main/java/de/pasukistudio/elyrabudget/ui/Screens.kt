@@ -63,7 +63,7 @@ fun MonthSwitcher(month: YearMonth, onChange: (YearMonth) -> Unit) {
 }
 
 @Composable
-private fun MonthPickerDialog(month: YearMonth, onPick: (YearMonth) -> Unit, onClose: () -> Unit) {
+internal fun MonthPickerDialog(month: YearMonth, onPick: (YearMonth) -> Unit, onClose: () -> Unit) {
     var year by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(month.year) }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onClose,
@@ -159,7 +159,6 @@ fun OverviewScreen(
                 }
             }
         }
-        item { MonthSwitcher(month, onMonth) }
         item {
             val tone = if (limit.signum() > 0) Ios.status(progress, green, orange) else MaterialTheme.colorScheme.primary
             val single = households.singleOrNull()
@@ -329,7 +328,6 @@ fun TransactionsScreen(
     val total = items.fold(BigDecimal.ZERO) { sum, t -> sum + t.signed }
     val groups = items.groupBy { it.date }.toSortedMap(compareByDescending<LocalDate> { it })
     LazyColumn(Modifier.fillMaxSize()) {
-        item { MonthSwitcher(month, onMonth) }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.OutlinedTextField(
@@ -440,13 +438,10 @@ private fun FilterLine(title: String, selected: Boolean, onClick: () -> Unit) {
 // MARK: - Budgets
 
 @Composable
-fun BudgetsScreen(snapshot: Snapshot, selected: String?, month: YearMonth, onMonth: (YearMonth) -> Unit, onEdit: (Editor) -> Unit, onOpen: (de.pasukistudio.elyrabudget.data.Budget) -> Unit = { onEdit(Editor.BudgetItem(it, null)) }, onReorder: (List<String>) -> Unit = {}) {
+fun BudgetsScreen(snapshot: Snapshot, selected: String?, month: YearMonth, onMonth: (YearMonth) -> Unit, onEdit: (Editor) -> Unit, onOpen: (de.pasukistudio.elyrabudget.data.Budget) -> Unit = { onEdit(Editor.BudgetItem(it, null)) }, onReorder: (List<String>) -> Unit = {}, sorting: Boolean = false, onSorting: (Boolean) -> Unit = {}) {
     val items = snapshot.budgets.filter { (selected == null || it.householdId == selected) && !it.isArchived }
-    var sorting by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    if (sorting) ReorderDialog("Budgets sortieren", items.map { it.id to it.name }, { onReorder(it); sorting = false }, { sorting = false })
+    if (sorting) ReorderDialog("Budgets verwalten", items.map { it.id to it.name }, { onReorder(it); onSorting(false) }, { onSorting(false) })
     LazyColumn(Modifier.fillMaxSize()) {
-        item { MonthSwitcher(month, onMonth) }
-        if (items.size > 1) item { Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) { TextButton(onClick = { sorting = true }) { Text("Sortieren") } } }
         if (items.isEmpty()) item { EmptyHint("Noch keine Budgets.\nMit + legst du eins an.") }
         items(items, key = { it.id }) { budget ->
             val usage = snapshot.budgetUsage(budget.id, month)
@@ -563,10 +558,9 @@ fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, on
 // MARK: - Sparen
 
 @Composable
-fun SavingsScreen(snapshot: Snapshot, selected: String?, onEdit: (Editor) -> Unit, onOpen: (String) -> Unit = { id -> snapshot.goal(id)?.let { onEdit(Editor.Contribution(it)) } }, onReorder: (List<String>) -> Unit = {}) {
+fun SavingsScreen(snapshot: Snapshot, selected: String?, onEdit: (Editor) -> Unit, onOpen: (String) -> Unit = { id -> snapshot.goal(id)?.let { onEdit(Editor.Contribution(it)) } }, onReorder: (List<String>) -> Unit = {}, sorting: Boolean = false, onSorting: (Boolean) -> Unit = {}) {
     val items = snapshot.goals.filter { (selected == null || it.householdId == selected) && !it.isArchived }
-    var sorting by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    if (sorting) ReorderDialog("Sparziele sortieren", items.map { it.id to it.name }, { onReorder(it); sorting = false }, { sorting = false })
+    if (sorting) ReorderDialog("Sparen verwalten", items.map { it.id to it.name }, { onReorder(it); onSorting(false) }, { onSorting(false) })
     val saved = items.fold(BigDecimal.ZERO) { sum, g -> sum + g.saved }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
@@ -576,7 +570,6 @@ fun SavingsScreen(snapshot: Snapshot, selected: String?, onEdit: (Editor) -> Uni
                 Text("${items.size} Sparziele und Rücklagen", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (items.size > 1) item { Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) { TextButton(onClick = { sorting = true }) { Text("Sortieren") } } }
         if (items.isEmpty()) item { EmptyHint("Noch keine Sparziele.\nMit + legst du eins an.") }
         items(items, key = { it.id }) { goal ->
             Card(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), onClick = { onOpen(goal.id) }) {

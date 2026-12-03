@@ -5,6 +5,28 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EventRepeat
+import androidx.compose.material.icons.filled.NorthEast
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Timeline
+import androidx.compose.material.icons.filled.TrackChanges
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Autorenew
@@ -109,116 +131,137 @@ fun ElyraApp(vm: AppViewModel) {
     } else if (showAccount) {
         AccountScreen(vm, onBack = { showAccount = false }, onEdit = { editor = it })
     } else {
-        Scaffold(
-            snackbarHost = { SnackbarHost(snackbar) },
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Box {
-                            TextButton(onClick = { pickerOpen = true }) {
-                                Text(snapshot.household(selected)?.name ?: "Alle Bereiche")
-                                Icon(Icons.Filled.ArrowDropDown, null)
-                            }
-                            DropdownMenu(expanded = pickerOpen, onDismissRequest = { pickerOpen = false }) {
-                                DropdownMenuItem(text = { Text("Alle Bereiche") }, onClick = { vm.selectedHousehold.value = null; pickerOpen = false })
-                                for (household in snapshot.households.filter { !it.isArchived }) {
-                                    DropdownMenuItem(text = { Text(household.name) }, onClick = { vm.selectedHousehold.value = household.id; pickerOpen = false })
-                                }
-                                androidx.compose.material3.HorizontalDivider()
-                                snapshot.household(selected)?.let { current ->
-                                    DropdownMenuItem(text = { Text("„${current.name}“ bearbeiten") }, onClick = { pickerOpen = false; editor = Editor.Area(current) })
-                                }
-                                DropdownMenuItem(text = { Text("Neuer Bereich") }, onClick = { pickerOpen = false; editor = Editor.Area(null) })
-                                DropdownMenuItem(text = { Text("Bereiche verwalten") }, onClick = { pickerOpen = false; showAccount = true })
-                                DropdownMenuItem(text = { Text("Einstellungen") }, onClick = { pickerOpen = false; showAccount = true })
-                            }
+        var budgetSort by remember { mutableStateOf(false) }
+        var goalSort by remember { mutableStateOf(false) }
+        val activeAreas = snapshot.households.filter { !it.isArchived }
+        // Wie in der iOS-App ist immer ein Bereich gewählt.
+        LaunchedEffect(activeAreas.map { it.id }, selected) {
+            if (selected == null) activeAreas.firstOrNull()?.let { vm.selectedHousehold.value = it.id }
+        }
+        val current = snapshot.household(selected)
+        Box(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.background)) {
+            Column(Modifier.fillMaxSize()) {
+                // Kopfleiste: Bereichsmenü links, Monat in der Mitte, Aktionen rechts.
+                Row(
+                    Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+                ) {
+                    Box {
+                        RoundBarButton(current?.name ?: "Bereich auswählen", { pickerOpen = true }) {
+                            Icon(
+                                Icons2.of(current?.iconName ?: "person.2.fill"), null,
+                                tint = current?.let { hex(it.colorHex) } ?: androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
-                    },
-                    actions = {
-                        if (tab == 1) TransactionsMenu(vm, onNewTransaction = { editor = Editor.Transaction(null, selected) })
-                        Box {
-                            IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.MoreVert, "Mehr") }
-                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                DropdownMenuItem(text = { Text("Statistiken") }, onClick = { menuOpen = false; sub = "stats" })
-                                DropdownMenuItem(text = { Text("Archiv") }, onClick = { menuOpen = false; sub = "archive" })
-                            }
-                        }
-                        if (session != null) {
-                            IconButton(onClick = { showAccount = true }) {
-                                Icon(
-                                    when {
-                                        status.running -> Icons.Filled.Sync
-                                        status.problems.isNotEmpty() -> Icons.Filled.CloudOff
-                                        else -> Icons.Filled.CloudDone
+                        DropdownMenu(expanded = pickerOpen, onDismissRequest = { pickerOpen = false }) {
+                            for (household in activeAreas) {
+                                DropdownMenuItem(
+                                    text = { Text(household.name) },
+                                    leadingIcon = {
+                                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                            Icon(Icons.Filled.Check, null, Modifier.size(18.dp), tint = if (household.id == selected) androidx.compose.material3.MaterialTheme.colorScheme.onSurface else androidx.compose.ui.graphics.Color.Transparent)
+                                            Spacer(Modifier.width(8.dp))
+                                            Icon(Icons2.of(household.iconName), null, tint = hex(household.colorHex))
+                                        }
                                     },
-                                    "Konto",
+                                    onClick = { vm.selectedHousehold.value = household.id; pickerOpen = false },
                                 )
                             }
-                        } else {
-                            IconButton(onClick = { showAccount = true }) { Icon(Icons.Filled.AccountCircle, "Konto") }
+                            androidx.compose.material3.HorizontalDivider()
+                            current?.let { area ->
+                                DropdownMenuItem(text = { Text("„${area.name}“ bearbeiten") }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { pickerOpen = false; editor = Editor.Area(area) })
+                            }
+                            DropdownMenuItem(text = { Text("Neuen Bereich hinzufügen") }, leadingIcon = { Icon(Icons.Filled.Add, null) }, onClick = { pickerOpen = false; editor = Editor.Area(null) })
+                            DropdownMenuItem(text = { Text("Bereiche verwalten") }, leadingIcon = { Icon(Icons.Filled.Tune, null) }, onClick = { pickerOpen = false; showAccount = true })
+                            DropdownMenuItem(text = { Text("Einstellungen") }, leadingIcon = { Icon(Icons.Filled.Settings, null) }, onClick = { pickerOpen = false; showAccount = true })
                         }
+                    }
+                    MonthControl(month, { vm.month.value = it })
+                    Box {
+                        val newTransaction = { editor = Editor.Transaction(null, selected) }
+                        when (tab) {
+                            1 -> TransactionsMenu(vm, onNewTransaction = newTransaction) { open ->
+                                RoundBarButton("Buchungsaktionen", open) { PlusIcon() }
+                            }
+                            4 -> RoundBarButton("Fixkosten erstellen", { editor = Editor.Fixed(null, selected) }) { PlusIcon() }
+                            else -> {
+                                RoundBarButton(
+                                    when (tab) { 0 -> "Schnellaktionen"; 2 -> "Budgetaktionen"; else -> "Sparaktionen" },
+                                    { menuOpen = true },
+                                ) { PlusIcon() }
+                                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                    when (tab) {
+                                        0 -> {
+                                            DropdownMenuItem(text = { Text("Statistiken") }, leadingIcon = { Icon(Icons.Filled.Timeline, null) }, onClick = { menuOpen = false; sub = "stats" })
+                                            androidx.compose.material3.HorizontalDivider()
+                                            DropdownMenuItem(text = { Text("Neue Buchung") }, leadingIcon = { Icon(Icons.Filled.NorthEast, null) }, onClick = { menuOpen = false; newTransaction() })
+                                            DropdownMenuItem(text = { Text("Neues Budget") }, leadingIcon = { Icon(Icons.Filled.BarChart, null) }, onClick = { menuOpen = false; editor = Editor.BudgetItem(null, selected) })
+                                            DropdownMenuItem(text = { Text("Neue Fixkosten") }, leadingIcon = { Icon(Icons.Filled.EventRepeat, null) }, onClick = { menuOpen = false; tab = 4; editor = Editor.Fixed(null, selected) })
+                                            DropdownMenuItem(text = { Text("Neues Sparziel") }, leadingIcon = { Icon(Icons.Filled.TrackChanges, null) }, onClick = { menuOpen = false; tab = 3; editor = Editor.Saving(null, selected) })
+                                            DropdownMenuItem(text = { Text("Neue freie Rücklage") }, leadingIcon = { Icon(Icons.Filled.Payments, null) }, onClick = { menuOpen = false; tab = 3; editor = Editor.Saving(null, selected, asReserve = true) })
+                                        }
+                                        2 -> {
+                                            DropdownMenuItem(text = { Text("Neues Budget") }, leadingIcon = { Icon(Icons.Filled.Add, null) }, onClick = { menuOpen = false; editor = Editor.BudgetItem(null, selected) })
+                                            DropdownMenuItem(text = { Text("Budgets verwalten") }, leadingIcon = { Icon(Icons.Filled.SwapVert, null) }, onClick = { menuOpen = false; budgetSort = true })
+                                            androidx.compose.material3.HorizontalDivider()
+                                            DropdownMenuItem(text = { Text("Archivierte Budgets") }, leadingIcon = { Icon(Icons.Filled.Archive, null) }, onClick = { menuOpen = false; sub = "archive" })
+                                        }
+                                        else -> {
+                                            DropdownMenuItem(text = { Text("Neues Sparziel") }, leadingIcon = { Icon(Icons.Filled.TrackChanges, null) }, onClick = { menuOpen = false; editor = Editor.Saving(null, selected) })
+                                            DropdownMenuItem(text = { Text("Neue freie Rücklage") }, leadingIcon = { Icon(Icons.Filled.Payments, null) }, onClick = { menuOpen = false; editor = Editor.Saving(null, selected, asReserve = true) })
+                                            DropdownMenuItem(text = { Text("Verwalten") }, leadingIcon = { Icon(Icons.Filled.SwapVert, null) }, onClick = { menuOpen = false; goalSort = true })
+                                            androidx.compose.material3.HorizontalDivider()
+                                            DropdownMenuItem(text = { Text("Archiv") }, leadingIcon = { Icon(Icons.Filled.Archive, null) }, onClick = { menuOpen = false; sub = "archive" })
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                var drag by remember { mutableStateOf(0f) }
+                Box(
+                    Modifier.weight(1f).fillMaxWidth().pointerInput(tab, month) {
+                        if (tab <= 2) detectHorizontalDragGestures(
+                            onDragStart = { drag = 0f },
+                            onDragEnd = {
+                                if (drag > 160f) vm.month.value = month.minusMonths(1)
+                                else if (drag < -160f) vm.month.value = month.plusMonths(1)
+                            },
+                        ) { _, amount -> drag += amount }
                     },
-                )
-            },
-            bottomBar = {
-                NavigationBar {
-                    tabs.forEachIndexed { index, item ->
-                        NavigationBarItem(
-                            selected = tab == index, onClick = { tab = index },
-                            icon = { Icon(item.icon, item.title) }, label = { Text(item.title, maxLines = 1) },
-                        )
-                    }
-                }
-            },
-            floatingActionButton = {
-                if (snapshot.households.any { !it.isArchived }) {
-                    FloatingActionButton(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.primary, contentColor = androidx.compose.ui.graphics.Color.White, onClick = {
-                        editor = when (tab) {
-                            2 -> Editor.BudgetItem(null, selected)
-                            3 -> Editor.Saving(null, selected)
-                            4 -> Editor.Fixed(null, selected)
-                            else -> Editor.Transaction(null, selected)
+                ) {
+                    // Unten bleibt Platz für die schwebende Tableiste.
+                    Box(Modifier.fillMaxSize().padding(bottom = 88.dp)) {
+                        when (tab) {
+                            0 -> {
+                                val values by vm.settings.values.collectAsState()
+                                val pro by vm.isPro.collectAsState()
+                                var dismissed by remember { mutableStateOf(vm.settings.dismissedReview) }
+                                val today = java.time.LocalDate.now()
+                                val lastMonth = java.time.YearMonth.from(today).minusMonths(1)
+                                val lastMonthHasData = snapshot.transactions.any {
+                                    java.time.YearMonth.from(it.bookedAt.atZone(java.time.ZoneId.systemDefault())) == lastMonth
+                                }
+                                val reviewKey = de.pasukistudio.elyrabudget.pro.ProMoments.monthReviewKey(today, dismissed, pro, lastMonthHasData)
+                                OverviewScreen(
+                                    snapshot, vm.repo, selected, month, { vm.month.value = it }, { editor = it }, { tab = it },
+                                    name = values.name, reviewKey = reviewKey,
+                                    onReview = { sub = "stats" },
+                                    onDismissReview = { reviewKey?.let { dismissed = it; vm.settings.dismissedReview = it } },
+                                )
+                            }
+                            1 -> TransactionsScreen(snapshot, selected, month, { vm.month.value = it }, { editor = it }, { vm.repo.deleteTransaction(it) })
+                            2 -> BudgetsScreen(snapshot, selected, month, { vm.month.value = it }, { editor = it }, { sub = "budget:" + it.id }, { vm.repo.reorder(de.pasukistudio.elyrabudget.data.Table.BUDGETS, it) }, budgetSort) { budgetSort = it }
+                            3 -> SavingsScreen(snapshot, selected, { editor = it }, { sub = "goal:" + it }, { vm.repo.reorder(de.pasukistudio.elyrabudget.data.Table.SAVINGS_GOALS, it) }, goalSort) { goalSort = it }
+                            else -> FixedCostsScreen(snapshot, vm.repo, selected, { editor = it })
                         }
-                    }) { Icon(Icons.Filled.Add, "Neu") }
-                }
-            },
-        ) { padding ->
-            var drag by remember { mutableStateOf(0f) }
-            Box(
-                Modifier.padding(padding).fillMaxSize().pointerInput(tab, month) {
-                    if (tab <= 2) detectHorizontalDragGestures(
-                        onDragStart = { drag = 0f },
-                        onDragEnd = {
-                            if (drag > 160f) vm.month.value = month.minusMonths(1)
-                            else if (drag < -160f) vm.month.value = month.plusMonths(1)
-                        },
-                    ) { _, amount -> drag += amount }
-                },
-            ) {
-                when (tab) {
-                    0 -> {
-                        val values by vm.settings.values.collectAsState()
-                        val pro by vm.isPro.collectAsState()
-                        var dismissed by remember { mutableStateOf(vm.settings.dismissedReview) }
-                        val today = java.time.LocalDate.now()
-                        val lastMonth = java.time.YearMonth.from(today).minusMonths(1)
-                        val lastMonthHasData = snapshot.transactions.any {
-                            java.time.YearMonth.from(it.bookedAt.atZone(java.time.ZoneId.systemDefault())) == lastMonth
-                        }
-                        val reviewKey = de.pasukistudio.elyrabudget.pro.ProMoments.monthReviewKey(today, dismissed, pro, lastMonthHasData)
-                        OverviewScreen(
-                            snapshot, vm.repo, selected, month, { vm.month.value = it }, { editor = it }, { tab = it },
-                            name = values.name, reviewKey = reviewKey,
-                            onReview = { sub = "stats" },
-                            onDismissReview = { reviewKey?.let { dismissed = it; vm.settings.dismissedReview = it } },
-                        )
                     }
-                    1 -> TransactionsScreen(snapshot, selected, month, { vm.month.value = it }, { editor = it }, { vm.repo.deleteTransaction(it) })
-                    2 -> BudgetsScreen(snapshot, selected, month, { vm.month.value = it }, { editor = it }, { sub = "budget:" + it.id }, { vm.repo.reorder(de.pasukistudio.elyrabudget.data.Table.BUDGETS, it) })
-                    3 -> SavingsScreen(snapshot, selected, { editor = it }, { sub = "goal:" + it }, { vm.repo.reorder(de.pasukistudio.elyrabudget.data.Table.SAVINGS_GOALS, it) })
-                    else -> FixedCostsScreen(snapshot, vm.repo, selected, { editor = it })
                 }
             }
+            FloatingTabBar(tab, { tab = it }, Modifier.align(androidx.compose.ui.Alignment.BottomCenter).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 8.dp))
+            SnackbarHost(snackbar, Modifier.align(androidx.compose.ui.Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 96.dp))
         }
     }
 

@@ -114,7 +114,7 @@ private fun MessageDialog(title: String, text: String, onClose: () -> Unit) {
  * wiederkehrende Buchungen. Exportiert wird, was die Liste gerade zeigt: Bereich und Monat.
  */
 @Composable
-fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit) {
+fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @Composable (open: () -> Unit) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snapshot by vm.snapshot.collectAsState()
@@ -163,7 +163,7 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit) {
     }
 
     Box {
-        IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, "Import und Export") }
+        trigger { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
                 text = { Text("Neue Buchung") }, leadingIcon = { Icon(Icons.Filled.Add, null) },
