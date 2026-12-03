@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -272,59 +273,68 @@ internal fun nextOccurrence(last: LocalDate, today: LocalDate): LocalDate {
     return last.plusMonths(months)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RecurringTransactionsDialog(vm: AppViewModel, snapshot: Snapshot, selected: String?, onClose: () -> Unit) {
     val candidates = remember(snapshot, selected) {
         RecurringDetector.detect(snapshot.transactions.filter { selected == null || it.householdId == selected })
     }
     var added by remember { mutableStateOf(setOf<String>()) }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            topBar = {
-                TopAppBar(
-                    title = { Text("Wiederkehrende Buchungen") },
-                    navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Schließen") } },
-                )
-            },
-        ) { padding ->
-            if (candidates.isEmpty()) {
-                Column(Modifier.padding(padding).fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Filled.Autorenew, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(40.dp))
-                    Gap(12)
-                    Text("Keine Muster gefunden", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Sobald eine Ausgabe regelmäßig wiederkehrt, wird sie hier vorgeschlagen.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
-                    )
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+        val dark = LocalDark.current
+        androidx.compose.runtime.SideEffect {
+            window?.let { androidx.core.view.WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = !dark }
+        }
+        androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                    BarPill("Schließen", true, onClose, Modifier.align(Alignment.CenterStart))
+                    Text("Wiederkehrende Buchungen", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 100.dp))
                 }
-            } else {
-                LazyColumn(Modifier.padding(padding).fillMaxSize()) {
-                    items(candidates, key = { it.householdId + it.title.lowercase() }) { candidate ->
-                        val done = candidate.title in added
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Box(
-                                Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
-                                contentAlignment = Alignment.Center,
-                            ) { Icon(Icons.Filled.Autorenew, null, tint = MaterialTheme.colorScheme.primary) }
-                            Column(Modifier.weight(1f)) {
-                                Text(candidate.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                                Text(
-                                    "${candidate.occurrences} Buchungen · ungefähr monatlich",
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(money(candidate.amount), fontWeight = FontWeight.SemiBold)
-                                TextButton(enabled = !done, onClick = {
-                                    addFixedCost(vm, candidate)
-                                    added = added + candidate.title
-                                }) { Text(if (done) "Hinzugefügt" else "Als Fixkosten übernehmen", style = MaterialTheme.typography.labelMedium) }
+                if (candidates.isEmpty()) {
+                    Column(Modifier.weight(1f).fillMaxWidth().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Filled.Autorenew, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(40.dp))
+                        Gap(12)
+                        Text("Keine Muster gefunden", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Gap(4)
+                        Text(
+                            "Sobald eine Ausgabe regelmäßig wiederkehrt, wird sie hier vorgeschlagen.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    }
+                } else {
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp)) {
+                        FormCard {
+                            candidates.forEachIndexed { index, candidate ->
+                                val done = candidate.title in added
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Icon(Icons.Filled.Autorenew, null, tint = MaterialTheme.colorScheme.primary)
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(candidate.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                        Text(
+                                            "${candidate.occurrences} Buchungen · ungefähr monatlich",
+                                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(money(candidate.amount), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                        Text(
+                                            if (done) "Hinzugefügt" else "Als Fixkosten übernehmen",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (done) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.clickable(enabled = !done) {
+                                                addFixedCost(vm, candidate)
+                                                added = added + candidate.title
+                                            },
+                                        )
+                                    }
+                                }
+                                if (index < candidates.lastIndex) FormDivider()
                             }
                         }
                     }
