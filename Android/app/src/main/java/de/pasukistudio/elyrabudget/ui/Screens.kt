@@ -24,6 +24,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.EventRepeat
+import androidx.compose.material.icons.filled.NorthEast
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.filled.SouthWest
+import androidx.compose.material.icons.outlined.EventRepeat
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -143,8 +152,12 @@ fun OverviewScreen(
     val pending = repo.pendingManualBookings(month.atEndOfMonth().coerceAtMost(LocalDate.now()))
         .filter { (c, _) -> households.any { it.id == c.householdId } }
     val recent = snapshot.transactions.filter { t -> households.any { it.id == t.householdId } && YearMonth.from(t.date) == month }.take(5)
-    val goals = snapshot.goals.filter { g -> !g.isArchived && households.any { it.id == g.householdId } }
-        .sortedWith(compareBy({ it.targetDate == null }, { it.targetDate }, { it.progress })).take(3)
+    val allGoals = snapshot.goals.filter { g -> !g.isArchived && households.any { it.id == g.householdId } }
+    val goals = allGoals.sortedWith(compareBy({ it.targetDate == null }, { it.targetDate }, { it.progress })).take(3)
+    val booked = snapshot.transactions.mapNotNull { if (it.fixedCostId != null && it.fixedCostOccurrence != null) it.fixedCostId to it.fixedCostOccurrence else null }.toSet()
+    val upcoming = snapshot.fixedCosts.filter { c -> !c.isPaused && households.any { it.id == c.householdId } }
+        .flatMap { c -> c.occurrences(month.atEndOfMonth(), month.atDay(1)).filter { (c.id to it) !in booked }.map { c to it } }
+        .sortedBy { it.second }.take(3)
 
     LazyColumn(Modifier.fillMaxSize()) {
         item { Greeting(name) }
@@ -160,7 +173,7 @@ fun OverviewScreen(
             }
         }
         item {
-            val tone = if (limit.signum() > 0) Ios.status(progress, green, orange) else MaterialTheme.colorScheme.primary
+            val tone = Ios.status(progress, green, orange)
             val single = households.singleOrNull()
             val pager = androidx.compose.foundation.pager.rememberPagerState { 2 }
             val spend = snapshot.budgets.filter { b -> !b.isArchived && households.any { it.id == b.householdId } }
@@ -169,46 +182,56 @@ fun OverviewScreen(
             val slices = (if (spend.size > 4) spend.take(3) + Triple("Weitere", spend.drop(3).fold(BigDecimal.ZERO) { a, t -> a + t.second }, Color.Gray) else spend)
                 .map { Slice(it.first, it.second.toDouble(), it.third) }
             Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.fillMaxWidth().height(260.dp)) { page ->
-                    Card(Modifier.fillMaxSize(), radius = 24.dp, padding = 20.dp) {
+                androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.fillMaxWidth().height(if (limit.signum() > 0) 260.dp else 292.dp)) { page ->
+                    Card(Modifier.fillMaxSize(), radius = 24.dp, padding = 20.dp, outline = true) {
                         if (page == 0) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Budgetstatus", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                Icon(Icons.Filled.BarChart, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+                                Text("Budgetstatus", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(start = 8.dp))
                                 single?.let {
-                                    androidx.compose.material3.OutlinedButton(
+                                    androidx.compose.material3.FilledTonalButton(
                                         onClick = { onEdit(Editor.MonthlyBudget(it, month)) },
+                                        colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+                                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), contentColor = MaterialTheme.colorScheme.primary,
+                                        ),
                                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                                    ) { Text(if (limit.signum() > 0) "Anpassen" else "Festlegen", style = MaterialTheme.typography.labelMedium) }
+                                        modifier = Modifier.height(32.dp),
+                                    ) {
+                                        Icon(Icons.Filled.Edit, null, modifier = Modifier.size(12.dp))
+                                        Text(if (limit.signum() > 0) "Anpassen" else "Festlegen", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp))
+                                    }
                                 }
                             }
                             Text(single?.name ?: "Alle Bereiche", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(if (limit.signum() > 0) title else "Kein Monatsbudget", style = MaterialTheme.typography.titleSmall, color = tone, fontWeight = FontWeight.SemiBold)
+                                    Text(title, style = MaterialTheme.typography.titleSmall, color = tone, fontWeight = FontWeight.SemiBold)
                                     Text(
-                                        money(if (limit.signum() > 0) available else used), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold,
-                                        color = if (limit.signum() > 0 && available.signum() < 0) Ios.red() else Color.Unspecified, maxLines = 1,
+                                        money(available), fontSize = 34.sp, fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
                                     )
                                     Text(
-                                        if (limit.signum() <= 0) "in diesem Monat ausgegeben" else if (available.signum() < 0) "über dem Budget" else "verfügbar in diesem Monat",
+                                        "verfügbar in diesem Monat",
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
-                                if (limit.signum() > 0) Gauge(progress, tone, label = "${(progress * 100).toInt()} %")
+                                Gauge(progress, tone, label = "${(progress * 100).toInt()} %")
+                            }
+                            if (limit.signum() <= 0) {
+                                Text("Für diesen Bereich ist noch kein Monatsbudget festgelegt.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
                             }
                             androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
-                            if (limit.signum() > 0) {
-                                Bar(progress, tone, height = 8.dp)
-                                androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 8.dp))
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Column { Text("Gesamt", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(money(limit), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-                                    Column(horizontalAlignment = Alignment.End) { Text("Verwendet", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(money(used), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-                                }
-                            } else {
-                                Text("Für diesen Bereich ist noch kein Monatsbudget festgelegt.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Bar(progress, tone, height = 4.dp)
+                            androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 12.dp))
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column { Text("Gesamt", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(money(limit), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold) }
+                                Column(horizontalAlignment = Alignment.End) { Text("Verwendet", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(money(used), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold) }
                             }
                         } else {
-                            Text("Ausgabenverteilung", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.PieChart, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+                                Text("Ausgabenverteilung", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
+                            }
                             if (slices.isEmpty()) {
                                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                     Text("In diesem Monat gibt es noch keine Budgetausgaben.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -249,46 +272,84 @@ fun OverviewScreen(
                 }
             }
         }
-        if (budgets.isNotEmpty()) {
-            item {
-                Section("Budgets", trailing = { TextButton(onClick = { onOpenTab(2) }) { Text("Alle") } }) {
+        item {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                OverviewCard("Buchungen", Icons.Filled.CalendarMonth) {
+                    if (recent.isEmpty()) OverviewEmpty("In diesem Monat gibt es keine Buchungen.")
+                    for (t in recent) {
+                        val expense = t.type == TransactionType.EXPENSE
+                        val tone = if (expense) Ios.red() else Ios.green()
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onEdit(Editor.Transaction(t, null)) }.padding(vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Icon(if (expense) Icons.Filled.NorthEast else Icons.Filled.SouthWest, null, tint = tone, modifier = Modifier.size(24.dp).padding(2.dp))
+                            Text(t.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, modifier = Modifier.weight(1f))
+                            Text(amountText(t).first, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = tone)
+                        }
+                    }
+                }
+                OverviewCard("Budgets", Icons.Filled.BarChart) {
+                    if (budgets.isEmpty()) OverviewEmpty("Noch keine Budgets angelegt.")
                     for ((budget, usage) in budgets) {
-                        Column(Modifier.clickable { onEdit(Editor.BudgetItem(budget, null)) }.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                IconBadge(budget.iconName, budget.colorHex, 36)
-                                Text(budget.name, Modifier.weight(1f))
-                                Text(if (budget.limit.signum() > 0) "${money(usage)} / ${money(budget.limit)}" else money(usage))
+                        val within = budget.limit.signum() <= 0 || usage <= budget.limit
+                        val accent = hex(budget.colorHex)
+                        Column(Modifier.fillMaxWidth().clickable { onEdit(Editor.BudgetItem(budget, null)) }, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                IconBadge(budget.iconName, budget.colorHex, 32)
+                                Text(budget.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                                Text(money(usage), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                             }
                             if (budget.limit.signum() > 0) {
-                                androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 6.dp))
-                                StatusBar(usage.toDouble() / budget.limit.toDouble(), 0.7, 1.0)
+                                Bar(usage.toDouble() / budget.limit.toDouble(), if (within) accent else Ios.red(), height = 4.dp)
+                                Text(
+                                    if (within) "Verfügbar ${money(budget.limit - usage)}" else "Über Limit ${money(usage - budget.limit)}",
+                                    style = MaterialTheme.typography.bodySmall, color = if (within) MaterialTheme.colorScheme.onSurfaceVariant else Ios.red(),
+                                )
+                            } else {
+                                Text("Kein Limit", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
                 }
-            }
-        }
-        if (goals.isNotEmpty()) {
-            item {
-                Section("Sparen", trailing = { TextButton(onClick = { onOpenTab(3) }) { Text("Alle") } }) {
-                    for (goal in goals) {
-                        ListRow(
-                            goal.iconName, goal.colorHex, goal.name,
-                            subtitle = goal.targetAmount?.let { "von ${money(it)}" },
-                            trailing = money(goal.saved),
-                            onClick = { onEdit(Editor.Contribution(goal)) },
-                        )
+                OverviewCard("Nächste Fixkosten", Icons.Filled.EventRepeat) {
+                    if (upcoming.isEmpty()) OverviewEmpty("In diesem Monat sind keine Fixkosten geplant.")
+                    for ((cost, due) in upcoming) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Icon(Icons.Outlined.EventRepeat, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(cost.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                Text(shortDay(due), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text(money(cost.amount), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
-            }
-        }
-        item {
-            Section("Letzte Buchungen", trailing = { TextButton(onClick = { onOpenTab(1) }) { Text("Alle") } }) {
-                if (recent.isEmpty()) EmptyHint("In diesem Monat gibt es noch keine Buchungen.")
-                for (t in recent) {
-                    val (icon, color, subtitle) = snapshot.transactionRow(t, selected == null && snapshot.households.size > 1)
-                    val (text, textColor) = amountText(t)
-                    ListRow(icon, color, t.title, subtitle, text, textColor) { onEdit(Editor.Transaction(t, null)) }
+                OverviewCard("Sparen", Icons.Filled.Payments) {
+                    if (allGoals.isEmpty()) OverviewEmpty("Noch keine Sparziele oder Rücklagen angelegt.")
+                    else {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Gespart", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(money(allGoals.fold(BigDecimal.ZERO) { sum, g -> sum + g.saved }), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        }
+                        for (goal in goals) {
+                            Row(
+                                Modifier.fillMaxWidth().clickable { onEdit(Editor.Contribution(goal)) },
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                IconBadge(goal.iconName, goal.colorHex, 32)
+                                Column(Modifier.weight(1f)) {
+                                    Text(goal.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        goal.targetAmount?.let { "von ${money(it)}" } ?: "Freie Rücklage",
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                if (goal.targetAmount != null) Ring(goal.progress, hex(goal.colorHex), label = "${(goal.progress.coerceIn(0.0, 1.0) * 100).toInt()}%")
+                                else Text(money(goal.saved), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
                 }
             }
         }
