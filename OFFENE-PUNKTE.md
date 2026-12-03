@@ -343,3 +343,4 @@ Danach verbessert:
 - [ ] Feedback neu ordnen (die bisherige Tabelle erlaubt nur anonyme Sitzungen).
 - [ ] Beim Datenumzug Einträge ohne Budgetbereich einem Haushalt zuordnen.
 - [ ] Web-App für Android-Nutzer am PC; eigene Mac-App erst nach iOS und Android.
+- [ ] Händleradresse im App Store (Gesetz über digitale Dienste) am 03.12.2026 auf die Mietadresse c/o Impressumservice Dein-Impressum, Stettiner Str. 41, 35410 Hungen umgestellt, Nachweise hochgeladen; Status "In Prüfung". Apple schickt eine E-Mail; danach prüfen, ob die Produktseite die neue Adresse zeigt. Die Website (Impressum, Datenschutz) zeigt die Adresse schon.
