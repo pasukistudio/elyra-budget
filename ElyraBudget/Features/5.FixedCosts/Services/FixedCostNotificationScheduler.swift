@@ -5,7 +5,6 @@ import UserNotifications
 enum FixedCostNotificationScheduler {
     private static let identifierPrefix = "fixed-cost-due-"
     private static let reminderHour = 9
-    private static let maximumScheduledNotifications = 60
 
     static func requestAuthorizationIfNeeded() async -> Bool {
         let center = UNUserNotificationCenter.current()
@@ -30,25 +29,13 @@ enum FixedCostNotificationScheduler {
         }
     }
 
-    static func reschedule(
+    /// The reminders of the next year, soonest first.
+    static func plannedRequests(
         fixedCosts: [FixedCost],
         transactions: [Transaction],
         now: Date = .now,
         calendar: Calendar = .autoupdatingCurrent
-    ) async {
-        let center = UNUserNotificationCenter.current()
-        let pendingRequests = await pendingNotificationRequests(from: center)
-        let oldIdentifiers = pendingRequests
-            .map { $0.identifier }
-            .filter { $0.hasPrefix(identifierPrefix) }
-        center.removePendingNotificationRequests(withIdentifiers: oldIdentifiers)
-
-        let settings = await center.notificationSettings()
-        guard settings.authorizationStatus == .authorized
-            || settings.authorizationStatus == .provisional else {
-            return
-        }
-
+    ) -> [(date: Date, request: UNNotificationRequest)] {
         let bookedMarkers = Set(
             transactions.compactMap { transaction -> String? in
                 guard let fixedCostID = transaction.fixedCostID,
@@ -123,8 +110,43 @@ enum FixedCostNotificationScheduler {
                 requests.append((date: notificationDate, request: request))
             }
         }
+        return requests.sorted { $0.date < $1.date }
+    }
 
-        for entry in requests.sorted(by: { $0.date < $1.date }).prefix(maximumScheduledNotifications) {
+    /// `limit` is how many reminders may be scheduled, the soonest ones. Without
+    /// it, what savings reminders already use is left free.
+    static func reschedule(
+        fixedCosts: [FixedCost],
+        transactions: [Transaction],
+        now: Date = .now,
+        calendar: Calendar = .autoupdatingCurrent,
+        limit: Int? = nil
+    ) async {
+        let center = UNUserNotificationCenter.current()
+        let pendingRequests = await pendingNotificationRequests(from: center)
+        let oldIdentifiers = pendingRequests
+            .map { $0.identifier }
+            .filter { $0.hasPrefix(identifierPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: oldIdentifiers)
+
+        let settings = await center.notificationSettings()
+        guard settings.authorizationStatus == .authorized
+            || settings.authorizationStatus == .provisional else {
+            return
+        }
+
+        let savingsInUse = pendingRequests
+            .filter { $0.identifier.hasPrefix(NotificationPlanning.savingsPrefix) }
+            .count
+        let allowed = limit ?? max(NotificationPlanning.reminderCapacity - savingsInUse, 0)
+        let requests = plannedRequests(
+            fixedCosts: fixedCosts,
+            transactions: transactions,
+            now: now,
+            calendar: calendar
+        )
+
+        for entry in requests.prefix(allowed) {
             do {
                 try await center.add(entry.request)
             } catch {
