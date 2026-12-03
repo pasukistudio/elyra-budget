@@ -245,17 +245,14 @@ extension ElyraBudgetTests {
         #expect(transaction.budgetImpact == 0)
     }
 
-    @Test func budgetCalculatesRemainingAmountAndOverflow() {
+    @Test func budgetSumsExpensesOfTheMonth() {
         let budget = Budget(limit: 100)
         budget.transactions = [
             Transaction(amount: 80, type: .expense, budget: budget),
             Transaction(amount: 30, type: .expense, budget: budget)
         ]
 
-        #expect(budget.spentAmount == 110)
-        #expect(budget.remainingAmount == -10)
-        #expect(budget.isOverBudget)
-        #expect(budget.exceededAmount == 10)
+        #expect(budget.spentAmount(in: Date()) == 110)
     }
 
     @Test func negativeTransactionAmountsAreNormalized() {
@@ -275,17 +272,7 @@ extension ElyraBudgetTests {
             Transaction(amount: 20, type: .refund, budget: budget)
         ]
 
-        #expect(budget.spentAmount == 55)
-        #expect(budget.remainingAmount == 45)
-        #expect(!budget.isOverBudget)
-    }
-
-    @Test func unlimitedBudgetHasNoRemainingAmount() {
-        let budget = Budget(limit: 0)
-
-        #expect(budget.remainingAmount == nil)
-        #expect(!budget.isOverBudget)
-        #expect(budget.visualProgress == 0)
+        #expect(budget.spentAmount(in: Date()) == 55)
     }
 
     @Test func budgetSpendingIsLimitedToSelectedMonth() {

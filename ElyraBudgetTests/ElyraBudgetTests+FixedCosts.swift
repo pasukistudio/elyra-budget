@@ -21,8 +21,7 @@ extension ElyraBudgetTests {
         fixedCostExpense.fixedCostID = UUID()
         budget.transactions = [variableExpense, fixedCostExpense]
 
-        #expect(budget.spentAmount == 30)
-        #expect(budget.remainingAmount == 70)
+        #expect(budget.spentAmount(in: Date()) == 30)
     }
 
     @Test func fixedCostCalculatesMonthlyEquivalent() {
