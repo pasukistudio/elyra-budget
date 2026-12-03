@@ -31,6 +31,56 @@ extension ElyraBudgetTests {
         }
     }
 
+    @Test func theAccountGoesBeforeItsFilesAndNothingGoesIfItFails() async throws {
+        struct Failure: Error {}
+        let first = UUID()
+        let second = UUID()
+
+        var steps: [String] = []
+        try await AccountDeletion.run(
+            households: { steps.append("read"); return [first, second] },
+            deleteAccount: { steps.append("account") },
+            deleteFiles: { steps.append("files \($0 == first ? 1 : 2)") },
+            finish: { steps.append("finish") }
+        )
+        #expect(steps == ["read", "account", "files 1", "files 2", "finish"])
+
+        // The account cannot be deleted: not a single file is touched.
+        var touched = false
+        await #expect(throws: Failure.self) {
+            try await AccountDeletion.run(
+                households: { [first] },
+                deleteAccount: { throw Failure() },
+                deleteFiles: { _ in touched = true },
+                finish: { touched = true }
+            )
+        }
+        #expect(!touched)
+
+        // A file that stays does not undo the deletion, and the server keeps
+        // its note: it is not told that all is done.
+        var finished = false
+        var attempted: [UUID] = []
+        try await AccountDeletion.run(
+            households: { [first, second] },
+            deleteAccount: {},
+            deleteFiles: { id in
+                attempted.append(id)
+                if id == first { throw Failure() }
+            },
+            finish: { finished = true }
+        )
+        #expect(attempted == [first, second] && !finished)
+
+        // Nothing to clean up on the server is not an error either.
+        try await AccountDeletion.run(
+            households: { [first] },
+            deleteAccount: {},
+            deleteFiles: { _ in },
+            finish: { throw Failure() }
+        )
+    }
+
     @Test func switchedAndSignedOutIsSaidClearly() {
         func hint(
             _ stage: SwitchStage = .transition,

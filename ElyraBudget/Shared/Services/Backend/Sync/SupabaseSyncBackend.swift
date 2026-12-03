@@ -165,7 +165,10 @@ extension SupabaseSyncBackend {
                 }
             }
             guard !paths.isEmpty else { break }
-            try await deleteReceipts(paths)
+            // The server skips files it does not allow to be removed without
+            // saying so; without progress this would never end.
+            let removed = try await receipts.remove(paths: paths)
+            guard !removed.isEmpty else { throw SyncError.receiptsNotRemoved }
         }
     }
 }

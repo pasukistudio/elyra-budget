@@ -96,6 +96,8 @@ enum SyncError: Error, LocalizedError, Equatable {
     /// The server does not take this file, for example because the household
     /// has used up its room for receipts.
     case receiptRefused
+    /// The server did not remove any of the files it was asked to remove.
+    case receiptsNotRemoved
 
     var errorDescription: String? {
         switch self {
@@ -103,6 +105,8 @@ enum SyncError: Error, LocalizedError, Equatable {
             return "Abgleich von „\(household)“ angehalten: \(count) Einträge würden auf einmal gelöscht."
         case .receiptRefused:
             return "Der Beleg wurde nicht angenommen."
+        case .receiptsNotRemoved:
+            return "Die Belege konnten nicht entfernt werden."
         case .householdBelongsToSomeoneElse:
             return "Dieser Bereich wurde schon von jemand anderem angelegt. Lass dir einen Einladungscode geben und tritt bei."
         }

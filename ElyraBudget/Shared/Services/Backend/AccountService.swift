@@ -36,6 +36,42 @@ enum AppleRevocation: Equatable {
     }
 }
 
+/// The order in which an account goes. Files can only be removed through the
+/// storage API, and that needs access to the folder. The account is the one
+/// step that cannot be undone, so nothing is removed before it: if it fails,
+/// everything is as before. Afterwards the database still lets the person
+/// remove the files of the areas that went with the account (see
+/// `supabase/design/delete-account.md`). A failure there is only logged: the
+/// account is gone either way, and the server keeps a note of what is left.
+enum AccountDeletion {
+    static func run(
+        households: () async throws -> [UUID],
+        deleteAccount: () async throws -> Void,
+        deleteFiles: (UUID) async throws -> Void,
+        finish: () async throws -> Void
+    ) async throws {
+        let own = try await households()
+        try await deleteAccount()
+        var complete = true
+        for household in own {
+            do {
+                try await deleteFiles(household)
+            } catch {
+                complete = false
+                AppLogger.persistence.error("Belege konnten nicht entfernt werden: \(error.localizedDescription)")
+            }
+        }
+        // Without this the server keeps its note, which is what is wanted when
+        // something is left.
+        guard complete else { return }
+        do {
+            try await finish()
+        } catch {
+            AppLogger.persistence.error("Merkzettel für Belege nicht abgeschlossen: \(error.localizedDescription)")
+        }
+    }
+}
+
 /// Sign-in against the backend. Signing in changes nothing about the local
 /// data or the iCloud sync yet.
 @MainActor
@@ -174,27 +210,23 @@ final class AccountService {
         }
         let defaults = UserDefaults.standard
         let wasAutomatic = defaults.bool(forKey: SyncCoordinator.automaticKey)
-        var ownHouseholds: [UUID] = []
         let deleted = await perform {
             let user = try await client.auth.session.user.id
             let backend = SupabaseSyncBackend()
-            // Only read here: nothing on the server goes before the account does.
-            ownHouseholds = try await backend.soleMemberHouseholds()
-            // A sync must not upload into the account while it is deleted.
-            defaults.set(false, forKey: SyncCoordinator.automaticKey)
-            try await client.rpc("delete_account").execute()
-            SyncStateStore(user: user).remove()
-            SwitchStage.forgetAccount()
-            SyncCoordinator.shared.forgetLastRun()
-            // Files are not removed with the database rows. Only now, and the
-            // account is gone either way, so a failure is only logged.
-            for household in ownHouseholds {
-                do {
-                    try await backend.deleteReceipts(of: household)
-                } catch {
-                    AppLogger.persistence.error("Belege konnten nicht entfernt werden: \(error.localizedDescription)")
-                }
-            }
+            try await AccountDeletion.run(
+                // Only read here: nothing on the server goes before the account does.
+                households: backend.soleMemberHouseholds,
+                deleteAccount: {
+                    // A sync must not upload into the account while it is deleted.
+                    defaults.set(false, forKey: SyncCoordinator.automaticKey)
+                    try await client.rpc("delete_account").execute()
+                    SyncStateStore(user: user).remove()
+                    SwitchStage.forgetAccount()
+                    SyncCoordinator.shared.forgetLastRun()
+                },
+                deleteFiles: backend.deleteReceipts(of:),
+                finish: { try await client.rpc("finish_account_deletion").execute() }
+            )
             // The server session is already gone with the account.
             try? await client.auth.signOut(scope: .local)
         }
