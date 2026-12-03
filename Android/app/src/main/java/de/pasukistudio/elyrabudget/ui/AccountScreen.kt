@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -18,6 +19,9 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.PanTool
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.GroupAdd
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.filled.Lock
@@ -124,42 +128,56 @@ private fun AccountDetailScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (E
                 }
                 (error ?: authError)?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 17.dp)) }
             }
-            if (current != null) Group("Konto") {
-                run {
-                    Text(current.email ?: "Angemeldet")
-                    val last = status.lastSuccess
-                    Text(
-                        when {
-                            status.running -> "Gleicht ab …"
-                            last != null -> "Zuletzt abgeglichen: " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(last))
-                            else -> "Noch nicht abgeglichen"
-                        },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    for (problem in status.problems) Text(problem, color = MaterialTheme.colorScheme.error)
-                    LostAreaCards(vm)
-                    Button(onClick = { vm.viewModelScopeSync() }, enabled = !status.running, modifier = Modifier.fillMaxWidth()) { Text("Jetzt abgleichen") }
-                    SwitchRow("Automatisch abgleichen", vm.settings.autoSync) { vm.settings.autoSync = it }
-                    OutlinedButton(onClick = { vm.signOut() }, modifier = Modifier.fillMaxWidth()) { Text("Abmelden") }
-                    TextButton(onClick = { confirmDelete = true }) { Text("Konto löschen", color = MaterialTheme.colorScheme.error) }
-                    info?.let { Text(it) }
-                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                }
-            }
-
-            // MARK: Teilen
             if (current != null) {
-                Group("Teilen") {
+                val last = status.lastSuccess
+                FormSection("Konto") {
+                    FormRow("Angemeldet als") { Text(current.email ?: "Angemeldet", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+                FormSection(
+                    "Abgleich",
+                    footer = if (!vm.settings.autoSync) "Änderungen werden nur übertragen, wenn du auf „Jetzt abgleichen“ tippst." else null,
+                ) {
+                    FormRow("Zuletzt abgeglichen") {
+                        if (status.running) androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        else Text(
+                            if (last != null) DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(last)) else "Noch nie",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    FormDivider()
+                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(enabled = !status.running) { vm.viewModelScopeSync() }.padding(horizontal = 17.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text("Jetzt abgleichen", color = if (status.running) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyLarge)
+                    }
+                    FormDivider()
+                    FormRow("Automatisch abgleichen") {
+                        androidx.compose.material3.Switch(checked = vm.settings.autoSync, onCheckedChange = { vm.settings.autoSync = it })
+                    }
+                    for (problem in status.problems) {
+                        FormDivider()
+                        Text(problem, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(17.dp))
+                    }
+                }
+                if (status.lostAreaList.isNotEmpty()) FormCard {
+                    Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { LostAreaCards(vm) }
+                }
+                FormSection("Gemeinsam nutzen", footer = "Zum Einladen öffne den Budgetbereich und tippe auf „Teilen & Mitglieder“.") {
                     val area = snapshot.household(selected)
                     if (area != null) {
-                        OutlinedButton(onClick = { sharingArea = area.id }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Teilen & Mitglieder: „${area.name}“")
-                        }
-                    } else {
-                        Text("Wähle oben einen Bereich, um ihn zu teilen.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        SettingsAction(Icons.Filled.Share, "Teilen & Mitglieder: „${area.name}“") { sharingArea = area.id }
+                        FormDivider()
                     }
-                    Button(onClick = { joining = true }, modifier = Modifier.fillMaxWidth()) { Text("Bereich beitreten") }
-                    if (area != null) AreaRemovalSection(vm, area, isLast = snapshot.households.size <= 1)
+                    SettingsAction(Icons.Filled.GroupAdd, "Bereich beitreten") { joining = true }
+                }
+                FormCard {
+                    SettingsAction(Icons.AutoMirrored.Filled.Logout, "Abmelden") { vm.signOut() }
+                }
+                FormSection(null, footer = "Geteilte Bereiche gehen an ein anderes Mitglied. Die Daten auf diesem Gerät bleiben.") {
+                    SettingsAction(Icons.Filled.Delete, "Konto löschen", tint = MaterialTheme.colorScheme.error) { confirmDelete = true }
+                }
+                info?.let { Text(it, modifier = Modifier.padding(horizontal = 17.dp)) }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 17.dp)) }
+                snapshot.household(selected)?.let { area ->
+                    Box(Modifier.padding(horizontal = 17.dp)) { AreaRemovalSection(vm, area, isLast = snapshot.households.size <= 1) }
                 }
             }
 

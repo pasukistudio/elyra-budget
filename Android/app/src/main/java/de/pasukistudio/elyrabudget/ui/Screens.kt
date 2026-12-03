@@ -265,22 +265,6 @@ fun OverviewScreen(
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PageDots(2, pager.currentPage, tone) }
             }
         }
-        if (pending.isNotEmpty()) {
-            item {
-                Section("Zu buchen") {
-                    for ((cost, due) in pending.take(5)) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(cost.title)
-                                Text("fällig ${day(due)} · ${money(cost.amount)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            TextButton(onClick = { repo.skipFixedCost(cost, due) }) { Text("Überspringen") }
-                            Button(onClick = { repo.bookFixedCostNow(cost, due) }) { Text("Buchen") }
-                        }
-                    }
-                }
-            }
-        }
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 OverviewCard("Buchungen", Icons.Filled.CalendarMonth) {
