@@ -23,6 +23,12 @@ struct MigrationAssistantView: View {
             Form {
                 if let model {
                     content(model)
+                    if let note = model.repairSummary {
+                        Section {
+                            Label(note, systemImage: "wrench.and.screwdriver")
+                                .font(.footnote)
+                        }
+                    }
                     if let message = model.errorMessage ?? account.errorMessage {
                         Section {
                             Text(message).foregroundStyle(.red)

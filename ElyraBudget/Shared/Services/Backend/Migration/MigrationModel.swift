@@ -52,6 +52,8 @@ final class MigrationModel {
     private(set) var step = Step.intro
     private(set) var isWorking = false
     private(set) var backupURL: URL?
+    /// What the automatic repair before the transfer changed, if anything.
+    private(set) var repairSummary: String?
     var situation = MigrationSituation.oneDevice
     var errorMessage: String?
     /// Duplicate bookings the transfer will remove from this device.
@@ -97,6 +99,9 @@ final class MigrationModel {
             try data.write(to: url, options: .atomic)
             backupURL = url
 
+            // The backup holds the state before; what the server would reject is
+            // repaired now, and only what is left stops the switch.
+            if let summary = try TransferRepair.run(context).summary { repairSummary = summary }
             let problems = try TransferCheck.run(context).problems
             if !problems.isEmpty {
                 step = .failed(problems)
