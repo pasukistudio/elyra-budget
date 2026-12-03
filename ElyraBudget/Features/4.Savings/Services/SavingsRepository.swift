@@ -65,10 +65,20 @@ struct SwiftDataSavingsRepository: SavingsRepository {
         value.targetAmount = isGoal ? abs(draft.targetAmount ?? 0) : nil
         value.targetDate = isGoal ? draft.targetDate.map { calendar.startOfDay(for: $0) } : nil
         value.contributionAmount = abs(draft.contributionAmount ?? 0)
+        let newAnchor = calendar.startOfDay(for: draft.anchorDate)
+        let newDayOfMonth = min(max(calendar.component(.day, from: draft.anchorDate), 1), 31)
+        // Changing the rhythm of an existing plan must not book the past
+        // again: continue from today instead.
+        let rhythmChanged = existing != nil && (
+            value.frequency != draft.frequency
+                || value.schedule != draft.schedule
+                || value.dayOfMonth != newDayOfMonth
+                || value.anchorDate != newAnchor
+        )
         value.frequency = draft.frequency
         value.schedule = draft.schedule
-        value.anchorDate = calendar.startOfDay(for: draft.anchorDate)
-        value.dayOfMonth = min(max(calendar.component(.day, from: draft.anchorDate), 1), 31)
+        value.dayOfMonth = newDayOfMonth
+        value.anchorDate = rhythmChanged ? nextAnchor(for: value, from: newAnchor) : newAnchor
         value.automaticBooking = draft.automaticBooking
         value.note = draft.note
         value.budget = draft.budget
@@ -89,6 +99,10 @@ struct SwiftDataSavingsRepository: SavingsRepository {
     }
 
     func setArchived(_ isArchived: Bool, for goal: SavingsGoal) throws {
+        // Restoring must not book the paused time again: continue from today.
+        if goal.isArchived && !isArchived {
+            goal.anchorDate = nextAnchor(for: goal, from: goal.anchorDate)
+        }
         goal.isArchived = isArchived
         goal.updatedAt = .now
         try saveOrRollback()
@@ -170,6 +184,32 @@ struct SwiftDataSavingsRepository: SavingsRepository {
             transactions: transactions,
             modelContext: modelContext
         )
+    }
+
+    /// The first scheduled date on or after today (and after `anchor`), so a
+    /// changed plan continues from the next due date without backdating.
+    private func nextAnchor(for goal: SavingsGoal, from anchor: Date) -> Date {
+        let lowerBound = max(calendar.startOfDay(for: anchor), calendar.startOfDay(for: .now))
+        var date = RecurrenceCalendar.firstOccurrence(
+            anchorDate: anchor,
+            frequency: goal.frequency,
+            schedule: goal.schedule,
+            dayOfMonth: goal.dayOfMonth,
+            calendar: calendar
+        )
+        var guardCounter = 0
+        while date < lowerBound && guardCounter < 5000 {
+            guardCounter += 1
+            guard let next = RecurrenceCalendar.nextOccurrence(
+                after: date,
+                frequency: goal.frequency,
+                schedule: goal.schedule,
+                dayOfMonth: goal.dayOfMonth,
+                calendar: calendar
+            ) else { return lowerBound }
+            date = next
+        }
+        return max(date, lowerBound)
     }
 
     private func saveOrRollback() throws {

@@ -60,11 +60,11 @@ struct FixedCostsView: View {
         return budgets.filter { $0.group === selectedGroup }
     }
 
-    private var activeCosts: [FixedCost] { visibleFixedCosts.filter { !$0.isPaused } }
-    private var pausedCosts: [FixedCost] { visibleFixedCosts.filter(\.isPaused) }
+    private var activeCosts: [FixedCost] { visibleFixedCosts.filter { !$0.isCurrentlyPaused() } }
+    private var pausedCosts: [FixedCost] { visibleFixedCosts.filter { $0.isCurrentlyPaused() } }
 
     private var monthlyAverage: Decimal {
-        visibleFixedCosts.filter { !$0.isPaused }.reduce(.zero) { $0 + $1.monthlyEquivalent }
+        visibleFixedCosts.filter { !$0.isCurrentlyPaused() }.reduce(.zero) { $0 + $1.monthlyEquivalent }
     }
 
     private var yearlyAverage: Decimal { monthlyAverage * 12 }
@@ -135,6 +135,9 @@ struct FixedCostsView: View {
 
             if !pendingItems.isEmpty {
                 Section("Fällig") {
+                    if pendingItems.count > 1 {
+                        Button("Alle fälligen buchen") { bookAll(pendingItems) }
+                    }
                     ForEach(pendingItems) { item in
                         HStack {
                             VStack(alignment: .leading, spacing: 3) {
@@ -152,7 +155,7 @@ struct FixedCostsView: View {
 
             Section("Aktiv") {
                 ForEach(activeCosts) { fixedCost in
-                    FixedCostRowView(fixedCost: fixedCost, currencyCode: currencyCode)
+                    FixedCostRowView(fixedCost: fixedCost, transactions: transactions, currencyCode: currencyCode)
                         .contentShape(Rectangle())
                         .onTapGesture {
                             fixedCostEditorRequest = FixedCostEditorRequest(fixedCost: fixedCost)
@@ -181,7 +184,7 @@ struct FixedCostsView: View {
             if !pausedCosts.isEmpty {
                 Section("Pausiert") {
                     ForEach(pausedCosts) { fixedCost in
-                        FixedCostRowView(fixedCost: fixedCost, currencyCode: currencyCode)
+                        FixedCostRowView(fixedCost: fixedCost, transactions: transactions, currencyCode: currencyCode)
                             .contentShape(Rectangle())
                             .onTapGesture {
                                 fixedCostEditorRequest = FixedCostEditorRequest(fixedCost: fixedCost)
@@ -279,6 +282,17 @@ struct FixedCostsView: View {
         }
     }
 
+    private func bookAll(_ items: [FixedCostDueItem]) {
+        do {
+            for item in items {
+                try repository.book(item, savingsGoals: savingsGoals)
+            }
+            rescheduleNotifications()
+        } catch {
+            saveErrorMessage = error.localizedDescription
+        }
+    }
+
     private func rescheduleNotifications() {
         var allFixedCosts = fixedCosts
         var allTransactions = transactions
@@ -302,6 +316,7 @@ struct FixedCostsView: View {
 
 private struct FixedCostRowView: View {
     let fixedCost: FixedCost
+    let transactions: [Transaction]
     let currencyCode: String
 
     var body: some View {
@@ -330,15 +345,16 @@ private struct FixedCostRowView: View {
             VStack(alignment: .trailing, spacing: 3) {
                 Text(fixedCost.amount, format: .currency(code: currencyCode))
                     .font(.headline)
-                if let nextDate = fixedCost.nextDueDate() {
-                    Text(nextDate, format: .dateTime.day().month())
+                if let nextDate = fixedCost.nextOpenDueDate(transactions: transactions) {
+                    let isOverdue = nextDate < Calendar.current.startOfDay(for: .now)
+                    Text(isOverdue ? "\(nextDate.formatted(.dateTime.day().month())) · überfällig" : nextDate.formatted(.dateTime.day().month()))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(isOverdue ? Color.red : Color.secondary)
                 }
             }
         }
         .padding(.vertical, 4)
-        .opacity(fixedCost.isPaused ? 0.6 : 1)
+        .opacity(fixedCost.isCurrentlyPaused() ? 0.6 : 1)
     }
 
 }
