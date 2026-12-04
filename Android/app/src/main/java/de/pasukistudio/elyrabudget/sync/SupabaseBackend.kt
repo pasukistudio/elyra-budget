@@ -308,9 +308,29 @@ object Invitation {
             .chunked(4).joinToString("-") { it.joinToString("") }
     }
 
+    /**
+     * Legt den Code erst an, wenn der Bereich im Konto ist. Ein Abgleich, der schon lief, angehalten
+     * wurde oder scheiterte, ließe sonst einen Code für einen Bereich zurück, dem noch niemand beitreten kann.
+     */
+    suspend fun afterUpload(
+        household: String,
+        sync: suspend () -> Unit,
+        households: suspend () -> List<String>,
+        create: suspend (String) -> String,
+    ): String {
+        sync()
+        if (households().none { it.equals(household, ignoreCase = true) }) throw InvitationNotUploaded()
+        return create(household)
+    }
+
     fun normalize(code: String): String = code.uppercase().filter { it in ALPHABET }
 
     fun hash(code: String): String =
         java.security.MessageDigest.getInstance("SHA-256").digest(normalize(code).toByteArray())
             .joinToString("") { "%02x".format(it) }
 }
+
+/** Der Bereich ist noch nicht im Konto, wie `InvitationError.notUploaded` in der iOS-App. */
+class InvitationNotUploaded : IllegalStateException(
+    "Der Bereich ist noch nicht in deinem Konto. Gleiche zuerst ab und versuche es danach erneut.",
+)

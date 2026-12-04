@@ -476,14 +476,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun createInvitation(household: String, done: (Result<String>) -> Unit) {
         viewModelScope.launch {
-            // Der Bereich muss vorher auf dem Server sein.
-            val report = syncNow()
             done(runCatching {
-                // Ohne den Bereich auf dem Server gäbe es einen Code, mit dem niemand beitreten kann.
-                if (report == null || household !in backend.householdIds()) {
-                    throw IllegalStateException("Der Bereich ist noch nicht im Konto. Gleiche zuerst ab und versuche es dann erneut.")
-                }
-                backend.createInvitation(household)
+                de.pasukistudio.elyrabudget.sync.Invitation.afterUpload(
+                    household, sync = { syncNow() }, households = { backend.householdIds() }, create = backend::createInvitation,
+                )
             }.mapFailure())
         }
     }
