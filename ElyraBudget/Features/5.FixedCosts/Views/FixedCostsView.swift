@@ -119,7 +119,7 @@ struct FixedCostsView: View {
             Button("Löschen", role: .destructive) { delete(fixedCost) }
             Button("Abbrechen", role: .cancel) { fixedCostToDelete = nil }
         } message: { fixedCost in
-            Text("„\(fixedCost.title)“ wird dauerhaft gelöscht.")
+            Text(verbatim: DeletionMessage.fixedCost(title: fixedCost.title))
         }
         .saveErrorAlert(message: $saveErrorMessage)
         .onChange(of: addRequested, initial: true) { _, requested in

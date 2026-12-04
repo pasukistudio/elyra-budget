@@ -85,9 +85,7 @@ struct BudgetManagementView: View {
                     budgetToDelete = nil
                 }
             } message: { budget in
-                Text(
-                    "Das Budget „\(budget.name)“ wird dauerhaft gelöscht."
-                )
+                Text(verbatim: DeletionMessage.budget(name: budget.name))
             }
             .saveErrorAlert(message: $saveErrorMessage)
         }

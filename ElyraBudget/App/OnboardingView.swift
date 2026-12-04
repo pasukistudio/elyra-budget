@@ -50,7 +50,7 @@ struct OnboardingView: View {
         StarterExample(
             id: "notgroschen",
             title: "Notgroschen",
-            description: "100 € monatlich für unerwartete Ausgaben",
+            description: "monatlich für unerwartete Ausgaben",
             iconName: "shield.fill",
             iconColorHex: "#34C759",
             amount: 100
@@ -58,7 +58,7 @@ struct OnboardingView: View {
         StarterExample(
             id: "urlaub",
             title: "Urlaub",
-            description: "75 € monatlich für dein nächstes Reiseziel",
+            description: "monatlich für dein nächstes Reiseziel",
             iconName: "airplane.departure",
             iconColorHex: "#007AFF",
             amount: 75
@@ -69,7 +69,7 @@ struct OnboardingView: View {
         StarterExample(
             id: "miete",
             title: "Miete",
-            description: "850 € monatlich am 1. des Monats",
+            description: "monatlich am 1. des Monats",
             iconName: "house.fill",
             iconColorHex: "#5856D6",
             amount: 850
@@ -77,7 +77,7 @@ struct OnboardingView: View {
         StarterExample(
             id: "streaming",
             title: "Streaming",
-            description: "15 € monatlich für ein Abonnement",
+            description: "monatlich für ein Abonnement",
             iconName: "play.tv.fill",
             iconColorHex: "#FF2D55",
             amount: 15
