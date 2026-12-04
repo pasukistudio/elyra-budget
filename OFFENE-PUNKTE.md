@@ -59,6 +59,12 @@ Konto-Werkzeuge, Pro testen, Beispieldaten) bleiben nur im Debug-Build.
 - [x] Gelöschte Einträge werden nach 30 Tagen auf dem Server geleert
       (`purge-deleted.sql`, 6 Prüffälle erfüllt, Auftrag `purge-deleted` läuft
       nachts, 01.12.2026).
+- [x] Bereich löschen: Belegdateien erst nach dem Bereich entfernen
+      (`supabase/design/delete-household.sql`, am 04.12.2026 auf der
+      Produktion ausgeführt, 9 Prüffälle `true`, keine Testdaten übrig, beide
+      Funktionen nur für `authenticated`). Die App nutzt die Funktion jetzt in
+      dieser Reihenfolge (`AreaDeletionOrder`). Offen: mit einem echten Konto
+      einen geteilten Bereich löschen (Handtest).
 - [x] Datenschutzerklärung auf der Website um Konto/Supabase ergänzt und
       veröffentlicht (02.12.2026).
 - [x] App-Datenschutz in App Store Connect (eingetragen und veröffentlicht am 02.12.2026, 6 Datentypen, verknüpft, kein Tracking) erst **direkt beim Einreichen von
