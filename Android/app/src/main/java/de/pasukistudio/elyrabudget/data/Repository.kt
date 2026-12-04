@@ -81,11 +81,15 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         store.put(Table.HOUSEHOLDS, old + ("is_archived" to F.b(archived)))
     }
 
-    /** Setzt oder entfernt das Budget eines einzelnen Monats. */
+    /**
+     * Setzt oder entfernt das Budget eines einzelnen Monats. Ein Betrag gleich dem Standardbudget
+     * bleibt kein Monatswert, damit der Monat dem Standard weiter folgt, wenn der sich ändert.
+     */
     fun setMonthlyBudget(household: String, month: YearMonth, amount: BigDecimal?) {
         val first = month.atDay(1)
         val id = DeterministicId.allocation(household, first)
-        if (amount == null) {
+        val standard = store.get(Table.HOUSEHOLDS, household)?.let { Household.of(it).standardMonthlyBudget }
+        if (amount == null || (standard != null && amount.compareTo(standard) == 0)) {
             store.delete(Table.ALLOCATIONS, id)
         } else {
             store.put(
