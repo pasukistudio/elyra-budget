@@ -188,6 +188,30 @@ class SyncEngineTest {
     }
 
     @Test
+    fun deletingABookingOfAnotherDeviceRemovesItsReceiptFromTheServer() = runTest {
+        val server = FakeServer()
+        val a = Device(server, "anna")
+        a.repo.ensureDefaultHousehold()
+        val h = a.household()
+        val path = de.pasukistudio.elyrabudget.sync.ReceiptPath.make(h, "22222222-2222-2222-2222-222222222222", "a.jpg")
+        a.files[path] = byteArrayOf(1, 2, 3)
+        a.repo.saveTransaction(null, h, null, "Kasse", BigDecimal("5"), LocalDate.of(2026, 12, 1), "", TransactionType.EXPENSE, path, "22222222-2222-2222-2222-222222222222")
+        a.sync()
+        assertTrue(server.storage.containsKey(path))
+        // Das zweite Gerät hat die Buchung nur geladen und löscht sie.
+        val b = Device(server, "anna")
+        b.sync()
+        b.repo.deleteTransaction(b.repo.snapshot().transactions.single().id)
+        b.sync()
+        assertTrue(server.storage.isEmpty())
+        assertTrue(b.repo.snapshot().transactions.isEmpty())
+        // Das erste Gerät übernimmt die Löschung und lädt die Datei nicht wieder hoch.
+        a.sync()
+        assertTrue(a.repo.snapshot().transactions.isEmpty())
+        assertTrue(server.storage.isEmpty())
+    }
+
+    @Test
     fun receiptIsUploadedBeforeTheRowAndReplacedFilesAreRemoved() = runTest {
         val server = FakeServer()
         val a = Device(server, "anna")
