@@ -1,6 +1,8 @@
--- Bereich löschen, Belegdateien danach. Entwurf vom 04.12.2026, NICHT
--- ausgeführt. Wartet auf Freigabe. Begründung: delete-household.md.
--- Prüfung: check-delete-household.sql (bricht absichtlich ab).
+-- Bereich löschen, Belegdateien danach. Entwurf vom 04.12.2026, am
+-- 04.12.2026 auf der Produktion ausgeführt (nach delete-account.sql).
+-- Begründung: delete-household.md.
+-- Prüfung: check-delete-household.sql (bricht absichtlich ab; alle neun
+-- Fälle waren true).
 --
 -- Voraussetzung: delete-account.sql ist ausgeführt (Tabelle
 -- private.pending_receipt_deletions und die Speicherregeln "members or
