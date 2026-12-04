@@ -1,6 +1,10 @@
 package de.pasukistudio.elyrabudget
 
+import de.pasukistudio.elyrabudget.data.Frequency
+import de.pasukistudio.elyrabudget.data.Recurrence
+import de.pasukistudio.elyrabudget.data.RecurringCandidate
 import de.pasukistudio.elyrabudget.data.RecurringDetector
+import de.pasukistudio.elyrabudget.data.Schedule
 import de.pasukistudio.elyrabudget.data.TransactionPdf
 import de.pasukistudio.elyrabudget.data.TransactionType
 import de.pasukistudio.elyrabudget.data.Tx
@@ -39,6 +43,57 @@ class RecurringAndPdfTest {
         assertEquals(3, found.single().occurrences)
         assertEquals(LocalDate.of(2026, 11, 4), found.single().lastDate)
         assertEquals(BigDecimal("13.16"), found.single().amount)
+    }
+
+    private fun candidate(date: LocalDate) = RecurringCandidate(
+        title = " Miete ", amount = BigDecimal("500.00"), lastDate = date,
+        lastBookedAt = date.atTime(12, 0).atZone(zone).toInstant(), budgetId = "b", householdId = "h", occurrences = 3,
+    )
+
+    @Test
+    fun detectorIgnoresFixedCostAndSavingsBookings() {
+        val base = listOf(
+            tx("Miete", "500", LocalDate.of(2026, 9, 1)), tx("Miete", "500", LocalDate.of(2026, 10, 1)),
+        )
+        assertEquals(1, RecurringDetector.detect(base).size)
+        assertTrue(RecurringDetector.detect(base.map { it.copy(fixedCostId = "f") }).isEmpty())
+        assertTrue(RecurringDetector.detect(base.map { it.copy(savingsGoalId = "g") }).isEmpty())
+    }
+
+    @Test
+    fun detectorSkipsExistingFixedCostTitles() {
+        val list = listOf(tx("Netflix", "12", LocalDate.of(2026, 9, 3)), tx("Netflix", "12", LocalDate.of(2026, 10, 3)))
+        assertTrue(RecurringDetector.detect(list, listOf("  netflix ")).isEmpty())
+        assertEquals(1, RecurringDetector.detect(list, listOf("Strom")).size)
+    }
+
+    @Test
+    fun detectorRoundsAmountToCents() {
+        val list = listOf(
+            tx("Test", "10.00", LocalDate.of(2026, 9, 3)), tx("Test", "10.00", LocalDate.of(2026, 10, 3)),
+            tx("Test", "10.01", LocalDate.of(2026, 11, 3)),
+        )
+        assertEquals(BigDecimal("10.00"), RecurringDetector.detect(list).single().amount)
+    }
+
+    @Test
+    fun suggestionBecomesManualFixedCostOnSameDay() {
+        val draft = RecurringDetector.makeFixedCost(candidate(LocalDate.of(2026, 11, 15)))
+        assertEquals("Miete", draft.title)
+        assertEquals(LocalDate.of(2026, 12, 15), draft.anchor)
+        assertEquals(15, draft.dayOfMonth)
+        assertEquals(false, draft.automatic)
+        assertEquals(true, draft.reminder)
+        assertEquals(Frequency.MONTHLY, draft.frequency)
+        assertEquals(Schedule.FIXED_DAY, draft.schedule)
+    }
+
+    @Test
+    fun suggestionAtMonthEndKeepsLastDay() {
+        val draft = RecurringDetector.makeFixedCost(candidate(LocalDate.of(2026, 1, 31)))
+        assertEquals(LocalDate.of(2026, 2, 28), draft.anchor)
+        assertEquals(31, draft.dayOfMonth)
+        assertEquals(LocalDate.of(2026, 3, 31), Recurrence.next(draft.anchor, draft.frequency, draft.schedule, draft.dayOfMonth))
     }
 
     @Test

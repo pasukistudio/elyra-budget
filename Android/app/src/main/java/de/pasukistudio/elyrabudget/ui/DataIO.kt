@@ -276,9 +276,14 @@ internal fun nextOccurrence(last: LocalDate, today: LocalDate): LocalDate {
 @Composable
 private fun RecurringTransactionsDialog(vm: AppViewModel, snapshot: Snapshot, selected: String?, onClose: () -> Unit) {
     val candidates = remember(snapshot, selected) {
-        RecurringDetector.detect(snapshot.transactions.filter { selected == null || it.householdId == selected })
+        RecurringDetector.detect(
+            snapshot.transactions.filter { selected == null || it.householdId == selected },
+            existingFixedCostTitles = snapshot.fixedCosts.filter { selected == null || it.householdId == selected }.map { it.title },
+        )
     }
     var added by remember { mutableStateOf(setOf<String>()) }
+    var failure by remember { mutableStateOf<String?>(null) }
+    failure?.let { MessageDialog("Fixkosten", it) { failure = null } }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
         val dark = LocalDark.current
@@ -328,8 +333,9 @@ private fun RecurringTransactionsDialog(vm: AppViewModel, snapshot: Snapshot, se
                                             style = MaterialTheme.typography.labelMedium,
                                             color = if (done) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.clickable(enabled = !done) {
-                                                addFixedCost(vm, candidate)
-                                                added = added + candidate.title
+                                                runCatching { addFixedCost(vm, candidate) }
+                                                    .onSuccess { added = added + candidate.title }
+                                                    .onFailure { failure = "Die Fixkosten konnten nicht angelegt werden." }
                                             },
                                         )
                                     }
@@ -344,19 +350,22 @@ private fun RecurringTransactionsDialog(vm: AppViewModel, snapshot: Snapshot, se
     }
 }
 
-/** Übernimmt einen Vorschlag als monatliche Fixkosten, beginnend mit dem nächsten Termin. */
+/** Übernimmt einen Vorschlag als monatliche Fixkosten, manuell gebucht, ab dem Folgemonat. */
 private fun addFixedCost(vm: AppViewModel, candidate: RecurringCandidate) {
+    val draft = RecurringDetector.makeFixedCost(candidate)
     vm.repo.saveFixedCost(
         existing = null,
         household = candidate.householdId,
         budgetId = candidate.budgetId,
-        title = candidate.title,
-        amount = candidate.amount,
-        frequency = Frequency.MONTHLY,
-        schedule = Schedule.FIXED_DAY,
-        anchor = nextOccurrence(candidate.lastDate, LocalDate.now()),
-        automatic = true,
+        title = draft.title,
+        amount = draft.amount,
+        frequency = draft.frequency,
+        schedule = draft.schedule,
+        anchor = draft.anchor,
+        automatic = draft.automatic,
         note = "",
+        reminder = draft.reminder,
+        dayOfMonth = draft.dayOfMonth,
     )
 }
 
