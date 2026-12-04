@@ -20,6 +20,7 @@ android {
         applicationId = "de.pasukistudio.elyrabudget"
         minSdk = 26
         targetSdk = 36
+        // Muss bei jedem Upload zu Google Play steigen. 1 ist für den ersten Upload richtig (siehe README).
         versionCode = 1
         versionName = "1.6.0"
         // Eigene Schemata für die Anmeldung per Browser.
@@ -39,7 +40,9 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfigs.findByName("upload")?.let { signingConfig = it }
         }
     }

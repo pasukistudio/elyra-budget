@@ -16,6 +16,18 @@ cd Android
 ./gradlew :app:testDebugUnitTest    # Abgleich, IDs, Fixkosten
 ```
 
+### Release-Build für Google Play
+
+```bash
+export ANDROID_HOME="$HOME/Library/Android/sdk"   # falls keine local.properties existiert
+./gradlew :app:assembleRelease      # APK unter app/build/outputs/apk/release
+```
+
+Die Release-Variante läuft mit R8 (Code und Ressourcen verkleinert, Regeln in `app/proguard-rules.pro`).
+**Nach jedem Upload die `app/build/outputs/mapping/release/mapping.txt` in der Play Console hochladen**
+(App-Bundle-Explorer > Version > Downloads > Dateien zur Entschlüsselung), sonst sind Absturzberichte unlesbar.
+`versionCode` muss bei jedem Upload zu Google Play steigen; `versionName` folgt der iOS-App.
+
 ## Aufbau
 
 | Ordner | Inhalt |
