@@ -27,18 +27,26 @@ extension OverviewView {
             result += effectiveMonthlyBudget(for: group)
         }
 
-        total += visibleBudgets
+        total += limitBudgets
             .filter { $0.group == nil }
             .reduce(into: Decimal.zero) { $0 += $1.limit }
         return total
+    }
+
+    /// Budgets whose limits make up the month, see `countsTowardsLimit`.
+    var limitBudgets: [Budget] {
+        allBudgets.filter { budget in
+            (selectedGroup == nil || budget.group === selectedGroup)
+                && budget.countsTowardsLimit(in: currentMonth)
+        }
     }
 
     func effectiveMonthlyBudget(for group: BudgetGroup) -> Decimal {
         let configured = group.monthlyBudget(for: currentMonth)
         guard configured <= 0 else { return configured }
 
-        return budgets
-            .filter { $0.group === group }
+        return allBudgets
+            .filter { $0.group === group && $0.countsTowardsLimit(in: currentMonth) }
             .reduce(into: Decimal.zero) { $0 += $1.limit }
     }
 
