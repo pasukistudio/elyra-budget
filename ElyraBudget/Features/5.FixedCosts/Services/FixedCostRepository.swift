@@ -45,9 +45,19 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
     func save(_ draft: FixedCostDraft, to existing: FixedCost?) throws -> FixedCost {
         let value = existing ?? FixedCost()
         let amount = abs(draft.amount)
-        let anchorDate = calendar.startOfDay(for: draft.anchorDate)
-        let pauseUntil = draft.isPaused ? calendar.startOfDay(for: draft.pauseUntil) : nil
-        let dayOfMonth = min(max(calendar.component(.day, from: draft.anchorDate), 1), 31)
+        // Days are compared as days: an anchor set in another zone is the same
+        // day while it keeps its day (see `OccurrenceDay`), so saving after a
+        // trip changes nothing and keeps the stored instant.
+        let draftAnchor = OccurrenceDay.start(of: draft.anchorDate, calendar: calendar)
+        let anchorDate = existing.map { sameDay($0.anchorDate, draftAnchor) ? $0.anchorDate : draftAnchor }
+            ?? draftAnchor
+        let draftPause = draft.isPaused ? OccurrenceDay.start(of: draft.pauseUntil, calendar: calendar) : nil
+        let pauseUntil: Date? = {
+            guard let draftPause else { return nil }
+            if let current = existing?.pauseUntil, sameDay(current, draftPause) { return current }
+            return draftPause
+        }()
+        let dayOfMonth = min(max(OccurrenceDay.components(for: draft.anchorDate, calendar: calendar).day, 1), 31)
         let configurationChanged = existing.map {
             $0.amount != amount
                 || $0.frequency != draft.frequency
@@ -106,6 +116,12 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
         if existing == nil { modelContext.insert(value) }
         try saveOrRollback()
         return value
+    }
+
+    private func sameDay(_ a: Date, _ b: Date) -> Bool {
+        let x = OccurrenceDay.components(for: a, calendar: calendar)
+        let y = OccurrenceDay.components(for: b, calendar: calendar)
+        return x.year == y.year && x.month == y.month && x.day == y.day
     }
 
     func insert(_ fixedCost: FixedCost) throws {
