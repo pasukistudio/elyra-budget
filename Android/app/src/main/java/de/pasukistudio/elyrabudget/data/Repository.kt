@@ -257,6 +257,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         reminder: Boolean? = null,
         paused: Boolean? = null,
         pauseUntil: LocalDate? = null,
+        dayOfMonth: Int? = null,
     ) {
         val id = existing?.id ?: newId()
         val old = store.get(Table.FIXED_COSTS, id)
@@ -294,7 +295,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "schedule" to F.s(schedule.raw),
                 "anchor_date" to F.day(anchor),
                 "configuration_effective_date" to F.day(effective),
-                "day_of_month" to F.i(anchor.dayOfMonth),
+                "day_of_month" to F.i(dayOfMonth ?: anchor.dayOfMonth),
                 "automatic_booking" to F.b(automatic),
                 "reminder_enabled" to F.b(reminder ?: old?.bool("reminder_enabled") ?: true),
                 "is_paused" to F.b(paused ?: old?.bool("is_paused") ?: false),

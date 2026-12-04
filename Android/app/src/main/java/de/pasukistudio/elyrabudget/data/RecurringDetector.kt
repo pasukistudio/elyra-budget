@@ -16,11 +16,31 @@ data class RecurringCandidate(
     val occurrences: Int,
 )
 
+/** Die Angaben für neue Fixkosten aus einem Vorschlag. */
+data class FixedCostDraft(
+    val title: String,
+    val amount: BigDecimal,
+    val frequency: Frequency,
+    val schedule: Schedule,
+    val anchor: LocalDate,
+    val dayOfMonth: Int,
+    val automatic: Boolean,
+    val reminder: Boolean,
+)
+
 /** Erkennt wiederkehrende Ausgaben wie `RecurringTransactionDetector` in der iOS-App. */
 object RecurringDetector {
-    fun detect(transactions: List<Tx>): List<RecurringCandidate> =
-        transactions.filter { it.type == TransactionType.EXPENSE }
-            .groupBy { it.title.trim().lowercase() }
+    /**
+     * @param existingFixedCostTitles Titel vorhandener Fixkosten; passende Muster werden nicht erneut vorgeschlagen.
+     */
+    fun detect(transactions: List<Tx>, existingFixedCostTitles: List<String> = emptyList()): List<RecurringCandidate> {
+        val known = existingFixedCostTitles.map(::normalize).toSet()
+        // Buchungen aus Fixkosten und Sparplänen sind schon wiederkehrend und kein Vorschlag.
+        return transactions.filter {
+            it.type == TransactionType.EXPENSE && it.fixedCostId == null && it.savingsGoalId == null &&
+                normalize(it.title) !in known
+        }
+            .groupBy { normalize(it.title) }
             .values.mapNotNull { rows ->
                 val sorted = rows.sortedBy { it.bookedAt }
                 if (sorted.size < 2) return@mapNotNull null
@@ -41,6 +61,28 @@ object RecurringDetector {
                 )
             }
             .sortedBy { it.title.lowercase() }
+    }
+
+    /**
+     * Die Fixkosten zu einem Vorschlag: monatlich am selben Tag wie die letzte Buchung, Start im Folgemonat
+     * (die letzte Buchung gibt es schon), manuell gebucht und mit Erinnerung. Fällt die letzte Buchung auf
+     * den 31., bleibt der Tag 31 und kürzt sich je Monat auf dessen Länge.
+     */
+    fun makeFixedCost(candidate: RecurringCandidate): FixedCostDraft {
+        val day = candidate.lastDate.dayOfMonth
+        return FixedCostDraft(
+            title = candidate.title.trim(),
+            amount = candidate.amount,
+            frequency = Frequency.MONTHLY,
+            schedule = Schedule.FIXED_DAY,
+            anchor = Recurrence.next(candidate.lastDate, Frequency.MONTHLY, Schedule.FIXED_DAY, day),
+            dayOfMonth = day,
+            automatic = false,
+            reminder = true,
+        )
+    }
+
+    private fun normalize(value: String) = value.trim().lowercase()
 
     private fun difference(value: BigDecimal, reference: BigDecimal): BigDecimal {
         if (reference.signum() <= 0) return BigDecimal.ONE
