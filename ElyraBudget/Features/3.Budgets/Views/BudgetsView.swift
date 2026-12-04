@@ -241,7 +241,4 @@ struct BudgetsView: View {
             saveErrorMessage = "Das Budget konnte nicht gelöscht werden."
         }
     }
-
-    // MARK: - Währung
-
 }

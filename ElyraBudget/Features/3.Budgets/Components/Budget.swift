@@ -79,8 +79,6 @@ final class Budget {
         self.updatedAt = Date()
     }
 
-    // MARK: - Berechnete Buchungen
-
     // MARK: - Berechnete Budgetwerte
 
     func transactions(in month: Date, calendar: Calendar = .current) -> [Transaction] {

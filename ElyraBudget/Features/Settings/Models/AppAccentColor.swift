@@ -79,10 +79,4 @@ enum AppAccentColor: String, CaseIterable, Identifiable {
     var color: Color? {
         preset?.color
     }
-
-    // MARK: - Pro-Zugriff
-
-    var isProOnly: Bool {
-        self == .custom
-    }
 }

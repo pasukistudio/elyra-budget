@@ -335,8 +335,6 @@ struct BudgetEditorView: View {
         )
     }
 
-    // MARK: - Farbauswahl
-
     // MARK: - Werte
 
     private var cleanedName: String {

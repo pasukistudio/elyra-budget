@@ -268,7 +268,4 @@ struct ArchivedBudgetsView: View {
             }
         )
     }
-
-    // MARK: - Währung
-
 }
