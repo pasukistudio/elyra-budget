@@ -194,4 +194,21 @@ class RoundUpTest {
         assertEquals(1, store.all(Table.CONTRIBUTIONS).size)
         assertAmount("100.3", store.tx("Gehalt").dec("amount"))
     }
+
+    @Test
+    fun movingARoundedExpenseMovesItsDepositToTheNewArea() {
+        val (store, repo, first) = setup()
+        val second = repo.saveHousehold(null, "Zweiter", "house", "#112233", BigDecimal.ZERO)
+        repo.saveAreaOptions(first, 70, 100, true)
+        repo.saveAreaOptions(second, 70, 100, true)
+        repo.book(first, "Kaffee", "4.30")
+        val tx = repo.snapshot().transactions.first { it.title == "Kaffee" }
+        repo.saveTransaction(tx, second, null, "Kaffee", BigDecimal("5"), day, "", TransactionType.EXPENSE)
+        val moved = store.tx("Kaffee")
+        assertEquals(second, moved.str("household_id"))
+        val deposit = store.all(Table.CONTRIBUTIONS).single()
+        assertEquals("Die Einzahlung gehört jetzt zum neuen Bereich", second, deposit.str("household_id"))
+        val reserve = store.get(Table.SAVINGS_GOALS, deposit.str("savings_goal_id")!!.lowercase())!!
+        assertEquals(second, reserve.str("household_id"))
+    }
 }
