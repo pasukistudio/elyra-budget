@@ -646,11 +646,16 @@ fun BudgetsScreen(
 
 // MARK: - Fixkosten
 
+/** Bereits gebuchte Termine einer Fixkost. */
+private fun bookedDates(snapshot: Snapshot, cost: de.pasukistudio.elyrabudget.data.FixedCost): Set<LocalDate> =
+    snapshot.transactions.filter { it.fixedCostId == cost.id }.mapNotNull { it.fixedCostOccurrence }.toSet()
+
 @Composable
 fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, onEdit: (Editor) -> Unit) {
     val items = snapshot.fixedCosts.filter { selected == null || it.householdId == selected }
-    val active = items.filter { !it.isPaused }
-    val paused = items.filter { it.isPaused }
+    val today = LocalDate.now()
+    val active = items.filter { !it.isCurrentlyPaused(today) }
+    val paused = items.filter { it.isCurrentlyPaused(today) }
     val monthly = active.fold(BigDecimal.ZERO) { sum, c -> sum + c.monthlyEquivalent }
     val pending = repo.pendingManualBookings().filter { (c, _) -> selected == null || c.householdId == selected }
     var menuFor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<de.pasukistudio.elyrabudget.data.FixedCost?>(null) }
@@ -673,12 +678,12 @@ fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, on
     @Composable
     fun costRow(cost: de.pasukistudio.elyrabudget.data.FixedCost) {
         val budget = snapshot.budget(cost.budgetId)
-        val next = cost.nextDue(LocalDate.now())
+        val next = cost.nextDue(LocalDate.now(), bookedDates(snapshot, cost))
         val tint = budget?.let { hex(it.colorHex) } ?: accentColor
         Box {
             Row(
                 Modifier.fillMaxWidth().combinedClickable(onLongClick = { menuFor = cost }, onClick = { onEdit(Editor.Fixed(cost, null)) })
-                    .padding(horizontal = 16.dp, vertical = 14.dp).let { if (cost.isPaused) it.alpha(0.6f) else it },
+                    .padding(horizontal = 16.dp, vertical = 14.dp).let { if (cost.isCurrentlyPaused(LocalDate.now())) it.alpha(0.6f) else it },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Icon(Icons2.of(budget?.iconName ?: "calendar"), null, tint = tint, modifier = Modifier.size(28.dp))
@@ -872,7 +877,7 @@ private fun FixedCostHistoryDialog(snapshot: Snapshot, cost: de.pasukistudio.ely
     val today = LocalDate.now()
     val booked = snapshot.transactions.filter { it.fixedCostId == cost.id && it.fixedCostOccurrence != null }
         .associateBy { it.fixedCostOccurrence!! }
-    val scheduled = cost.occurrences(cost.nextDue(today.plusDays(1)) ?: today)
+    val scheduled = cost.occurrences(cost.nextDue(today.plusDays(1), booked.keys) ?: today)
     val dates = (booked.keys + scheduled).toSortedSet().reversed()
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,

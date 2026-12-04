@@ -257,14 +257,25 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
     ) {
         val id = existing?.id ?: newId()
         val old = store.get(Table.FIXED_COSTS, id)
-        // Ändert sich die Planung, gilt sie ab heute; Vergangenes bleibt unberührt.
-        val scheduleChanged = existing != null && (
+        val today = LocalDate.now(zone())
+        // Eine Regeländerung (Rhythmus, Plan, Anker, Tag) gilt ab heute; Vergangenes bleibt unberührt.
+        val ruleChanged = existing != null && (
             existing.frequency != frequency || existing.schedule != schedule ||
-                existing.anchorDate != anchor || existing.amount.compareTo(amount) != 0
+                existing.anchorDate != anchor || existing.dayOfMonth != anchor.dayOfMonth
             )
+        val configurationChanged = existing != null && (
+            ruleChanged || existing.amount.compareTo(amount) != 0 ||
+                existing.budgetId != budgetId || existing.automatic != automatic
+            )
+        // Offene, vergangene Termine bleiben bei einer reinen Änderung fällig.
+        val firstOpenPast = existing?.takeIf { !ruleChanged }?.let { old ->
+            val booked = store.all(Table.TRANSACTIONS).map(Tx::of)
+                .filter { it.fixedCostId == old.id }.mapNotNull { it.fixedCostOccurrence }.toSet()
+            old.nextOpenDue(booked)?.takeIf { it < today }
+        }
         val effective = when {
             existing == null -> anchor
-            scheduleChanged -> LocalDate.now(zone())
+            configurationChanged -> maxOf(firstOpenPast ?: today, anchor)
             else -> existing.effectiveDate
         }
         store.put(

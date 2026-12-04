@@ -168,14 +168,27 @@ data class FixedCost(
         }
     }
 
-    fun nextDue(after: LocalDate): LocalDate? {
+    /** Läuft die Pause noch? Eine abgelaufene Pause zählt als aktiv, wie `isCurrentlyPaused` in iOS. */
+    fun isCurrentlyPaused(on: LocalDate): Boolean = isPaused && !isActive(on)
+
+    /**
+     * Nächster Termin ab `after`, der aktiv, nicht übersprungen und nicht gebucht ist.
+     * `booked` sind die bereits gebuchten Termine dieser Fixkost.
+     */
+    fun nextDue(after: LocalDate, booked: Set<LocalDate> = emptySet()): LocalDate? {
         var occurrence = Recurrence.first(anchorDate, frequency, schedule, dayOfMonth)
         repeat(5000) {
-            if (occurrence >= after && isActive(occurrence)) return occurrence
+            if (occurrence >= after && isActive(occurrence) &&
+                !Skipped.contains(skipped, occurrence) && occurrence !in booked
+            ) return occurrence
             occurrence = Recurrence.next(occurrence, frequency, schedule, dayOfMonth)
         }
         return null
     }
+
+    /** Der früheste Termin, der weder gebucht noch übersprungen ist; liegt er in der Vergangenheit, ist er überfällig. */
+    fun nextOpenDue(booked: Set<LocalDate>): LocalDate? =
+        nextDue(maxOf(anchorDate, effectiveDate ?: anchorDate), booked)
 
     companion object {
         fun of(row: Row) = FixedCost(
