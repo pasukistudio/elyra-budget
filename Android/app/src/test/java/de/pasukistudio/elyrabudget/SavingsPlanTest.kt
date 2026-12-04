@@ -39,6 +39,26 @@ class SavingsPlanTest {
         store.all(Table.CONTRIBUTIONS).map { it.dec("amount")!! }.fold(BigDecimal.ZERO, BigDecimal::add)
 
     @Test
+    fun planBooksDueInstallmentsWhenSaved() {
+        val (store, repo, household) = setup()
+        repo.plan(household, target = 100, amount = 40, anchor = today.minusMonths(1))
+        // ohne weiteren Lauf: der Plan hat beim Speichern schon gebucht (heute und letzter Monat)
+        assertEquals(2, store.all(Table.CONTRIBUTIONS).size)
+        assertEquals(2, store.all(Table.TRANSACTIONS).size)
+        assertEquals(0, repo.processAutomaticBookings())
+    }
+
+    @Test
+    fun manualPlanDoesNotBookWhenSaved() {
+        val (store, repo, household) = setup()
+        repo.saveGoal(
+            null, household, "Urlaub", false, BigDecimal(100), null, BigDecimal(40), "banknote", "#34C759",
+            false, today.minusMonths(1), Frequency.MONTHLY, Schedule.FIXED_DAY,
+        )
+        assertEquals(0, store.all(Table.CONTRIBUTIONS).size)
+    }
+
+    @Test
     fun planStopsAtTheTargetAndLastInstallmentCoversTheRest() {
         val (store, repo, household) = setup()
         repo.plan(household, target = 100, amount = 40, anchor = today.minusMonths(6))
@@ -52,11 +72,20 @@ class SavingsPlanTest {
     @Test
     fun existingContributionsCountTowardTheTarget() {
         val (store, repo, household) = setup()
-        val id = repo.plan(household, target = 100, amount = 40, anchor = today.minusMonths(6))
-        repo.addContribution(repo.snapshot().goals.single(), BigDecimal(90), today.minusMonths(7), "")
+        // erst von Hand anlegen und 90 einzahlen, dann den Plan einschalten: er bucht beim Speichern nur den Rest
+        repo.saveGoal(
+            null, household, "Urlaub", false, BigDecimal(100), null, BigDecimal(40), "banknote", "#34C759",
+            false, today.minusMonths(6), Frequency.MONTHLY, Schedule.FIXED_DAY,
+        )
+        val goal = repo.snapshot().goals.single()
+        repo.addContribution(goal, BigDecimal(90), today.minusMonths(7), "")
+        repo.saveGoal(
+            goal, household, goal.name, false, BigDecimal(100), null, BigDecimal(40), "banknote", "#34C759",
+            true, today.minusMonths(6), Frequency.MONTHLY, Schedule.FIXED_DAY,
+        )
         repo.processAutomaticBookings()
         assertEquals(0, BigDecimal(100).compareTo(repo.booked(store)))
-        assertEquals(id, store.all(Table.CONTRIBUTIONS).first().str("savings_goal_id"))
+        assertEquals(goal.id, store.all(Table.CONTRIBUTIONS).first().str("savings_goal_id"))
     }
 
     @Test
@@ -86,8 +115,9 @@ class SavingsPlanTest {
         )
         val anchor = repo.snapshot().goals.single().anchorDate
         assertTrue(anchor >= today)
+        // nach dem Speichern der neuen Regel kommt nichts rückwirkend dazu (4 monatliche Buchungen von vorher)
+        assertEquals(4, store.all(Table.CONTRIBUTIONS).size)
         assertEquals(0, repo.processAutomaticBookings(today.minusDays(1)))
-        assertTrue(store.all(Table.CONTRIBUTIONS).isEmpty())
     }
 
     @Test
@@ -107,11 +137,12 @@ class SavingsPlanTest {
     fun restoredGoalBooksNothingForThePause() {
         val (store, repo, household) = setup()
         val id = repo.plan(household, target = null, amount = 40, anchor = today.minusMonths(3), reserve = true)
+        val before = store.all(Table.CONTRIBUTIONS).size
         repo.archiveGoal(id, true)
         repo.archiveGoal(id, false)
         assertTrue(repo.snapshot().goals.single().anchorDate >= today)
         assertEquals(0, repo.processAutomaticBookings(today.minusDays(1)))
-        assertTrue(store.all(Table.CONTRIBUTIONS).isEmpty())
+        assertEquals(before, store.all(Table.CONTRIBUTIONS).size)
     }
 
     @Test

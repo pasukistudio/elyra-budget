@@ -385,6 +385,8 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "skipped_occurrences" to F.s(old?.str("skipped_occurrences").orEmpty()),
             ),
         )
+        // Wie in iOS: ein automatischer Plan bucht fällige Termine beim Speichern, nicht erst beim nächsten Start.
+        if (automatic) processAutomaticBookings()
     }
 
     fun archiveGoal(id: String, archived: Boolean) {
