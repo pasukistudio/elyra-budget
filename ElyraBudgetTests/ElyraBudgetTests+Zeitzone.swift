@@ -175,4 +175,64 @@ extension ElyraBudgetTests {
             #expect(FixedCostScheduler.marker(for: id, date: date, calendar: calendar) == "\(id.uuidString)-2026-12-1")
         }
     }
+
+    // MARK: Tägliche und wöchentliche Pläne
+
+    @Test func weeklyFixedCostKeepsItsWeekdayAfterATimeZoneChange() throws {
+        let berlin = zoneCalendar("Europe/Berlin")
+        let newYork = zoneCalendar("America/New_York")
+        let cost = FixedCost(
+            title: "Wochenmarkt", amount: 20, frequency: .weekly,
+            anchorDate: zoneDate(berlin, 2026, 12, 1), automaticBooking: true
+        )
+        let today = zoneDate(berlin, 2026, 12, 20)
+
+        let inBerlin = cost.occurrenceDates(through: today, calendar: berlin)
+        let inNewYork = cost.occurrenceDates(through: zoneDate(newYork, 2026, 12, 20), calendar: newYork)
+
+        #expect(inBerlin.map { berlin.component(.day, from: $0) } == [1, 8, 15])
+        #expect(inNewYork.map { newYork.component(.day, from: $0) } == [1, 8, 15])
+    }
+
+    @Test func weeklyAndDailyBookingsAreNotRepeatedAfterATimeZoneChange() throws {
+        let berlin = zoneCalendar("Europe/Berlin")
+        let newYork = zoneCalendar("America/New_York")
+        let container = try zoneContainer()
+        let context = container.mainContext
+        let weekly = FixedCost(
+            title: "Wöchentlich", amount: 20, frequency: .weekly,
+            anchorDate: zoneDate(berlin, 2026, 12, 1), automaticBooking: true
+        )
+        let daily = FixedCost(
+            title: "Täglich", amount: 1, frequency: .daily,
+            anchorDate: zoneDate(berlin, 2026, 12, 1), automaticBooking: true
+        )
+        let goal = SavingsGoal(
+            name: "Woche", type: .reserve, contributionAmount: 5, frequency: .weekly,
+            anchorDate: zoneDate(berlin, 2026, 12, 1), automaticBooking: true
+        )
+        context.insert(weekly)
+        context.insert(daily)
+        context.insert(goal)
+        let today = zoneDate(berlin, 2026, 12, 20)
+
+        func run(_ calendar: Calendar) throws -> Int {
+            let existing = try context.fetch(FetchDescriptor<Transaction>())
+            try FixedCostScheduler.processAutomaticBookings(
+                fixedCosts: [weekly, daily], savingsGoals: [], transactions: existing,
+                modelContext: context, through: today, calendar: calendar
+            )
+            let afterCosts = try context.fetch(FetchDescriptor<Transaction>())
+            try SavingsGoalScheduler.processAutomaticBookings(
+                goals: [goal], transactions: afterCosts, modelContext: context,
+                through: today, calendar: calendar
+            )
+            return try context.fetch(FetchDescriptor<Transaction>()).count
+        }
+
+        let inBerlin = try run(berlin)
+        #expect(inBerlin == 3 + 20 + 3)
+        #expect(try run(newYork) == inBerlin)
+        #expect(try run(berlin) == inBerlin)
+    }
 }

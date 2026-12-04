@@ -13,6 +13,14 @@ import Foundation
 /// (an edited booking time). Keys, and the IDs derived from them, do not
 /// change for any of these.
 enum OccurrenceDay {
+    /// Midnight of the day a stored occurrence or anchor belongs to, in the
+    /// given calendar. For dates created in this zone this is `startOfDay`.
+    static func start(of date: Date, calendar: Calendar) -> Date {
+        let day = components(for: date, calendar: calendar)
+        return calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day))
+            ?? calendar.startOfDay(for: date)
+    }
+
     static func components(for date: Date, calendar: Calendar) -> (year: Int, month: Int, day: Int) {
         let parts = calendar.dateComponents(
             [.year, .month, .day, .hour, .minute, .second, .nanosecond],

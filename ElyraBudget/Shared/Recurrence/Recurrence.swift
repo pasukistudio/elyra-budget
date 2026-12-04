@@ -69,15 +69,19 @@ enum RecurrenceCalendar {
         dayOfMonth: Int,
         calendar: Calendar
     ) -> Date {
+        // The anchor is the midnight of the day it was set in. Read in another
+        // zone it can fall on the evening before; that would move a weekly
+        // plan to another weekday.
+        let anchorDay = OccurrenceDay.start(of: anchorDate, calendar: calendar)
         guard frequency.months != nil else {
-            return calendar.startOfDay(for: anchorDate)
+            return anchorDay
         }
         return scheduledDate(
-            in: anchorDate,
+            in: anchorDay,
             schedule: schedule,
             dayOfMonth: dayOfMonth,
             calendar: calendar
-        ) ?? calendar.startOfDay(for: anchorDate)
+        ) ?? anchorDay
     }
 
     static func nextOccurrence(

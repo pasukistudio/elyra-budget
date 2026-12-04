@@ -108,8 +108,8 @@ final class FixedCost {
         let configuredStart = configurationEffectiveDate ?? anchorDate
         let lowerBound = [anchorDate, configuredStart, startDate]
             .compactMap { $0 }
-            .map(calendar.startOfDay(for:))
-            .max() ?? calendar.startOfDay(for: anchorDate)
+            .map { OccurrenceDay.start(of: $0, calendar: calendar) }
+            .max() ?? OccurrenceDay.start(of: anchorDate, calendar: calendar)
         var occurrences: [Date] = []
         var occurrence = firstOccurrenceDate(calendar: calendar)
         var guardCounter = 0
@@ -161,8 +161,9 @@ final class FixedCost {
                 return FixedCostScheduler.marker(for: id, date: date, calendar: calendar)
             }
         )
-        let lowerBound = calendar.startOfDay(
-            for: max(anchorDate, configurationEffectiveDate ?? anchorDate)
+        let lowerBound = OccurrenceDay.start(
+            of: max(anchorDate, configurationEffectiveDate ?? anchorDate),
+            calendar: calendar
         )
         var occurrence = firstOccurrenceDate(calendar: calendar)
         var guardCounter = 0
