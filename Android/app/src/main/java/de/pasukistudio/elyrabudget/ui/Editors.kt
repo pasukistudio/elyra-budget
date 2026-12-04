@@ -1,5 +1,6 @@
 package de.pasukistudio.elyrabudget.ui
 
+import de.pasukistudio.elyrabudget.data.Currencies
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.ui.text.font.FontWeight
@@ -164,6 +165,12 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
     val existing = editor.existing
     val transactionId = remember { existing?.id ?: java.util.UUID.randomUUID().toString().lowercase() }
     var receiptPath by remember { mutableStateOf(existing?.receiptPath) }
+    // Belege, die in diesem Editor neu entstanden sind; was nicht gespeichert wird, fliegt beim Schließen raus.
+    val addedReceipts = remember { mutableListOf<String>() }
+    var savedReceipt by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { addedReceipts.filter { it != savedReceipt }.forEach(vm::discardReceipt) }
+    }
     var household by remember { mutableStateOf(existing?.householdId ?: editor.household ?: activeHouseholds(snapshot).first().id) }
     var title by remember { mutableStateOf(existing?.title.orEmpty()) }
     var amount by remember { mutableStateOf(existing?.amount?.let(::plain).orEmpty()) }
@@ -176,6 +183,10 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
     val moved = existing != null && existing.householdId != household
     fun save() {
         repo.saveTransaction(existing, household, budgetId, title, value!!, date, note, type, receiptPath, transactionId)
+        savedReceipt = receiptPath
+        vm.keepReceipt(receiptPath)
+        // Ersetzt oder entfernt: Die alte Datei braucht niemand mehr.
+        existing?.receiptPath?.takeIf { it != receiptPath }?.let(vm::releaseReceipt)
         onClose()
     }
     if (confirmingMove) {
@@ -200,7 +211,7 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
         onClose = onClose,
         saveEnabled = title.isNotBlank() && value != null && value.signum() > 0,
         onSave = { if (moved) confirmingMove = true else save() },
-        onDelete = existing?.let { { repo.deleteTransaction(it.id); onClose() } },
+        onDelete = existing?.let { { vm.deleteTransaction(it.id); onClose() } },
         deleteTitle = "Buchung löschen",
         deleteText = if (existing?.fixedCostId != null) "Diese Fixkosten-Buchung wird nicht erneut gebucht." else "Diese Buchung wird gelöscht.",
     ) {
@@ -264,7 +275,10 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FormHeader("Beleg")
-            ReceiptSection(vm, household, transactionId, receiptPath) { receiptPath = it }
+            ReceiptSection(vm, household, transactionId, receiptPath) {
+                receiptPath = it
+                if (it != null && it != existing?.receiptPath) addedReceipts += it
+            }
         }
     }
 }
@@ -317,7 +331,7 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
                 Box(Modifier.weight(1f)) {
                     FormTextField(limit, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) limit = t }, "Kein Limit", keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
                 }
-                Text("€", Modifier.padding(end = 17.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(Currencies.symbol(LocalCurrency.current), Modifier.padding(end = 17.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         FormSection("Zuordnung") {
@@ -433,14 +447,21 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
 }
 
 /** Betrag als Zeile: Beschriftung links, Eingabe und Währungszeichen rechts. */
+/** Ziffern mit höchstens einem Trennzeichen und zwei Nachkommastellen. */
+internal fun isAmountInput(text: String): Boolean {
+    if (!text.all { it.isDigit() || it == ',' || it == '.' }) return false
+    val parts = text.split(',', '.')
+    return parts.size <= 2 && (parts.getOrNull(1)?.length ?: 0) <= 2
+}
+
 @Composable
 private fun AmountFormRow(label: String, value: String, onChange: (String) -> Unit, placeholder: String = "0,00") {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f).padding(start = 17.dp))
-        Box(Modifier.width(130.dp)) {
-            FormTextField(value, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) onChange(t) }, placeholder, keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
+        Box(Modifier.width(90.dp)) {
+            FormTextField(value, { t -> if (isAmountInput(t)) onChange(t) }, placeholder, keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
         }
-        Text("€", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(Currencies.symbol(LocalCurrency.current), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -551,7 +572,7 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
                 }
             }
         }
-        FormSection(if (reserve) "Freie Rücklage" else "Sparziel", footer = if (reserve) "Eine freie Rücklage hat keinen festen Zielbetrag." else "Ein Sparziel benötigt einen Zielbetrag.") {
+        FormSection(if (reserve) "Freie Rücklage" else "Sparziel", footer = if (reserve) "Eine freie Rücklage hat keinen festen Zielbetrag." else if (targetValue == null || targetValue.signum() <= 0) "Ein Sparziel benötigt einen Zielbetrag." else null) {
             FormTextField(name, { name = it }, "Bezeichnung")
             if (!reserve) {
                 FormDivider()
@@ -711,7 +732,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, repo: Repository, onClos
         FormSection("Standardbudget", footer = "Dieses Budget gilt automatisch für Monate ohne eigene Anpassung.") {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 17.dp, end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Jeden Monat automatisch", Modifier.weight(1f))
-                Box(Modifier.width(120.dp)) {
+                Box(Modifier.width(160.dp)) {
                     FormTextField(budget, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) budget = t }, "Kein Kontingent", keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
                 }
                 Text("€", color = grey)
@@ -721,7 +742,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, repo: Repository, onClos
             FormSection("Budget diesen Monat", footer = "Dieser Betrag gilt nur für ${monthTitle(month)}. In allen anderen Monaten wird das Standardbudget verwendet.") {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 17.dp, end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Individueller Betrag für ${monthTitle(month)}", Modifier.weight(1f))
-                    Box(Modifier.width(90.dp)) {
+                    Box(Modifier.width(130.dp)) {
                         FormTextField(override, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) override = t }, "Standard", keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
                     }
                     Text("€", color = grey)
@@ -740,7 +761,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, repo: Repository, onClos
         }
         FormSection("Automatisches Sparen") {
             FormRow("Buchungen aufrunden") { Switch(checked = roundUp, onCheckedChange = { if (it) confirmRoundUp = true else roundUp = false }) }
-            Text("Ausgaben werden auf den nächsten vollen Euro aufgerundet. Die Differenz wird automatisch als freie Rücklage gespeichert.", Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
+            Text("Neue Ausgaben werden auf den nächsten vollen Betrag aufgerundet. Bestehende Buchungen bleiben unverändert. Die Differenz wird automatisch als freie Rücklage gespeichert.", Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
         }
         FormSection("Darstellung") {
             Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -755,7 +776,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, repo: Repository, onClos
         AlertDialog(
             onDismissRequest = { confirmRoundUp = false },
             title = { Text("Buchungen automatisch aufrunden?") },
-            text = { Text("Wenn du diese Funktion aktivierst, werden die Ausgaben in diesem Bereich auf den nächsten vollen Euro aufgerundet. Die jeweilige Differenz wird automatisch in einer neuen freien Rücklage gesammelt.") },
+            text = { Text("Wenn du diese Funktion aktivierst, werden neue Ausgaben in diesem Bereich auf den nächsten vollen Betrag aufgerundet. Bestehende Buchungen bleiben unverändert. Die jeweilige Differenz wird automatisch in einer freien Rücklage gesammelt.") },
             confirmButton = { TextButton(onClick = { confirmRoundUp = false; roundUp = true }) { Text("Aufrundung aktivieren") } },
             dismissButton = { TextButton(onClick = { confirmRoundUp = false }) { Text("Abbrechen") } },
         )
@@ -806,7 +827,7 @@ fun ReceiptSection(vm: de.pasukistudio.elyrabudget.AppViewModel, household: Stri
     androidx.compose.runtime.LaunchedEffect(path) {
         if (path != null) {
             loading = true
-            bytes = vm.loadReceipt(path)
+            bytes = vm.loadReceipt(household, transaction, path)
             loading = false
         }
     }

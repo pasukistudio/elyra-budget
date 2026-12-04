@@ -2,6 +2,7 @@ package de.pasukistudio.elyrabudget.data
 
 import kotlinx.serialization.json.JsonElement
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -80,11 +81,15 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         store.put(Table.HOUSEHOLDS, old + ("is_archived" to F.b(archived)))
     }
 
-    /** Setzt oder entfernt das Budget eines einzelnen Monats. */
+    /**
+     * Setzt oder entfernt das Budget eines einzelnen Monats. Ein Betrag gleich dem Standardbudget
+     * bleibt kein Monatswert, damit der Monat dem Standard weiter folgt, wenn der sich ändert.
+     */
     fun setMonthlyBudget(household: String, month: YearMonth, amount: BigDecimal?) {
         val first = month.atDay(1)
         val id = DeterministicId.allocation(household, first)
-        if (amount == null) {
+        val standard = store.get(Table.HOUSEHOLDS, household)?.let { Household.of(it).standardMonthlyBudget }
+        if (amount == null || (standard != null && amount.compareTo(standard) == 0)) {
             store.delete(Table.ALLOCATIONS, id)
         } else {
             store.put(
@@ -165,6 +170,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         val bookedAt = if (existing != null && existing.date == date) existing.bookedAt else
             date.atTime(java.time.LocalTime.now(zone())).atZone(zone()).toInstant().takeIf { date == LocalDate.now(zone()) }
                 ?: date.atTime(12, 0).atZone(zone()).toInstant()
+        store.transaction {
         store.put(
             Table.TRANSACTIONS,
             row(
@@ -189,6 +195,8 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "receipt_path" to F.s(receiptPath),
             ),
         )
+        roundUpSavedTransaction(id, old?.dec("amount"), old?.dec("round_up_original_amount"))
+        }
     }
 
     /** Löscht eine Buchung samt verknüpfter Einzahlung; ein Termin wird nicht neu gebucht. */
@@ -254,17 +262,29 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         reminder: Boolean? = null,
         paused: Boolean? = null,
         pauseUntil: LocalDate? = null,
+        dayOfMonth: Int? = null,
     ) {
         val id = existing?.id ?: newId()
         val old = store.get(Table.FIXED_COSTS, id)
-        // Ändert sich die Planung, gilt sie ab heute; Vergangenes bleibt unberührt.
-        val scheduleChanged = existing != null && (
+        val today = LocalDate.now(zone())
+        // Eine Regeländerung (Rhythmus, Plan, Anker, Tag) gilt ab heute; Vergangenes bleibt unberührt.
+        val ruleChanged = existing != null && (
             existing.frequency != frequency || existing.schedule != schedule ||
-                existing.anchorDate != anchor || existing.amount.compareTo(amount) != 0
+                existing.anchorDate != anchor || existing.dayOfMonth != anchor.dayOfMonth
             )
+        val configurationChanged = existing != null && (
+            ruleChanged || existing.amount.compareTo(amount) != 0 ||
+                existing.budgetId != budgetId || existing.automatic != automatic
+            )
+        // Offene, vergangene Termine bleiben bei einer reinen Änderung fällig.
+        val firstOpenPast = existing?.takeIf { !ruleChanged }?.let { old ->
+            val booked = store.all(Table.TRANSACTIONS).map(Tx::of)
+                .filter { it.fixedCostId == old.id }.mapNotNull { it.fixedCostOccurrence }.toSet()
+            old.nextOpenDue(booked)?.takeIf { it < today }
+        }
         val effective = when {
             existing == null -> anchor
-            scheduleChanged -> LocalDate.now(zone())
+            configurationChanged -> maxOf(firstOpenPast ?: today, anchor)
             else -> existing.effectiveDate
         }
         store.put(
@@ -280,7 +300,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "schedule" to F.s(schedule.raw),
                 "anchor_date" to F.day(anchor),
                 "configuration_effective_date" to F.day(effective),
-                "day_of_month" to F.i(anchor.dayOfMonth),
+                "day_of_month" to F.i(dayOfMonth ?: anchor.dayOfMonth),
                 "automatic_booking" to F.b(automatic),
                 "reminder_enabled" to F.b(reminder ?: old?.bool("reminder_enabled") ?: true),
                 "is_paused" to F.b(paused ?: old?.bool("is_paused") ?: false),
@@ -327,6 +347,18 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
     ) {
         val id = existing?.id ?: newId()
         val old = store.get(Table.SAVINGS_GOALS, id)
+        // Beträge auf ganze Cent, kaufmännisch wie iOS (`NSDecimalRound(.plain)`).
+        val target = target?.setScale(2, RoundingMode.HALF_UP)
+        val contribution = contribution.setScale(2, RoundingMode.HALF_UP)
+        // Ändert sich der Rhythmus eines bestehenden Plans, läuft er ab dem nächsten
+        // Termin weiter; Vergangenes wird nicht noch einmal gebucht.
+        val rhythmChanged = existing != null && (
+            existing.frequency != frequency || existing.schedule != schedule ||
+                existing.dayOfMonth != anchor.dayOfMonth || existing.anchorDate != anchor
+            )
+        val effectiveAnchor = if (rhythmChanged) {
+            SavingsPlan.nextAnchor(anchor, frequency, schedule, anchor.dayOfMonth, LocalDate.now(zone()))
+        } else anchor
         store.put(
             Table.SAVINGS_GOALS,
             row(
@@ -342,7 +374,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "contribution_amount" to F.n(contribution),
                 "frequency" to F.s(frequency.raw),
                 "schedule" to F.s(schedule.raw),
-                "anchor_date" to F.day(anchor),
+                "anchor_date" to F.day(effectiveAnchor),
                 "day_of_month" to F.i(anchor.dayOfMonth),
                 "automatic_booking" to F.b(automatic),
                 "note" to F.s(note?.trim() ?: old?.str("note").orEmpty()),
@@ -357,7 +389,16 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
 
     fun archiveGoal(id: String, archived: Boolean) {
         val old = store.get(Table.SAVINGS_GOALS, id) ?: return
-        store.put(Table.SAVINGS_GOALS, old + ("is_archived" to F.b(archived)))
+        var next = old + ("is_archived" to F.b(archived))
+        // Beim Wiederherstellen nicht die Zeit der Pause nachbuchen: ab dem nächsten Termin weiter.
+        val anchor = F.date(old.str("anchor_date"))
+        if (!archived && old.bool("is_archived") == true && anchor != null) {
+            val day = old.int("day_of_month") ?: anchor.dayOfMonth
+            next = next + ("anchor_date" to F.day(
+                SavingsPlan.nextAnchor(anchor, Frequency.from(old.str("frequency")), Schedule.from(old.str("schedule")), day, LocalDate.now(zone())),
+            ))
+        }
+        store.put(Table.SAVINGS_GOALS, next)
     }
 
     fun deleteGoal(id: String) = store.transaction {
@@ -430,8 +471,8 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
             }.toMutableSet()
             for (goalRow in goals) {
                 if (goalRow.bool("is_archived") == true || goalRow.bool("automatic_booking") != true) continue
-                val amount = goalRow.dec("contribution_amount") ?: BigDecimal.ZERO
-                if (amount.signum() <= 0) continue
+                val rawAmount = goalRow.dec("contribution_amount") ?: BigDecimal.ZERO
+                if (rawAmount.signum() <= 0) continue
                 val household = goalRow.str("household_id").orEmpty()
                 val budgetId = goalRow.str("budget_id")
                 if (!budgetBelongs(budgetId, household)) continue
@@ -441,9 +482,18 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                     anchor, Frequency.from(goalRow.str("frequency")), Schedule.from(goalRow.str("schedule")),
                     goalRow.int("day_of_month") ?: 1, anchor, through,
                 )
+                // Ein Sparziel hört beim Zielbetrag auf; der letzte Beitrag deckt nur den Rest.
+                val saved = store.all(Table.CONTRIBUTIONS).map(Contribution::of).filter { it.goalId == goalRow.id() }.fold(BigDecimal.ZERO) { sum, c -> sum + c.amount }
+                var remaining = SavingsPlan.remaining(goalRow.str("type") == "reserve", goalRow.dec("target_amount"), saved)
                 for (due in dates) {
                     val marker = DeterministicId.marker(goalRow.id(), due)
                     if (marker in goalMarkers || Skipped.contains(skipped, due)) continue
+                    var amount = rawAmount
+                    remaining?.let { left ->
+                        if (left.signum() <= 0) break
+                        amount = amount.min(left)
+                        remaining = left - amount
+                    }
                     val contribution = DeterministicId.uuid("savings-contribution|$marker").toString().lowercase()
                     val booking = DeterministicId.uuid("savings-booking|$marker").toString().lowercase()
                     val note = goalRow.str("note").orEmpty()

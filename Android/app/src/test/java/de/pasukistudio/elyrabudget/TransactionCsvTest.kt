@@ -12,6 +12,7 @@ import de.pasukistudio.elyrabudget.data.id
 import de.pasukistudio.elyrabudget.data.str
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.math.BigDecimal
@@ -51,9 +52,9 @@ class TransactionCsvTest {
         val lines = csv.split("\n")
         assertEquals("Datum;Titel;Typ;Betrag;Währung;Budget;Bereich;Notiz", lines[0])
         // Aufsteigend nach Datum, Zitate verdoppelt.
-        assertEquals("02.12.2026;\"Rewe; \"\"Markt\"\"\";Ausgabe;12.5;EUR;Essen;Persönlich;\"a", lines[1])
+        assertEquals("02.12.2026;\"Rewe; \"\"Markt\"\"\";Ausgabe;12,50;EUR;Essen;Persönlich;\"a", lines[1])
         assertEquals("b\"", lines[2])
-        assertEquals("05.12.2026;Spät;Einnahme;100;EUR;Essen;Persönlich;", lines[3])
+        assertEquals("05.12.2026;Spät;Einnahme;100,00;EUR;Essen;Persönlich;", lines[3])
         assertEquals("", lines[4])
 
         // Der eigene Export lässt sich wieder lesen.
@@ -61,9 +62,104 @@ class TransactionCsvTest {
         assertEquals(2, rows.size)
         assertEquals("Rewe; \"Markt\"", rows[0].title)
         assertEquals("a\nb", rows[0].note)
-        assertEquals(BigDecimal("12.5"), rows[0].amount)
+        assertEquals(0, BigDecimal("12.5").compareTo(rows[0].amount))
         assertEquals(TransactionType.INCOME, rows[1].type)
         assertEquals(LocalDate.of(2026, 12, 5), rows[1].date(zone))
+    }
+
+    @Test
+    fun exportAmountsUseDecimalComma() {
+        assertEquals("-5,00", TransactionCsv.exportAmount(BigDecimal("-5")))
+        assertEquals("0,10", TransactionCsv.exportAmount(BigDecimal("0.1")))
+        assertEquals("1234567,89", TransactionCsv.exportAmount(BigDecimal("1234567.891")))
+        assertEquals("0,00", TransactionCsv.exportAmount(BigDecimal.ZERO))
+        assertEquals("1234,50", TransactionCsv.exportAmount(BigDecimal("1234.5")))
+    }
+
+    @Test
+    fun exportStartsWithBomAndProtectsFormulas() {
+        val d = Device(FakeServer(), "me")
+        d.repo.ensureDefaultHousehold()
+        val household = d.repo.snapshot().households.first().id
+        d.repo.saveTransaction(null, household, null, "=SUMME(A1)", BigDecimal("3"), LocalDate.of(2026, 12, 2), "@Notiz", TransactionType.EXPENSE)
+        d.repo.saveTransaction(null, household, null, "-Kaffee", BigDecimal("4"), LocalDate.of(2026, 12, 3), "+49 1", TransactionType.EXPENSE)
+        val snapshot = d.repo.snapshot()
+        val bytes = TransactionCsv.exportBytes(snapshot.transactions, snapshot, zone)
+        assertEquals(0xEF.toByte(), bytes[0]); assertEquals(0xBB.toByte(), bytes[1]); assertEquals(0xBF.toByte(), bytes[2])
+        val text = String(bytes, Charsets.UTF_8)
+        assertTrue(text.startsWith("\uFEFFDatum;"))
+        assertTrue(text.contains("02.12.2026;'=SUMME(A1);Ausgabe;3,00;EUR;;Persönlich;'@Notiz"))
+        assertTrue(text.contains("03.12.2026;'-Kaffee;Ausgabe;4,00;EUR;;Persönlich;'+49 1"))
+        // Rundlauf: der eigene Import liest die geschützten Felder wieder.
+        val rows = TransactionCsv.parse(bytes, zone)
+        assertEquals(listOf("=SUMME(A1)", "-Kaffee"), rows.map { it.title })
+        assertEquals(listOf("@Notiz", "+49 1"), rows.map { it.note })
+        assertEquals(BigDecimal("3.00"), rows[0].amount)
+        assertEquals(TransactionType.EXPENSE, rows[0].type)
+    }
+
+    @Test
+    fun trailingAndUnicodeMinusAndBadSigns() {
+        assertEquals(BigDecimal("-12.50"), AmountParser.parse("12,50-"))
+        assertEquals(BigDecimal("-1234.56"), AmountParser.parse("1.234,56-"))
+        assertEquals(BigDecimal("-48.60"), AmountParser.parse("\u221248,60 €"))
+        assertEquals(BigDecimal("5"), AmountParser.parse("+5"))
+        for (bad in listOf("5-3", "1,00-2", "--5", "5+", "-")) assertNull(bad, AmountParser.parse(bad))
+    }
+
+    @Test
+    fun moreDateFormats() {
+        fun day(text: String) = TransactionCsv.parseDate(text, zone)?.atZone(zone)?.toLocalDate()
+        assertEquals(LocalDate.of(2026, 3, 7), day("7.3.2026"))
+        assertEquals(LocalDate.of(2026, 3, 7), day("7/3/2026"))
+        assertEquals(LocalDate.of(2026, 3, 7), day("07-03-2026"))
+        assertEquals(LocalDate.of(2026, 3, 7), day("07.03.26"))
+        assertEquals(LocalDate.of(2026, 3, 7), day("7.3.26"))
+        assertEquals(LocalDate.of(1999, 3, 7), day("07.03.99"))
+        assertNull(day("31.02.2026"))
+        assertNull(day("07.03.1850"))
+        assertNull(day("2026"))
+    }
+
+    @Test
+    fun separatorComesFromTheHeader() {
+        // Ein Semikolon in einer Notiz ändert das Trennzeichen der Kopfzeile nicht.
+        val comma = "Datum,Titel,Betrag,Notiz\n01.12.2026,A,\"1,5\",a;b\n"
+        assertEquals(',', TransactionCsv.detectSeparator(comma))
+        assertEquals("a;b", TransactionCsv.parse(comma.toByteArray(), zone).single().note)
+        assertEquals(';', TransactionCsv.detectSeparator("Datum;Titel;Betrag\n"))
+        assertEquals('\t', TransactionCsv.detectSeparator("Datum\tTitel\tBetrag\n"))
+        // Ohne Trenner in der Kopfzeile entscheiden die Zeilen darunter, Anführungszeichen zählen nicht.
+        assertEquals(';', TransactionCsv.detectSeparator("Name\n\"a,b,c\";x;y\nq;r\n"))
+        assertEquals(',', TransactionCsv.detectSeparator("Name\n"))
+    }
+
+    @Test
+    fun typeFollowsSignWithoutTypeColumnAndAmountIsAbsolute() {
+        val result = TransactionCsv.parseResult("Datum;Titel;Betrag\n01.12.2026;A;-5,00\n02.12.2026;B;7\nkaputt;C;1\n".toByteArray(), zone)
+        assertEquals(2, result.rows.size)
+        assertEquals(1, result.skippedCount)
+        assertEquals(TransactionType.EXPENSE, result.rows[0].type)
+        assertEquals(BigDecimal("5.00"), result.rows[0].amount)
+        assertEquals(TransactionType.INCOME, result.rows[1].type)
+    }
+
+    @Test
+    fun findsLikelyDuplicates() {
+        val d = Device(FakeServer(), "me")
+        d.repo.ensureDefaultHousehold()
+        val household = d.repo.snapshot().households.first().id
+        d.repo.saveTransaction(null, household, null, "Café Müller", BigDecimal("4.5"), LocalDate.of(2026, 12, 2), "", TransactionType.EXPENSE)
+        val existing = d.repo.snapshot().transactions
+        val rows = TransactionCsv.parse(
+            ("Datum;Titel;Betrag;Typ\n" +
+                "02.12.2026; cafe muller ;4,50;Ausgabe\n" +
+                "03.12.2026;Café Müller;4,50;Ausgabe\n" +
+                "02.12.2026;Café Müller;4,60;Ausgabe\n" +
+                "02.12.2026;Café Müller;4,50;Einnahme\n").toByteArray(),
+            zone,
+        )
+        assertEquals(setOf(0), TransactionCsv.likelyDuplicates(rows, existing, zone))
     }
 
     @Test

@@ -48,9 +48,10 @@ object Ios {
 
     /** Ampel wie in der Übersicht: grün, orange, rot. */
     @Composable
-    fun status(progress: Double, green: Double, orange: Double): Color = when {
-        progress < green -> green()
-        progress < orange -> orange()
+    fun status(status: de.pasukistudio.elyrabudget.data.MonthlyBudgetStatus): Color = when (status) {
+        de.pasukistudio.elyrabudget.data.MonthlyBudgetStatus.NO_LIMIT -> MaterialTheme.colorScheme.onSurfaceVariant
+        de.pasukistudio.elyrabudget.data.MonthlyBudgetStatus.GREEN -> green()
+        de.pasukistudio.elyrabudget.data.MonthlyBudgetStatus.ORANGE -> orange()
         else -> red()
     }
 }

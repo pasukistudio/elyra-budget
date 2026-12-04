@@ -1,6 +1,7 @@
 package de.pasukistudio.elyrabudget
 
 import android.content.Context
+import de.pasukistudio.elyrabudget.data.Currencies
 import de.pasukistudio.elyrabudget.sync.AccountTable
 import de.pasukistudio.elyrabudget.sync.SyncEngine
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,36 +40,44 @@ class AppSettings(context: Context) : SyncEngine.SettingsSource {
         _values.value = new
     }
 
-    override fun read(table: AccountTable): Map<String, String> {
-        val v = _values.value
-        return when (table) {
+    override fun read(table: AccountTable): Map<String, String> = columns(_values.value, table)
+
+    override fun isDefault(table: AccountTable, values: Map<String, String>): Boolean = isUntouched(table, values)
+
+    override fun untouched(table: AccountTable): Map<String, String> = columns(Values(), table)
+
+    override fun write(table: AccountTable, values: Map<String, String>) {
+        update { this.merged(table, values) }
+    }
+
+    companion object {
+        /** Die Spalten des Kontos zu den Werten, wie sie der Abgleich liest. */
+        fun columns(v: Values, table: AccountTable): Map<String, String> = when (table) {
             AccountTable.PROFILES -> mapOf("display_name" to v.name)
             AccountTable.USER_SETTINGS -> mapOf(
                 "appearance" to v.appearance, "accent_color" to v.accent, "custom_accent_hex" to v.customHex,
+                "currency" to v.currency,
             )
         }
-    }
 
-    override fun isDefault(table: AccountTable, values: Map<String, String>): Boolean {
-        val untouched = Values()
-        return when (table) {
-            AccountTable.PROFILES -> values["display_name"] == untouched.name
-            AccountTable.USER_SETTINGS -> values["appearance"] == untouched.appearance &&
-                values["accent_color"] == untouched.accent && values["custom_accent_hex"] == untouched.customHex
-        }
-    }
+        fun isUntouched(table: AccountTable, values: Map<String, String>): Boolean = values == columns(Values(), table)
 
-    override fun write(table: AccountTable, values: Map<String, String>) {
-        update {
-            when (table) {
-                AccountTable.PROFILES -> copy(name = values["display_name"] ?: name)
-                AccountTable.USER_SETTINGS -> copy(
-                    appearance = values["appearance"]?.takeIf { it.isNotEmpty() } ?: appearance,
-                    accent = values["accent_color"]?.takeIf { it.isNotEmpty() } ?: accent,
-                    customHex = values["custom_accent_hex"]?.takeIf { it.isNotEmpty() } ?: customHex,
-                )
-            }
+        /** Die Werte nach dem Übernehmen von Spalten des Kontos; leere und unbekannte Werte ändern nichts. */
+        fun Values.merged(table: AccountTable, values: Map<String, String>): Values = when (table) {
+            AccountTable.PROFILES -> copy(name = values["display_name"] ?: name)
+            AccountTable.USER_SETTINGS -> copy(
+                appearance = values["appearance"]?.takeIf { it.isNotEmpty() } ?: appearance,
+                accent = values["accent_color"]?.takeIf { it.isNotEmpty() } ?: accent,
+                customHex = values["custom_accent_hex"]?.takeIf { it.isNotEmpty() } ?: customHex,
+                // Eine Währung, die diese App nicht kennt, bleibt, wie sie ist.
+                currency = Currencies.valid(values["currency"]) ?: currency,
+            )
         }
+
+        /** Die Währung aus dem Speicher, auch für Teile der App ohne Oberfläche (Mitteilungen im Hintergrund). */
+        fun storedCurrency(context: Context): String =
+            Currencies.valid(context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("currency", null))
+                ?: Currencies.DEFAULT
     }
 
     /** Wem die lokalen Daten zuletzt gehörten, damit sie nicht in ein fremdes Konto wandern. */

@@ -32,6 +32,8 @@ class FakeServer {
     val account = mutableMapOf<String, MutableMap<String, String>>()
     val storage = mutableMapOf<String, ByteArray>()
     var storageFull = false
+    /** Die Uhr des Servers; `updated_at` jeder geschriebenen Zeile. */
+    var clock: java.time.Instant = java.time.Instant.parse("2026-12-01T08:00:00Z")
 
     fun stamp(table: Table, row: Row, household: String): MutableMap<String, kotlinx.serialization.json.JsonElement> {
         val seq = (counters[household] ?: 0) + 1
@@ -42,6 +44,7 @@ class FakeServer {
         merged.putAll(row)
         if (wasDeleted && row["deleted_at"] == null) merged["deleted_at"] = tables.getValue(table)[row.id()]!!["deleted_at"]!!
         merged["change_seq"] = JsonPrimitive(seq)
+        merged["updated_at"] = JsonPrimitive(clock.toString())
         tables.getValue(table)[row.id()] = merged
         return merged
     }
@@ -76,6 +79,8 @@ class FakeServer {
         }
         override suspend fun downloadReceipt(path: String) = storage[path]
         override suspend fun deleteReceipts(paths: List<String>) { paths.forEach { storage.remove(it) } }
+        override suspend fun versions(ids: List<String>, table: Table) =
+            ids.mapNotNull { id -> tables.getValue(table)[id]?.get("updated_at")?.let { id to (it as JsonPrimitive).content } }.toMap()
         override suspend fun accountRow(table: AccountTable): Row? =
             account["$user/${table.raw}"]?.mapValues { JsonPrimitive(it.value) }
         override suspend fun saveAccountRow(values: Map<String, String>, table: AccountTable) {
@@ -96,12 +101,22 @@ class FakeSettings : SyncEngine.SettingsSource {
 
 class Device(val server: FakeServer, val user: String) {
     val files = mutableMapOf<String, ByteArray>()
-    private val fileSource = object : ReceiptFiles { override fun read(path: String) = files[path] }
+    private val fileSource = object : de.pasukistudio.elyrabudget.sync.AccountTakeover.ReceiptWriter {
+        override fun read(path: String) = files[path]
+        override fun write(path: String, data: ByteArray) { files[path] = data }
+    }
+    /** Die Belegdateien dieses Geräts, auch zum Schreiben. */
+    val receiptFiles: de.pasukistudio.elyrabudget.sync.AccountTakeover.ReceiptWriter get() = fileSource
     val store = MemoryStore()
     val repo = de.pasukistudio.elyrabudget.data.Repository(store) { java.time.ZoneId.of("Europe/Berlin") }
     val settings = FakeSettings()
     var state = SyncState()
-    suspend fun sync() = SyncEngine(store, server.backend(user), settings, fileSource, state) { state = it }.also { }.let { engine ->
+    /** Die Uhr dieses Geräts; wann eine lokale Änderung entstand. */
+    var clock: java.time.Instant = java.time.Instant.parse("2026-12-01T08:00:00Z")
+    private fun engine() = SyncEngine(store, server.backend(user), settings, fileSource, state, { clock }) { state = it }
+    /** Datiert Änderungen ohne Abgleich, wie bei ausgeschaltetem „Automatisch abgleichen“. */
+    fun noteChanges() = engine().let { it.noteChanges(); state = it.currentState }
+    suspend fun sync() = engine().let { engine ->
         engine.sync().also { state = engine.currentState }
     }
 }

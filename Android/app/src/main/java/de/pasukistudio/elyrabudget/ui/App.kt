@@ -96,6 +96,7 @@ fun ElyraApp(vm: AppViewModel) {
     LaunchedEffect(snapshot.households, selected) {
         if (selected != null && snapshot.household(selected) == null) vm.selectedHousehold.value = null
     }
+    AccountSwitchDialog(vm)
     LaunchedEffect(session) { if (session != null) showAccount = false }
 
     androidx.activity.compose.BackHandler(enabled = showAccount && sub == null) { showAccount = false }
@@ -252,7 +253,7 @@ fun ElyraApp(vm: AppViewModel) {
                                     onDismissReview = { reviewKey?.let { dismissed = it; vm.settings.dismissedReview = it } },
                                 )
                             }
-                            1 -> TransactionsScreen(snapshot, selected, month, { vm.month.value = it }, { editor = it }, { vm.repo.deleteTransaction(it) })
+                            1 -> TransactionsScreen(snapshot, selected, month, { vm.month.value = it }, { editor = it }, { vm.deleteTransaction(it) })
                             2 -> BudgetsScreen(snapshot, selected, month, { vm.month.value = it }, { editor = it }, { sub = "budget:" + it.id }, { vm.repo.reorder(de.pasukistudio.elyrabudget.data.Table.BUDGETS, it) }, budgetSort, { budgetSort = it }, { vm.repo.archiveBudget(it, true) }, { vm.repo.deleteBudget(it) })
                             3 -> SavingsScreen(snapshot, selected, month, { editor = it }, { sub = "goal:" + it }, { vm.repo.reorder(de.pasukistudio.elyrabudget.data.Table.SAVINGS_GOALS, it) }, goalSort, { goalSort = it }, { vm.repo.archiveGoal(it, true) }, { vm.repo.deleteGoal(it) })
                             else -> FixedCostsScreen(snapshot, vm.repo, selected, { editor = it })

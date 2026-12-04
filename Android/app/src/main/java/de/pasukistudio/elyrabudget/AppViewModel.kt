@@ -6,8 +6,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.pasukistudio.elyrabudget.data.LocalStore
 import de.pasukistudio.elyrabudget.data.ReceiptStore
+import de.pasukistudio.elyrabudget.data.Table
+import de.pasukistudio.elyrabudget.data.str
 import de.pasukistudio.elyrabudget.data.Repository
 import de.pasukistudio.elyrabudget.data.Snapshot
+import de.pasukistudio.elyrabudget.data.BackupService
+import de.pasukistudio.elyrabudget.sync.AccountSwitch
 import de.pasukistudio.elyrabudget.sync.AuthService
 import de.pasukistudio.elyrabudget.sync.SupabaseBackend
 import de.pasukistudio.elyrabudget.sync.SyncEngine
@@ -41,6 +45,7 @@ data class SyncStatus(
     val problems: List<String> = emptyList(),
     val lostAreas: List<String> = emptyList(),
     val lostAreaList: List<de.pasukistudio.elyrabudget.sync.LostArea> = emptyList(),
+    val heldDeletions: List<de.pasukistudio.elyrabudget.sync.HeldDeletions> = emptyList(),
 )
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -52,6 +57,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     internal val backend = SupabaseBackend(auth)
     internal val syncLock = Mutex()
     private val json = Json { ignoreUnknownKeys = true }
+
+    init {
+        // Verwaiste Belegdateien vom letzten Lauf aufräumen.
+        viewModelScope.launch(Dispatchers.IO) { syncLock.withLock { runCatching { pruneReceipts() } } }
+    }
 
     val snapshot: StateFlow<Snapshot> = MutableStateFlow(Snapshot()).also { flow ->
         store.version.map { repo.snapshot() }.onEach { flow.value = it }.launchIn(viewModelScope)
@@ -105,7 +115,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         // Nach jeder lokalen Änderung kurz warten, dann abgleichen.
         store.version.drop(1).debounce(3_000).onEach {
-            if (auth.session != null && settings.autoSync) syncNow()
+            if (auth.session != null && settings.autoSync) syncNow() else noteChangesNow()
         }.launchIn(viewModelScope)
         viewModelScope.launch {
             while (true) {
@@ -129,6 +139,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         temp.renameTo(file)
     }
 
+    /**
+     * Datiert lokale Änderungen ohne Netz, etwa bei ausgeschaltetem „Automatisch
+     * abgleichen“: Eine ältere Änderung überschreibt so keine neuere Zeile eines
+     * anderen Geräts. Nur Bereiche, die schon abgeglichen wurden, kommen vor.
+     */
+    private suspend fun noteChangesNow() = withContext(Dispatchers.IO) {
+        val user = auth.session?.userId ?: return@withContext
+        if (!stateFile(user).exists()) return@withContext
+        // Läuft gerade ein Abgleich, datiert er selbst.
+        if (!syncLock.tryLock()) return@withContext
+        try {
+            runCatching {
+                SyncEngine(store, backend, settings, receipts, loadState(user)) { saveState(user, it) }.noteChanges()
+            }
+        } finally {
+            syncLock.unlock()
+        }
+    }
+
     /** Gleicht jetzt ab. Gibt es kein Konto, werden nur fällige Buchungen gebucht. */
     suspend fun syncNow(initial: Boolean = false): SyncReport? = withContext(Dispatchers.IO) {
         val user = auth.session?.userId
@@ -139,12 +168,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         syncLock.withLock {
             status.update { it.copy(running = true) }
             try {
-                prepareStoreFor(user)
+                if (!prepareStoreFor(user)) {
+                    // Die Person entscheidet erst, was mit den Daten des anderen Kontos geschieht.
+                    status.update { it.copy(running = false) }
+                    return@withLock null
+                }
                 val engine = SyncEngine(store, backend, settings, receipts, loadState(user)) { saveState(user, it) }
                 var report = engine.sync()
                 // Neue Buchungen entstehen erst mit dem Stand des Servers, sonst doppelt.
                 if (repo.runAutomations() > 0) report = engine.sync()
                 repo.ensureDefaultHousehold()
+                pruneReceipts()
                 if (report.problems.isEmpty()) {
                     de.pasukistudio.elyrabudget.notify.Notifier.syncRecovered()
                 } else {
@@ -156,6 +190,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     problems = report.problems,
                     lostAreas = report.lostAreas.map { it.name },
                     lostAreaList = report.lostAreas.toList(),
+                    heldDeletions = report.heldDeletions.toList(),
                 )
                 report
             } catch (error: Exception) {
@@ -168,14 +203,49 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Die angehaltenen Löschungen eines Bereichs sind gewollt; der nächste Abgleich schickt sie. */
+    suspend fun allowDeletions(household: String, count: Int) = settleHeldDeletions(household) { state ->
+        SyncEngine.allowDeletions(state, household, count)
+    }
+
+    /** Die Löschungen waren nicht gewollt: Was hier fehlt, kommt aus dem Konto zurück. */
+    suspend fun restoreMissing(household: String) = settleHeldDeletions(household) { state ->
+        SyncEngine.restoreMissing(store, state, household)
+    }
+
+    private suspend fun settleHeldDeletions(household: String, change: (SyncState) -> Unit) {
+        val user = auth.session?.userId ?: return
+        withContext(Dispatchers.IO) {
+            // Ein laufender Abgleich schreibt seinen eigenen Stand zurück, also warten.
+            syncLock.withLock {
+                val state = loadState(user)
+                change(state)
+                saveState(user, state)
+            }
+        }
+        status.update { it.copy(heldDeletions = it.heldDeletions.filter { held -> held.id != household }) }
+        syncNow()
+    }
+
+    /** Offene Frage nach einem Kontowechsel mit ungesendeten Daten; der Abgleich wartet darauf. */
+    val switchQuestion = MutableStateFlow<de.pasukistudio.elyrabudget.sync.AccountSwitch.Question?>(null)
+
     /**
      * Vor dem ersten Abgleich eines Kontos: Gehört der Speicher einem anderen
-     * Konto, wird er geleert (die Daten liegen dort auf dem Server). Ein
-     * unberührter Standardbereich weicht den Bereichen des Kontos.
+     * Konto, wird er geleert (die Daten liegen dort auf dem Server). Ist darin
+     * etwas, das für das alte Konto nicht hochgeladen war, wird nichts entfernt,
+     * bis die Person entschieden hat. Ein unberührter Standardbereich weicht den
+     * Bereichen des Kontos. Gibt false zurück, wenn der Abgleich warten muss.
      */
-    private suspend fun prepareStoreFor(user: String) {
+    private suspend fun prepareStoreFor(user: String): Boolean {
         val owner = settings.dataOwner
         if (owner != null && owner != user) {
+            val unsent = AccountSwitch.unsentRows(store, loadState(owner))
+            val decision = AccountSwitch.decide(owner, user, unsent)
+            if (decision.holdsSync) {
+                switchQuestion.value = AccountSwitch.Question(user, decision.unsent)
+                return false
+            }
             store.clear()
             receipts.clear()
         } else if (owner == null && repo.isPristine() && backend.householdIds().isNotEmpty()) {
@@ -183,7 +253,80 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         } else if (owner == null) {
             de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount(repo, backend)
         }
+        switchQuestion.value = null
         settings.dataOwner = user
+        return true
+    }
+
+    /**
+     * „Gerät zurücksetzen“: erst die Sicherung schreiben, dann leeren. Scheitert die
+     * Sicherung, bleibt alles wie es ist. Gibt den Ort der Sicherung zurück.
+     */
+    fun resetDeviceForSwitch(done: (Result<String>) -> Unit) {
+        viewModelScope.launch {
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    syncLock.withLock {
+                        val user = auth.session?.userId ?: error("Nicht angemeldet.")
+                        val data = BackupService(store, receipts, settings).export()
+                        val file = AccountSwitch.writeBackup(
+                            File(getApplication<Application>().filesDir, "Sicherungen"),
+                            java.time.LocalDateTime.now(), data,
+                        )
+                        store.clear()
+                        receipts.clear()
+                        settings.dataOwner = user
+                        switchQuestion.value = null
+                        file.absolutePath
+                    }
+                }
+            }.mapFailure()
+            if (result.isSuccess) syncNow()
+            done(result)
+        }
+    }
+
+    /** Ergebnis der letzten Übernahme; die Oberfläche zeigt es einmal und setzt es zurück. */
+    val takeoverResult = MutableStateFlow<de.pasukistudio.elyrabudget.sync.AccountTakeover.Result?>(null)
+
+    /**
+     * „Daten übernehmen“: Die Daten des Geräts gehen als Kopie ins neue Konto. Bereiche des
+     * bisherigen Kontos bekommen neue IDs, Bereiche, die dem neuen Konto schon gehören, werden
+     * nicht kopiert. Scheitert etwas (auch die Frage an den Server), bleibt alles wie es ist
+     * und die Frage offen; ein Wiederholen ergibt dasselbe.
+     */
+    fun keepDataForSwitch(done: (Result<de.pasukistudio.elyrabudget.sync.AccountTakeover.Result>) -> Unit) {
+        viewModelScope.launch {
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    syncLock.withLock {
+                        val user = auth.session?.userId ?: error("Nicht angemeldet.")
+                        val owner = settings.dataOwner ?: error("Kein bisheriges Konto.")
+                        val plan = de.pasukistudio.elyrabudget.sync.AccountTakeover.plan(
+                            local = store.all(Table.HOUSEHOLDS).map { it.str("id").orEmpty() },
+                            oldAccountAreas = loadState(owner).households.keys,
+                            accountAreas = backend.householdIds().toSet(),
+                        )
+                        val outcome = de.pasukistudio.elyrabudget.sync.AccountTakeover.copy(store, receipts, user, plan)
+                        settings.dataOwner = user
+                        switchQuestion.value = null
+                        outcome
+                    }
+                }
+            }.mapFailure()
+            result.onSuccess { outcome ->
+                outcome.renamed[selectedHousehold.value]?.let { selectedHousehold.value = it }
+                takeoverResult.value = outcome
+                syncNow()
+            }
+            done(result)
+        }
+    }
+
+    /** „Abbrechen“: wieder abmelden. Die Daten bleiben auf dem Gerät, ihr Besitzer auch. */
+    fun cancelSwitch() {
+        switchQuestion.value = null
+        signOut()
     }
 
     private fun describe(error: Throwable): String = when (error) {
@@ -194,8 +337,43 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // MARK: - Belege
 
     /** Der Beleg zu einem Serverpfad: erst vom Gerät, sonst vom Server (und dann gemerkt). */
-    suspend fun loadReceipt(path: String): ByteArray? = withContext(Dispatchers.IO) {
+    suspend fun loadReceipt(household: String, transaction: String, path: String): ByteArray? = withContext(Dispatchers.IO) {
+        // Nur eine Datei im Ordner dieser Buchung, nie die einer fremden.
+        if (!de.pasukistudio.elyrabudget.sync.ReceiptPath.belongs(path, household, transaction)) return@withContext null
         receipts.read(path) ?: runCatching { backend.downloadReceipt(path) }.getOrNull()?.also { receipts.write(path, it) }
+    }
+
+    /** Neue Belege, die noch in einem offenen Editor liegen und noch keine Buchung nennt. */
+    private val pendingReceipts: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** Löscht die Belegdatei, sobald kein Abgleich mehr läuft, der sie noch hochladen könnte. */
+    fun releaseReceipt(path: String?) {
+        if (path == null) return
+        viewModelScope.launch(Dispatchers.IO) { syncLock.withLock { receipts.remove(path) } }
+    }
+
+    /** Ein Beleg, der nicht gespeichert wurde (ersetzt, entfernt oder Editor ohne Speichern verlassen). */
+    fun discardReceipt(path: String) {
+        pendingReceipts.remove(path)
+        releaseReceipt(path)
+    }
+
+    /** Die Buchung nennt den Beleg jetzt. */
+    fun keepReceipt(path: String?) {
+        if (path != null) pendingReceipts.remove(path)
+    }
+
+    /** Löscht eine Buchung samt Belegdatei. */
+    fun deleteTransaction(id: String) {
+        val path = store.get(Table.TRANSACTIONS, id)?.str("receipt_path")
+        repo.deleteTransaction(id)
+        releaseReceipt(path)
+    }
+
+    /** Räumt Belegdateien auf, die keine Buchung mehr nennt. Der Aufrufer hält den Abgleichsschloss. */
+    internal fun pruneReceipts() {
+        val referenced = store.all(Table.TRANSACTIONS).mapNotNull { it.str("receipt_path") }.toSet()
+        receipts.prune(referenced, pendingReceipts)
     }
 
     /** Legt einen neuen Beleg lokal ab und gibt den Serverpfad zurück; hochgeladen wird beim Abgleich. */
@@ -210,6 +388,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             household, transaction, "${java.util.UUID.randomUUID()}.$extension",
         )
         receipts.write(path, data)
+        pendingReceipts.add(path)
         return path
     }
 
@@ -251,6 +430,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             auth.signOut()
             session.value = null
+            switchQuestion.value = null
             status.value = SyncStatus()
         }
     }
@@ -297,8 +477,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun createInvitation(household: String, done: (Result<String>) -> Unit) {
         viewModelScope.launch {
             // Der Bereich muss vorher auf dem Server sein.
-            syncNow()
-            done(runCatching { backend.createInvitation(household) }.mapFailure())
+            val report = syncNow()
+            done(runCatching {
+                // Ohne den Bereich auf dem Server gäbe es einen Code, mit dem niemand beitreten kann.
+                if (report == null || household !in backend.householdIds()) {
+                    throw IllegalStateException("Der Bereich ist noch nicht im Konto. Gleiche zuerst ab und versuche es dann erneut.")
+                }
+                backend.createInvitation(household)
+            }.mapFailure())
         }
     }
 

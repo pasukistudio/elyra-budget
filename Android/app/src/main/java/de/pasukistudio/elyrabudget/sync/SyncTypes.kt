@@ -15,6 +15,11 @@ interface SyncBackend {
     suspend fun uploadReceipt(data: ByteArray, path: String)
     suspend fun downloadReceipt(path: String): ByteArray?
     suspend fun deleteReceipts(paths: List<String>)
+    /**
+     * Serverzeit der letzten Änderung (`updated_at`) dieser Zeilen, nach ID. Zeilen,
+     * die der Server nicht hat, fehlen im Ergebnis.
+     */
+    suspend fun versions(ids: List<String>, table: Table): Map<String, String>
     suspend fun accountRow(table: AccountTable): Row?
     suspend fun saveAccountRow(values: Map<String, String>, table: AccountTable)
 }
@@ -22,7 +27,11 @@ interface SyncBackend {
 /** Einstellungen, die dem Konto folgen. Alles andere bleibt auf dem Gerät. */
 enum class AccountTable(val raw: String, val columns: List<String>) {
     PROFILES("profiles", listOf("display_name")),
-    USER_SETTINGS("user_settings", listOf("appearance", "accent_color", "custom_accent_hex")),
+    USER_SETTINGS("user_settings", listOf(
+        "appearance", "accent_color", "custom_accent_hex",
+        // Die Spalte gibt es auf dem Server seit Anfang an.
+        "currency",
+    )),
 }
 
 /** Was dieses Gerät vom Server weiß. */
@@ -41,12 +50,21 @@ data class SyncState(
         val receipts: MutableMap<String, String> = mutableMapOf(),
         /** Pfade, die sich nicht hochladen lassen; sie werden nicht bei jedem Abgleich erneut versucht. */
         val unsendable: MutableSet<String> = mutableSetOf(),
+        /** "tabelle/zeile" zu `updated_at` der Zeile, wie der Server sie zuletzt zeigte. */
+        val versions: MutableMap<String, String> = mutableMapOf(),
+        /** "tabelle/zeile" zu dem Zeitpunkt (Millisekunden), an dem dieses Gerät eine noch nicht hochgeladene Änderung zuerst bemerkte, etwa offline. */
+        val changedAt: MutableMap<String, Long> = mutableMapOf(),
         /** Auf diesem Gerät behalten, aber nicht mehr abgleichen, bis der Server den Bereich wieder nennt. */
         var detached: Boolean = false,
+        /** Die Person hat bestätigt, dass bis zu so viele Löschungen auf einmal zum Server dürfen; der nächste Upload verbraucht es. */
+        var allowedDeletions: Int? = null,
     )
 }
 
 data class LostArea(val id: String, val name: String)
+
+/** Ein Bereich, dessen Upload anhält, weil er auf einmal viel löschen würde; die Person entscheidet. */
+data class HeldDeletions(val id: String, val name: String, val count: Int)
 
 data class SyncReport(
     var uploaded: Int = 0,
@@ -54,8 +72,11 @@ data class SyncReport(
     var received: Int = 0,
     val problems: MutableList<String> = mutableListOf(),
     val lostAreas: MutableList<LostArea> = mutableListOf(),
+    val heldDeletions: MutableList<HeldDeletions> = mutableListOf(),
     /** Belege, die der Server nicht annimmt; sie bleiben auf dem Gerät. */
     var skippedReceipts: Int = 0,
+    /** Lokale Änderungen, die nicht hochgeladen wurden, weil der Server eine neuere Fassung hat. */
+    var supersededLocally: Int = 0,
 )
 
 /** Der Server nimmt diese Datei nicht, etwa weil der Bereich keinen Platz für Belege mehr hat. */
@@ -67,6 +88,25 @@ interface ReceiptFiles {
 }
 
 object ReceiptPath {
+    /** Der Name aus dem letzten Teil des Pfades; null, wenn er nicht gültig ist. */
+    fun filename(path: String): String? {
+        val last = path.split("/").lastOrNull() ?: return null
+        val name = runCatching { String(java.util.Base64.getUrlDecoder().decode(last), Charsets.UTF_8) }.getOrNull()
+            ?: return null
+        return name.takeIf { it.isNotEmpty() && !it.contains("/") && it != ".." && it != "." }
+    }
+
+    /**
+     * Eine Zeile darf nur auf eine Datei in ihrem eigenen Ordner zeigen
+     * ("Bereich/Buchung/Name"), sonst würde sie Belege einer anderen Buchung oder
+     * eines anderen Bereichs holen.
+     */
+    fun belongs(path: String, household: String, transaction: String): Boolean {
+        val parts = path.split("/")
+        if (parts.size != 3) return false
+        return parts[0] == household.lowercase() && parts[1] == transaction.lowercase() && filename(path) != null
+    }
+
     const val COLUMN = "receipt_path"
     const val SIZE_LIMIT = 2 * 1024 * 1024
 
@@ -86,8 +126,8 @@ object ReceiptPath {
 
 class SyncException(message: String) : Exception(message)
 
-class TooManyDeletions(household: String, count: Int) :
-    Exception("Abgleich von „$household“ angehalten: $count Einträge würden auf einmal gelöscht.")
+class TooManyDeletions(val household: String, val name: String, val count: Int) :
+    Exception("Abgleich von „$name“ angehalten: $count Einträge würden auf einmal gelöscht.")
 
 class HouseholdBelongsToSomeoneElse :
     Exception("Dieser Bereich wurde schon von jemand anderem angelegt. Lass dir einen Einladungscode geben und tritt bei.")

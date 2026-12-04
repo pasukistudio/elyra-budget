@@ -49,11 +49,11 @@ object TransactionPdf {
 
     private fun amount(value: BigDecimal): String = value.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString().replace('.', ',')
 
-    fun render(transactions: List<Tx>, monthTitle: String, zone: ZoneId = ZoneId.systemDefault()): ByteArray {
+    fun render(transactions: List<Tx>, monthTitle: String, zone: ZoneId = ZoneId.systemDefault(), currency: String = "EUR"): ByteArray {
         val document = PdfDocument()
         val regular = Paint().apply { isAntiAlias = true; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL); color = 0xFF000000.toInt() }
         val bold = Paint(regular).apply { typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) }
-        val pages = layout(transactions, monthTitle, zone)
+        val pages = layout(transactions, monthTitle, zone, currency)
         for ((number, lines) in pages.withIndex()) {
             val page = document.startPage(PdfDocument.PageInfo.Builder(WIDTH, HEIGHT, number + 1).create())
             for (line in lines) {

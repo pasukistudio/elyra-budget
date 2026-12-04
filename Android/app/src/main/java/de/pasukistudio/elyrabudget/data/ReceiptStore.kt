@@ -10,15 +10,14 @@ import java.io.File
 import java.security.MessageDigest
 
 /** Belegdateien auf dem Gerät, je Serverpfad eine Datei. */
-class ReceiptStore(context: Context) : ReceiptFiles {
+class ReceiptStore(context: Context) : de.pasukistudio.elyrabudget.sync.AccountTakeover.ReceiptWriter {
     private val dir = File(context.filesDir, "receipts").also { it.mkdirs() }
 
-    private fun file(path: String) =
-        File(dir, MessageDigest.getInstance("SHA-256").digest(path.toByteArray()).joinToString("") { "%02x".format(it) })
+    private fun file(path: String) = File(dir, fileName(path))
 
     override fun read(path: String): ByteArray? = file(path).takeIf { it.exists() }?.readBytes()
 
-    fun write(path: String, data: ByteArray) {
+    override fun write(path: String, data: ByteArray) {
         file(path).writeBytes(data)
     }
 
@@ -30,7 +29,32 @@ class ReceiptStore(context: Context) : ReceiptFiles {
         dir.listFiles()?.forEach { it.delete() }
     }
 
+    /**
+     * Löscht Dateien, die keine Buchung mehr nennt. Was in [keep] steht (neue Belege, die noch in
+     * einem offenen Editor liegen), bleibt. Gibt die Zahl der gelöschten Dateien zurück.
+     */
+    fun prune(referenced: Set<String>, keep: Set<String> = emptySet()): Int {
+        val files = dir.listFiles()?.filter { it.isFile }?.associateBy { it.name } ?: return 0
+        val stale = staleNames(files.keys, referenced, keep)
+        return stale.count { files.getValue(it).delete() }
+    }
+
     companion object {
+        /** Dateiname auf dem Gerät: der SHA-256 des Serverpfads, ein Name kann den Ordner nie verlassen. */
+        fun fileName(path: String): String =
+            MessageDigest.getInstance("SHA-256").digest(path.toByteArray()).joinToString("") { "%02x".format(it) }
+
+        /**
+         * Welche der vorhandenen Dateien zu löschen sind: alle, deren Pfad keine Buchung nennt.
+         * Nennt gar keine Buchung einen Beleg, bleibt alles stehen, denn dann ist der Speicher
+         * womöglich noch nicht geladen.
+         */
+        fun staleNames(existing: Collection<String>, referenced: Set<String>, keep: Set<String> = emptySet()): List<String> {
+            if (referenced.isEmpty()) return emptyList()
+            val wanted = (referenced + keep).map(::fileName).toSet()
+            return existing.filter { it !in wanted }
+        }
+
         /**
          * Verkleinert ein Foto auf höchstens 2000 Pixel Kantenlänge und senkt die Qualität,
          * bis es in die Grenze von 2 MB passt. PDFs gehen unverändert durch.

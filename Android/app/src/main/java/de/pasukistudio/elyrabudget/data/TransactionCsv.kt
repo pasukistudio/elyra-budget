@@ -1,6 +1,7 @@
 package de.pasukistudio.elyrabudget.data
 
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
@@ -37,6 +38,9 @@ data class CsvImportRow(
     fun date(zone: ZoneId): LocalDate = bookedAt.atZone(zone).toLocalDate()
 }
 
+/** Ergebnis des Einlesens: die erkannten Zeilen und die Zahl der nicht erkannten, wie `CSVImportResult`. */
+data class CsvImportResult(val rows: List<CsvImportRow>, val skippedCount: Int)
+
 class CsvImportException(message: String) : Exception(message) {
     companion object {
         fun unreadableFile() = CsvImportException("Die CSV-Datei konnte nicht gelesen werden.")
@@ -53,7 +57,15 @@ object AmountParser {
     fun parse(text: String): BigDecimal? {
         var value = text
         for (item in noise) value = value.replace(item, "")
-        if (value.isEmpty() || !value.all { it in "0123456789.,+-" } || value.none { it.isDigit() }) return null
+        value = value.replace('\u2212', '-')
+        // Kontoauszüge setzen das Minus oft hinter den Betrag: "12,50-".
+        if (value.length > 1 && value.endsWith("-") && !value.startsWith("-") && !value.startsWith("+")) {
+            value = "-" + value.dropLast(1)
+        }
+        // Ein Vorzeichen steht vorn, und nur einmal.
+        if (value.isEmpty() || !value.all { it in "0123456789.,+-" } || value.none { it.isDigit() } ||
+            value.drop(1).any { it == '-' || it == '+' }
+        ) return null
 
         val separators = value.filter { it == '.' || it == ',' }
         var decimalSeparator: Char? = null
@@ -93,17 +105,33 @@ object TransactionCsv {
         rows += transactions.sortedBy { it.bookedAt }.map { t ->
             listOf(
                 exportDay.format(t.bookedAt.atZone(zone)),
-                t.title,
-                t.type.title,
-                t.amount.let { if (it.signum() == 0) "0" else it.stripTrailingZeros().toPlainString() },
+                protectFromFormulaInjection(t.title),
+                protectFromFormulaInjection(t.type.title),
+                exportAmount(t.amount),
                 currency,
-                snapshot.budget(t.budgetId)?.name.orEmpty(),
-                snapshot.household(t.householdId)?.name.orEmpty(),
-                t.note,
+                protectFromFormulaInjection(snapshot.budget(t.budgetId)?.name.orEmpty()),
+                protectFromFormulaInjection(snapshot.household(t.householdId)?.name.orEmpty()),
+                protectFromFormulaInjection(t.note),
             ).joinToString(";") { escape(it) }
         }
         return rows.joinToString("\n") + "\n"
     }
+
+    /** Die Datei beginnt mit einer UTF-8-Signatur, damit Excel Umlaute und "€" richtig liest. */
+    fun exportBytes(transactions: List<Tx>, snapshot: Snapshot, zone: ZoneId = ZoneId.systemDefault(), currency: String = "EUR"): ByteArray =
+        ("\uFEFF" + export(transactions, snapshot, zone, currency)).toByteArray(Charsets.UTF_8)
+
+    /** Betrag mit Dezimalkomma, zwei Stellen und ohne Tausenderpunkt, z. B. "1234,50". */
+    fun exportAmount(amount: BigDecimal): String =
+        amount.setScale(2, RoundingMode.HALF_EVEN).toPlainString().replace('.', ',')
+
+    /** Textfelder, die Tabellenprogramme als Formel lesen, bekommen ein Apostroph vorangestellt. */
+    fun protectFromFormulaInjection(value: String): String =
+        if (value.isNotEmpty() && value[0] in "=+-@\t\r") "'$value" else value
+
+    /** Gegenstück zum Schutz: ein Apostroph vor einem Formelzeichen gehört nicht zum Text. */
+    fun unprotect(value: String): String =
+        if (value.length >= 2 && value[0] == '\'' && value[1] in "=+-@\t\r") value.substring(1) else value
 
     fun escape(value: String): String {
         if (!value.contains(';') && !value.contains('"') && !value.contains('\n')) return value
@@ -126,7 +154,9 @@ object TransactionCsv {
         }
     }
 
-    fun parse(data: ByteArray, zone: ZoneId = ZoneId.systemDefault()): List<CsvImportRow> {
+    fun parse(data: ByteArray, zone: ZoneId = ZoneId.systemDefault()): List<CsvImportRow> = parseResult(data, zone).rows
+
+    fun parseResult(data: ByteArray, zone: ZoneId = ZoneId.systemDefault()): CsvImportResult {
         // Eine Markierung am Dateianfang (BOM) gehört nicht zur ersten Spalte.
         val text = decode(data).removePrefix("﻿")
         val lines = parseCsv(text)
@@ -153,23 +183,62 @@ object TransactionCsv {
             }
             rows += CsvImportRow(
                 bookedAt = date,
-                title = title,
-                type = type(typeIndex, values),
-                amount = amount,
-                budgetName = optional(budgetIndex, values),
-                areaName = optional(areaIndex, values),
-                note = optional(noteIndex, values).orEmpty(),
+                title = unprotect(title),
+                type = type(typeIndex, values, amount),
+                amount = amount.abs(),
+                budgetName = optional(budgetIndex, values)?.let(::unprotect),
+                areaName = optional(areaIndex, values)?.let(::unprotect),
+                note = optional(noteIndex, values)?.let(::unprotect).orEmpty(),
             )
         }
         if (rows.isEmpty()) {
             throw if (invalid > 0) CsvImportException.invalidRows(invalid) else CsvImportException.missingHeader()
         }
-        return rows
+        return CsvImportResult(rows, invalid)
     }
 
-    /** Trennzeichen ist `;`, wenn die Datei eines enthält, sonst `,`. Anführungszeichen schützen Trenner und Zeilenenden. */
+    /**
+     * Zeilen, die einer vorhandenen Buchung gleichen: gleicher Tag, gleicher Titel (ohne Groß-/Kleinschreibung
+     * und Akzente), gleicher Betrag und gleiche Art. Liefert die Positionen in `rows`.
+     */
+    fun likelyDuplicates(rows: List<CsvImportRow>, existing: List<Tx>, zone: ZoneId = ZoneId.systemDefault()): Set<Int> {
+        fun key(bookedAt: Instant, title: String, amount: BigDecimal, type: TransactionType): String {
+            val value = amount.abs().let { if (it.signum() == 0) "0" else it.stripTrailingZeros().toPlainString() }
+            return "${bookedAt.atZone(zone).toLocalDate()}|${normalize(title)}|$value|${type.raw}"
+        }
+        val known = existing.map { key(it.bookedAt, it.title, it.amount, it.type) }.toSet()
+        return rows.indices.filter { key(rows[it].bookedAt, rows[it].title, rows[it].amount, rows[it].type) in known }.toSet()
+    }
+
+    /**
+     * Erkennt das Trennzeichen an der Kopfzeile; hat sie keines, entscheiden die ersten Zeilen mehrheitlich.
+     * Zeichen in Anführungszeichen zählen nicht. Bei Gleichstand gewinnt die Reihenfolge `;`, `,`, Tab.
+     */
+    fun detectSeparator(text: String): Char {
+        val candidates = listOf(';', ',', '\t')
+        val lineCounts = mutableListOf(mutableMapOf<Char, Int>())
+        var quoted = false
+        for (c in text) {
+            if (c == '"') {
+                quoted = !quoted
+            } else if (c == '\n' && !quoted) {
+                if (lineCounts.size >= 6) break
+                lineCounts += mutableMapOf<Char, Int>()
+            } else if (!quoted && c in candidates) {
+                lineCounts.last().merge(c, 1, Int::plus)
+            }
+        }
+        fun best(counts: Map<Char, Int>): Char? =
+            candidates.filter { (counts[it] ?: 0) > 0 }.maxByOrNull { counts[it] ?: 0 }
+        best(lineCounts[0])?.let { return it }
+        val total = mutableMapOf<Char, Int>()
+        for (counts in lineCounts) for ((key, count) in counts) total.merge(key, count, Int::plus)
+        return best(total) ?: ','
+    }
+
+    /** Zerlegt die Datei in Zeilen und Felder. Anführungszeichen schützen Trenner und Zeilenenden. */
     fun parseCsv(text: String): List<List<String>> {
-        val separator = if (text.contains(';')) ';' else ','
+        val separator = detectSeparator(text)
         val rows = mutableListOf<List<String>>()
         var row = mutableListOf<String>()
         val field = StringBuilder()
@@ -210,28 +279,46 @@ object TransactionCsv {
     private fun optional(index: Int?, values: List<String>): String? =
         index?.let { value(it, values) }?.takeIf { it.isNotEmpty() }
 
-    private fun type(index: Int?, values: List<String>): TransactionType {
-        val raw = index?.let { value(it, values) }?.lowercase() ?: return TransactionType.EXPENSE
+    /** Eine Typ-Spalte hat Vorrang; fehlt sie oder ist sie unbekannt, entscheidet das Vorzeichen. */
+    private fun type(index: Int?, values: List<String>, amount: BigDecimal): TransactionType {
+        val raw = index?.let { value(it, values) }?.lowercase().orEmpty()
         return when {
             raw.contains("income") || raw.contains("einnah") -> TransactionType.INCOME
             raw.contains("refund") || raw.contains("erstatt") -> TransactionType.REFUND
-            else -> TransactionType.EXPENSE
+            raw.contains("expense") || raw.contains("ausgab") -> TransactionType.EXPENSE
+            amount.signum() < 0 -> TransactionType.EXPENSE
+            else -> TransactionType.INCOME
         }
     }
 
-    private val dotted = Regex("""^(\d{1,2})\.(\d{1,2})\.(\d{4})$""")
-    private val slashed = Regex("""^(\d{1,2})/(\d{1,2})/(\d{4})$""")
+    private val dayFirst = listOf(
+        Regex("""^(\d{1,2})\.(\d{1,2})\.(\d{4})$"""),
+        Regex("""^(\d{1,2})/(\d{1,2})/(\d{4})$"""),
+        Regex("""^(\d{1,2})-(\d{1,2})-(\d{4})$"""),
+    )
+    private val shortYear = Regex("""^(\d{1,2})\.(\d{1,2})\.(\d{2})$""")
     private val plainDay = Regex("""^(\d{4})-(\d{1,2})-(\d{1,2})$""")
 
-    /** Datumsformate wie in der iOS-App: ISO mit Uhrzeit, `yyyy-MM-dd`, `dd.MM.yyyy`, `dd/MM/yyyy`. */
+    /**
+     * Datumsformate wie in der iOS-App, streng gelesen: ISO mit Uhrzeit, `yyyy-MM-dd`, `dd.MM.yyyy`, `d.M.yyyy`,
+     * `dd/MM/yyyy`, `dd-MM-yyyy`, `dd.MM.yy`. Vierstellige Jahre zuerst; Jahre vor 1900 gelten nicht.
+     */
     fun parseDate(text: String, zone: ZoneId): Instant? {
-        fun at(y: String, m: String, d: String): Instant? = runCatching {
+        fun at(y: Int, m: String, d: String): Instant? = runCatching {
+            if (y < 1900) return null
             // Mittags, damit die Buchung in jeder Zeitzone auf ihrem Tag bleibt.
-            LocalDate.of(y.toInt(), m.toInt(), d.toInt()).atTime(LocalTime.NOON).atZone(zone).toInstant()
+            LocalDate.of(y, m.toInt(), d.toInt()).atTime(LocalTime.NOON).atZone(zone).toInstant()
         }.getOrNull()
-        plainDay.matchEntire(text)?.let { return at(it.groupValues[1], it.groupValues[2], it.groupValues[3]) }
-        dotted.matchEntire(text)?.let { return at(it.groupValues[3], it.groupValues[2], it.groupValues[1]) }
-        slashed.matchEntire(text)?.let { return at(it.groupValues[3], it.groupValues[2], it.groupValues[1]) }
+        plainDay.matchEntire(text)?.let { return at(it.groupValues[1].toInt(), it.groupValues[2], it.groupValues[3]) }
+        for (pattern in dayFirst) {
+            pattern.matchEntire(text)?.let { return at(it.groupValues[3].toInt(), it.groupValues[2], it.groupValues[1]) }
+        }
+        shortYear.matchEntire(text)?.let {
+            // Wie bei Apple: zwanzig Jahre voraus, sonst das vorige Jahrhundert ("07.03.26" ist 2026).
+            var year = 2000 + it.groupValues[3].toInt()
+            if (year > LocalDate.now(zone).year + 20) year -= 100
+            return at(year, it.groupValues[2], it.groupValues[1])
+        }
         return runCatching { OffsetDateTime.parse(text).toInstant() }.getOrNull()
             ?: runCatching { OffsetDateTime.parse(text, DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ")).toInstant() }.getOrNull()
     }

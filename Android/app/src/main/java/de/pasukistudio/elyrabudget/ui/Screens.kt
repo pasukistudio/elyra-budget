@@ -58,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import de.pasukistudio.elyrabudget.data.MonthlyBudgetStatus
 import de.pasukistudio.elyrabudget.data.Repository
 import de.pasukistudio.elyrabudget.data.Snapshot
 import de.pasukistudio.elyrabudget.data.Tx
@@ -144,13 +145,16 @@ fun OverviewScreen(
         households.fold(BigDecimal.ZERO) { sum, h -> sum + snapshot.used(h.id, month) }
     }
     val available = limit - used
-    val progress = if (limit.signum() > 0) used.toDouble() / limit.toDouble() else 0.0
+    val progress = if (limit.signum() > 0) (used.toDouble() / limit.toDouble()).coerceIn(0.0, 1.0) else 0.0
     val green = (households.singleOrNull()?.greenThreshold ?: 70) / 100.0
     val orange = (households.singleOrNull()?.orangeThreshold ?: 100) / 100.0
-    val title = when {
-        progress < green -> "Im grünen Bereich"
-        progress < orange -> "Achte auf dein Budget"
-        else -> "Budget überschritten"
+    val status = MonthlyBudgetStatus.resolve(used, limit, green, orange)
+    val title = when (status) {
+        MonthlyBudgetStatus.NO_LIMIT -> "Kein Monatslimit"
+        MonthlyBudgetStatus.GREEN -> "Im grünen Bereich"
+        MonthlyBudgetStatus.ORANGE, MonthlyBudgetStatus.WARNING -> "Achte auf dein Budget"
+        MonthlyBudgetStatus.EXHAUSTED -> "Budget ausgeschöpft"
+        MonthlyBudgetStatus.EXCEEDED -> "Budget überschritten"
     }
     val budgets = snapshot.budgets.filter { b -> !b.isArchived && households.any { it.id == b.householdId } }
         .map { it to snapshot.budgetUsage(it.id, month) }
@@ -182,7 +186,7 @@ fun OverviewScreen(
             }
         }
         item {
-            val tone = Ios.status(progress, green, orange)
+            val tone = Ios.status(status)
             val single = households.singleOrNull()
             val pager = androidx.compose.foundation.pager.rememberPagerState { 2 }
             val spend = snapshot.budgets.filter { b -> !b.isArchived && households.any { it.id == b.householdId } }
@@ -412,8 +416,9 @@ fun TransactionsScreen(
         if (items.isEmpty()) {
             Column(Modifier.weight(1f).fillMaxWidth().padding(bottom = 88.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(Icons2.of("list.bullet.rectangle"), null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(48.dp))
-                Text("Noch keine Buchungen", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("Deine Einnahmen und Ausgaben erscheinen hier.", Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                val narrowed = needle.isNotEmpty() || filterActive
+                Text(if (narrowed) "Keine passenden Buchungen" else "Noch keine Buchungen", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(if (narrowed) "Ändere die Suche oder setze die Filter zurück." else "Deine Einnahmen und Ausgaben erscheinen hier.", Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             for ((date, rows) in groups) {
@@ -646,11 +651,16 @@ fun BudgetsScreen(
 
 // MARK: - Fixkosten
 
+/** Bereits gebuchte Termine einer Fixkost. */
+private fun bookedDates(snapshot: Snapshot, cost: de.pasukistudio.elyrabudget.data.FixedCost): Set<LocalDate> =
+    snapshot.transactions.filter { it.fixedCostId == cost.id }.mapNotNull { it.fixedCostOccurrence }.toSet()
+
 @Composable
 fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, onEdit: (Editor) -> Unit) {
     val items = snapshot.fixedCosts.filter { selected == null || it.householdId == selected }
-    val active = items.filter { !it.isPaused }
-    val paused = items.filter { it.isPaused }
+    val today = LocalDate.now()
+    val active = items.filter { !it.isCurrentlyPaused(today) }
+    val paused = items.filter { it.isCurrentlyPaused(today) }
     val monthly = active.fold(BigDecimal.ZERO) { sum, c -> sum + c.monthlyEquivalent }
     val pending = repo.pendingManualBookings().filter { (c, _) -> selected == null || c.householdId == selected }
     var menuFor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<de.pasukistudio.elyrabudget.data.FixedCost?>(null) }
@@ -673,12 +683,12 @@ fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, on
     @Composable
     fun costRow(cost: de.pasukistudio.elyrabudget.data.FixedCost) {
         val budget = snapshot.budget(cost.budgetId)
-        val next = cost.nextDue(LocalDate.now())
+        val next = cost.nextDue(LocalDate.now(), bookedDates(snapshot, cost))
         val tint = budget?.let { hex(it.colorHex) } ?: accentColor
         Box {
             Row(
                 Modifier.fillMaxWidth().combinedClickable(onLongClick = { menuFor = cost }, onClick = { onEdit(Editor.Fixed(cost, null)) })
-                    .padding(horizontal = 16.dp, vertical = 14.dp).let { if (cost.isPaused) it.alpha(0.6f) else it },
+                    .padding(horizontal = 16.dp, vertical = 14.dp).let { if (cost.isCurrentlyPaused(LocalDate.now())) it.alpha(0.6f) else it },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Icon(Icons2.of(budget?.iconName ?: "calendar"), null, tint = tint, modifier = Modifier.size(28.dp))
@@ -775,7 +785,7 @@ fun SavingsScreen(
     var deleting by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<de.pasukistudio.elyrabudget.data.Goal?>(null) }
     archiving?.let { g ->
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = { archiving = null }, title = { Text("In den Archiv verschieben?") },
+            onDismissRequest = { archiving = null }, title = { Text("Ins Archiv verschieben?") },
             text = { Text("„${g.name}“ bleibt erhalten und kann später im Archiv wiederhergestellt werden.") },
             confirmButton = { androidx.compose.material3.TextButton(onClick = { onArchive(g.id); archiving = null }) { Text("Archivieren") } },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { archiving = null }) { Text("Abbrechen") } },
@@ -783,8 +793,8 @@ fun SavingsScreen(
     }
     deleting?.let { g ->
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = { deleting = null }, title = { Text("Sparziel löschen?") },
-            text = { Text("„${g.name}“ und seine Einzahlungen werden dauerhaft gelöscht.") },
+            onDismissRequest = { deleting = null }, title = { Text(if (g.isReserve) "Rücklage löschen?" else "Sparziel löschen?") },
+            text = { Text(goalDeletionText(g.name, g.isReserve)) },
             confirmButton = { androidx.compose.material3.TextButton(onClick = { onDelete(g.id); deleting = null }) { Text("Löschen", color = Ios.red()) } },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { deleting = null }) { Text("Abbrechen") } },
         )
@@ -872,7 +882,7 @@ private fun FixedCostHistoryDialog(snapshot: Snapshot, cost: de.pasukistudio.ely
     val today = LocalDate.now()
     val booked = snapshot.transactions.filter { it.fixedCostId == cost.id && it.fixedCostOccurrence != null }
         .associateBy { it.fixedCostOccurrence!! }
-    val scheduled = cost.occurrences(cost.nextDue(today.plusDays(1)) ?: today)
+    val scheduled = cost.occurrences(cost.nextDue(today.plusDays(1), booked.keys) ?: today)
     val dates = (booked.keys + scheduled).toSortedSet().reversed()
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
@@ -906,13 +916,7 @@ private fun FixedCostHistoryDialog(snapshot: Snapshot, cost: de.pasukistudio.ely
 private fun Greeting(fullName: String) {
     val first = fullName.trim().split(" ").firstOrNull().orEmpty()
     val hour = java.time.LocalTime.now().hour
-    val period = when (hour) {
-        in 5..10 -> "Guten Morgen"
-        in 11..13 -> "Guten Mittag"
-        in 14..17 -> "Guten Nachmittag"
-        in 18..22 -> "Guten Abend"
-        else -> "Gute Nacht"
-    }
+    val period = greetingPeriod(hour)
     val today = LocalDate.now()
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {

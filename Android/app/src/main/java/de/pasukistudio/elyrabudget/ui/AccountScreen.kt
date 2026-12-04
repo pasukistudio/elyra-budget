@@ -157,6 +157,9 @@ private fun AccountDetailScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (E
                         Text(problem, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(17.dp))
                     }
                 }
+                if (status.heldDeletions.isNotEmpty()) FormCard {
+                    Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { HeldDeletionCards(vm) }
+                }
                 if (status.lostAreaList.isNotEmpty()) FormCard {
                     Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { LostAreaCards(vm) }
                 }
@@ -400,4 +403,87 @@ private fun CustomColorDialog(start: String, onDismiss: () -> Unit, onPick: (Str
         confirmButton = { androidx.compose.material3.TextButton(onClick = { onPick(code()) }) { Text("Übernehmen") } },
         dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Abbrechen") } },
     )
+}
+
+/**
+ * Nach der Anmeldung mit einem anderen Konto: Auf dem Gerät liegt Ungesendetes des
+ * bisherigen Kontos. Der Abgleich wartet, bis die Person entschieden hat. Nichts
+ * wird ohne Sicherung entfernt, und nichts wird ohne Zustimmung ins neue Konto kopiert.
+ */
+@Composable
+fun AccountSwitchDialog(vm: AppViewModel) {
+    val question by vm.switchQuestion.collectAsState()
+    var saved by remember { mutableStateOf<String?>(null) }
+    var failure by remember { mutableStateOf<String?>(null) }
+
+    question?.let { open ->
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Daten auf diesem Gerät") },
+            text = {
+                Text(
+                    "Du hast dich mit einem anderen Konto angemeldet. Auf diesem Gerät liegen ${open.unsent} Einträge des bisherigen Kontos, " +
+                        "die noch nicht hochgeladen waren.\n\n" +
+                        "„Daten übernehmen“ kopiert die Bereiche und Einträge dieses Geräts in dein neues Konto. Das bisherige Konto bleibt, wie es ist. " +
+                        "Was dem neuen Konto schon gehört, wird nicht noch einmal kopiert.\n\n" +
+                        "„Gerät zurücksetzen“ sichert sie zuerst in einer Datei, entfernt sie dann vom Gerät und holt stattdessen, " +
+                        "was im neuen Konto liegt. „Abbrechen“ meldet dich wieder ab; die Daten bleiben unverändert auf dem Gerät."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.keepDataForSwitch { result ->
+                        result.onFailure { failure = it.message ?: "Die Daten konnten nicht übernommen werden." }
+                    }
+                }) { Text("Daten übernehmen") }
+            },
+            dismissButton = {
+                androidx.compose.foundation.layout.Row {
+                    TextButton(onClick = { vm.cancelSwitch() }) { Text("Abbrechen") }
+                    TextButton(onClick = {
+                        vm.resetDeviceForSwitch { result ->
+                            result.onSuccess { saved = it }.onFailure { failure = it.message ?: "Die Sicherung konnte nicht geschrieben werden." }
+                        }
+                    }) { Text("Zurücksetzen", color = MaterialTheme.colorScheme.error) }
+                }
+            },
+        )
+    }
+    val taken by vm.takeoverResult.collectAsState()
+    taken?.let { outcome ->
+        AlertDialog(
+            onDismissRequest = { vm.takeoverResult.value = null },
+            title = { Text("Daten übernommen") },
+            text = { Text(takeoverSummary(outcome)) },
+            confirmButton = { TextButton(onClick = { vm.takeoverResult.value = null }) { Text("OK") } },
+        )
+    }
+    saved?.let { path ->
+        AlertDialog(
+            onDismissRequest = { saved = null },
+            title = { Text("Sicherung gespeichert") },
+            text = { Text("Die Daten dieses Geräts liegen im Speicher der App, Ordner „Sicherungen“:\n$path\n\nDie Datei bleibt, bis die App entfernt wird. Sie hat das Format von „Backup exportieren“.") },
+            confirmButton = { TextButton(onClick = { saved = null }) { Text("OK") } },
+        )
+    }
+    failure?.let { text ->
+        AlertDialog(
+            onDismissRequest = { failure = null },
+            title = { Text("Das hat nicht geklappt") },
+            text = { Text("$text\nEs wurde nichts entfernt, die Frage bleibt offen.") },
+            confirmButton = { TextButton(onClick = { failure = null }) { Text("OK") } },
+        )
+    }
+}
+
+/** Was die Übernahme getan hat, in Worten für die Person. */
+internal fun takeoverSummary(outcome: de.pasukistudio.elyrabudget.sync.AccountTakeover.Result): String = buildString {
+    val areas = outcome.areasCopied + outcome.areasKept
+    append(if (areas == 1) "1 Bereich" else "$areas Bereiche")
+    append(" mit ${outcome.transactions} Buchungen und ${outcome.rows - outcome.transactions} weiteren Einträgen gehen jetzt ins neue Konto.")
+    if (outcome.areasSkipped > 0) {
+        append("\n${outcome.areasSkipped} Bereich(e) gehören dem neuen Konto schon und wurden nicht kopiert.")
+    }
+    if (outcome.receiptsCopied > 0) append("\n${outcome.receiptsCopied} Beleg(e) gingen mit.")
+    if (outcome.receiptsMissing > 0) append("\n${outcome.receiptsMissing} Beleg(e) fehlten auf dem Gerät; die Buchungen kommen ohne.")
 }

@@ -33,6 +33,8 @@ data class BackupProfile(
     val appearance: String = "system",
     val accent: String = "blue",
     val customHex: String = "#007AFF",
+    /** `null`, wenn die Sicherung keine bekannte Währung enthält. */
+    val currency: String? = null,
 )
 
 /** Das Ergebnis des Lesens: fertige Zeilen, Belege nach Serverpfad und die Einstellungen. */
@@ -84,7 +86,7 @@ object BackupCodec {
                         "appearanceRawValue" to JsonPrimitive(profile.appearance),
                         "accentColorRawValue" to JsonPrimitive(profile.accent),
                         "customAccentHex" to JsonPrimitive(profile.customHex),
-                        "currencyRawValue" to JsonPrimitive("EUR"),
+                        "currencyRawValue" to JsonPrimitive(Currencies.valid(profile.currency) ?: Currencies.DEFAULT),
                         "greenBudgetThreshold" to JsonPrimitive(70),
                         "orangeBudgetThreshold" to JsonPrimitive(100),
                         "budgetNotificationsEnabled" to JsonPrimitive(true),
@@ -391,9 +393,9 @@ object BackupCodec {
                 "amount" to F.n(item.decimal("amount") ?: throw BackupException.invalidFile()),
                 "frequency" to F.s(Frequency.from(item.text("frequencyRawValue")).raw),
                 "schedule" to F.s(Schedule.from(item.text("scheduleRawValue")).raw),
-                "anchor_date" to F.day(anchor.atZone(zone).toLocalDate()),
-                "configuration_effective_date" to F.day(item.timestamp("configurationEffectiveDate")?.atZone(zone)?.toLocalDate()),
-                "day_of_month" to F.i(item.integer("dayOfMonth") ?: anchor.atZone(zone).dayOfMonth),
+                "anchor_date" to F.day(OccurrenceDay.of(anchor, zone)),
+                "configuration_effective_date" to F.day(item.timestamp("configurationEffectiveDate")?.let { OccurrenceDay.of(it, zone) }),
+                "day_of_month" to F.i(item.integer("dayOfMonth") ?: OccurrenceDay.of(anchor, zone).dayOfMonth),
                 "automatic_booking" to F.b(item.flag("automaticBooking") ?: true),
                 "reminder_enabled" to F.b(item.flag("reminderEnabled") ?: true),
                 "is_paused" to F.b(item.flag("isPaused") ?: false),
@@ -421,8 +423,8 @@ object BackupCodec {
                 "contribution_amount" to F.n(item.decimal("contributionAmount") ?: BigDecimal.ZERO),
                 "frequency" to F.s(Frequency.from(item.text("frequencyRawValue")).raw),
                 "schedule" to F.s(Schedule.from(item.text("scheduleRawValue")).raw),
-                "anchor_date" to F.day(anchor.atZone(zone).toLocalDate()),
-                "day_of_month" to F.i(item.integer("dayOfMonth") ?: anchor.atZone(zone).dayOfMonth),
+                "anchor_date" to F.day(OccurrenceDay.of(anchor, zone)),
+                "day_of_month" to F.i(item.integer("dayOfMonth") ?: OccurrenceDay.of(anchor, zone).dayOfMonth),
                 "automatic_booking" to F.b(item.flag("automaticBooking") ?: false),
                 "note" to F.s(item.text("note").orEmpty()),
                 "icon_name" to F.s(item.text("iconName") ?: "banknote"),
@@ -444,7 +446,7 @@ object BackupCodec {
                 "booked_at" to F.timestamp(item.timestamp("date") ?: throw BackupException.invalidFile()),
                 "note" to F.s(item.text("note").orEmpty()),
                 "automatic" to F.b(item.flag("automatic") ?: false),
-                "occurrence_date" to F.day(item.timestamp("occurrenceDate")?.atZone(zone)?.toLocalDate()),
+                "occurrence_date" to F.day(item.timestamp("occurrenceDate")?.let { OccurrenceDay.of(it, zone) }),
                 "transaction_id" to F.s(item.uuid("transactionID")),
             )
         }
@@ -460,7 +462,7 @@ object BackupCodec {
             if (bytes != null && bytes.isNotEmpty()) {
                 val prepared = if (bytes.size > ReceiptPath.SIZE_LIMIT) shrink(bytes) else bytes
                 if (prepared != null) {
-                    val name = item.text("receiptFilename")?.takeIf { it.isNotEmpty() && !it.contains('/') && it != ".." && it != "." }
+                    val name = item.text("receiptFilename")?.takeIf(::isSafeReceiptName)
                         ?: "$id.${extension(prepared)}"
                     path = ReceiptPath.make(household, id, name)
                     receipts[path] = prepared
@@ -476,11 +478,11 @@ object BackupCodec {
                 "note" to F.s(item.text("note").orEmpty()),
                 "type" to F.s(TransactionType.from(item.text("typeRawValue")).raw),
                 "fixed_cost_id" to F.s(item.uuid("fixedCostID")),
-                "fixed_cost_occurrence_date" to F.day(item.timestamp("fixedCostOccurrenceDate")?.atZone(zone)?.toLocalDate()),
+                "fixed_cost_occurrence_date" to F.day(item.timestamp("fixedCostOccurrenceDate")?.let { OccurrenceDay.of(it, zone) }),
                 "fixed_cost_booking_automatic" to F.b(item.flag("fixedCostBookingAutomatic")),
                 "savings_goal_id" to F.s(item.uuid("savingsGoalID")),
                 "savings_goal_covered_amount" to F.n(item.decimal("savingsGoalCoveredAmount")),
-                "savings_goal_occurrence_date" to F.day(item.timestamp("savingsGoalOccurrenceDate")?.atZone(zone)?.toLocalDate()),
+                "savings_goal_occurrence_date" to F.day(item.timestamp("savingsGoalOccurrenceDate")?.let { OccurrenceDay.of(it, zone) }),
                 "savings_contribution_id" to F.s(item.uuid("savingsContributionID")),
                 "round_up_original_amount" to F.n(item.decimal("roundUpOriginalAmount")),
                 "round_up_contribution_id" to F.s(item.uuid("roundUpSavingsContributionID")),
@@ -494,6 +496,8 @@ object BackupCodec {
                 appearance = it.text("appearanceRawValue")?.takeIf(String::isNotEmpty) ?: "system",
                 accent = it.text("accentColorRawValue")?.takeIf(String::isNotEmpty) ?: "blue",
                 customHex = it.text("customAccentHex")?.takeIf(String::isNotEmpty) ?: "#007AFF",
+                // Eine unbekannte Währung der Sicherung gilt nicht; die Einstellung bleibt dann.
+                currency = Currencies.valid(it.text("currencyRawValue")),
             )
         }
         return BackupPlan(out, receipts, profile)
@@ -581,3 +585,6 @@ object BackupCodec {
             ?: runCatching { Instant.parse(text) }.getOrNull()
 }
 
+/** Ein Belegname ohne Pfadanteil: nicht leer, ohne `/` und NUL, nicht `.` oder `..`. */
+internal fun isSafeReceiptName(name: String): Boolean =
+    name.isNotEmpty() && name != "." && name != ".." && '/' !in name && '\u0000' !in name

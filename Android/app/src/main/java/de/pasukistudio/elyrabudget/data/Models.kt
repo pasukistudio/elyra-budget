@@ -88,6 +88,8 @@ data class Tx(
     val receiptPath: String?,
     val savingsGoalId: String? = null,
     val savingsGoalOccurrence: LocalDate? = null,
+    /** Wann die Buchung angelegt wurde (`created_at` des Servers); null, solange sie nur lokal liegt. */
+    val createdAt: Instant? = null,
 ) {
     val hasReceipt: Boolean get() = receiptPath != null
     val date: LocalDate get() = bookedAt.localDate()
@@ -121,6 +123,7 @@ data class Tx(
             receiptPath = row.str("receipt_path"),
             savingsGoalId = row.str("savings_goal_id"),
             savingsGoalOccurrence = F.date(row.str("savings_goal_occurrence_date")),
+            createdAt = F.instant(row.str("created_at")),
         )
     }
 }
@@ -168,14 +171,27 @@ data class FixedCost(
         }
     }
 
-    fun nextDue(after: LocalDate): LocalDate? {
+    /** Läuft die Pause noch? Eine abgelaufene Pause zählt als aktiv, wie `isCurrentlyPaused` in iOS. */
+    fun isCurrentlyPaused(on: LocalDate): Boolean = isPaused && !isActive(on)
+
+    /**
+     * Nächster Termin ab `after`, der aktiv, nicht übersprungen und nicht gebucht ist.
+     * `booked` sind die bereits gebuchten Termine dieser Fixkost.
+     */
+    fun nextDue(after: LocalDate, booked: Set<LocalDate> = emptySet()): LocalDate? {
         var occurrence = Recurrence.first(anchorDate, frequency, schedule, dayOfMonth)
         repeat(5000) {
-            if (occurrence >= after && isActive(occurrence)) return occurrence
+            if (occurrence >= after && isActive(occurrence) &&
+                !Skipped.contains(skipped, occurrence) && occurrence !in booked
+            ) return occurrence
             occurrence = Recurrence.next(occurrence, frequency, schedule, dayOfMonth)
         }
         return null
     }
+
+    /** Der früheste Termin, der weder gebucht noch übersprungen ist; liegt er in der Vergangenheit, ist er überfällig. */
+    fun nextOpenDue(booked: Set<LocalDate>): LocalDate? =
+        nextDue(maxOf(anchorDate, effectiveDate ?: anchorDate), booked)
 
     companion object {
         fun of(row: Row) = FixedCost(
@@ -301,20 +317,24 @@ data class Snapshot(
     fun effectiveMonthlyBudget(household: Household, month: YearMonth): BigDecimal {
         val configured = monthlyBudget(household, month)
         if (configured.signum() > 0) return configured
-        return budgets.filter { it.householdId == household.id && !it.isArchived }
+        return budgets.filter { it.householdId == household.id && countsTowardsLimit(it, month) }
             .fold(BigDecimal.ZERO) { sum, b -> sum + b.limit }
     }
+
+    /**
+     * Ob das Limit eines Budgets in den Monat zählt. Ein archiviertes Budget zählt weiter
+     * in Monaten mit eigenen Buchungen, damit das Archivieren die Vergangenheit nicht verschiebt.
+     * (Anders als iOS kennt Android das Archivierungsdatum nicht und zählt nicht bis dahin.)
+     */
+    fun countsTowardsLimit(budget: Budget, month: YearMonth): Boolean =
+        !budget.isArchived || transactions.any { it.budgetId == budget.id && YearMonth.from(it.date) == month }
 
     fun used(householdId: String?, month: YearMonth): BigDecimal =
         transactions.filter { (householdId == null || it.householdId == householdId) && YearMonth.from(it.date) == month }
             .fold(BigDecimal.ZERO) { sum, t -> sum + impact(t) }
 
     /** Fixkosten-Buchungen zählen nicht, wenn das Budget sie ausnimmt. */
-    fun impact(t: Tx): BigDecimal {
-        val budget = budget(t.budgetId)
-        if (budget != null && !budget.includesFixedCosts && t.fixedCostId != null) return BigDecimal.ZERO
-        return t.impact
-    }
+    fun impact(t: Tx): BigDecimal = budget(t.budgetId).impact(t)
 
     fun budgetUsage(budgetId: String, month: YearMonth): BigDecimal =
         transactions.filter { it.budgetId == budgetId && YearMonth.from(it.date) == month }

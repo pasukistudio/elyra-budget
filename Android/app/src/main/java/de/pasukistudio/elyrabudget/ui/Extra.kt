@@ -50,7 +50,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.pasukistudio.elyrabudget.AppViewModel
+import de.pasukistudio.elyrabudget.data.AnalyticsSummary
 import de.pasukistudio.elyrabudget.data.Budget
+import de.pasukistudio.elyrabudget.data.BudgetMonthFigures
 import de.pasukistudio.elyrabudget.data.Repository
 import de.pasukistudio.elyrabudget.data.Snapshot
 import de.pasukistudio.elyrabudget.data.TransactionType
@@ -92,10 +94,10 @@ fun ArchiveScreen(snapshot: Snapshot, repo: Repository, onBack: () -> Unit, budg
             Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(Icons.Filled.Archive, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(48.dp))
                 Spacer(Modifier.height(12.dp))
-                Text(if (budgetsOnly) "Keine archivierten Budgets" else "Nichts archiviert", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                if (budgetsOnly) {
+                Text(if (budgetsOnly) "Keine archivierten Budgets" else "Archiv ist leer", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                run {
                     Spacer(Modifier.height(6.dp))
-                    Text("Archivierte Budgets werden hier angezeigt und können wiederhergestellt werden.", textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (budgetsOnly) "Archivierte Budgets werden hier angezeigt und können wiederhergestellt werden." else "Archivierte Sparziele und Rücklagen erscheinen hier und lassen sich wiederherstellen.", textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         } else LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -113,7 +115,7 @@ fun ArchiveScreen(snapshot: Snapshot, repo: Repository, onBack: () -> Unit, budg
                 ArchiveGroup("Sparziele") {
                     goals.forEachIndexed { i, g ->
                         ArchiveRow(g.iconName, g.colorHex, g.name, snapshot.household(g.householdId)?.name,
-                            "Sparziel endgültig löschen?", "Das Sparziel „${g.name}“ wird dauerhaft gelöscht.",
+                            "Archivierten Eintrag löschen?", goalDeletionText(g.name, g.isReserve),
                             onRestore = { repo.archiveGoal(g.id, false) }, onDelete = { repo.deleteGoal(g.id) })
                         if (i < goals.lastIndex) FormDivider()
                     }
@@ -189,15 +191,15 @@ private fun StatisticsContent(snapshot: Snapshot, selected: String?, month: Year
     val households = snapshot.households.filter { !it.isArchived && (selected == null || it.id == selected) }
     val ids = households.map { it.id }.toSet()
     val inMonth = snapshot.transactions.filter { it.householdId in ids && YearMonth.from(it.date) == month }
-    val spent = households.fold(BigDecimal.ZERO) { sum, h -> sum + snapshot.used(h.id, month) }
-    val income = inMonth.filter { it.type == TransactionType.INCOME }.fold(BigDecimal.ZERO) { sum, t -> sum + t.amount.abs() }
+    val summary = AnalyticsSummary.of(snapshot, inMonth)
+    val spent = summary.spent
+    val income = summary.income
     val days = if (month == YearMonth.now()) LocalDate.now().dayOfMonth else month.lengthOfMonth()
     val perDay = if (days > 0) spent.divide(BigDecimal(days), 2, RoundingMode.HALF_UP) else BigDecimal.ZERO
-    val budgets = snapshot.budgets.filter { it.householdId in ids && !it.isArchived }
-        .map { it to snapshot.budgetUsage(it.id, month) }.filter { it.second.signum() > 0 }.sortedByDescending { it.second }
-    val rest = spent - budgets.fold(BigDecimal.ZERO) { sum, p -> sum + p.second }
-    val slices = budgets.map { (b, u) -> Slice(b.name, u.toDouble(), hex(b.colorHex)) } +
-        (if (rest.signum() > 0) listOf(Slice("Ohne Budget", rest.toDouble(), MaterialTheme.colorScheme.outline)) else emptyList())
+    val slices = summary.categories.map { c ->
+        val color = snapshot.budget(c.budgetId)?.let { hex(it.colorHex) } ?: MaterialTheme.colorScheme.outline
+        Slice(c.name, c.amount.toDouble(), color)
+    }
 
     LazyColumn(Modifier.fillMaxSize()) {
         item { MonthSwitcher(month, onMonth) }
@@ -210,6 +212,9 @@ private fun StatisticsContent(snapshot: Snapshot, selected: String?, month: Year
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Tile("Saldo", money(income - spent), Modifier.weight(1f), if (income >= spent) Ios.green() else Ios.red())
                     Tile("Ø pro Tag", money(perDay), Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Tile("Rückerstattungen", money(summary.refunds), Modifier.weight(1f))
                 }
             }
         }
@@ -257,9 +262,10 @@ fun BudgetDetailScreen(
     val accent = hex(current.colorHex)
     val rows = snapshot.transactions.filter { it.budgetId == current.id && YearMonth.from(it.date) == month }
         .sortedWith(compareByDescending<Tx> { it.date }.thenByDescending { it.bookedAt })
-    val expense = rows.filter { it.type == TransactionType.EXPENSE }.fold(BigDecimal.ZERO) { sum, t -> sum + t.amount.abs() }
-    val refund = rows.filter { it.type == TransactionType.REFUND }.fold(BigDecimal.ZERO) { sum, t -> sum + t.amount.abs() }
-    val occupied = rows.fold(BigDecimal.ZERO) { sum, t -> sum + t.impact }
+    val figures = BudgetMonthFigures.of(current, rows)
+    val expense = figures.countedExpenses
+    val refund = figures.refunds
+    val occupied = figures.occupied
     val remaining = current.limit - occupied
     val progress = if (current.limit.signum() > 0) (occupied.toDouble() / current.limit.toDouble()).coerceIn(0.0, 1.0) else 0.0
     fun newTransaction() = onEdit(Editor.Transaction(null, current.householdId, current.id))
@@ -298,6 +304,9 @@ fun BudgetDetailScreen(
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 SummaryValue("Variable Ausgaben", money(expense), Alignment.Start, Color.Unspecified)
                                 SummaryValue("Rückerstattungen", money(refund), Alignment.End, if (refund.signum() > 0) Ios.green() else Color.Unspecified)
+                            }
+                            if (figures.notCounted.signum() > 0) {
+                                Text("Nicht angerechnet: ${money(figures.notCounted)} aus Fixkosten oder Sparzielen", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -372,7 +381,7 @@ fun GoalDetailScreen(vm: AppViewModel, snapshot: Snapshot, goalId: String, onEdi
     if (goal == null) { onBack(); return }
     BackHandler(onBack = onBack)
     val pro by vm.isPro.collectAsState()
-    val forecast = de.pasukistudio.elyrabudget.notify.SavingsForecast.calculate(goal, LocalDate.now())
+    val forecast = de.pasukistudio.elyrabudget.notify.SavingsForecast.calculate(goal, LocalDate.now(), bookedOccurrences = de.pasukistudio.elyrabudget.notify.SavingsForecast.bookedOccurrences(goal.id, snapshot.transactions))
     val hasTarget = goal.targetAmount != null && goal.targetAmount.signum() > 0
     val contributions = goal.contributions.sortedByDescending { it.bookedAt }
     var menu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -434,7 +443,7 @@ fun GoalDetailScreen(vm: AppViewModel, snapshot: Snapshot, goalId: String, onEdi
                 if (contributions.isEmpty()) {
                     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Noch keine Einzahlungen", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text("Füge die erste Einzahlung für dieses ${if (goal.isReserve) "Rücklage" else "Sparziel"} hinzu.", color = grey, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Text(firstContributionText(goal.isReserve), color = grey, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                 }
                 contributions.forEachIndexed { i, c ->

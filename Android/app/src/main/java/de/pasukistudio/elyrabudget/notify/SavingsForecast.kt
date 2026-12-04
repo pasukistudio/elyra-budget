@@ -2,6 +2,9 @@ package de.pasukistudio.elyrabudget.notify
 
 import de.pasukistudio.elyrabudget.data.Frequency
 import de.pasukistudio.elyrabudget.data.Goal
+import de.pasukistudio.elyrabudget.data.Recurrence
+import de.pasukistudio.elyrabudget.data.Skipped
+import de.pasukistudio.elyrabudget.data.Tx
 import de.pasukistudio.elyrabudget.data.localDate
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -23,7 +26,16 @@ data class SavingsForecast(
     companion object {
         private val scale = 10
 
-        fun calculate(goal: Goal, asOf: LocalDate, zone: ZoneId = ZoneId.systemDefault()): SavingsForecast {
+        /** Termine eines Sparplans, die schon gebucht wurden (aus den Buchungen des Ziels). */
+        fun bookedOccurrences(goalId: String, transactions: List<Tx>): Set<LocalDate> =
+            transactions.mapNotNull { if (it.savingsGoalId == goalId) it.savingsGoalOccurrence else null }.toSet()
+
+        fun calculate(
+            goal: Goal,
+            asOf: LocalDate,
+            zone: ZoneId = ZoneId.systemDefault(),
+            bookedOccurrences: Set<LocalDate> = emptySet(),
+        ): SavingsForecast {
             val saved = goal.saved(asOf)
             val rate = monthlyRate(goal, asOf, zone)
             val target = goal.targetAmount?.takeIf { it.signum() > 0 }
@@ -34,11 +46,15 @@ data class SavingsForecast(
             }
 
             val required = requiredMonthly(remaining, goal.targetDate, asOf)
-            val completion = completionDate(remaining, rate, asOf)
+            val automaticCompletion = automaticCompletionDate(goal, remaining, asOf, bookedOccurrences)
+            val completion = automaticCompletion ?: completionDate(
+                remaining, rate, countsCurrentMonth = !hasDeposit(goal, asOf, zone), asOf,
+            )
             val onTrack: Boolean? = run {
                 val targetDate = goal.targetDate ?: return@run null
                 val done = completion ?: return@run null
-                done <= targetDate
+                // Planrate: genauer Termin. Durchschnitt: nur der Monat ist bekannt.
+                if (automaticCompletion != null) done <= targetDate else done <= targetDate.withDayOfMonth(1)
             }
             val explanation = when {
                 rate == null -> "Noch nicht genug Einzahlungen für eine verlässliche Prognose."
@@ -79,10 +95,34 @@ data class SavingsForecast(
             return remaining.over(months).setScale(2, RoundingMode.HALF_UP)
         }
 
-        private fun completionDate(remaining: BigDecimal, rate: BigDecimal?, asOf: LocalDate): LocalDate? {
+        /** Monatsanfang, in dem der Rest erreicht wird. Der laufende Monat zählt, solange noch nichts eingezahlt wurde. */
+        private fun completionDate(
+            remaining: BigDecimal, rate: BigDecimal?, countsCurrentMonth: Boolean, asOf: LocalDate,
+        ): LocalDate? {
             if (rate == null || rate.signum() <= 0) return null
             val months = maxOf(remaining.divide(rate, 0, RoundingMode.CEILING).toInt(), 1)
-            return asOf.withDayOfMonth(1).plusMonths(months.toLong())
+            return asOf.withDayOfMonth(1).plusMonths((if (countsCurrentMonth) months - 1 else months).toLong())
+        }
+
+        /** Bei automatischem Plan: Termin der Rate, die das Ziel deckt (ab heute, ohne gebuchte und übersprungene). */
+        private fun automaticCompletionDate(
+            goal: Goal, remaining: BigDecimal, asOf: LocalDate, booked: Set<LocalDate>,
+        ): LocalDate? {
+            if (!goal.automatic || goal.contributionAmount.signum() <= 0) return null
+            val needed = remaining.divide(goal.contributionAmount, 0, RoundingMode.CEILING).toInt()
+            if (needed <= 0 || needed >= 5000) return null
+            val dates = Recurrence.dates(
+                goal.anchorDate, goal.frequency, goal.schedule, goal.dayOfMonth, asOf, asOf.plusYears(30),
+            ) { it !in booked && !Skipped.contains(goal.skipped, it) }
+            return dates.getOrNull(needed - 1)
+        }
+
+        private fun hasDeposit(goal: Goal, asOf: LocalDate, zone: ZoneId): Boolean {
+            val month = YearMonth.from(asOf)
+            return goal.contributions.any {
+                val day = it.bookedAt.localDate(zone)
+                it.amount.signum() > 0 && YearMonth.from(day) == month && day <= asOf
+            }
         }
     }
 }

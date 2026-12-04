@@ -1,0 +1,93 @@
+package de.pasukistudio.elyrabudget.sync
+
+import de.pasukistudio.elyrabudget.data.Household
+import de.pasukistudio.elyrabudget.data.Row
+import de.pasukistudio.elyrabudget.data.RowStore
+import de.pasukistudio.elyrabudget.data.Table
+import de.pasukistudio.elyrabudget.data.id
+import de.pasukistudio.elyrabudget.data.str
+import java.io.File
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+
+/**
+ * Anmeldung mit einem anderen Konto als dem, dem die Daten auf dem Gerät zuletzt
+ * gehörten. Was für das alte Konto schon hochgeladen ist, liegt dort auf dem
+ * Server und darf weichen. Was nicht hochgeladen war, ginge beim Leeren verloren:
+ * Dann wird die Person gefragt, und vor dem Entfernen gibt es eine Sicherung.
+ *
+ * Das Konto wechselt wirklich nur beim Abmelden und Anmelden mit einem anderen
+ * Konto. Konto löschen leert das Gerät absichtlich (die Person hat es bestätigt,
+ * der Dialog sagt es) und läuft nicht hier durch.
+ */
+object AccountSwitch {
+    enum class Verdict {
+        /** Gleiches Konto oder Gerät ohne Besitzer: hier ist nichts zu entscheiden. */
+        NOT_A_SWITCH,
+
+        /** Anderes Konto, aber alles ist für das alte Konto hochgeladen: leeren ohne Frage. */
+        CLEAR,
+
+        /** Anderes Konto, und es gibt Ungesendetes: fragen, vorher sichern. */
+        ASK,
+    }
+
+    data class Decision(val verdict: Verdict, val unsent: Int) {
+        /** Vor dem Leeren muss eine Sicherung geschrieben sein. */
+        val needsBackup: Boolean get() = verdict == Verdict.ASK
+        /** Der Abgleich wartet auf die Antwort. */
+        val holdsSync: Boolean get() = verdict == Verdict.ASK
+    }
+
+    /** Offene Frage an die Person: für welches Konto und wie viel auf dem Gerät noch nicht gesendet ist. */
+    data class Question(val user: String, val unsent: Int)
+
+    fun decide(owner: String?, user: String, unsent: Int): Decision = when {
+        owner == null || owner == user -> Decision(Verdict.NOT_A_SWITCH, 0)
+        unsent > 0 -> Decision(Verdict.ASK, unsent)
+        else -> Decision(Verdict.CLEAR, 0)
+    }
+
+    /**
+     * Zeilen auf dem Gerät, die der Stand des alten Kontos nicht kennt oder deren
+     * Inhalt sich seit dem letzten Abgleich geändert hat (gleiche Regel wie beim Hochladen).
+     * Ein Bereich, den das alte Konto nie abgeglichen hat, zählt mit allem, was er enthält.
+     * Ein abgetrennter Bereich zählt nicht: Er ist dem Konto schon verloren gegangen.
+     */
+    fun unsentRows(store: RowStore, oldState: SyncState): Int {
+        var count = 0
+        for (household in store.all(Table.HOUSEHOLDS)) {
+            val known = oldState.households[household.id()]
+            if (known?.detached == true) continue
+            // Der leere Standardbereich ist keine Daten.
+            val empty = Table.entries.filter { it != Table.HOUSEHOLDS }.all { store.all(it, household.id()).isEmpty() }
+            val untouched = empty && Household.of(household).isPersonal && known == null
+            if (untouched) continue
+            for (table in Table.entries) {
+                val rows: List<Row> = if (table == Table.HOUSEHOLDS) listOf(household) else store.all(table, household.id())
+                for (row in rows) {
+                    if (known?.fingerprints?.get("${table.raw}/${row.id()}") != SyncEngine.fingerprint(row)) count++
+                }
+            }
+        }
+        return count
+    }
+
+    /** Name der Sicherungsdatei vor dem Zurücksetzen. */
+    fun backupName(now: LocalDateTime): String =
+        "ElyraBudget-vor-Zuruecksetzen-" + now.format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".json"
+
+    /**
+     * Schreibt die Sicherung; gibt die Datei zurück. Scheitert das Schreiben, wirft es,
+     * und der Aufrufer entfernt nichts.
+     */
+    fun writeBackup(directory: File, now: LocalDateTime, data: ByteArray): File {
+        check(directory.isDirectory || directory.mkdirs()) { "Der Ordner für die Sicherung lässt sich nicht anlegen." }
+        val file = File(directory, backupName(now))
+        val temp = File(directory, file.name + ".tmp")
+        temp.writeBytes(data)
+        check(temp.renameTo(file)) { "Die Sicherung konnte nicht geschrieben werden." }
+        check(file.length() == data.size.toLong()) { "Die Sicherung ist unvollständig." }
+        return file
+    }
+}

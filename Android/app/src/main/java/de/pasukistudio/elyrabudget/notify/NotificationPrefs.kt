@@ -1,12 +1,14 @@
 package de.pasukistudio.elyrabudget.notify
 
 import android.content.Context
+import de.pasukistudio.elyrabudget.AppSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalDate
 
 /** Die Schalter der Benachrichtigungen. Bleiben auf dem Gerät und werden nicht abgeglichen. */
 class NotificationPrefs(context: Context) {
+    private val context = context.applicationContext
     private val prefs = context.applicationContext.getSharedPreferences("notify_settings", Context.MODE_PRIVATE)
     private val _values = MutableStateFlow(load())
     val values: StateFlow<NotifyConfig> = _values
@@ -28,6 +30,7 @@ class NotificationPrefs(context: Context) {
             quietEnabled = prefs.getBoolean("quiet_enabled", d.quietEnabled),
             quietStart = prefs.getInt("quiet_start", d.quietStart).coerceIn(0, 23),
             quietEnd = prefs.getInt("quiet_end", d.quietEnd).coerceIn(0, 23),
+            currency = AppSettings.storedCurrency(context),
         )
     }
 
