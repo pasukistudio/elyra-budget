@@ -41,12 +41,14 @@ enum HouseholdInvitation {
     }
 
     /// Withdraws every code of the area that nobody has used yet. Only the
-    /// owner may; the table rules allow deleting.
+    /// owner may; the table rules allow deleting. Used codes are told apart by
+    /// `accepted_at`, as in `accept_invitation` (`accepted_by` is emptied when
+    /// the person's account is deleted).
     static func revokeUnused(for household: UUID) async throws {
         try await BackendClient.shared.from("household_invitations")
             .delete()
             .eq("household_id", value: SyncFormat.key(household))
-            .is("accepted_by", value: nil)
+            .is("accepted_at", value: nil)
             .execute()
     }
 

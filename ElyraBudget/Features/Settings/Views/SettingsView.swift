@@ -589,7 +589,10 @@ struct SettingsView: View {
             )
             self.pendingBackupData = nil
         } catch {
-            saveErrorMessage = error.localizedDescription
+            saveErrorMessage = UserFacingError.message(
+                for: error,
+                fallback: "Die Sicherung konnte nicht eingelesen werden."
+            )
         }
     }
 

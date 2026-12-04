@@ -231,8 +231,12 @@ struct SavingsView: View {
         .onTapGesture {
             detailGoal = goal
         }
+        .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint("Sparziel öffnen")
+        .accessibilityAction(named: "Einzahlen") {
+            contributionRequest = SavingsContributionRequest(goal: goal, kind: .deposit)
+        }
         .contextMenu {
             Button {
                 savingsEditorRequest = SavingsEditorRequest(
