@@ -228,11 +228,12 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
      */
     fun importTransactions(drafts: List<ImportedTransaction>): Int = store.transaction {
         for (draft in drafts) {
+            val id = newId()
             store.put(
                 Table.TRANSACTIONS,
                 row(
                     Table.TRANSACTIONS,
-                    "id" to F.s(newId()),
+                    "id" to F.s(id),
                     "household_id" to F.s(draft.household),
                     "budget_id" to F.s(draft.budgetId?.takeIf { store.get(Table.BUDGETS, it)?.str("household_id") == draft.household }),
                     "title" to F.s(draft.title.trim()),
@@ -242,6 +243,8 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                     "type" to F.s(draft.type.raw),
                 ),
             )
+            // In Aufrundungs-Bereichen rundet auch der Import auf (wie in iOS).
+            roundUpSavedTransaction(id, null, null)
         }
         drafts.size
     }

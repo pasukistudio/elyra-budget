@@ -173,4 +173,25 @@ class RoundUpTest {
         assertAmount("5", store.tx("Miete").dec("amount"))
         assertNull(store.tx("Miete").str("round_up_original_amount"))
     }
+
+    @Test
+    fun importedExpensesAreRoundedInRoundUpAreas() {
+        val (store, repo, household) = setup()
+        repo.saveAreaOptions(household, 70, 100, true)
+        repo.importTransactions(
+            listOf(
+                de.pasukistudio.elyrabudget.data.ImportedTransaction(
+                    household, null, "Bäcker", BigDecimal("4.30"), java.time.Instant.parse("2026-03-04T10:00:00Z"), "", TransactionType.EXPENSE,
+                ),
+                de.pasukistudio.elyrabudget.data.ImportedTransaction(
+                    household, null, "Gehalt", BigDecimal("100.30"), java.time.Instant.parse("2026-03-04T10:00:00Z"), "", TransactionType.INCOME,
+                ),
+            ),
+        )
+        val expense = store.tx("Bäcker")
+        assertAmount("5", expense.dec("amount"))
+        assertAmount("4.3", expense.dec("round_up_original_amount"))
+        assertEquals(1, store.all(Table.CONTRIBUTIONS).size)
+        assertAmount("100.3", store.tx("Gehalt").dec("amount"))
+    }
 }
