@@ -13,6 +13,9 @@
     "„%@“ bleibt erhalten und kann später im Archiv wiederhergestellt werden." : {
 
     },
+    "„%@“ und ihre Einzahlungen werden dauerhaft gelöscht." : {
+
+    },
     "„%@“ und seine Einzahlungen werden dauerhaft gelöscht." : {
 
     },
@@ -78,6 +81,12 @@
 
     },
     "Achte auf dein Budget" : {
+
+    },
+    "Archiv ist leer" : {
+
+    },
+    "Archivierte Sparziele und Rücklagen erscheinen hier und lassen sich wiederherstellen." : {
 
     },
     "ausgegeben in diesem Monat" : {
@@ -726,7 +735,10 @@
     "Freigabe wird vorbereitet …" : {
 
     },
-    "Füge die erste Einzahlung für dieses %@ hinzu." : {
+    "Füge die erste Einzahlung für diese Rücklage hinzu." : {
+
+    },
+    "Füge die erste Einzahlung für dieses Sparziel hinzu." : {
 
     },
     "Für %@ kannst du das Standardbudget einmalig überschreiben." : {
@@ -864,9 +876,6 @@
     "Importieren" : {
 
     },
-    "In den Archiv verschieben?" : {
-
-    },
     "In diesem Monat gibt es keine Buchungen." : {
 
     },
@@ -880,6 +889,9 @@
 
     },
     "Individueller Betrag für %@" : {
+
+    },
+    "Ins Archiv verschieben?" : {
 
     },
     "Intervall" : {
@@ -1219,6 +1231,9 @@
 
     },
     "Ruhezeiten" : {
+
+    },
+    "Rücklage löschen?" : {
 
     },
     "Schließen" : {

@@ -174,11 +174,12 @@ struct FixedCostEditorView: View {
                                     systemImage: "banknote"
                                 )
                             }
-                            .disabled(hasLinkedSavingsGoal)
                         } header: {
                             Text("Sparen")
                         } footer: {
-                            Text("Aus dieser Fixkostenposition wird ein vorausgefülltes Sparziel erstellt.")
+                            if !hasLinkedSavingsGoal {
+                                Text("Aus dieser Fixkostenposition wird ein vorausgefülltes Sparziel erstellt.")
+                            }
                         }
                     }
 
@@ -235,11 +236,11 @@ struct FixedCostEditorView: View {
             .saveErrorAlert(message: $saveErrorMessage)
             .sheet(isPresented: $showingSavingsGoalEditor) {
                 SavingsGoalEditorView(
-                    goal: nil,
+                    goal: linkedSavingsGoal,
                     budgets: budgetChoices,
                     type: .goal,
                     group: effectiveGroup,
-                    linkedFixedCost: fixedCost
+                    linkedFixedCost: linkedSavingsGoal == nil ? fixedCost : nil
                 )
             }
         }
@@ -253,8 +254,12 @@ struct FixedCostEditorView: View {
         #endif
     }
 
+    private var linkedSavingsGoal: SavingsGoal? {
+        fixedCost?.savingsGoals?.first { !$0.isArchived }
+    }
+
     private var hasLinkedSavingsGoal: Bool {
-        fixedCost?.savingsGoals?.contains { !$0.isArchived } == true
+        linkedSavingsGoal != nil
     }
 
     private func save() {

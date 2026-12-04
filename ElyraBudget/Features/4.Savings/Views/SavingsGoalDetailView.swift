@@ -104,7 +104,11 @@ struct SavingsGoalDetailView: View {
                         ContentUnavailableView(
                             "Noch keine Einzahlungen",
                             systemImage: "tray",
-                            description: Text("Füge die erste Einzahlung für dieses \(goal.type == .goal ? "Sparziel" : "Rücklage") hinzu.")
+                            description: Text(
+                                goal.type == .goal
+                                    ? "Füge die erste Einzahlung für dieses Sparziel hinzu."
+                                    : "Füge die erste Einzahlung für diese Rücklage hinzu."
+                            )
                         )
                         .listRowBackground(Color.clear)
                     } else {

@@ -353,7 +353,8 @@ private struct FixedCostRowView: View {
                     .font(.headline)
                 if let nextDate = fixedCost.nextOpenDueDate(transactions: transactions) {
                     let isOverdue = nextDate < Calendar.current.startOfDay(for: .now)
-                    Text(isOverdue ? "\(nextDate.formatted(.dateTime.day().month())) · überfällig" : nextDate.formatted(.dateTime.day().month()))
+                    let dateText = Self.dueDateText(nextDate)
+                    Text(isOverdue ? "\(dateText) · überfällig" : dateText)
                         .font(.caption)
                         .foregroundStyle(isOverdue ? Color.red : Color.secondary)
                 }
@@ -361,6 +362,18 @@ private struct FixedCostRowView: View {
         }
         .padding(.vertical, 4)
         .opacity(fixedCost.isCurrentlyPaused() ? 0.6 : 1)
+    }
+
+    /// Day and month; the year only when the date is not in the current year.
+    static func dueDateText(
+        _ date: Date,
+        now: Date = .now,
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> String {
+        if calendar.isDate(date, equalTo: now, toGranularity: .year) {
+            return date.formatted(.dateTime.day().month())
+        }
+        return date.formatted(.dateTime.day().month().year())
     }
 
 }
