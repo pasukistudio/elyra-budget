@@ -40,6 +40,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -65,6 +66,7 @@ import de.pasukistudio.elyrabudget.data.BackupCodec
 import de.pasukistudio.elyrabudget.data.BackupPlan
 import de.pasukistudio.elyrabudget.data.BackupService
 import de.pasukistudio.elyrabudget.data.CsvImportException
+import de.pasukistudio.elyrabudget.data.CsvImportResult
 import de.pasukistudio.elyrabudget.data.CsvImportRow
 import de.pasukistudio.elyrabudget.data.Frequency
 import de.pasukistudio.elyrabudget.data.RecurringCandidate
@@ -125,7 +127,7 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
     val selected by vm.selectedHousehold.collectAsState()
     val month by vm.month.collectAsState()
     var open by remember { mutableStateOf(false) }
-    var importRows by remember { mutableStateOf<List<CsvImportRow>?>(null) }
+    var importResult by remember { mutableStateOf<CsvImportResult?>(null) }
     var showRecurring by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<Pair<String, String>?>(null) }
 
@@ -134,8 +136,8 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val result = withContext(Dispatchers.IO) { runCatching { TransactionCsv.parse(readBytes(context, uri)) } }
-            result.onSuccess { importRows = it }.onFailure {
+            val result = withContext(Dispatchers.IO) { runCatching { TransactionCsv.parseResult(readBytes(context, uri)) } }
+            result.onSuccess { importResult = it }.onFailure {
                 failure = "CSV importieren" to (if (it is CsvImportException) it.message.orEmpty() else "Die CSV-Datei konnte nicht gelesen werden.")
             }
         }
@@ -151,7 +153,7 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
                         if (pdf) {
                             TransactionPdf.render(shown, monthTitle(month), zone, currencyCode)
                         } else {
-                            TransactionCsv.export(shown, snapshot, zone, currencyCode).toByteArray(Charsets.UTF_8)
+                            TransactionCsv.exportBytes(shown, snapshot, zone, currencyCode)
                         }
                     }
                 }
@@ -193,18 +195,22 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
         }
     }
 
-    importRows?.let { rows ->
+    importResult?.let { parsed ->
+        val duplicates = remember(parsed, snapshot) { TransactionCsv.likelyDuplicates(parsed.rows, snapshot.transactions) }
         CsvImportPreview(
-            rows = rows,
-            onCancel = { importRows = null },
-            onImport = {
+            rows = parsed.rows,
+            skippedCount = parsed.skippedCount,
+            duplicates = duplicates,
+            onCancel = { importResult = null },
+            onImport = { skipDuplicates ->
+                val rows = parsed.rows.filterIndexed { index, _ -> !(skipDuplicates && index in duplicates) }
                 val household = selected ?: snapshot.households.firstOrNull { !it.isArchived }?.id
                 if (household == null) {
-                    importRows = null
+                    importResult = null
                     failure = "CSV importieren" to "Lege zuerst einen Bereich an."
                 } else {
                     val result = runCatching { vm.repo.importTransactions(TransactionCsv.drafts(rows, snapshot, household)) }
-                    importRows = null
+                    importResult = null
                     result.onFailure { failure = "CSV importieren" to "Die Buchungen konnten nicht gespeichert werden." }
                 }
             },
@@ -217,8 +223,16 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
 // MARK: - CSV-Vorschau
 
 @Composable
-private fun CsvImportPreview(rows: List<CsvImportRow>, onCancel: () -> Unit, onImport: () -> Unit) {
+private fun CsvImportPreview(
+    rows: List<CsvImportRow>,
+    skippedCount: Int,
+    duplicates: Set<Int>,
+    onCancel: () -> Unit,
+    onImport: (skipDuplicates: Boolean) -> Unit,
+) {
     val zone = ZoneId.systemDefault()
+    var skipDuplicates by remember { mutableStateOf(true) }
+    val importCount = if (skipDuplicates) rows.size - duplicates.size else rows.size
     Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
         val dark = LocalDark.current
@@ -230,18 +244,40 @@ private fun CsvImportPreview(rows: List<CsvImportRow>, onCancel: () -> Unit, onI
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                     BarPill("Abbrechen", true, onCancel, Modifier.align(Alignment.CenterStart))
                     Text("CSV importieren", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                    BarPill("Importieren", true, onImport, Modifier.align(Alignment.CenterEnd))
+                    BarPill("Importieren", importCount > 0, { onImport(skipDuplicates) }, Modifier.align(Alignment.CenterEnd))
                 }
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
                     verticalArrangement = Arrangement.spacedBy(26.dp),
                 ) {
                     FormCard {
-                        Text(
-                            "${rows.size} Buchungen werden importiert. Bestehende Buchungen bleiben unverändert.",
-                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(17.dp),
-                        )
+                        Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(
+                                (if (importCount == 1) "1 Buchung wird importiert" else "$importCount Buchungen werden importiert") +
+                                    ". Bestehende Buchungen bleiben unverändert.",
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (duplicates.isNotEmpty()) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        if (duplicates.size == 1) "1 mögliche Doppelbuchung überspringen" else "${duplicates.size} mögliche Doppelbuchungen überspringen",
+                                        Modifier.weight(1f),
+                                    )
+                                    Switch(checked = skipDuplicates, onCheckedChange = { skipDuplicates = it })
+                                }
+                                Text(
+                                    "Gleicher Tag, gleicher Titel und gleicher Betrag wie eine vorhandene Buchung.",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (skippedCount > 0) {
+                                Text(
+                                    if (skippedCount == 1) "1 Zeile wurde übersprungen, weil Datum, Titel oder Betrag nicht erkannt wurden."
+                                    else "$skippedCount Zeilen wurden übersprungen, weil Datum, Titel oder Betrag nicht erkannt wurden.",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        }
                     }
                     FormSection("Vorschau") {
                         val shown = rows.take(50)
@@ -253,6 +289,9 @@ private fun CsvImportPreview(rows: List<CsvImportRow>, onCancel: () -> Unit, onI
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(row.title, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1)
                                     Text(day(row.date(zone)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                if (index in duplicates) {
+                                    Text("Doppelt?", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(end = 8.dp))
                                 }
                                 Text(money(row.amount))
                             }
