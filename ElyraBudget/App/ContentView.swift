@@ -283,27 +283,5 @@ struct ContentView: View {
             // A silent push says the other participant changed something.
             Task { await syncSharedAreasIfNeeded() }
         }
-        .onChange(of: cloudKitSyncMonitor.status) { _, status in
-            switch status {
-            case .failed:
-                UserDefaults.standard.set(true, forKey: "elyraBudget.syncFailureActive")
-                guard userSettings.first?.syncErrorNotificationsEnabled ?? true else { return }
-                Task {
-                    await AppNotificationScheduler.scheduleSyncError(
-                        message: cloudKitSyncMonitor.errorMessage ?? "Bitte prüfe deine iCloud-Verbindung.",
-                        enabled: true
-                    )
-                }
-            case .succeeded where UserDefaults.standard.bool(forKey: "elyraBudget.syncFailureActive"):
-                UserDefaults.standard.set(false, forKey: "elyraBudget.syncFailureActive")
-                Task {
-                    await AppNotificationScheduler.scheduleSyncRecovery(
-                        enabled: userSettings.first?.syncRecoveryNotificationsEnabled ?? true
-                    )
-                }
-            default:
-                break
-            }
-        }
     }
 }
