@@ -404,3 +404,54 @@ private fun CustomColorDialog(start: String, onDismiss: () -> Unit, onPick: (Str
         dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Abbrechen") } },
     )
 }
+
+/**
+ * Nach der Anmeldung mit einem anderen Konto: Auf dem Gerät liegt Ungesendetes des
+ * bisherigen Kontos. Der Abgleich wartet, bis die Person entschieden hat. Nichts
+ * wird ohne Sicherung entfernt, und nichts wird ohne Zustimmung ins neue Konto kopiert.
+ */
+@Composable
+fun AccountSwitchDialog(vm: AppViewModel) {
+    val question by vm.switchQuestion.collectAsState()
+    var saved by remember { mutableStateOf<String?>(null) }
+    var failure by remember { mutableStateOf<String?>(null) }
+
+    question?.let { open ->
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Daten auf diesem Gerät") },
+            text = {
+                Text(
+                    "Du hast dich mit einem anderen Konto angemeldet. Auf diesem Gerät liegen ${open.unsent} Einträge des bisherigen Kontos, " +
+                        "die noch nicht hochgeladen waren. „Gerät zurücksetzen“ sichert sie zuerst in einer Datei, entfernt sie dann vom Gerät und holt stattdessen, " +
+                        "was im neuen Konto liegt. „Abbrechen“ meldet dich wieder ab; die Daten bleiben unverändert auf dem Gerät. " +
+                        "In das neue Konto kopiert wird nichts."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.resetDeviceForSwitch { result ->
+                        result.onSuccess { saved = it }.onFailure { failure = it.message ?: "Die Sicherung konnte nicht geschrieben werden." }
+                    }
+                }) { Text("Gerät zurücksetzen", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { vm.cancelSwitch() }) { Text("Abbrechen") } },
+        )
+    }
+    saved?.let { path ->
+        AlertDialog(
+            onDismissRequest = { saved = null },
+            title = { Text("Sicherung gespeichert") },
+            text = { Text("Die Daten dieses Geräts liegen im Speicher der App, Ordner „Sicherungen“:\n$path\n\nDie Datei bleibt, bis die App entfernt wird. Sie hat das Format von „Backup exportieren“.") },
+            confirmButton = { TextButton(onClick = { saved = null }) { Text("OK") } },
+        )
+    }
+    failure?.let { text ->
+        AlertDialog(
+            onDismissRequest = { failure = null },
+            title = { Text("Zurücksetzen nicht möglich") },
+            text = { Text("$text\nEs wurde nichts entfernt.") },
+            confirmButton = { TextButton(onClick = { failure = null }) { Text("OK") } },
+        )
+    }
+}

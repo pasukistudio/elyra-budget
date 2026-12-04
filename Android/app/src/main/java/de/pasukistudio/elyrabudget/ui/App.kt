@@ -96,6 +96,7 @@ fun ElyraApp(vm: AppViewModel) {
     LaunchedEffect(snapshot.households, selected) {
         if (selected != null && snapshot.household(selected) == null) vm.selectedHousehold.value = null
     }
+    AccountSwitchDialog(vm)
     LaunchedEffect(session) { if (session != null) showAccount = false }
 
     androidx.activity.compose.BackHandler(enabled = showAccount && sub == null) { showAccount = false }

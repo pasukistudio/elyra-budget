@@ -1,0 +1,116 @@
+package de.pasukistudio.elyrabudget
+
+import de.pasukistudio.elyrabudget.sync.AccountSwitch
+import de.pasukistudio.elyrabudget.sync.AccountSwitch.Verdict
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+class AccountSwitchTest {
+    private fun book(device: Device, title: String) {
+        val household = device.repo.snapshot().households.first().id
+        device.repo.saveTransaction(
+            null, household, null, title, BigDecimal("3.50"),
+            LocalDate.of(2026, 12, 1), "", de.pasukistudio.elyrabudget.data.TransactionType.EXPENSE,
+        )
+    }
+
+    @Test
+    fun sameAccountDoesNothing() {
+        assertEquals(Verdict.NOT_A_SWITCH, AccountSwitch.decide("anna", "anna", 5).verdict)
+    }
+
+    @Test
+    fun deviceWithoutOwnerIsNoSwitch() {
+        assertEquals(Verdict.NOT_A_SWITCH, AccountSwitch.decide(null, "anna", 5).verdict)
+    }
+
+    @Test
+    fun otherAccountWithoutUnsentDataClearsQuietly() {
+        val decision = AccountSwitch.decide("anna", "ben", 0)
+        assertEquals(Verdict.CLEAR, decision.verdict)
+        assertFalse(decision.holdsSync)
+        assertFalse(decision.needsBackup)
+    }
+
+    @Test
+    fun otherAccountWithUnsentDataAsksAndBacksUp() {
+        val decision = AccountSwitch.decide("anna", "ben", 3)
+        assertEquals(Verdict.ASK, decision.verdict)
+        assertTrue(decision.holdsSync)
+        assertTrue(decision.needsBackup)
+        assertEquals(3, decision.unsent)
+    }
+
+    @Test
+    fun syncedDeviceHasNothingUnsent() = runTest {
+        val phone = Device(FakeServer(), "anna")
+        phone.repo.ensureDefaultHousehold()
+        book(phone, "Brot")
+        phone.sync()
+        assertEquals(0, AccountSwitch.unsentRows(phone.store, phone.state))
+    }
+
+    @Test
+    fun changeAfterTheLastSyncCounts() = runTest {
+        val phone = Device(FakeServer(), "anna")
+        phone.repo.ensureDefaultHousehold()
+        book(phone, "Brot")
+        phone.sync()
+        book(phone, "Milch")
+        assertEquals(1, AccountSwitch.unsentRows(phone.store, phone.state))
+    }
+
+    @Test
+    fun areaTheOldAccountNeverSyncedCountsWithItsContent() = runTest {
+        val phone = Device(FakeServer(), "anna")
+        phone.repo.ensureDefaultHousehold()
+        book(phone, "Brot")
+        // Nie abgeglichen: Bereich und Buchung.
+        assertEquals(2, AccountSwitch.unsentRows(phone.store, de.pasukistudio.elyrabudget.sync.SyncState()))
+    }
+
+    @Test
+    fun untouchedDefaultAreaIsNoData() {
+        val phone = Device(FakeServer(), "anna")
+        phone.repo.ensureDefaultHousehold()
+        assertEquals(0, AccountSwitch.unsentRows(phone.store, de.pasukistudio.elyrabudget.sync.SyncState()))
+    }
+
+    @Test
+    fun oldAccountStillExistsAndNewOneIsAnotherUser() = runTest {
+        // Anna hat Ungesendetes; Ben meldet sich an. Der Server von Anna behält ihren Stand.
+        val server = FakeServer()
+        val phone = Device(server, "anna")
+        phone.repo.ensureDefaultHousehold()
+        book(phone, "Brot")
+        phone.sync()
+        book(phone, "Milch")
+        val unsent = AccountSwitch.unsentRows(phone.store, phone.state)
+        val decision = AccountSwitch.decide("anna", "ben", unsent)
+        assertEquals(Verdict.ASK, decision.verdict)
+        // Der Abgleich hat auf die Antwort gewartet: Der Speicher ist unverändert.
+        assertEquals(listOf("Brot", "Milch"), phone.repo.snapshot().transactions.map { it.title }.sorted())
+    }
+
+    @Test
+    fun backupIsWrittenCompletelyAndNamedByTime() {
+        val dir = java.nio.file.Files.createTempDirectory("sicherung").toFile().resolve("Sicherungen")
+        val file = AccountSwitch.writeBackup(dir, LocalDateTime.of(2026, 12, 4, 9, 30, 5), "{}".toByteArray())
+        assertEquals("ElyraBudget-vor-Zuruecksetzen-20261204-093005.json", file.name)
+        assertEquals("{}", file.readText())
+        assertEquals(listOf(file.name), dir.list()!!.toList())
+    }
+
+    @Test
+    fun failingBackupThrows() {
+        val blocker = java.nio.file.Files.createTempFile("datei", "").toFile()
+        val result = runCatching { AccountSwitch.writeBackup(blocker.resolve("x"), LocalDateTime.now(), "{}".toByteArray()) }
+        assertTrue(result.isFailure)
+    }
+}

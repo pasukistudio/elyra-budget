@@ -10,6 +10,8 @@ import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.str
 import de.pasukistudio.elyrabudget.data.Repository
 import de.pasukistudio.elyrabudget.data.Snapshot
+import de.pasukistudio.elyrabudget.data.BackupService
+import de.pasukistudio.elyrabudget.sync.AccountSwitch
 import de.pasukistudio.elyrabudget.sync.AuthService
 import de.pasukistudio.elyrabudget.sync.SupabaseBackend
 import de.pasukistudio.elyrabudget.sync.SyncEngine
@@ -147,7 +149,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         syncLock.withLock {
             status.update { it.copy(running = true) }
             try {
-                prepareStoreFor(user)
+                if (!prepareStoreFor(user)) {
+                    // Die Person entscheidet erst, was mit den Daten des anderen Kontos geschieht.
+                    status.update { it.copy(running = false) }
+                    return@withLock null
+                }
                 val engine = SyncEngine(store, backend, settings, receipts, loadState(user)) { saveState(user, it) }
                 var report = engine.sync()
                 // Neue Buchungen entstehen erst mit dem Stand des Servers, sonst doppelt.
@@ -202,14 +208,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         syncNow()
     }
 
+    /** Offene Frage nach einem Kontowechsel mit ungesendeten Daten; der Abgleich wartet darauf. */
+    val switchQuestion = MutableStateFlow<de.pasukistudio.elyrabudget.sync.AccountSwitch.Question?>(null)
+
     /**
      * Vor dem ersten Abgleich eines Kontos: Gehört der Speicher einem anderen
-     * Konto, wird er geleert (die Daten liegen dort auf dem Server). Ein
-     * unberührter Standardbereich weicht den Bereichen des Kontos.
+     * Konto, wird er geleert (die Daten liegen dort auf dem Server). Ist darin
+     * etwas, das für das alte Konto nicht hochgeladen war, wird nichts entfernt,
+     * bis die Person entschieden hat. Ein unberührter Standardbereich weicht den
+     * Bereichen des Kontos. Gibt false zurück, wenn der Abgleich warten muss.
      */
-    private suspend fun prepareStoreFor(user: String) {
+    private suspend fun prepareStoreFor(user: String): Boolean {
         val owner = settings.dataOwner
         if (owner != null && owner != user) {
+            val unsent = AccountSwitch.unsentRows(store, loadState(owner))
+            val decision = AccountSwitch.decide(owner, user, unsent)
+            if (decision.holdsSync) {
+                switchQuestion.value = AccountSwitch.Question(user, decision.unsent)
+                return false
+            }
             store.clear()
             receipts.clear()
         } else if (owner == null && repo.isPristine() && backend.householdIds().isNotEmpty()) {
@@ -217,7 +234,43 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         } else if (owner == null) {
             de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount(repo, backend)
         }
+        switchQuestion.value = null
         settings.dataOwner = user
+        return true
+    }
+
+    /**
+     * „Gerät zurücksetzen“: erst die Sicherung schreiben, dann leeren. Scheitert die
+     * Sicherung, bleibt alles wie es ist. Gibt den Ort der Sicherung zurück.
+     */
+    fun resetDeviceForSwitch(done: (Result<String>) -> Unit) {
+        viewModelScope.launch {
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    syncLock.withLock {
+                        val user = auth.session?.userId ?: error("Nicht angemeldet.")
+                        val data = BackupService(store, receipts, settings).export()
+                        val file = AccountSwitch.writeBackup(
+                            File(getApplication<Application>().filesDir, "Sicherungen"),
+                            java.time.LocalDateTime.now(), data,
+                        )
+                        store.clear()
+                        receipts.clear()
+                        settings.dataOwner = user
+                        switchQuestion.value = null
+                        file.absolutePath
+                    }
+                }
+            }.mapFailure()
+            if (result.isSuccess) syncNow()
+            done(result)
+        }
+    }
+
+    /** „Abbrechen“: wieder abmelden. Die Daten bleiben auf dem Gerät, ihr Besitzer auch. */
+    fun cancelSwitch() {
+        switchQuestion.value = null
+        signOut()
     }
 
     private fun describe(error: Throwable): String = when (error) {
@@ -321,6 +374,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             auth.signOut()
             session.value = null
+            switchQuestion.value = null
             status.value = SyncStatus()
         }
     }
