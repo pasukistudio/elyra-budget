@@ -372,7 +372,7 @@ fun GoalDetailScreen(vm: AppViewModel, snapshot: Snapshot, goalId: String, onEdi
     if (goal == null) { onBack(); return }
     BackHandler(onBack = onBack)
     val pro by vm.isPro.collectAsState()
-    val forecast = de.pasukistudio.elyrabudget.notify.SavingsForecast.calculate(goal, LocalDate.now())
+    val forecast = de.pasukistudio.elyrabudget.notify.SavingsForecast.calculate(goal, LocalDate.now(), bookedOccurrences = de.pasukistudio.elyrabudget.notify.SavingsForecast.bookedOccurrences(goal.id, snapshot.transactions))
     val hasTarget = goal.targetAmount != null && goal.targetAmount.signum() > 0
     val contributions = goal.contributions.sortedByDescending { it.bookedAt }
     var menu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }

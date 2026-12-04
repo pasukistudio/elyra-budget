@@ -44,8 +44,8 @@ class SavingsForecastTest {
         val c = listOf(contribution(100, LocalDate.of(2026, 10, 5)), contribution(100, LocalDate.of(2026, 10, 20)), contribution(100, LocalDate.of(2026, 11, 1)))
         val f = SavingsForecast.calculate(goal(contributions = c), today)
         assertEquals(0, BigDecimal(150).compareTo(f.monthlyRate))
-        // Offen 700, Rate 150: 5 Monate ab Dezember.
-        assertEquals(LocalDate.of(2027, 5, 1), f.estimatedCompletionDate)
+        // Offen 700, Rate 150: 5 Sparmonate. Im Dezember ist noch nichts eingezahlt, er zählt mit: Dezember bis April.
+        assertEquals(LocalDate.of(2027, 4, 1), f.estimatedCompletionDate)
         assertNull(f.isOnTrack)
     }
 
@@ -91,5 +91,44 @@ class SavingsForecastTest {
         assertEquals(false, f.isOnTrack)
         assertEquals("Das Zieldatum ist bereits überschritten.", f.explanation)
         assertTrue(f.estimatedCompletionDate!! > LocalDate.of(2026, 6, 1))
+    }
+
+    @Test fun manualForecastCountsCurrentMonthWithoutDeposit() {
+        val c = listOf(contribution(100, LocalDate.of(2026, 11, 3)))
+        val f = SavingsForecast.calculate(goal(target = 300, contributions = c), today)
+        // Offen 200, Rate 100: Dezember und Januar.
+        assertEquals(LocalDate.of(2027, 1, 1), f.estimatedCompletionDate)
+    }
+
+    @Test fun manualForecastSkipsCurrentMonthAfterDeposit() {
+        val c = listOf(contribution(100, LocalDate.of(2026, 11, 3)), contribution(100, LocalDate.of(2026, 12, 1)))
+        val f = SavingsForecast.calculate(goal(target = 400, contributions = c), today)
+        // Offen 200, Rate 100: der Dezember ist schon belegt, also Januar und Februar.
+        assertEquals(LocalDate.of(2027, 2, 1), f.estimatedCompletionDate)
+    }
+
+    @Test fun manualOnTrackComparesMonthOnly() {
+        val c = listOf(contribution(100, LocalDate.of(2026, 11, 3)))
+        // Fertig im Januar 2027: ein Zieldatum mitten im Januar genügt.
+        val f = SavingsForecast.calculate(goal(target = 300, targetDate = LocalDate.of(2027, 1, 15), contributions = c), today)
+        assertEquals(true, f.isOnTrack)
+    }
+
+    @Test fun automaticForecastUsesInstallmentDates() {
+        val g = goal(target = 1000, targetDate = LocalDate.of(2027, 10, 1), automatic = true, amount = 100)
+        val f = SavingsForecast.calculate(g, today)
+        // 10 Raten ab 1.1.2027: die letzte am 1.10.2027, der Tag zählt.
+        assertEquals(LocalDate.of(2027, 10, 1), f.estimatedCompletionDate)
+        assertEquals(true, f.isOnTrack)
+        val tight = SavingsForecast.calculate(g.copy(targetDate = LocalDate.of(2027, 9, 30)), today)
+        assertEquals(false, tight.isOnTrack)
+    }
+
+    @Test fun automaticForecastIgnoresBookedAndSkippedInstallments() {
+        val g = goal(target = 1000, automatic = true, amount = 100)
+        val booked = SavingsForecast.calculate(g, today, bookedOccurrences = setOf(LocalDate.of(2027, 1, 1)))
+        assertEquals(LocalDate.of(2027, 11, 1), booked.estimatedCompletionDate)
+        val skipped = SavingsForecast.calculate(g.copy(skipped = "2027-01-01,2027-02-01"), today)
+        assertEquals(LocalDate.of(2027, 12, 1), skipped.estimatedCompletionDate)
     }
 }
