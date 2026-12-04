@@ -146,7 +146,7 @@ internal fun Repository.roundUpSavedTransaction(id: String, previousAmount: BigD
     val amount = tx.dec("amount") ?: return
     val unchanged = previousAmount != null && previousAmount.compareTo(amount) == 0
     if (household.bool("round_up_enabled") == true) {
-        RoundUpRun(this, householdId).apply(tx, if (unchanged) previousOriginal else null)
+        RoundUpRun(this, householdId).apply(tx, if (unchanged) previousOriginal else amount)
     } else if (tx.wasRoundedUp() && !unchanged) {
         val run = RoundUpRun(this, householdId)
         run.removeContribution(tx)

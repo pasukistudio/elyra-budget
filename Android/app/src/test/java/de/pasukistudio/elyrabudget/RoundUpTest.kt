@@ -106,6 +106,25 @@ class RoundUpTest {
     }
 
     @Test
+    fun changingAmountOfRoundedBookingRoundsTheNewAmount() {
+        val (store, repo, household) = setup()
+        repo.saveAreaOptions(household, 70, 100, true)
+        repo.book(household, "Kaffee", "7.30")
+        val existing = de.pasukistudio.elyrabudget.data.Tx.of(store.tx("Kaffee"))
+        repo.saveTransaction(existing, household, null, "Kaffee", BigDecimal("9.40"), day, "", TransactionType.EXPENSE)
+        var tx = store.tx("Kaffee")
+        assertAmount("10", tx.dec("amount"))
+        assertAmount("9.4", tx.dec("round_up_original_amount"))
+        assertAmount("0.6", store.all(Table.CONTRIBUTIONS).single().dec("amount"))
+        // auf eine ganze Zahl ändern: keine Differenz mehr, Rücklage fällt weg
+        repo.saveTransaction(de.pasukistudio.elyrabudget.data.Tx.of(tx), household, null, "Kaffee", BigDecimal("12"), day, "", TransactionType.EXPENSE)
+        tx = store.tx("Kaffee")
+        assertAmount("12", tx.dec("amount"))
+        assertNull(tx.str("round_up_original_amount"))
+        assertEquals(0, store.all(Table.CONTRIBUTIONS).count { it.str("deleted_at") == null })
+    }
+
+    @Test
     fun secondRunChangesNothing() {
         val (_, repo, household) = setup()
         repo.saveAreaOptions(household, 70, 100, true)
