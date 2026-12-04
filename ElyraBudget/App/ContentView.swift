@@ -122,11 +122,7 @@ struct ContentView: View {
                 startupView
             } else {
                 #if os(macOS)
-                if proAccess.requiresMacPro {
-                    MacProRequiredView()
-                } else {
-                    macLayout
-                }
+                macLayout
                 #else
                 iOSLayout
                 #endif
