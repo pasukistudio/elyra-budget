@@ -165,6 +165,12 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
     val existing = editor.existing
     val transactionId = remember { existing?.id ?: java.util.UUID.randomUUID().toString().lowercase() }
     var receiptPath by remember { mutableStateOf(existing?.receiptPath) }
+    // Belege, die in diesem Editor neu entstanden sind; was nicht gespeichert wird, fliegt beim Schließen raus.
+    val addedReceipts = remember { mutableListOf<String>() }
+    var savedReceipt by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { addedReceipts.filter { it != savedReceipt }.forEach(vm::discardReceipt) }
+    }
     var household by remember { mutableStateOf(existing?.householdId ?: editor.household ?: activeHouseholds(snapshot).first().id) }
     var title by remember { mutableStateOf(existing?.title.orEmpty()) }
     var amount by remember { mutableStateOf(existing?.amount?.let(::plain).orEmpty()) }
@@ -177,6 +183,10 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
     val moved = existing != null && existing.householdId != household
     fun save() {
         repo.saveTransaction(existing, household, budgetId, title, value!!, date, note, type, receiptPath, transactionId)
+        savedReceipt = receiptPath
+        vm.keepReceipt(receiptPath)
+        // Ersetzt oder entfernt: Die alte Datei braucht niemand mehr.
+        existing?.receiptPath?.takeIf { it != receiptPath }?.let(vm::releaseReceipt)
         onClose()
     }
     if (confirmingMove) {
@@ -201,7 +211,7 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
         onClose = onClose,
         saveEnabled = title.isNotBlank() && value != null && value.signum() > 0,
         onSave = { if (moved) confirmingMove = true else save() },
-        onDelete = existing?.let { { repo.deleteTransaction(it.id); onClose() } },
+        onDelete = existing?.let { { vm.deleteTransaction(it.id); onClose() } },
         deleteTitle = "Buchung löschen",
         deleteText = if (existing?.fixedCostId != null) "Diese Fixkosten-Buchung wird nicht erneut gebucht." else "Diese Buchung wird gelöscht.",
     ) {
@@ -265,7 +275,10 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FormHeader("Beleg")
-            ReceiptSection(vm, household, transactionId, receiptPath) { receiptPath = it }
+            ReceiptSection(vm, household, transactionId, receiptPath) {
+                receiptPath = it
+                if (it != null && it != existing?.receiptPath) addedReceipts += it
+            }
         }
     }
 }
