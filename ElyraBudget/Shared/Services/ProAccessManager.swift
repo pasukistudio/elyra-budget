@@ -41,6 +41,13 @@ enum ProProductPlan: String, CaseIterable, Identifiable {
     }
 }
 
+/// What the Pro page can offer for the selected plan.
+enum ProOfferState: Equatable {
+    case loading
+    case available
+    case failed(String)
+}
+
 @Observable
 final class ProAccessManager {
     // MARK: - Pro-Status
@@ -152,10 +159,47 @@ final class ProAccessManager {
         #endif
     }
 
+    /// Why the offers could not be loaded. Shown on the page with a retry,
+    /// not as a failed purchase.
+    private(set) var productLoadError: String?
+    /// What restoring found, shown once it is done.
+    var restoreMessage: String?
+
+    var offerState: ProOfferState {
+        Self.offerState(
+            isLoading: isLoadingProduct,
+            hasSelectedProduct: selectedProduct != nil,
+            loadError: productLoadError
+        )
+    }
+
+    nonisolated static func offerState(
+        isLoading: Bool,
+        hasSelectedProduct: Bool,
+        loadError: String?
+    ) -> ProOfferState {
+        if hasSelectedProduct { return .available }
+        if isLoading { return .loading }
+        return .failed(loadError ?? unavailableMessage)
+    }
+
+    nonisolated static let unavailableMessage = "Das Pro-Angebot ist derzeit nicht verfügbar. Bitte versuche es später erneut."
+
+    nonisolated static func restoreMessage(hasPro: Bool, failure: String?) -> String {
+        if hasPro {
+            return "Pro ist freigeschaltet."
+        }
+        if let failure {
+            return "Deine Käufe konnten nicht wiederhergestellt werden. \(failure)"
+        }
+        return "Zu deinem Apple-Account wurde kein Kauf von Elyra Budget Pro gefunden."
+    }
+
     @MainActor
     func loadProduct() async {
-        guard products.isEmpty, !isLoadingProduct else { return }
+        guard products.count < Self.productIDs.count, !isLoadingProduct else { return }
         isLoadingProduct = true
+        productLoadError = nil
         defer { isLoadingProduct = false }
 
         do {
@@ -174,10 +218,11 @@ final class ProAccessManager {
             }
 
             if productsByID.isEmpty {
-                purchaseError = "Die Pro-Angebote sind derzeit nicht verfügbar. Bitte versuche es später erneut."
+                productLoadError = Self.unavailableMessage
             }
         } catch {
-            purchaseError = error.localizedDescription
+            record("Angebote nicht geladen: \(String(reflecting: error))")
+            productLoadError = Self.unavailableMessage
         }
     }
 
@@ -328,13 +373,15 @@ final class ProAccessManager {
         do {
             try await AppStore.sync()
             await refreshEntitlement()
+            restoreMessage = Self.restoreMessage(hasPro: hasPro, failure: nil)
+        } catch StoreKit.StoreKitError.userCancelled {
+            // Closing the sign-in is no failure worth a message.
+            await refreshEntitlement()
         } catch {
             record("Wiederherstellen fehlgeschlagen: \(String(reflecting: error))")
             // The purchases on this device may be enough even so.
             await refreshEntitlement()
-            if !hasPro {
-                purchaseError = error.localizedDescription
-            }
+            restoreMessage = Self.restoreMessage(hasPro: hasPro, failure: error.localizedDescription)
         }
     }
 
