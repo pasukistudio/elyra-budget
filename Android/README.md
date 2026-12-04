@@ -57,7 +57,6 @@ entfernen, verlassen, Bereich für alle löschen) und der Umgang mit Bereichen, 
 Fehlt noch:
 - App-Sperre. Die iOS-App speichert dafür nur einen Schalter, eine Sperre gibt es dort noch nicht.
 - Apple-Widerruf beim Konto-Löschen (die iOS-App ruft dafür `revoke-apple` mit einem frischen Apple-Code auf).
-- Gelöschte Buchungen lassen ihren Beleg auf dem Server liegen.
 
 ## Was geprüft ist und was nicht
 
