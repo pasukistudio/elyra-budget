@@ -597,7 +597,14 @@ struct SyncEngine {
                     if let version = row.string("updated_at") {
                         known.versions = (known.versions ?? [:]).merging(["\(table.rawValue)/\(rowKey)": version]) { _, new in new }
                     }
-                    if table == .transactions { serverReceipts[rowKey] = row.string(SyncReceipt.column) }
+                    if table == .transactions {
+                        // Only a file in this booking's own folder is noted; a
+                        // path to another booking's file must never be deleted
+                        // or replaced from here.
+                        serverReceipts[rowKey] = row.string(SyncReceipt.column).flatMap {
+                            SyncReceipt.belongs($0, household: household, transaction: rowKey) ? $0 : nil
+                        }
+                    }
                 }
             }
             for table in SyncTable.allCases.reversed() {
