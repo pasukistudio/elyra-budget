@@ -8,17 +8,57 @@ on:
 jobs:
   test:
     runs-on: macos-latest
-    strategy:
-      matrix:
-        destination:
-          - "platform=iOS Simulator,name=iPhone 17 Pro"
     steps:
       - uses: actions/checkout@v4
+      - name: Simulator bereitstellen
+        id: simulator
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+          xcrun simctl list devices available
+
+          pick_device() {
+            xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          for runtime in sorted(data, reverse=True):
+              if "iOS" not in runtime:
+                  continue
+              for device in data[runtime]:
+                  if device["name"].startswith("iPhone") and device.get("isAvailable", True):
+                      print(device["udid"])
+                      sys.exit(0)
+          '
+          }
+
+          udid="$(pick_device)"
+          if [ -z "$udid" ]; then
+            echo "Kein iPhone-Simulator vorhanden, iOS-Laufzeit wird geladen."
+            xcodebuild -downloadPlatform iOS
+            xcrun simctl list runtimes
+            udid="$(pick_device)"
+          fi
+          if [ -z "$udid" ]; then
+            runtime="$(xcrun simctl list runtimes available -j | python3 -c '
+          import json, sys
+          runtimes = [r for r in json.load(sys.stdin)["runtimes"] if r["platform"] == "iOS" and r.get("isAvailable", True)]
+          print(runtimes[-1]["identifier"] if runtimes else "")
+          ')"
+            if [ -n "$runtime" ]; then
+              udid="$(xcrun simctl create "CI iPhone" com.apple.CoreSimulator.SimDeviceType.iPhone-16 "$runtime" || true)"
+            fi
+          fi
+          if [ -z "$udid" ]; then
+            echo "::error::Kein iOS-Simulator verfügbar"
+            exit 1
+          fi
+          echo "Gewählter Simulator: $udid"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
       - name: Test
         run: |
           xcodebuild test \
             -project ElyraBudget.xcodeproj \
             -scheme ElyraBudget \
-            -destination "${{ matrix.destination }}" \
+            -destination "id=${{ steps.simulator.outputs.udid }}" \
             -only-testing:ElyraBudgetTests \
             CODE_SIGNING_ALLOWED=NO
