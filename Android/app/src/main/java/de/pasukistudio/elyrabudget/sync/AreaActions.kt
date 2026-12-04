@@ -28,8 +28,7 @@ class AreaActions(private val vm: AppViewModel) {
 
     suspend fun invite(household: String): String = withContext(Dispatchers.IO) {
         // Der Bereich muss vorher auf dem Server sein, und der Abgleich sendet auch den Namen.
-        vm.syncNow()
-        vm.backend.createInvitation(household)
+        Invitation.afterUpload(household, sync = { vm.syncNow() }, households = { vm.backend.householdIds() }, create = vm.backend::createInvitation)
     }
 
     suspend fun remove(member: AreaMember, household: String) = withContext(Dispatchers.IO) {
