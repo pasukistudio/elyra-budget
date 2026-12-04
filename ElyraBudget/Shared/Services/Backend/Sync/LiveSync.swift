@@ -66,18 +66,61 @@ struct LiveSync {
     }
 }
 
+/// What runs while the app is open.
+enum LiveSyncMode: Equatable {
+    /// Syncs after changes, on server notices and in an interval.
+    case live
+    /// The automatic sync is off: changes are only dated, so the conflict rule
+    /// still knows when they were made once the person syncs by hand.
+    case noteOnly
+    case off
+
+    /// Signed out, nothing runs: no sync, no live channel of an account that
+    /// is gone.
+    static func of(automatic: Bool, active: Bool, waitsForRestart: Bool, signedIn: Bool) -> LiveSyncMode {
+        guard active, signedIn, !waitsForRestart else { return .off }
+        return automatic ? .live : .noteOnly
+    }
+}
+
 private struct BackendSyncModifier: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var modelContext
     @AppStorage(SyncCoordinator.automaticKey) private var automatic = false
+    /// The signed-in account; a new one starts the live sync anew.
+    @State private var user = BackendClient.shared.auth.currentSession?.user.id
+
+    private var mode: LiveSyncMode {
+        .of(
+            automatic: automatic,
+            active: scenePhase == .active,
+            waitsForRestart: SyncCoordinator.shared.waitsForRestart,
+            signedIn: user != nil
+        )
+    }
 
     func body(content: Content) -> some View {
         content
-            .task(id: "\(automatic)-\(scenePhase == .active)") {
-                guard automatic, scenePhase == .active,
-                      !SyncCoordinator.shared.waitsForRestart,
-                      (try? await BackendClient.shared.auth.session) != nil else { return }
-                await LiveSync(context: modelContext).run()
+            .task {
+                for await _ in BackendClient.shared.auth.authStateChanges {
+                    // The stored sign-in counts: offline is not signed out.
+                    user = BackendClient.shared.auth.currentSession?.user.id
+                }
+            }
+            .task(id: "\(mode)-\(user?.uuidString ?? "-")") {
+                switch mode {
+                case .live:
+                    await LiveSync(context: modelContext).run()
+                case .noteOnly:
+                    for await _ in NotificationCenter.default.notifications(named: ModelContext.didSave).map({ _ in () }) {
+                        // Several saves in a row are dated once.
+                        try? await Task.sleep(for: .milliseconds(800))
+                        if Task.isCancelled { return }
+                        SyncCoordinator.shared.noteChanges(modelContext)
+                    }
+                case .off:
+                    return
+                }
             }
             .onChange(of: scenePhase) { _, phase in
                 // One last upload when the app is left.

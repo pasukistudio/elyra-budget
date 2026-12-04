@@ -108,6 +108,7 @@ struct AccountView: View {
             case .syncing:
                 identitySection
                 syncSection
+                heldDeletionSections
                 lostAreaSections
                 sharingSection
                 signOutSection
@@ -196,6 +197,12 @@ struct AccountView: View {
         }
     }
 
+    private var heldDeletionSections: some View {
+        ForEach(coordinator.heldDeletions) { held in
+            HeldDeletionSection(held: held) { account.errorMessage = $0 }
+        }
+    }
+
     private var lostAreaSections: some View {
         ForEach(coordinator.lostAreas) { area in
             LostAreaSection(area: area) { account.errorMessage = $0 }
@@ -259,6 +266,51 @@ struct AccountView: View {
             }
         } footer: {
             Text("Geteilte Bereiche gehen an ein anderes Mitglied. Die Daten auf diesem Gerät bleiben.")
+        }
+    }
+}
+
+/// An area whose upload waits because it would delete many entries at once,
+/// with the two ways to settle it.
+private struct HeldDeletionSection: View {
+    let held: SyncHeldDeletions
+    let failed: (String) -> Void
+
+    @Environment(\.modelContext) private var modelContext
+    @State private var confirmingDeletion = false
+
+    var body: some View {
+        Section {
+            Label("In „\(held.name)“ fehlen \(held.count) Einträge, die im Konto noch da sind. Der Abgleich dieses Bereichs wartet auf dich.", systemImage: "exclamationmark.triangle")
+                .foregroundStyle(.orange)
+            Button("Aus dem Konto wiederherstellen") {
+                Task {
+                    do {
+                        try await SyncCoordinator.shared.restoreMissing(in: held.id, context: modelContext)
+                    } catch {
+                        failed(ServerMessage.german(error))
+                    }
+                }
+            }
+            Button("Auch im Konto löschen", role: .destructive) {
+                confirmingDeletion = true
+            }
+            .alert("\(held.count) Einträge löschen?", isPresented: $confirmingDeletion) {
+                Button("Löschen", role: .destructive) {
+                    Task {
+                        do {
+                            try await SyncCoordinator.shared.allowDeletions(in: held.id, count: held.count, context: modelContext)
+                        } catch {
+                            failed(ServerMessage.german(error))
+                        }
+                    }
+                }
+                Button("Abbrechen", role: .cancel) {}
+            } message: {
+                Text("Die Einträge werden im Konto und auf allen Geräten gelöscht, die „\(held.name)“ nutzen. Das lässt sich nicht rückgängig machen.")
+            }
+        } footer: {
+            Text("„Wiederherstellen“ holt die fehlenden Einträge zurück auf dieses Gerät. Wähle „Auch im Konto löschen“ nur, wenn du sie selbst gelöscht hast.")
         }
     }
 }

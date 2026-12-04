@@ -223,8 +223,12 @@ extension ElyraBudgetTests {
         #expect(AccountTakeover.isPending(for: user, defaults: defaults))
         // Stays held until answered.
         #expect(AccountTakeover.holdsSync(user: user, context: context, defaults: defaults, hasSyncMemory: false, otherAccountSynced: true))
-        AccountTakeover.keepData(defaults: defaults)
+        var remembered = false
+        try AccountTakeover.keepData(context, user: user, foreign: [], defaults: defaults) { remembered = true }
         #expect(!AccountTakeover.isPending(for: user, defaults: defaults))
+        // The answer is final: with the account remembered, the next sync does not ask again.
+        #expect(remembered)
+        #expect(!AccountTakeover.holdsSync(user: user, context: context, defaults: defaults, hasSyncMemory: remembered, otherAccountSynced: true))
 
         // Resetting empties the device and ends the question.
         _ = AccountTakeover.holdsSync(user: user, context: context, defaults: defaults, hasSyncMemory: false, otherAccountSynced: true)

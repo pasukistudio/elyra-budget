@@ -21,9 +21,13 @@ final class SyncCoordinator {
     /// What the last run could not sync, in words for the account page.
     private(set) var problems: [String] = []
     private(set) var lostAreas: [SyncLostArea] = []
+    /// Areas whose upload waits because it would delete a lot at once.
+    private(set) var heldDeletions: [SyncHeldDeletions] = []
     private(set) var lastSuccess = UserDefaults.standard.object(forKey: SyncCoordinator.lastSuccessKey) as? Date
     private static let lastSuccessKey = "elyraBudget.sync.lastSuccess"
     private var runAgain = false
+    /// The account the shown results belong to.
+    private var resultsUser: UUID?
 
     var waitsForRestart: Bool {
         AppRuntimeConfiguration.waitsForRestart(
@@ -37,8 +41,78 @@ final class SyncCoordinator {
         lastSummary = nil
         problems = []
         lostAreas = []
+        heldDeletions = []
+        resultsUser = nil
         lastSuccess = nil
         UserDefaults.standard.removeObject(forKey: Self.lastSuccessKey)
+    }
+
+    /// Results of one account are not shown, nor acted on, for another.
+    private func showResults(of user: UUID) {
+        guard resultsUser != user else { return }
+        if resultsUser != nil { forgetLastRun() }
+        resultsUser = user
+    }
+
+    /// The person confirmed the deletions held back in `area`; the next sync
+    /// sends them.
+    func allowDeletions(in area: UUID, count: Int, context: ModelContext) async throws {
+        try await changeState { store in
+            var state = store.load()
+            state.allowDeletions(in: area, count: count)
+            try store.save(state)
+        }
+        heldDeletions.removeAll { $0.id == area }
+        await sync(context)
+    }
+
+    /// The held deletions were not wanted: what is missing here comes back.
+    func restoreMissing(in area: UUID, context: ModelContext) async throws {
+        try await changeState { store in
+            try SyncEngine(
+                context: context,
+                backend: SupabaseSyncBackend(),
+                loadState: store.load,
+                saveState: store.save
+            ).restoreMissing(in: area)
+        }
+        heldDeletions.removeAll { $0.id == area }
+        await sync(context)
+    }
+
+    private func changeState(_ change: (SyncStateStore) throws -> Void) async throws {
+        let store = SyncStateStore(user: try await BackendClient.shared.auth.session.user.id)
+        // A running sync would write its own memory back.
+        try await exclusively { try change(store) }
+    }
+
+    /// Dates local changes without a network call, see `SyncEngine.noteChanges`.
+    func noteChanges(_ context: ModelContext) {
+        // Before the switch is done the assistant syncs on its own.
+        guard !isRunning, !waitsForRestart, SwitchStage.isCompleted,
+              let user = BackendClient.shared.auth.currentSession?.user.id,
+              !AccountTakeover.isPending(for: user) else { return }
+        let store = SyncStateStore(user: user)
+        // Only areas synced before are dated, so a first sign-in writes nothing.
+        guard FileManager.default.fileExists(atPath: store.url.path) else { return }
+        do {
+            try SyncEngine(
+                context: context,
+                backend: SupabaseSyncBackend(),
+                loadState: store.load,
+                saveState: store.save
+            ).noteChanges()
+        } catch {
+            AppLogger.persistence.error("Änderungen nicht vermerkt: \(error.localizedDescription)")
+        }
+    }
+
+    /// Syncs and returns only once a sync started after this call has ended,
+    /// also when one was already running.
+    func syncAndWait(_ context: ModelContext) async {
+        while isRunning { try? await Task.sleep(for: .milliseconds(200)) }
+        await sync(context)
+        while isRunning { try? await Task.sleep(for: .milliseconds(200)) }
     }
 
     /// The area stays here as it is and is no longer synced or reported.
@@ -62,11 +136,19 @@ final class SyncCoordinator {
               !waitsForRestart,
               (try? await BackendClient.shared.auth.session) != nil else { return }
         #if os(iOS)
-        // Leaving the app must not cut off the last upload.
-        let task = UIApplication.shared.beginBackgroundTask(withName: "backend-sync")
-        defer { UIApplication.shared.endBackgroundTask(task) }
-        #endif
+        // Leaving the app must not cut off the last upload. When iOS ends the
+        // extra time early, the sync stops (each finished step is remembered)
+        // and the time is handed back, or iOS would end the app.
+        await BackgroundTime.run(
+            begin: { expired in
+                UIApplication.shared.beginBackgroundTask(withName: "backend-sync", expirationHandler: expired).rawValue
+            },
+            end: { UIApplication.shared.endBackgroundTask(UIBackgroundTaskIdentifier(rawValue: $0)) },
+            work: { await self.sync(context) }
+        )
+        #else
         await sync(context)
+        #endif
     }
 
     /// Runs `operation` while no sync does, and keeps one from starting.
@@ -92,6 +174,7 @@ final class SyncCoordinator {
             runAgain = false
             do {
                 let user = try await BackendClient.shared.auth.session.user.id
+                showResults(of: user)
                 let store = SyncStateStore(user: user)
                 try context.save()
                 // Another account than before: the person decides first.
@@ -110,6 +193,7 @@ final class SyncCoordinator {
                     ? ["\(report.skippedReceipts) Belege sind zu groß oder der Speicher ist voll."]
                     : []) + report.problems
                 lostAreas = report.lostAreas
+                heldDeletions = report.heldDeletions
                 let time = Date.now.formatted(date: .omitted, time: .standard)
                 lastSummary = (["\(time): hochgeladen \(report.uploaded), gelöscht \(report.deletedRemotely), empfangen \(report.received)"]
                     + (report.skippedReceipts > 0 ? ["Nicht abgeglichen (zu groß oder Speicher voll): \(report.skippedReceipts) Belege"] : [])
@@ -122,6 +206,38 @@ final class SyncCoordinator {
                 problems = ["Der Abgleich ist fehlgeschlagen. Prüfe deine Internetverbindung."]
             }
         } while runAgain
+    }
+}
+
+/// Extra time after the app is left, handed back exactly once: when the work
+/// is done, or at once when the system ends the time early. The work is then
+/// cancelled.
+@MainActor
+enum BackgroundTime {
+    @MainActor
+    private final class Grant {
+        var id: Int?
+        var ended = false
+    }
+
+    static func run(
+        begin: (_ expired: @escaping @MainActor @Sendable () -> Void) -> Int,
+        end: @escaping @MainActor @Sendable (Int) -> Void,
+        work: @escaping @MainActor () async -> Void
+    ) async {
+        let grant = Grant()
+        let task = Task { @MainActor in await work() }
+        let finish: @MainActor @Sendable () -> Void = {
+            guard !grant.ended, let id = grant.id else { return }
+            grant.ended = true
+            end(id)
+        }
+        grant.id = begin {
+            task.cancel()
+            finish()
+        }
+        await task.value
+        finish()
     }
 }
 #endif

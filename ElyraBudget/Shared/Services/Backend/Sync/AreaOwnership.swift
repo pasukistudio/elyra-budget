@@ -2,6 +2,7 @@
 import Foundation
 import Supabase
 import SwiftData
+import os
 
 /// What the signed-in person may do with an area in the account.
 enum AccountAreaStatus: Equatable {
@@ -68,15 +69,28 @@ enum AreaOwnership {
                 among: all,
                 delete: { household in
                     let parameters = ["household": SyncFormat.key(household)]
-                    // Files are not removed with the database rows, and only
-                    // members may remove them, so they go first.
-                    let allowed: Bool = try await client
-                        .rpc("can_delete_household", params: parameters)
-                        .execute()
-                        .value
-                    guard allowed else { throw AreaOwnershipError.notAllowed }
-                    try await SupabaseSyncBackend().deleteReceipts(of: household)
-                    try await client.rpc("delete_household", params: parameters).execute()
+                    try await AreaDeletionOrder.run(
+                        household,
+                        deleteNoted: { _ in
+                            do {
+                                try await client.rpc("delete_household_noted", params: parameters).execute()
+                                return true
+                            } catch let error as PostgrestError where error.code == "PGRST202" {
+                                // The server does not have it yet.
+                                return false
+                            }
+                        },
+                        mayDelete: { _ in
+                            try await client.rpc("can_delete_household", params: parameters).execute().value
+                        },
+                        deleteFiles: SupabaseSyncBackend().deleteReceipts(of:),
+                        deleteArea: { _ in
+                            try await client.rpc("delete_household", params: parameters).execute()
+                        },
+                        finish: { _ in
+                            try await client.rpc("finish_household_deletion", params: parameters).execute()
+                        }
+                    )
                 },
                 loadState: store.load,
                 saveState: store.save
@@ -89,6 +103,41 @@ enum AreaOwnership {
             "household": SyncFormat.key(household),
             "successor": SyncFormat.key(successor)
         ]).execute()
+    }
+}
+
+/// In which order an area and its receipt files go. Files can only be removed
+/// through the storage API, and only by members.
+///
+/// A server with `delete_household_noted` (see
+/// `supabase/design/delete-household.sql`) removes the area first and keeps a
+/// note that still lets the person remove its files; nothing is gone before
+/// the step that cannot be undone. An older server does not know it: then, as
+/// before, the files go first, which leaves an area without receipts if the
+/// deletion fails afterwards.
+enum AreaDeletionOrder {
+    static func run(
+        _ household: UUID,
+        deleteNoted: (UUID) async throws -> Bool,
+        mayDelete: (UUID) async throws -> Bool,
+        deleteFiles: (UUID) async throws -> Void,
+        deleteArea: (UUID) async throws -> Void,
+        finish: (UUID) async throws -> Void
+    ) async throws {
+        if try await deleteNoted(household) {
+            do {
+                try await deleteFiles(household)
+                try await finish(household)
+            } catch {
+                // The area is gone either way; the note on the server names
+                // the files that are left.
+                AppLogger.persistence.error("Belege des Bereichs nicht entfernt: \(error.localizedDescription)")
+            }
+            return
+        }
+        guard try await mayDelete(household) else { throw AreaOwnershipError.notAllowed }
+        try await deleteFiles(household)
+        try await deleteArea(household)
     }
 }
 

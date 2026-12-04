@@ -64,9 +64,68 @@ enum AccountTakeover {
         return defaults.string(forKey: pendingKey) == SyncFormat.key(user)
     }
 
-    /// The data of this device goes into the account.
-    static func keepData(defaults: UserDefaults = .standard) {
+    /// The data of this device goes into the account. Areas that still belong
+    /// to the earlier account (`foreign`) are copied under new IDs first: the
+    /// server keeps their IDs for that account, so with the old IDs nothing
+    /// would arrive.
+    ///
+    /// `rememberAccount` writes the sync memory of the new account. Without it
+    /// the next sync would take the account for new again and ask once more.
+    static func keepData(
+        _ context: ModelContext,
+        user: UUID,
+        foreign: Set<UUID>,
+        defaults: UserDefaults = .standard,
+        rememberAccount: () throws -> Void
+    ) throws {
+        try AccountCopy.renew(foreign, for: user, in: context, defaults: defaults)
+        try rememberAccount()
         defaults.removeObject(forKey: pendingKey)
+    }
+
+    /// Writes an empty sync memory for `user` if there is none yet.
+    static func rememberAccount(_ user: UUID) throws {
+        let store = SyncStateStore(user: user)
+        guard !FileManager.default.fileExists(atPath: store.url.path) else { return }
+        try store.save(SyncState())
+    }
+
+    /// Areas the earlier accounts of this device synced. Read from their sync
+    /// memory, which stays when signing out.
+    static func otherAccountsHouseholds(besides user: UUID) -> Set<UUID> {
+        let own = SyncStateStore(user: user).url
+        let folder = own.deletingLastPathComponent()
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        var result = Set<UUID>()
+        for file in files where file.hasPrefix("sync-state-") && file.hasSuffix(".json") && file != own.lastPathComponent {
+            guard let data = try? Data(contentsOf: folder.appending(path: file)),
+                  let state = try? JSONDecoder().decode(SyncState.self, from: data) else { continue }
+            result.formUnion(state.households.keys.compactMap(UUID.init(uuidString:)))
+        }
+        return result
+    }
+
+    /// A copy of everything on this device, written before it is removed.
+    @discardableResult
+    static func backUp(_ context: ModelContext, to directory: URL, now: Date = .now) throws -> URL {
+        try context.save()
+        let data = try ElyraBudgetBackupService.exportData(from: context)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let stamp = now.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false).timeSeparator(.omitted))
+        let url = directory.appending(path: "ElyraBudget-vor-Zuruecksetzen-\(stamp).json")
+        try data.write(to: url, options: .atomic)
+        return url
+    }
+
+    /// The device starts empty and takes what the account holds. A backup is
+    /// written first; without it nothing is removed.
+    static func resetDevice(
+        _ context: ModelContext,
+        backupDirectory: URL,
+        defaults: UserDefaults = .standard
+    ) throws {
+        try backUp(context, to: backupDirectory)
+        try resetDevice(context, defaults: defaults)
     }
 
     /// The device starts empty and takes what the account holds.
@@ -88,6 +147,113 @@ enum AccountTakeover {
         groups.forEach(context.delete)
         try context.save()
         defaults.removeObject(forKey: pendingKey)
+    }
+}
+
+/// An invitation link from the iCloud time, opened after the switch.
+enum OldICloudInvitation {
+    static let declined = Notification.Name("elyraBudget.oldICloudInvitationDeclined")
+    static let hint = "Diese Einladung stammt aus der Zeit mit iCloud. Du nutzt jetzt dein Konto, deshalb wird sie nicht angenommen. Bitte die andere Person um einen Einladungscode und tritt unter Konto > Bereich beitreten bei."
+
+    static func accepts(iCloudEnded: Bool) -> Bool { !iCloudEnded }
+}
+
+/// Gives the areas of an earlier account new IDs on this device, so they can be
+/// uploaded into another account as a copy. The new IDs follow from the old
+/// ones and the account, so an interrupted run gives the same result when it
+/// is repeated. Bookings whose ID is derived from a fixed cost or savings goal
+/// are derived again from the new ID, as the schedulers would do.
+@MainActor
+enum AccountCopy {
+    static func renew(
+        _ households: Set<UUID>,
+        for user: UUID,
+        in context: ModelContext,
+        defaults: UserDefaults = .standard
+    ) throws {
+        let groups = try context.fetch(FetchDescriptor<BudgetGroup>()).filter { households.contains($0.id) }
+        guard !groups.isEmpty else { return }
+        let account = SyncFormat.key(user)
+        func fresh(_ id: UUID) -> UUID {
+            DeterministicID.uuid(for: "account-copy|\(account)|\(SyncFormat.key(id))")
+        }
+
+        var map: [UUID: UUID] = [:]
+        var transactions: [Transaction] = []
+        var contributions: [SavingsContribution] = []
+        for group in groups {
+            map[group.id] = fresh(group.id)
+            for budget in group.budgets ?? [] { map[budget.id] = fresh(budget.id) }
+            for cost in group.fixedCosts ?? [] { map[cost.id] = fresh(cost.id) }
+            for goal in group.savingsGoals ?? [] {
+                map[goal.id] = fresh(goal.id)
+                contributions += goal.contributions ?? []
+            }
+            transactions += group.transactions ?? []
+        }
+
+        // Derived IDs first, so they win over the plain copy.
+        var derived: [UUID: UUID] = [:]
+        for item in transactions {
+            if let cost = item.fixedCostID, let newCost = map[cost], let day = item.fixedCostOccurrenceDate {
+                let old = FixedCostScheduler.marker(for: cost, date: day)
+                let new = FixedCostScheduler.marker(for: newCost, date: day)
+                if item.id == DeterministicID.uuid(for: "fixedcost-booking|" + old) {
+                    derived[item.id] = DeterministicID.uuid(for: "fixedcost-booking|" + new)
+                }
+                if let redemption = item.savingsContributionID,
+                   redemption == DeterministicID.uuid(for: "fixedcost-redemption|" + old) {
+                    derived[redemption] = DeterministicID.uuid(for: "fixedcost-redemption|" + new)
+                }
+            }
+            if let goal = item.savingsGoalID, let newGoal = map[goal], let day = item.savingsGoalOccurrenceDate {
+                let old = SavingsGoalScheduler.marker(for: goal, date: day)
+                let new = SavingsGoalScheduler.marker(for: newGoal, date: day)
+                if item.id == DeterministicID.uuid(for: "savings-booking|" + old) {
+                    derived[item.id] = DeterministicID.uuid(for: "savings-booking|" + new)
+                }
+                if let contribution = item.savingsContributionID,
+                   contribution == DeterministicID.uuid(for: "savings-contribution|" + old) {
+                    derived[contribution] = DeterministicID.uuid(for: "savings-contribution|" + new)
+                }
+            }
+        }
+        for item in transactions { map[item.id] = derived[item.id] ?? fresh(item.id) }
+        for item in contributions { map[item.id] = derived[item.id] ?? fresh(item.id) }
+
+        func renewed(_ id: UUID?) -> UUID? { id.map { map[$0] ?? $0 } }
+
+        // References by ID, on every entry: a booking elsewhere may point here.
+        for item in try context.fetch(FetchDescriptor<Transaction>()) {
+            item.fixedCostID = renewed(item.fixedCostID)
+            item.savingsGoalID = renewed(item.savingsGoalID)
+            item.savingsContributionID = renewed(item.savingsContributionID)
+            item.roundUpSavingsContributionID = renewed(item.roundUpSavingsContributionID)
+        }
+        for item in try context.fetch(FetchDescriptor<SavingsContribution>()) {
+            item.transactionID = renewed(item.transactionID)
+        }
+        for group in try context.fetch(FetchDescriptor<BudgetGroup>()) {
+            group.roundUpReserveID = renewed(group.roundUpReserveID)
+        }
+
+        // The IDs themselves.
+        for group in groups {
+            for budget in group.budgets ?? [] { budget.id = map[budget.id] ?? budget.id }
+            for cost in group.fixedCosts ?? [] { cost.id = map[cost.id] ?? cost.id }
+            for goal in group.savingsGoals ?? [] { goal.id = map[goal.id] ?? goal.id }
+        }
+        for item in transactions { item.id = map[item.id] ?? item.id }
+        for item in contributions { item.id = map[item.id] ?? item.id }
+        let selectionKey = "elyraBudget.selectedBudgetGroupID"
+        for group in groups {
+            let new = map[group.id] ?? group.id
+            if defaults.string(forKey: selectionKey) == group.id.uuidString {
+                defaults.set(new.uuidString, forKey: selectionKey)
+            }
+            group.id = new
+        }
+        try context.save()
     }
 }
 #endif

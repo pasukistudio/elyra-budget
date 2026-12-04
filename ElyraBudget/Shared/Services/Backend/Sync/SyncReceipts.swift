@@ -26,6 +26,16 @@ enum SyncReceipt {
         return "\(SyncFormat.key(household))/\(SyncFormat.key(transaction))/\(name)"
     }
 
+    /// A row may only point to a file in its own folder. Anything else would
+    /// fetch a file of another booking or area.
+    static func belongs(_ path: String, household: UUID, transaction: String) -> Bool {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count == 3, let id = UUID(uuidString: transaction) else { return false }
+        return parts[0] == SyncFormat.key(household)
+            && parts[1] == SyncFormat.key(id)
+            && filename(fromPath: path) != nil
+    }
+
     static func filename(fromPath path: String) -> String? {
         guard var text = path.split(separator: "/").last.map(String.init) else { return nil }
         text = text.replacingOccurrences(of: "-", with: "+")

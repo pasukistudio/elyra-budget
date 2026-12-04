@@ -17,7 +17,9 @@ enum AccountSettingsTable: String, CaseIterable {
             return [
                 ("appearance", \.appearanceRawValue),
                 ("accent_color", \.accentColorRawValue),
-                ("custom_accent_hex", \.customAccentHex)
+                ("custom_accent_hex", \.customAccentHex),
+                // The column exists on the server since the start.
+                ("currency", \.currencyRawValue)
             ]
         }
     }
@@ -39,8 +41,17 @@ extension SyncEngine {
             let remote = row.map { row in
                 Dictionary(uniqueKeysWithValues: table.columns.map { ($0.column, row.string($0.column) ?? "") })
             }
-            let last = state.account?[table.rawValue]
             let untouched = UserSettings()
+            var last = state.account?[table.rawValue]
+            // A column added after the last sync: a choice made here is sent,
+            // a default here takes what the account has.
+            if var known = last {
+                for (column, property) in table.columns where known[column] == nil {
+                    let mine = local?[column]
+                    known[column] = mine == untouched[keyPath: property] ? mine : remote?[column] ?? ""
+                }
+                last = known
+            }
             let isDefault = table.columns.allSatisfy {
                 local?[$0.column] == untouched[keyPath: $0.property]
             }
@@ -70,6 +81,8 @@ extension SyncEngine {
                     if records.isEmpty { context.insert(targets[0]) }
                     for record in targets {
                         for (column, property) in table.columns {
+                            // A currency this app does not know stays as it is.
+                            if column == "currency", AppCurrency(rawValue: remote[column] ?? "") == nil { continue }
                             record[keyPath: property] = remote[column] ?? record[keyPath: property]
                         }
                         record.updatedAt = .now
