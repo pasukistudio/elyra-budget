@@ -250,7 +250,7 @@ struct BudgetGroupEditorView: View {
         } header: {
             Text("Budgetstatus")
         } footer: {
-            Text("Die Farben der Budgetkarte zeigen, wie viel dieses Bereichs bereits verwendet wurde.")
+            Text(verbatim: "Die Budgetkarte ist bis \(greenBudgetThreshold) % des Budgets grün, bis \(orangeBudgetThreshold) % orange und darüber rot.")
         }
     }
 

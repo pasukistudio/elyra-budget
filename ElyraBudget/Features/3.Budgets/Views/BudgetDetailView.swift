@@ -144,9 +144,7 @@ struct BudgetDetailView: View {
                 transactionToDelete = nil
             }
         } message: { transaction in
-            Text(
-                "Die Buchung „\(transaction.title)“ wird dauerhaft gelöscht."
-            )
+            Text(verbatim: transaction.deletionMessage)
         }
         .saveErrorAlert(message: $saveErrorMessage)
     }

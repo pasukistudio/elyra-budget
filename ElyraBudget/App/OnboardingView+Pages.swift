@@ -33,7 +33,7 @@ extension OnboardingView {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Gesamtbudget pro Monat")
                         .font(.headline)
-                    TextField("Zum Beispiel 1.800 €", text: $monthlyBudgetText)
+                    TextField(exampleBudgetPlaceholder, text: $monthlyBudgetText)
                         .textFieldStyle(.roundedBorder)
                         .focused($focusedField, equals: .monthlyBudget)
                         #if os(iOS)
@@ -111,7 +111,7 @@ extension OnboardingView {
                     systemImage: "cart.fill",
                     color: .orange,
                     title: "Beispielbuchung",
-                    text: "Supermarkt · 48,60 €"
+                    text: "Supermarkt · \(onboardingAmount(48.60, fractionDigits: 2))"
                 )
 
                 exampleSelectionSection(
@@ -196,12 +196,21 @@ extension OnboardingView {
         .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
+    /// An amount in the chosen currency, for the sample texts.
+    func onboardingAmount(_ value: Decimal, fractionDigits: Int = 0) -> String {
+        value.formatted(.currency(code: currencyCode).precision(.fractionLength(fractionDigits)))
+    }
+
+    var exampleBudgetPlaceholder: String {
+        "Zum Beispiel \(onboardingAmount(1800))"
+    }
+
     func exampleToggle(
         isOn: Binding<Bool>,
         systemImage: String,
         color: Color,
         title: LocalizedStringKey,
-        text: LocalizedStringKey
+        text: String
     ) -> some View {
         Toggle(isOn: isOn) {
             HStack(spacing: 10) {
@@ -255,7 +264,7 @@ extension OnboardingView {
                             Text(example.title)
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.primary)
-                            Text(example.description)
+                            Text(verbatim: "\(onboardingAmount(example.amount)) \(example.description)")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
