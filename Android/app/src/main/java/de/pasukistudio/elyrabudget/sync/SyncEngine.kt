@@ -75,6 +75,9 @@ class SyncEngine(
                 pull(id, report)
             } catch (error: CancellationException) {
                 throw error
+            } catch (error: TooManyDeletions) {
+                report.heldDeletions += HeldDeletions(id, error.name, error.count)
+                report.problems += error.message ?: ""
             } catch (error: Exception) {
                 // Ein fehlschlagender Bereich hält die anderen nicht auf.
                 val name = store.get(Table.HOUSEHOLDS, id)?.str("name") ?: "Unbekannt"
@@ -116,8 +119,8 @@ class SyncEngine(
         }
         val deletionCount = deletions.values.sumOf { it.size }
         // Ein leerer oder halb geladener Speicher darf den Server nicht leeren.
-        if (deletionCount > 20 && deletionCount * 2 > known.fingerprints.size) {
-            throw TooManyDeletions(store.get(Table.HOUSEHOLDS, household)?.str("name") ?: "", deletionCount)
+        if (holdsDeletions(deletionCount, known.fingerprints.size, known.allowedDeletions)) {
+            throw TooManyDeletions(household, store.get(Table.HOUSEHOLDS, household)?.str("name") ?: "", deletionCount)
         }
 
         var exists = existsRemotely
@@ -156,7 +159,17 @@ class SyncEngine(
             } else {
                 // Eine Anfrage darf keine Zeilen mit verschiedenen Spalten mischen,
                 // sonst würden fehlende als leer geschrieben.
-                for (batch in rows.groupBy { it.keys }.values) backend.upsert(batch, table)
+                // Große Mengen gehen in Portionen, jede fertige wird gemerkt.
+                for (batch in rows.groupBy { it.keys }.values) {
+                    for (portion in batch.chunked(UPLOAD_PORTION)) {
+                        backend.upsert(portion, table)
+                        for (row in portion) {
+                            val rowKey = row.id()
+                            known.fingerprints["${table.raw}/$rowKey"] = fingerprint(changed.getValue(rowKey))
+                        }
+                        saveState(state)
+                    }
+                }
             }
             // Eine übrig gebliebene Datei schadet nicht, ein Fehler hier darf also scheitern.
             if (obsoleteFiles.isNotEmpty()) runCatching { backend.deleteReceipts(obsoleteFiles) }
@@ -168,15 +181,20 @@ class SyncEngine(
 
         for (table in Table.entries.reversed()) {
             val rowKeys = deletions[table]?.takeIf { it.isNotEmpty() } ?: continue
-            backend.markDeleted(rowKeys.sorted(), table)
-            for (rowKey in rowKeys) known.fingerprints.remove("${table.raw}/$rowKey")
-            report.deletedRemotely += rowKeys.size
-            if (table == Table.TRANSACTIONS) {
-                val gone = rowKeys.mapNotNull { known.receipts.remove(it) }
-                if (gone.isNotEmpty()) runCatching { backend.deleteReceipts(gone) }
+            // Die IDs stehen in der Anfrage, also in Portionen; jede fertige wird gemerkt.
+            for (portion in rowKeys.sorted().chunked(DELETION_PORTION)) {
+                backend.markDeleted(portion, table)
+                for (rowKey in portion) known.fingerprints.remove("${table.raw}/$rowKey")
+                report.deletedRemotely += portion.size
+                if (table == Table.TRANSACTIONS) {
+                    val gone = portion.mapNotNull { known.receipts.remove(it) }
+                    if (gone.isNotEmpty()) runCatching { backend.deleteReceipts(gone) }
+                }
+                saveState(state)
             }
-            saveState(state)
         }
+        // Eine Bestätigung vieler Löschungen ist mit ihrem Durchgang verbraucht.
+        known.allowedDeletions = null
         saveState(state)
     }
 
@@ -252,12 +270,19 @@ class SyncEngine(
             for (table in Table.entries) {
                 for (row in incoming.getValue(table)) {
                     if (row.isDeleted() || hasLocalChange(table, row)) continue
-                    val clean = clean(table, row)
+                    var clean = clean(table, row)
+                    if (table == Table.TRANSACTIONS) {
+                        // Nur eine Datei im Ordner dieser Buchung gilt; sonst läuft die Zeile ohne Beleg weiter.
+                        val path = clean.str(ReceiptPath.COLUMN)
+                        if (path != null && !ReceiptPath.belongs(path, household, row.id())) {
+                            clean = clean + (ReceiptPath.COLUMN to JsonNull)
+                        }
+                    }
                     store.put(table, clean)
                     // Was gespeichert ist, gilt als abgeglichen und geht nicht zurück.
                     known.fingerprints["${table.raw}/${row.id()}"] = fingerprint(clean)
                     if (table == Table.TRANSACTIONS) {
-                        val path = row.str(ReceiptPath.COLUMN)
+                        val path = clean.str(ReceiptPath.COLUMN)
                         if (path != null) known.receipts[row.id()] = path else known.receipts.remove(row.id())
                     }
                 }
@@ -336,6 +361,40 @@ class SyncEngine(
 
     companion object {
         private val json = Json
+
+        /** Zeilen je Anfrage beim Hochladen und beim Löschen (die IDs stehen in der Anfrage). */
+        const val UPLOAD_PORTION = 500
+        const val DELETION_PORTION = 100
+
+        fun holdsDeletions(count: Int, synced: Int, allowed: Int?): Boolean {
+            if (!(count > 20 && count * 2 > synced)) return false
+            return allowed == null || count > allowed
+        }
+
+        /** Die Person bestätigt die angehaltenen Löschungen; der nächste Abgleich schickt sie. */
+        fun allowDeletions(state: SyncState, household: String, count: Int) {
+            state.households[household]?.allowedDeletions = count
+        }
+
+        /**
+         * Die Löschungen waren nicht gewollt: Was hier fehlt, kommt mit dem nächsten
+         * Abgleich aus dem Konto zurück. Änderungen an den übrigen Einträgen bleiben.
+         */
+        fun restoreMissing(store: RowStore, state: SyncState, household: String) {
+            val known = state.households[household] ?: return
+            for (key in known.fingerprints.keys.toList()) {
+                val parts = key.split("/")
+                if (parts.size != 2) continue
+                val table = Table.from(parts[0]) ?: continue
+                val present = if (table == Table.HOUSEHOLDS) store.get(table, parts[1]) != null
+                else store.all(table, household).any { it.id() == parts[1] }
+                // Ohne Fingerabdruck ist die Zeile für dieses Gerät wieder neu.
+                if (!present) known.fingerprints.remove(key)
+            }
+            // Von vorn, damit auch lange abgeglichene Zeilen wieder geladen werden.
+            known.cursor = 0
+            known.allowedDeletions = null
+        }
 
         /** Fingerabdruck eines Standes; Schlüssel sortiert, damit er stabil ist. */
         fun fingerprint(row: Row): String {

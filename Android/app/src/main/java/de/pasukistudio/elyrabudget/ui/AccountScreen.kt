@@ -157,6 +157,9 @@ private fun AccountDetailScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (E
                         Text(problem, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(17.dp))
                     }
                 }
+                if (status.heldDeletions.isNotEmpty()) FormCard {
+                    Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { HeldDeletionCards(vm) }
+                }
                 if (status.lostAreaList.isNotEmpty()) FormCard {
                     Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { LostAreaCards(vm) }
                 }

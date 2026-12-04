@@ -419,6 +419,57 @@ fun AreaRemovalSection(vm: AppViewModel, household: Household, isLast: Boolean =
     }
 }
 
+/** Bereiche, deren Upload anhält, weil er viel auf einmal löschen würde, mit den zwei Wegen, es zu klären. */
+@Composable
+fun HeldDeletionCards(vm: AppViewModel) {
+    val status by vm.status.collectAsState()
+    for (held in status.heldDeletions) key(held.id) {
+        var confirming by remember(held.id) { mutableStateOf(false) }
+        var problem by remember(held.id) { mutableStateOf<String?>(null) }
+        fun settle(action: suspend () -> Unit) {
+            vm.viewModelScope.launch {
+                try {
+                    action()
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    problem = vm.areas.message(error)
+                }
+            }
+        }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Filled.Warning, null, tint = orange)
+                Text("In „${held.name}“ fehlen ${held.count} Einträge, die im Konto noch da sind. Der Abgleich dieses Bereichs wartet auf dich.", color = orange)
+            }
+            OutlinedButton(onClick = { settle { vm.restoreMissing(held.id) } }, modifier = Modifier.fillMaxWidth()) {
+                Text("Aus dem Konto wiederherstellen")
+            }
+            OutlinedButton(onClick = { confirming = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("Auch im Konto löschen", color = MaterialTheme.colorScheme.error)
+            }
+            Problem(problem)
+            Footer("„Wiederherstellen“ holt die fehlenden Einträge zurück auf dieses Gerät. Wähle „Auch im Konto löschen“ nur, wenn du sie selbst gelöscht hast.")
+        }
+        if (confirming) {
+            AlertDialog(
+                onDismissRequest = { confirming = false },
+                title = { Text("${held.count} Einträge löschen?") },
+                text = {
+                    Text("Die Einträge werden im Konto und auf allen Geräten gelöscht, die „${held.name}“ nutzen. Das lässt sich nicht rückgängig machen.")
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirming = false
+                        settle { vm.allowDeletions(held.id, held.count) }
+                    }) { Text("Löschen", color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = { TextButton(onClick = { confirming = false }) { Text("Abbrechen") } },
+            )
+        }
+    }
+}
+
 /** Bereiche, die das Konto nicht mehr hat, mit den zwei Wegen, sie zu klären (`LostAreaSection`). */
 @Composable
 fun LostAreaCards(vm: AppViewModel) {
