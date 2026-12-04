@@ -686,7 +686,8 @@ struct SharedBudgetAreaSnapshot: Codable {
             // value in that case instead of interpreting a missing field as
             // an instruction to erase a receipt or round-up relation.
             if item.updatedAt != nil {
-                transaction.receiptFilename = item.receiptFilename
+                // The snapshot comes from another device; its name must not leave the receipt folder.
+                transaction.receiptFilename = item.receiptFilename.map(TransactionReceiptService.safeFilename)
                 transaction.receiptRecordName = item.receiptRecordName
                 if item.receiptData != nil || item.receiptRecordName == nil {
                     transaction.receiptData = item.receiptData
