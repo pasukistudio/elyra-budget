@@ -22,13 +22,26 @@ final class FakeSyncServer: SyncBackend {
     var offline = false
 
     struct Offline: Error {}
+    /// What the database answers when a row of another account's area is written.
+    struct RowLevelSecurity: Error {}
+
+    /// On: each area belongs to the account that created it, as with real
+    /// accounts. Off (most tests): one account sees everything.
+    var separateAccounts = false
+    /// Household key to the accounts that are members.
+    var members: [String: Set<String>] = [:]
+    /// Rows per call, to see that large uploads go in portions.
+    var upsertSizes: [Int] = []
+    var markDeletedSizes: [Int] = []
 
     /// Households the signed-in person has left.
     var left: Set<String> = []
 
     func householdIDs() async throws -> [UUID] {
         if offline { throw Offline() }
-        return (tables[.households] ?? [:]).keys.filter { !left.contains($0) }.compactMap(UUID.init(uuidString:))
+        return (tables[.households] ?? [:]).keys
+            .filter { !left.contains($0) && mayWrite($0) }
+            .compactMap(UUID.init(uuidString:))
     }
 
     func sequence(of household: UUID) async throws -> Int {
@@ -46,15 +59,25 @@ final class FakeSyncServer: SyncBackend {
     }
 
     func createHousehold(_ row: SyncRow) async throws {
-        if foreignHouseholds.contains(row.string("id") ?? "") {
+        let id = row.string("id") ?? ""
+        if foreignHouseholds.contains(id) || (separateAccounts && tables[.households]?[id] != nil) {
             throw SyncError.householdBelongsToSomeoneElse
         }
+        if separateAccounts { members[id] = [account] }
         try store(row, in: .households)
     }
 
     func upsert(_ rows: [SyncRow], into table: SyncTable) async throws {
         if failUploadsOf == table { throw Offline() }
+        upsertSizes.append(rows.count)
         for row in rows { try store(row, in: table) }
+    }
+
+    /// Row level security: only members write into an area, and a row of
+    /// another area cannot be taken over by using its ID.
+    private func mayWrite(_ household: String) -> Bool {
+        guard separateAccounts, let accounts = members[household] else { return true }
+        return accounts.contains(account)
     }
 
     var files: [String: Data] = [:]
@@ -129,6 +152,7 @@ final class FakeSyncServer: SyncBackend {
     }
 
     func markDeleted(_ ids: [String], in table: SyncTable) async throws {
+        markDeletedSizes.append(ids.count)
         for id in ids {
             guard var row = tables[table]?[id] else { continue }
             row["deleted_at"] = .string("2026-11-30T12:00:00Z")
@@ -139,6 +163,8 @@ final class FakeSyncServer: SyncBackend {
     private func store(_ row: SyncRow, in table: SyncTable) throws {
         guard let id = row.string("id"), let household = row.string(table.householdColumn) else { return }
         var merged = tables[table]?[id] ?? [:]
+        if let existing = merged.string(table.householdColumn), !mayWrite(existing) { throw RowLevelSecurity() }
+        if !mayWrite(household) { throw RowLevelSecurity() }
         let deleted = merged["deleted_at"]
         merged.merge(row) { _, new in new }
         // As the database does: only an explicit null brings a deleted row back.
