@@ -241,6 +241,14 @@ struct ContentView: View {
         .task {
             await proAccess.listenForTransactionUpdates()
         }
+        // A switch in the settings takes effect at once.
+        .onChange(of: notificationPlanKey) { _, _ in
+            if hasCompletedInitialStartup { rescheduleAppNotifications() }
+        }
+        .onChange(of: showingOnboarding) { _, isShowing in
+            // Asks for permission once the onboarding is closed.
+            if !isShowing, hasCompletedInitialStartup { rescheduleAppNotifications() }
+        }
         .task(id: scenePhase) {
             await runSharedAreaSyncLoop()
         }

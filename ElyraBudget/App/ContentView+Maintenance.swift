@@ -22,7 +22,7 @@ extension ContentView {
             Task {
                 await AppNotificationScheduler.scheduleAutomaticBookingFailure(
                     message: "Eine automatische Fixkostenbuchung konnte nicht erstellt werden.",
-                    enabled: userSettings.first?.automaticBookingFailureNotificationsEnabled ?? true
+                    enabled: notificationPlanKey.bookingFailures
                 )
             }
         }
@@ -110,14 +110,26 @@ extension ContentView {
             Task {
                 await AppNotificationScheduler.scheduleAutomaticBookingFailure(
                     message: "Eine automatische Sparbuchung konnte nicht erstellt werden.",
-                    enabled: userSettings.first?.automaticBookingFailureNotificationsEnabled ?? true
+                    enabled: notificationPlanKey.bookingFailures
                 )
             }
         }
     }
 
+    /// What the notifications depend on besides the data. A change plans them
+    /// again right away, not only when the app comes back to the foreground.
+    var notificationPlanKey: NotificationPreferences {
+        NotificationPreferences(settings: userSettings.first)
+    }
+
     func rescheduleAppNotifications() {
-        Task {
+        // The question for permission waits until the onboarding is done.
+        let asksForPermission = !showingOnboarding
+            && notificationPlanKey.wantsNotifications(fixedCosts: fixedCosts)
+        AppNotificationScheduler.enqueue {
+            if asksForPermission {
+                _ = await FixedCostNotificationScheduler.requestAuthorizationIfNeeded()
+            }
             var currentBudgets = budgets
             var currentTransactions = transactions
             do {

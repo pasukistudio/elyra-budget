@@ -70,6 +70,7 @@ struct ElyraBudgetApp: App {
     }()
 
     init() {
+        UNUserNotificationCenter.current().delegate = AppNotificationPresenter.shared
         let openAction = UNNotificationAction(
             identifier: "open",
             title: "Öffnen",

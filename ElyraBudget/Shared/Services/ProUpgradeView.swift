@@ -45,6 +45,7 @@ struct ProUpgradeView: View {
             } message: {
                 Text(proAccess.purchaseError ?? "")
             }
+            .modifier(RestoreResultAlert())
         }
     }
 
@@ -69,7 +70,8 @@ struct ProUpgradeView: View {
                 .font(.title.bold())
                 .multilineTextAlignment(.center)
 
-            Text("\(feature) ist in Elyra Budget Pro enthalten.")
+            // One wording for one feature or several ("Statistiken und Monatsberichte").
+            Text("Enthalten in Elyra Budget Pro: \(feature)")
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
@@ -147,16 +149,17 @@ struct ProUpgradeView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
-            } else if proAccess.isLoadingProduct {
-                ProgressView("Pro-Angebot wird geladen …")
+            } else if case .failed(let message) = proAccess.offerState {
+                Label(message, systemImage: "exclamationmark.triangle")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                Button("Erneut versuchen") {
+                    Task { await proAccess.loadProduct() }
+                }
+                .buttonStyle(.bordered)
             } else {
-                Label(
-                    "Das Pro-Angebot ist noch nicht im App Store konfiguriert.",
-                    systemImage: "info.circle"
-                )
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+                ProgressView("Pro-Angebot wird geladen …")
             }
 
             Button {
@@ -229,9 +232,13 @@ struct ProUpgradeView: View {
                         if let product = proAccess.products[plan.productID] {
                             Text(product.displayPrice)
                                 .font(.headline)
-                        } else {
+                        } else if proAccess.isLoadingProduct {
                             ProgressView()
                                 .controlSize(.small)
+                        } else {
+                            Text("Nicht verfügbar")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
                     }
                     .contentShape(Rectangle())
@@ -320,6 +327,26 @@ struct MacProRequiredView: View {
         } message: {
             Text(proAccess.purchaseError ?? "")
         }
+        .modifier(RestoreResultAlert())
     }
 }
 #endif
+
+/// Says what "Käufe wiederherstellen" found, also when nothing was found.
+private struct RestoreResultAlert: ViewModifier {
+    @Environment(ProAccessManager.self) private var proAccess
+
+    func body(content: Content) -> some View {
+        content.alert(
+            "Käufe wiederherstellen",
+            isPresented: Binding(
+                get: { proAccess.restoreMessage != nil },
+                set: { if !$0 { proAccess.restoreMessage = nil } }
+            )
+        ) {
+            Button("OK") { proAccess.restoreMessage = nil }
+        } message: {
+            Text(proAccess.restoreMessage ?? "")
+        }
+    }
+}

@@ -34,7 +34,8 @@ enum FixedCostNotificationScheduler {
         fixedCosts: [FixedCost],
         transactions: [Transaction],
         now: Date = .now,
-        calendar: Calendar = .autoupdatingCurrent
+        calendar: Calendar = .autoupdatingCurrent,
+        quietHours: QuietHours = .stored()
     ) -> [(date: Date, request: UNNotificationRequest)] {
         let bookedMarkers = Set(
             transactions.compactMap { transaction -> String? in
@@ -58,9 +59,10 @@ enum FixedCostNotificationScheduler {
         var requests: [(date: Date, request: UNNotificationRequest)] = []
 
         for fixedCost in fixedCosts {
+            // A pause is not checked here: the dates during the pause are
+            // left out below, those after its end keep their reminder.
             guard !fixedCost.automaticBooking,
-                  fixedCost.reminderEnabled,
-                  fixedCost.isActive(on: now, calendar: calendar) else {
+                  fixedCost.reminderEnabled else {
                 continue
             }
 
@@ -80,7 +82,8 @@ enum FixedCostNotificationScheduler {
                       let notificationDate = reminderDate(
                         for: occurrence,
                         now: now,
-                        calendar: calendar
+                        calendar: calendar,
+                        quietHours: quietHours
                       ) else {
                     continue
                 }
@@ -120,7 +123,8 @@ enum FixedCostNotificationScheduler {
         transactions: [Transaction],
         now: Date = .now,
         calendar: Calendar = .autoupdatingCurrent,
-        limit: Int? = nil
+        limit: Int? = nil,
+        quietHours: QuietHours = .stored()
     ) async {
         let center = UNUserNotificationCenter.current()
         let pendingRequests = await pendingNotificationRequests(from: center)
@@ -143,7 +147,8 @@ enum FixedCostNotificationScheduler {
             fixedCosts: fixedCosts,
             transactions: transactions,
             now: now,
-            calendar: calendar
+            calendar: calendar,
+            quietHours: quietHours
         )
 
         for entry in requests.prefix(allowed) {
@@ -170,7 +175,8 @@ enum FixedCostNotificationScheduler {
     static func reminderDate(
         for occurrence: Date,
         now: Date,
-        calendar: Calendar
+        calendar: Calendar,
+        quietHours: QuietHours = .off
     ) -> Date? {
         guard let date = calendar.date(
             bySettingHour: reminderHour,
@@ -181,7 +187,7 @@ enum FixedCostNotificationScheduler {
             return nil
         }
 
-        return date > now ? date : nil
+        return date > now ? quietHours.deliveryDate(for: date, calendar: calendar) : nil
     }
 
     private static func dayKey(for date: Date, calendar: Calendar) -> String {

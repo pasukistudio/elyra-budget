@@ -29,9 +29,6 @@
         }
       }
     },
-    "%@ ist in Elyra Budget Pro enthalten." : {
-
-    },
     "%@ löschen" : {
 
     },
@@ -220,6 +217,12 @@
 
     },
     "Belege an Buchungen" : {
+
+    },
+    "Benachrichtigungen erlauben" : {
+
+    },
+    "Benachrichtigungen sind für Elyra Budget in den Systemeinstellungen ausgeschaltet. Die Schalter hier wirken erst, wenn du sie dort erlaubst." : {
 
     },
     "Benachrichtigungen" : {
@@ -424,9 +427,6 @@
     "Das Limit ist optional. Ohne Limit dient das Budget nur als Kategorie für deine Buchungen." : {
 
     },
-    "Das Pro-Angebot ist noch nicht im App Store konfiguriert." : {
-
-    },
     "Das Standardbudget wird für alle Monate verwendet, für die du keinen eigenen Monatswert festlegst." : {
 
     },
@@ -597,6 +597,9 @@
     "Elyra Budget" : {
 
     },
+    "Elyra Budget darf dir noch keine Benachrichtigungen senden." : {
+
+    },
     "Elyra Budget hilft dir, Budgets, Buchungen, Fixkosten und Sparziele an einem Ort zu organisieren." : {
 
     },
@@ -613,6 +616,9 @@
 
     },
     "Endgültig löschen" : {
+
+    },
+    "Enthalten in Elyra Budget Pro: %@" : {
 
     },
     "Entfernen" : {
@@ -1090,6 +1096,9 @@
 
     },
     "Neues Sparziel" : {
+
+    },
+    "Nicht verfügbar" : {
 
     },
     "Noch keine aktiven Sparziele oder freien Rücklagen." : {

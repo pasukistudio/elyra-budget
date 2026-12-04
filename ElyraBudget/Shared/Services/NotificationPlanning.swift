@@ -3,9 +3,110 @@ import Foundation
 /// A budget that crossed one of its warning thresholds and has not been told yet.
 struct BudgetWarning: Equatable {
     let budgetName: String
+    /// The highest threshold reached. Lower ones crossed at the same time are
+    /// not announced on their own.
     let threshold: Int
     /// Remembers that this warning was sent.
     let key: String
+    /// Every threshold this warning stands for, `key` included.
+    var coveredKeys: [String] = []
+}
+
+/// Hours in which nothing should ring. A notification due in them waits for
+/// their end.
+struct QuietHours: Equatable {
+    var isEnabled = true
+    var start = 22
+    var end = 7
+
+    static let off = QuietHours(isEnabled: false)
+
+    private static let enabledKey = "elyraBudget.notifications.quiet.enabled"
+    private static let startKey = "elyraBudget.notifications.quiet.start"
+    private static let endKey = "elyraBudget.notifications.quiet.end"
+
+    func contains(hour: Int) -> Bool {
+        guard isEnabled, start != end else { return false }
+        return start > end
+            ? hour >= start || hour < end
+            : hour >= start && hour < end
+    }
+
+    /// When a notification due at `date` may be shown: unchanged outside the
+    /// quiet hours, otherwise at their end.
+    func deliveryDate(for date: Date, calendar: Calendar) -> Date {
+        guard contains(hour: calendar.component(.hour, from: date)),
+              let endOfQuiet = calendar.date(bySettingHour: end, minute: 0, second: 0, of: date) else {
+            return date
+        }
+        return endOfQuiet > date
+            ? endOfQuiet
+            : calendar.date(byAdding: .day, value: 1, to: endOfQuiet) ?? endOfQuiet
+    }
+
+    /// Kept for the schedulers that run without the profile at hand.
+    func store(in defaults: UserDefaults = .standard) {
+        defaults.set(isEnabled, forKey: Self.enabledKey)
+        defaults.set(start, forKey: Self.startKey)
+        defaults.set(end, forKey: Self.endKey)
+    }
+
+    static func stored(in defaults: UserDefaults = .standard) -> QuietHours {
+        var result = QuietHours()
+        if let enabled = defaults.object(forKey: enabledKey) as? Bool { result.isEnabled = enabled }
+        if let start = defaults.object(forKey: startKey) as? Int { result.start = start }
+        if let end = defaults.object(forKey: endKey) as? Int { result.end = end }
+        return result
+    }
+}
+
+/// The notification switches. Without a profile the values of a new profile
+/// apply, not "everything on".
+struct NotificationPreferences: Equatable {
+    var budget: Bool
+    var savingsContributions: Bool
+    var goalCompleted: Bool
+    var bookingFailures: Bool
+    var monthlySummary: Bool
+    var forecastRisks: Bool
+    var overdueFixedCosts: Bool
+    var unusualExpenses: Bool
+    var dailyDigest: Bool
+    var quietHours: QuietHours
+    var greenThreshold: Int
+    var orangeThreshold: Int
+    var currencyCode: String
+
+    private static let newProfile = UserSettings()
+
+    init(settings: UserSettings?) {
+        let source = settings ?? Self.newProfile
+        budget = source.budgetNotificationsEnabled
+        savingsContributions = source.savingsContributionNotificationsEnabled
+        goalCompleted = source.savingsGoalCompletionNotificationsEnabled
+        bookingFailures = source.automaticBookingFailureNotificationsEnabled
+        monthlySummary = source.monthlySummaryNotificationsEnabled
+        forecastRisks = source.forecastRiskNotificationsEnabled
+        overdueFixedCosts = source.overdueFixedCostNotificationsEnabled
+        unusualExpenses = source.unusualExpenseNotificationsEnabled
+        dailyDigest = source.dailyDigestNotificationsEnabled
+        quietHours = QuietHours(
+            isEnabled: source.notificationQuietHoursEnabled,
+            start: source.notificationQuietHoursStart,
+            end: source.notificationQuietHoursEnd
+        )
+        greenThreshold = source.greenBudgetThreshold
+        orangeThreshold = source.orangeBudgetThreshold
+        currencyCode = source.currencyRawValue
+    }
+
+    /// Whether any notification is switched on, fixed cost reminders included.
+    func wantsNotifications(fixedCosts: [FixedCost]) -> Bool {
+        budget || savingsContributions || goalCompleted || bookingFailures
+            || monthlySummary || forecastRisks || overdueFixedCosts
+            || unusualExpenses || dailyDigest
+            || fixedCosts.contains { !$0.automaticBooking && $0.reminderEnabled }
+    }
 }
 
 /// The rules behind the local notifications, kept apart from the system
@@ -86,19 +187,145 @@ enum NotificationPlanning {
                 .reduce(Decimal.zero) { $0 + budget.budgetImpact(for: $1) }
             let progress = NSDecimalNumber(decimal: spent / budget.limit).doubleValue * 100
 
+            // Crossing two thresholds at once gives one warning, the higher one.
+            var crossed: [(threshold: Int, key: String)] = []
             for threshold in thresholds where progress >= Double(threshold) {
                 let key = budgetWarningKey(budget: budget.id, threshold: threshold, now: now, calendar: calendar)
                 let sentBefore = defaults.bool(forKey: key)
                     || legacyKeys(name: budget.name, threshold: threshold, now: now, calendar: calendar)
                         .contains { defaults.bool(forKey: $0) }
                 guard !sentBefore else { continue }
-                result.append(BudgetWarning(budgetName: budget.name, threshold: threshold, key: key))
+                crossed.append((threshold, key))
+            }
+            if let highest = crossed.last {
+                result.append(BudgetWarning(
+                    budgetName: budget.name,
+                    threshold: highest.threshold,
+                    key: highest.key,
+                    coveredKeys: crossed.map(\.key)
+                ))
             }
         }
         return result
     }
 
+    // MARK: - Savings contributions
+
+    /// The automatic contributions still to come within a year, soonest first,
+    /// with the moment of their reminder. Skipped dates, booked ones and those
+    /// after the goal is reached are left out.
+    static func savingsReminders(
+        goals: [SavingsGoal],
+        transactions: [Transaction],
+        now: Date,
+        calendar: Calendar,
+        quietHours: QuietHours = .off,
+        reminderHour: Int = 9
+    ) -> [(goal: SavingsGoal, occurrence: Date, reminder: Date)] {
+        let booked = Set(
+            transactions.compactMap { transaction -> String? in
+                guard let goalID = transaction.savingsGoalID,
+                      let date = transaction.savingsGoalOccurrenceDate else { return nil }
+                return SavingsGoalScheduler.marker(for: goalID, date: date, calendar: calendar)
+            }
+        )
+        let horizon = calendar.date(byAdding: .year, value: 1, to: now) ?? now
+        var result: [(goal: SavingsGoal, occurrence: Date, reminder: Date)] = []
+
+        for goal in goals where !goal.isArchived && goal.automaticBooking && goal.contributionAmount > 0 {
+            // Like the booking itself: once the target is reached nothing more
+            // is booked, the last installment covers what is left.
+            var remaining: Decimal?
+            if goal.type == .goal, let target = goal.targetAmount, target > 0 {
+                remaining = target - goal.savedAmount
+            }
+            for occurrence in goal.occurrenceDates(through: horizon, calendar: calendar) {
+                guard !booked.contains(SavingsGoalScheduler.marker(for: goal.id, date: occurrence, calendar: calendar)),
+                      !SkippedOccurrences.contains(occurrence, in: goal.skippedOccurrences, calendar: calendar)
+                else { continue }
+                if let left = remaining {
+                    guard left > 0 else { break }
+                    remaining = left - goal.contributionAmount
+                }
+                guard let due = calendar.date(bySettingHour: reminderHour, minute: 0, second: 0, of: occurrence),
+                      due > now else { continue }
+                result.append((goal, occurrence, quietHours.deliveryDate(for: due, calendar: calendar)))
+            }
+        }
+        return result.sorted { $0.reminder < $1.reminder }
+    }
+
+    // MARK: - Summaries
+
+    /// Spending minus refunds, as the overview counts it.
+    static func netExpenses(_ transactions: [Transaction]) -> Decimal {
+        let spent = transactions
+            .filter { $0.type == .expense }
+            .reduce(Decimal.zero) { $0 + $1.notificationMagnitude }
+        let refunded = transactions
+            .filter { $0.type == .refund }
+            .reduce(Decimal.zero) { $0 + $1.notificationMagnitude }
+        return max(spent - refunded, 0)
+    }
+
+    /// The daily digest comes at six in the evening. Later in the day there
+    /// is none: one planned for tomorrow would show today's numbers.
+    static func dailyDigestDate(
+        now: Date,
+        calendar: Calendar,
+        quietHours: QuietHours = .off,
+        hour: Int = 18
+    ) -> Date? {
+        guard let today = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: now) else { return nil }
+        let delivery = quietHours.deliveryDate(for: today, calendar: calendar)
+        guard delivery > now, calendar.isDate(delivery, inSameDayAs: now) else { return nil }
+        return delivery
+    }
+
+    // MARK: - Unusual expenses
+
+    /// Expenses of this month that stand out against the last six months:
+    /// at least twice the average and above nine in ten earlier expenses.
+    /// Without ten earlier expenses nothing is usual yet. Only bookings
+    /// entered in the last three days count, so switching the notice on does
+    /// not report the whole month at once.
+    static func unusualExpenses(
+        transactions: [Transaction],
+        now: Date,
+        calendar: Calendar
+    ) -> [Transaction] {
+        guard let month = calendar.dateInterval(of: .month, for: now),
+              let historyStart = calendar.date(byAdding: .month, value: -6, to: month.start) else {
+            return []
+        }
+        let variable = transactions.filter {
+            $0.type == .expense && $0.fixedCostID == nil && $0.savingsGoalID == nil
+        }
+        let history = variable
+            .filter { $0.date >= historyStart && $0.date < month.start }
+            .map(\.notificationMagnitude)
+            .sorted()
+        guard history.count >= 10 else { return [] }
+        let average = history.reduce(Decimal.zero, +) / Decimal(history.count)
+        let percentile = history[min(Int(Double(history.count) * 0.9), history.count - 1)]
+        let threshold = max(average * 2, percentile)
+        let recent = calendar.date(byAdding: .day, value: -3, to: now) ?? now
+
+        return variable.filter {
+            month.contains($0.date)
+                && $0.createdAt >= recent
+                && $0.notificationMagnitude > threshold
+        }
+    }
+
     // MARK: - Texts
+
+    /// "A", "A und B", "A, B und C".
+    static func listed(_ names: [String]) -> String {
+        guard let last = names.last else { return "" }
+        guard names.count > 1 else { return last }
+        return names.dropLast().joined(separator: ", ") + " und " + last
+    }
 
     /// An amount as the app shows it elsewhere, for example "12,50 €".
     static func formatted(
@@ -111,5 +338,11 @@ enum NotificationPlanning {
 
     static func bookingCount(_ count: Int) -> String {
         count == 1 ? "1 Buchung" : "\(count) Buchungen"
+    }
+}
+
+private extension Transaction {
+    var notificationMagnitude: Decimal {
+        amount < 0 ? -amount : amount
     }
 }
