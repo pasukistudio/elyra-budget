@@ -33,6 +33,7 @@ struct BudgetDetailView: View {
     @State private var showingBudgetEditor = false
     @State private var editingTransaction: Transaction?
     @State private var transactionToDelete: Transaction?
+    @State private var saveErrorMessage: String?
 
     init(budget: Budget, selectedDate: Date = .now) {
         self.budget = budget
@@ -147,6 +148,7 @@ struct BudgetDetailView: View {
                 "Die Buchung „\(transaction.title)“ wird dauerhaft gelöscht."
             )
         }
+        .saveErrorAlert(message: $saveErrorMessage)
     }
 
     // MARK: - Zurück
@@ -198,9 +200,7 @@ struct BudgetDetailView: View {
             budget: budget,
             budgetColor: budgetColor,
             currencyCode: currencyCode,
-            expenseAmount: expenseAmount,
-            refundAmount: refundAmount,
-            occupiedAmount: occupiedAmount,
+            figures: figures,
             remainingAmount: remainingAmount,
             visualProgress: visualProgress,
             onEdit: { showingBudgetEditor = true }
@@ -212,7 +212,7 @@ struct BudgetDetailView: View {
     private var transactionsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Variable Buchungen")
+                Text("Buchungen")
                     .font(.title3.bold())
                     .foregroundStyle(.secondary)
 
@@ -310,7 +310,7 @@ struct BudgetDetailView: View {
 
     private var emptyTransactionsCard: some View {
         Text(
-            "Keine variablen Buchungen in diesem Monat"
+            "Keine Buchungen in diesem Monat"
         )
         .font(.body)
         .foregroundStyle(.secondary)
@@ -347,36 +347,12 @@ struct BudgetDetailView: View {
 
     // MARK: - Monatswerte
 
-    private var expenseAmount: Decimal {
-        monthTransactions.reduce(.zero) {
-            result,
-            transaction in
-
-            guard transaction.type == .expense else {
-                return result
-            }
-
-            return result + abs(transaction.amount)
-        }
-    }
-
-    private var refundAmount: Decimal {
-        monthTransactions.reduce(.zero) {
-            result,
-            transaction in
-
-            guard transaction.type == .refund else {
-                return result
-            }
-
-            return result + abs(transaction.amount)
-        }
+    private var figures: BudgetMonthFigures {
+        BudgetMonthFigures(budget: budget, transactions: monthTransactions)
     }
 
     private var occupiedAmount: Decimal {
-        monthTransactions.reduce(.zero) { result, transaction in
-            result + budget.budgetImpact(for: transaction)
-        }
+        figures.occupied
     }
 
     private var remainingAmount: Decimal {
@@ -472,10 +448,16 @@ struct BudgetDetailView: View {
     ) {
         do {
             try SwiftDataTransactionRepository(modelContext: modelContext).delete(transaction)
+        } catch TransactionRepositoryError.linkedContributionsUnavailable(let error) {
+            AppLogger.persistence.error(
+                "Zugehöriger Sparbeitrag konnte nicht geladen werden: \(error)"
+            )
+            saveErrorMessage = "Der zugehörige Sparbeitrag konnte nicht geladen werden. Die Buchung wurde nicht gelöscht."
         } catch {
             AppLogger.persistence.error(
                 "Buchung konnte nicht gelöscht werden: \(error)"
             )
+            saveErrorMessage = "Die Buchung konnte nicht gelöscht werden."
         }
         transactionToDelete = nil
     }

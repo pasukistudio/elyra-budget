@@ -26,29 +26,8 @@ struct ProAnalyticsView: View {
         }
     }
 
-    private var expenses: Decimal {
-        visibleTransactions.filter { $0.type == .expense }
-            .reduce(.zero) { $0 + abs($1.amount) }
-    }
-
-    private var income: Decimal {
-        visibleTransactions.filter { $0.type == .income }
-            .reduce(.zero) { $0 + abs($1.amount) }
-    }
-
-    private var refunds: Decimal {
-        visibleTransactions.filter { $0.type == .refund }
-            .reduce(.zero) { $0 + abs($1.amount) }
-    }
-
-    private var categorySpending: [AnalyticsCategory] {
-        Dictionary(grouping: visibleTransactions.filter { $0.type == .expense }) {
-            $0.budget?.name ?? "Ohne Budget"
-        }
-        .map { name, rows in
-            AnalyticsCategory(name: name, amount: rows.reduce(.zero) { $0 + abs($1.amount) })
-        }
-        .sorted { $0.amount > $1.amount }
+    private var summary: AnalyticsSummary {
+        AnalyticsSummary(transactions: visibleTransactions)
     }
 
     var body: some View {
@@ -103,20 +82,24 @@ struct ProAnalyticsView: View {
                     .font(.title3.bold())
 
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    AnalyticsMetric(title: "Ausgaben", value: expenses, color: .red, currencyCode: currencyCode)
-                    AnalyticsMetric(title: "Einnahmen", value: income, color: .green, currencyCode: currencyCode)
-                    AnalyticsMetric(title: "Rückerstattungen", value: refunds, color: .teal, currencyCode: currencyCode)
+                    AnalyticsMetric(title: "Ausgaben", value: summary.spent, color: .red, currencyCode: currencyCode)
+                    AnalyticsMetric(title: "Einnahmen", value: summary.income, color: .green, currencyCode: currencyCode)
+                    AnalyticsMetric(title: "Rückerstattungen", value: summary.refunds, color: .teal, currencyCode: currencyCode)
                     AnalyticsMetric(title: "Buchungen", value: Decimal(visibleTransactions.count), color: .orange, currencyCode: nil)
                 }
 
-                if !categorySpending.isEmpty {
+                Text("Ausgaben wie in der Übersicht: nach Abzug von Rückerstattungen und Anteilen aus Sparzielen, Fixkosten nur, wo das Budget sie anrechnet.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+
+                if !summary.categories.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Ausgaben nach Budget").font(.headline)
-                        Chart(categorySpending) { category in
+                        Chart(summary.categories) { category in
                             BarMark(x: .value("Betrag", NSDecimalNumber(decimal: category.amount).doubleValue), y: .value("Budget", category.name))
                                 .foregroundStyle(.tint)
                         }
-                        .frame(height: max(180, CGFloat(categorySpending.count * 58)))
+                        .frame(height: max(180, CGFloat(summary.categories.count * 58)))
                     }
                     .padding()
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -146,10 +129,53 @@ struct ProAnalyticsView: View {
     }
 }
 
-private struct AnalyticsCategory: Identifiable {
-    let id = UUID()
+struct AnalyticsCategory: Identifiable, Equatable {
+    /// The budget, or `nil` for bookings without one.
+    let id: UUID?
     let name: String
     let amount: Decimal
+}
+
+/// The figures of the statistics, counted the way the overview counts:
+/// what a booking takes from its budget (`Budget.budgetImpact(for:)`), so
+/// savings-goal shares, the fixed-cost switch and refunds agree.
+struct AnalyticsSummary {
+    let spent: Decimal
+    let income: Decimal
+    let refunds: Decimal
+    let categories: [AnalyticsCategory]
+
+    init(transactions: [Transaction]) {
+        func impact(_ transaction: Transaction) -> Decimal {
+            transaction.budget?.budgetImpact(for: transaction) ?? transaction.budgetImpact
+        }
+        spent = transactions.reduce(.zero) { $0 + impact($1) }
+        income = transactions.filter { $0.type == .income }
+            .reduce(.zero) { $0 + abs($1.amount) }
+        refunds = transactions.filter { $0.type == .refund }
+            .reduce(.zero) { $0 + abs($1.amount) }
+
+        // Budgets of the same name stay apart; they may sit in different areas.
+        let byBudget = Dictionary(grouping: transactions) { $0.budget?.id }
+        let budgets = Dictionary(
+            transactions.compactMap(\.budget).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let names = budgets.values.map(\.name)
+        categories = byBudget.compactMap { id, rows in
+            let amount = rows.reduce(Decimal.zero) { $0 + impact($1) }
+            guard amount > 0 else { return nil }
+            guard let id, let budget = budgets[id] else {
+                return AnalyticsCategory(id: nil, name: String(localized: "Ohne Budget"), amount: amount)
+            }
+            var name = budget.name
+            if names.filter({ $0 == budget.name }).count > 1, let area = budget.group?.name {
+                name += " (\(area))"
+            }
+            return AnalyticsCategory(id: id, name: name, amount: amount)
+        }
+        .sorted { $0.amount > $1.amount }
+    }
 }
 
 private struct AnalyticsMetric: View {

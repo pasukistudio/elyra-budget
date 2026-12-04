@@ -52,13 +52,17 @@ struct TransactionsView: View {
     @State var searchText = ""
     @FocusState var searchFieldFocused: Bool
 
-    var displayedTransactions: [Transaction] {
-        let monthTransactions = transactions.filter {
+    /// All bookings of the month in the chosen area, before search and
+    /// filters. The export takes these, as its file name promises.
+    var monthTransactions: [Transaction] {
+        transactions.filter {
             $0.date.isInSameMonth(as: selectedDate)
                 && (selectedGroup == nil || $0.effectiveGroup === selectedGroup)
         }
+    }
 
-        return monthTransactions.filter { transaction in
+    var displayedTransactions: [Transaction] {
+        monthTransactions.filter { transaction in
             let matchesDay = !dayFilterEnabled || Calendar.autoupdatingCurrent.isDate(
                 transaction.date,
                 inSameDayAs: selectedDay
@@ -248,7 +252,8 @@ struct TransactionsView: View {
             CSVImportPreviewView(
                 rows: importRows,
                 skippedCount: importSkippedCount,
-                onImport: importRowsIntoStore,
+                duplicateIDs: TransactionImportService.likelyDuplicates(importRows, existing: transactions),
+                onImport: importRowsIntoStore(excluding:),
                 onCancel: { showingImportPreview = false }
             )
         }

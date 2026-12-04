@@ -24,6 +24,9 @@ struct OverviewView: View {
     )
     var budgets: [Budget]
 
+    /// Archived ones included: they can still count towards past months.
+    @Query var allBudgets: [Budget]
+
     @Query(sort: [SortDescriptor<Transaction>(\.date)])
     var transactions: [Transaction]
 

@@ -9,10 +9,8 @@ struct BudgetGroupEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.appCurrencyCode) private var currencyCode
-    @Query private var transactions: [Transaction]
     @Query private var allGroups: [BudgetGroup]
     @Query private var savingsGoals: [SavingsGoal]
-    @Query private var savingsContributions: [SavingsContribution]
     @State private var name: String
     @State private var selectedIcon: String
     @State private var selectedColorHex: String
@@ -139,7 +137,7 @@ struct BudgetGroupEditorView: View {
                         }
                     ))
 
-                    Text("Ausgaben werden auf den nächsten vollen Euro aufgerundet. Die Differenz wird automatisch als freie Rücklage gespeichert.")
+                    Text("Neue Ausgaben werden auf ganze Beträge aufgerundet, zum Beispiel 4,30 auf 5,00. Die Differenz wird automatisch als freie Rücklage gespeichert. Bestehende Buchungen bleiben unverändert, auch beim Ausschalten.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -194,7 +192,7 @@ struct BudgetGroupEditorView: View {
                 }
                 Button("Abbrechen", role: .cancel) { }
             } message: {
-                Text("Wenn du diese Funktion aktivierst, werden die Ausgaben in diesem Bereich auf den nächsten vollen Euro aufgerundet. Die jeweilige Differenz wird automatisch in einer neuen freien Rücklage gesammelt.")
+                Text("Ab jetzt werden neue Ausgaben in diesem Bereich auf ganze Beträge aufgerundet. Die jeweilige Differenz wird automatisch in einer freien Rücklage gesammelt. Bestehende Buchungen bleiben unverändert.")
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -273,11 +271,7 @@ struct BudgetGroupEditorView: View {
             monthlyOverride: hasMonthlyOverride ? normalizedMonthlyOverride : nil,
             roundUpTransactionsEnabled: roundUpTransactionsEnabled
         )
-        let roundUp = RoundUpActivationContext(
-            transactions: transactions,
-            savingsGoals: savingsGoals,
-            contributions: savingsContributions
-        )
+        let roundUp = RoundUpActivationContext(savingsGoals: savingsGoals)
 
         do {
             let saved = try SwiftDataBudgetGroupRepository(modelContext: modelContext)
@@ -286,8 +280,6 @@ struct BudgetGroupEditorView: View {
                 onCreate(saved)
             }
             dismiss()
-        } catch BudgetGroupRepositoryError.roundUpActivationFailed {
-            saveErrorMessage = "Die Aufrundung konnte nicht aktiviert werden."
         } catch {
             saveErrorMessage = "Der Budgetbereich konnte nicht gespeichert werden."
         }

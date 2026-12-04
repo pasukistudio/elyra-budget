@@ -122,7 +122,8 @@ extension OverviewView {
                 return "Guten Abend,"
 
             case .night:
-                return "Gute Nacht,"
+                // "Gute Nacht" says goodbye; opening the app is a hello.
+                return "Hallo,"
             }
         }
 
@@ -141,7 +142,7 @@ extension OverviewView {
                 return "Guten Abend"
 
             case .night:
-                return "Gute Nacht"
+                return "Hallo"
             }
         }
     }

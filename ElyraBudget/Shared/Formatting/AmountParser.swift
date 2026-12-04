@@ -8,8 +8,15 @@ enum AmountParser {
         for noise in ["€", "$", "£", "EUR", "USD", "GBP", "CHF", " ", "\u{00A0}", "\u{202F}", "'", "’"] {
             value = value.replacingOccurrences(of: noise, with: "")
         }
+        value = value.replacingOccurrences(of: "\u{2212}", with: "-")
+        // Bank statements often put the minus behind the amount: "12,50-".
+        if value.count > 1, value.hasSuffix("-"), !value.hasPrefix("-"), !value.hasPrefix("+") {
+            value = "-" + value.dropLast()
+        }
         guard !value.isEmpty, value.allSatisfy({ "0123456789.,+-".contains($0) }),
-              value.contains(where: \.isNumber) else { return nil }
+              value.contains(where: \.isNumber),
+              // A sign belongs in front, once.
+              !value.dropFirst().contains(where: { $0 == "-" || $0 == "+" }) else { return nil }
 
         let separators = value.filter { $0 == "." || $0 == "," }
         var decimalSeparator: Character?

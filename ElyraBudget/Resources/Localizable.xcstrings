@@ -4,10 +4,58 @@
     "" : {
 
     },
+    "%lld mögliche Doppelbuchungen überspringen" : {
+
+    },
     "-48,60 €" : {
 
     },
+    "1 Buchung wird importiert. Bestehende Buchungen bleiben unverändert." : {
+
+    },
+    "1 mögliche Doppelbuchung überspringen" : {
+
+    },
+    "1 Zeile wurde übersprungen, weil Datum, Titel oder Betrag nicht erkannt wurden." : {
+
+    },
+    "Ab jetzt werden neue Ausgaben in diesem Bereich auf ganze Beträge aufgerundet. Die jeweilige Differenz wird automatisch in einer freien Rücklage gesammelt. Bestehende Buchungen bleiben unverändert." : {
+
+    },
+    "Ausgaben wie in der Übersicht: nach Abzug von Rückerstattungen und Anteilen aus Sparzielen, Fixkosten nur, wo das Budget sie anrechnet." : {
+
+    },
+    "Gleicher Tag, gleicher Titel und gleicher Betrag wie eine vorhandene Buchung." : {
+
+    },
+    "Hallo" : {
+
+    },
+    "Hallo," : {
+
+    },
+    "Keine Buchungen in diesem Monat" : {
+
+    },
+    "Keine passenden Buchungen" : {
+
+    },
+    "Mögliche Doppelbuchung" : {
+
+    },
+    "Neue Ausgaben werden auf ganze Beträge aufgerundet, zum Beispiel 4,30 auf 5,00. Die Differenz wird automatisch als freie Rücklage gespeichert. Bestehende Buchungen bleiben unverändert, auch beim Ausschalten." : {
+
+    },
+    "Nicht angerechnet: %@ aus Fixkosten oder Sparzielen" : {
+
+    },
+    "Ohne Budget" : {
+
+    },
     "·" : {
+
+    },
+    "Ändere die Suche oder setze die Filter zurück." : {
 
     },
     "„%@“ bleibt erhalten und kann später im Archiv wiederhergestellt werden." : {
@@ -160,9 +208,6 @@
 
     },
     "Ausgaben nach Budget" : {
-
-    },
-    "Ausgaben werden auf den nächsten vollen Euro aufgerundet. Die Differenz wird automatisch als freie Rücklage gespeichert." : {
 
     },
     "Ausgaben: 0,00 %@" : {
@@ -798,12 +843,6 @@
     "Grunddaten" : {
 
     },
-    "Gute Nacht" : {
-
-    },
-    "Gute Nacht," : {
-
-    },
     "Guten Abend" : {
 
     },
@@ -965,9 +1004,6 @@
 
     },
     "Keine Muster gefunden" : {
-
-    },
-    "Keine variablen Buchungen in diesem Monat" : {
 
     },
     "Lege regelmäßige Ausgaben an und behalte deine monatliche Belastung im Blick." : {
@@ -1383,9 +1419,6 @@
     "Übertrage deine Daten lokal zwischen App-Versionen. Belege werden mitgesichert." : {
 
     },
-    "Variable Buchungen" : {
-
-    },
     "Verbleibend" : {
 
     },
@@ -1441,9 +1474,6 @@
 
     },
     "Weitere Icons" : {
-
-    },
-    "Wenn du diese Funktion aktivierst, werden die Ausgaben in diesem Bereich auf den nächsten vollen Euro aufgerundet. Die jeweilige Differenz wird automatisch in einer neuen freien Rücklage gesammelt." : {
 
     },
     "Wie dürfen wir dich nennen?" : {

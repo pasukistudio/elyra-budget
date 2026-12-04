@@ -68,15 +68,17 @@ struct SwiftDataTransactionRepository: TransactionRepository {
     }
 
     func update(_ transaction: Transaction, with draft: TransactionDraft, roundUp: RoundUpContext) throws {
+        let previousReceipt = transaction.receiptFilename
         if let old = transaction.effectiveGroup, let new = draft.group, old !== new {
             try move(transaction, from: old, with: draft, roundUp: roundUp)
+            removeReceiptFileIfUnused(previousReceipt, keeping: draft.receiptFilename)
             return
         }
         let receiptChanged = transaction.receiptFilename != draft.receiptFilename
             || transaction.receiptData != draft.receiptData
         let amountChanged = transaction.amount != draft.amount
         let dateChanged = transaction.date != draft.date
-        var deletedContributionID: UUID?
+        var deletedContributionIDs: [UUID] = []
         let previousOccurrences = Occurrences(transaction)
 
         transaction.title = draft.title
@@ -99,7 +101,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
            let contributionID = transaction.savingsContributionID {
             if let contribution = roundUp.contributions.first(where: { $0.id == contributionID }) {
                 modelContext.delete(contribution)
-                deletedContributionID = contributionID
+                deletedContributionIDs.append(contributionID)
             }
             transaction.savingsContributionID = nil
             transaction.savingsGoalID = nil
@@ -140,6 +142,20 @@ struct SwiftDataTransactionRepository: TransactionRepository {
             transaction.roundUpOriginalAmount = nil
         }
 
+        // Round-up was switched off since. A new amount or type no longer
+        // fits the old difference, so its saving leaves the reserve. With
+        // round-up on, applying it below takes care of this instead.
+        if amountChanged || draft.type != .expense,
+           draft.group?.roundUpTransactionsEnabled != true,
+           let contributionID = transaction.roundUpSavingsContributionID {
+            if let contribution = roundUp.contributions.first(where: { $0.id == contributionID }) {
+                modelContext.delete(contribution)
+                deletedContributionIDs.append(contributionID)
+            }
+            transaction.roundUpSavingsContributionID = nil
+            transaction.roundUpOriginalAmount = nil
+        }
+
         // An edit can detach the booking from its occurrence (other type or
         // date). Without a note the scheduler would book that day again.
         try skip(previousOccurrences, unlessStillCoveredBy: transaction)
@@ -148,22 +164,27 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         try applyRoundUp(to: transaction, group: draft.group, roundUp: roundUp, persistImmediately: true)
 
         let groupID = draft.group?.id
-        if let deletedContributionID, let groupID {
-            CloudKitSharedAreaService.prepareDeletion(
-                key: deletedContributionID.uuidString,
-                kind: .contribution,
-                groupID: groupID,
-                modelContext: modelContext
-            )
+        if let groupID {
+            for id in deletedContributionIDs {
+                CloudKitSharedAreaService.prepareDeletion(
+                    key: id.uuidString,
+                    kind: .contribution,
+                    groupID: groupID,
+                    modelContext: modelContext
+                )
+            }
         }
         try saveOrRollback()
-        if let deletedContributionID, let groupID {
-            CloudKitSharedAreaService.finalizeDeletion(
-                key: deletedContributionID.uuidString,
-                kind: .contribution,
-                groupID: groupID
-            )
+        if let groupID {
+            for id in deletedContributionIDs {
+                CloudKitSharedAreaService.finalizeDeletion(
+                    key: id.uuidString,
+                    kind: .contribution,
+                    groupID: groupID
+                )
+            }
         }
+        removeReceiptFileIfUnused(previousReceipt, keeping: draft.receiptFilename)
     }
 
     /// Replaces the booking by a new one in the other area. With the old ID,
@@ -210,6 +231,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
     }
 
     func delete(_ transaction: Transaction) throws {
+        let receipt = transaction.receiptFilename
         let groupID = transaction.effectiveGroup?.id
         let transactionKey = transaction.id.uuidString
         var contributionKeys: [String] = []
@@ -253,6 +275,21 @@ struct SwiftDataTransactionRepository: TransactionRepository {
             }
             CloudKitSharedAreaService.finalizeDeletion(key: transactionKey, kind: .transaction, groupID: groupID)
         }
+        removeReceiptFileIfUnused(receipt, keeping: nil)
+    }
+
+    /// Removes the local copy of a receipt nobody refers to any more. The
+    /// bytes travel in `receiptData`, so the file in the receipt folder is
+    /// only a copy on this device; without this it would stay for good.
+    /// Called after saving, so a failed save never loses a file.
+    private func removeReceiptFileIfUnused(_ filename: String?, keeping kept: String?) {
+        guard let filename, filename != kept else { return }
+        let descriptor = FetchDescriptor<Transaction>(
+            predicate: #Predicate { $0.receiptFilename == filename }
+        )
+        // When in doubt, the file stays.
+        guard let count = try? modelContext.fetchCount(descriptor), count == 0 else { return }
+        TransactionReceiptService.removeFile(named: filename)
     }
 
     /// The automatic occurrences a booking stands for.

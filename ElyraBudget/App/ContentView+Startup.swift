@@ -102,6 +102,8 @@ extension ContentView {
               !showingReturningUserOnboardingPrompt,
               let group = selectedBudgetGroup,
               !group.isArchived,
+              // With a standard budget the month is already set.
+              group.standardMonthlyBudget <= 0,
               group.monthlyAllocation(for: .now) == nil else {
             return
         }

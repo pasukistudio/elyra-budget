@@ -104,4 +104,16 @@ final class Budget {
         }
         return transaction.budgetImpact
     }
+
+    /// Whether the limit belongs to a month when the area has no monthly
+    /// budget of its own and the budgets add up instead. An archived
+    /// budget still counts up to the month it was archived in and in months
+    /// with its bookings, so archiving does not change the status of the
+    /// past while its spending still counts there.
+    func countsTowardsLimit(in month: Date, calendar: Calendar = .current) -> Bool {
+        guard isArchived else { return true }
+        guard let monthInterval = calendar.dateInterval(of: .month, for: month) else { return false }
+        if monthInterval.start <= updatedAt { return true }
+        return (transactions ?? []).contains { monthInterval.contains($0.date) }
+    }
 }

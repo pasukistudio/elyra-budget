@@ -13,7 +13,7 @@ extension TransactionsView {
 
         do {
             let url = try TransactionExportService.write(
-                transactions: displayedTransactions,
+                transactions: monthTransactions,
                 month: selectedDate,
                 currencyCode: currencyCode,
                 format: format
@@ -100,8 +100,8 @@ extension TransactionsView {
         }
     }
 
-    func importRowsIntoStore() {
-        let drafts = importRows.map { row in
+    func importRowsIntoStore(excluding excluded: Set<UUID> = []) {
+        let drafts = importRows.filter { !excluded.contains($0.id) }.map { row in
             let group = row.groupName.flatMap { name in
                 budgetGroups.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
             } ?? selectedGroup

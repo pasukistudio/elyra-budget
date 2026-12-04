@@ -58,7 +58,9 @@ enum TransactionExportService {
                 calendar: calendar,
                 currencyCode: currencyCode
             )
-            guard let data = content.data(using: .utf8) else {
+            // The signature tells Excel that the file is UTF-8, so umlauts
+            // and "€" come out right.
+            guard let data = ("\u{FEFF}" + content).data(using: .utf8) else {
                 throw ExportError.csvEncodingFailed
             }
             try data.write(to: url, options: .atomic)
@@ -93,7 +95,7 @@ enum TransactionExportService {
                     exportDate(transaction.date),
                     protectFromFormulaInjection(transaction.title),
                     protectFromFormulaInjection(transaction.type.title),
-                    NSDecimalNumber(decimal: transaction.amount).stringValue,
+                    exportAmount(transaction.amount),
                     currencyCode,
                     protectFromFormulaInjection(transaction.budget?.name ?? ""),
                     protectFromFormulaInjection(transaction.effectiveGroup?.name ?? ""),
@@ -171,6 +173,18 @@ enum TransactionExportService {
         formatter.locale = Locale(identifier: "de_DE")
         formatter.dateFormat = "dd.MM.yyyy"
         return formatter.string(from: date)
+    }
+
+    /// Betrag für die CSV-Datei mit Dezimalkomma und ohne Tausenderpunkt,
+    /// z. B. "1234,50". Deutsches Excel liest ihn so als Zahl, und der
+    /// eigene Import liest ihn wieder ein.
+    nonisolated static func exportAmount(_ amount: Decimal) -> String {
+        amount.formatted(
+            .number
+                .locale(Locale(identifier: "de_DE"))
+                .grouping(.never)
+                .precision(.fractionLength(2))
+        )
     }
 
     /// Betrag mit Währung, z. B. "1.234,50 €".

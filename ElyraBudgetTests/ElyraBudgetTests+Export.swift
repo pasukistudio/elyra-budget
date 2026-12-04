@@ -43,7 +43,7 @@ extension ElyraBudgetTests {
         )
         let line = csv.split(separator: "\n")[1]
         #expect(line.contains("'=HYPERLINK"))
-        #expect(line.contains(";-5;"))
+        #expect(line.contains(";-5,00;"))
         #expect(line.contains("'@a"))
     }
 }
