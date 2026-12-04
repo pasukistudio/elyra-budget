@@ -732,7 +732,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, repo: Repository, onClos
         FormSection("Standardbudget", footer = "Dieses Budget gilt automatisch für Monate ohne eigene Anpassung.") {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 17.dp, end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Jeden Monat automatisch", Modifier.weight(1f))
-                Box(Modifier.width(120.dp)) {
+                Box(Modifier.width(160.dp)) {
                     FormTextField(budget, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) budget = t }, "Kein Kontingent", keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
                 }
                 Text("€", color = grey)
@@ -742,7 +742,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, repo: Repository, onClos
             FormSection("Budget diesen Monat", footer = "Dieser Betrag gilt nur für ${monthTitle(month)}. In allen anderen Monaten wird das Standardbudget verwendet.") {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 17.dp, end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Individueller Betrag für ${monthTitle(month)}", Modifier.weight(1f))
-                    Box(Modifier.width(90.dp)) {
+                    Box(Modifier.width(130.dp)) {
                         FormTextField(override, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) override = t }, "Standard", keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
                     }
                     Text("€", color = grey)
