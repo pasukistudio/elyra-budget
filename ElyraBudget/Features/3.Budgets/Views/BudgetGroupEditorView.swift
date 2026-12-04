@@ -81,6 +81,10 @@ struct BudgetGroupEditorView: View {
                         TextField("Kein Kontingent", value: $standardMonthlyBudget, format: .number.precision(.fractionLength(0 ... 2)))
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 130)
+                            #if os(iOS)
+                            .keyboardType(.decimalPad)
+                            #endif
+                            .accessibilityLabel("Jeden Monat automatisch")
                         Text(currencySymbol)
                             .foregroundStyle(.secondary)
                     }
@@ -102,6 +106,10 @@ struct BudgetGroupEditorView: View {
                         )
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 130)
+                        #if os(iOS)
+                        .keyboardType(.decimalPad)
+                        #endif
+                        .accessibilityLabel("Individueller Betrag für \(monthTitle)")
                         Text(currencySymbol)
                             .foregroundStyle(.secondary)
                     }
