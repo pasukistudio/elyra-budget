@@ -138,6 +138,25 @@ class SupabaseBackend(private val auth: AuthService) : SyncBackend {
         }
     }
 
+    override suspend fun versions(ids: List<String>, table: Table): Map<String, String> {
+        val result = mutableMapOf<String, String>()
+        // Die IDs stehen in der Adresse, also in Portionen.
+        for (portion in ids.chunked(SyncEngine.DELETION_PORTION)) {
+            val text = call {
+                Request.Builder().url(url("/rest/v1/${table.raw}") {
+                    addQueryParameter("select", "id,updated_at")
+                    addQueryParameter("id", "in.(${portion.joinToString(",")})")
+                }).get().build()
+            }
+            for (row in parseRows(text)) {
+                val id = row.str("id") ?: continue
+                val version = row.str("updated_at") ?: continue
+                result[id] = version
+            }
+        }
+        return result
+    }
+
     override suspend fun accountRow(table: AccountTable): Row? {
         val user = auth.session?.userId ?: throw SyncException("Nicht angemeldet.")
         val text = call {

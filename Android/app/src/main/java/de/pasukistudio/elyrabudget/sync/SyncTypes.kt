@@ -15,6 +15,11 @@ interface SyncBackend {
     suspend fun uploadReceipt(data: ByteArray, path: String)
     suspend fun downloadReceipt(path: String): ByteArray?
     suspend fun deleteReceipts(paths: List<String>)
+    /**
+     * Serverzeit der letzten Änderung (`updated_at`) dieser Zeilen, nach ID. Zeilen,
+     * die der Server nicht hat, fehlen im Ergebnis.
+     */
+    suspend fun versions(ids: List<String>, table: Table): Map<String, String>
     suspend fun accountRow(table: AccountTable): Row?
     suspend fun saveAccountRow(values: Map<String, String>, table: AccountTable)
 }
@@ -45,6 +50,10 @@ data class SyncState(
         val receipts: MutableMap<String, String> = mutableMapOf(),
         /** Pfade, die sich nicht hochladen lassen; sie werden nicht bei jedem Abgleich erneut versucht. */
         val unsendable: MutableSet<String> = mutableSetOf(),
+        /** "tabelle/zeile" zu `updated_at` der Zeile, wie der Server sie zuletzt zeigte. */
+        val versions: MutableMap<String, String> = mutableMapOf(),
+        /** "tabelle/zeile" zu dem Zeitpunkt (Millisekunden), an dem dieses Gerät eine noch nicht hochgeladene Änderung zuerst bemerkte, etwa offline. */
+        val changedAt: MutableMap<String, Long> = mutableMapOf(),
         /** Auf diesem Gerät behalten, aber nicht mehr abgleichen, bis der Server den Bereich wieder nennt. */
         var detached: Boolean = false,
         /** Die Person hat bestätigt, dass bis zu so viele Löschungen auf einmal zum Server dürfen; der nächste Upload verbraucht es. */
@@ -66,6 +75,8 @@ data class SyncReport(
     val heldDeletions: MutableList<HeldDeletions> = mutableListOf(),
     /** Belege, die der Server nicht annimmt; sie bleiben auf dem Gerät. */
     var skippedReceipts: Int = 0,
+    /** Lokale Änderungen, die nicht hochgeladen wurden, weil der Server eine neuere Fassung hat. */
+    var supersededLocally: Int = 0,
 )
 
 /** Der Server nimmt diese Datei nicht, etwa weil der Bereich keinen Platz für Belege mehr hat. */
