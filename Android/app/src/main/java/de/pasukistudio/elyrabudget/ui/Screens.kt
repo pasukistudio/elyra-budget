@@ -58,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import de.pasukistudio.elyrabudget.data.MonthlyBudgetStatus
 import de.pasukistudio.elyrabudget.data.Repository
 import de.pasukistudio.elyrabudget.data.Snapshot
 import de.pasukistudio.elyrabudget.data.Tx
@@ -144,13 +145,16 @@ fun OverviewScreen(
         households.fold(BigDecimal.ZERO) { sum, h -> sum + snapshot.used(h.id, month) }
     }
     val available = limit - used
-    val progress = if (limit.signum() > 0) used.toDouble() / limit.toDouble() else 0.0
+    val progress = if (limit.signum() > 0) (used.toDouble() / limit.toDouble()).coerceIn(0.0, 1.0) else 0.0
     val green = (households.singleOrNull()?.greenThreshold ?: 70) / 100.0
     val orange = (households.singleOrNull()?.orangeThreshold ?: 100) / 100.0
-    val title = when {
-        progress < green -> "Im grünen Bereich"
-        progress < orange -> "Achte auf dein Budget"
-        else -> "Budget überschritten"
+    val status = MonthlyBudgetStatus.resolve(used, limit, green, orange)
+    val title = when (status) {
+        MonthlyBudgetStatus.NO_LIMIT -> "Kein Monatslimit"
+        MonthlyBudgetStatus.GREEN -> "Im grünen Bereich"
+        MonthlyBudgetStatus.ORANGE, MonthlyBudgetStatus.WARNING -> "Achte auf dein Budget"
+        MonthlyBudgetStatus.EXHAUSTED -> "Budget ausgeschöpft"
+        MonthlyBudgetStatus.EXCEEDED -> "Budget überschritten"
     }
     val budgets = snapshot.budgets.filter { b -> !b.isArchived && households.any { it.id == b.householdId } }
         .map { it to snapshot.budgetUsage(it.id, month) }
@@ -182,7 +186,7 @@ fun OverviewScreen(
             }
         }
         item {
-            val tone = Ios.status(progress, green, orange)
+            val tone = Ios.status(status)
             val single = households.singleOrNull()
             val pager = androidx.compose.foundation.pager.rememberPagerState { 2 }
             val spend = snapshot.budgets.filter { b -> !b.isArchived && households.any { it.id == b.householdId } }

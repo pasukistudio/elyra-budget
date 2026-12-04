@@ -301,20 +301,24 @@ data class Snapshot(
     fun effectiveMonthlyBudget(household: Household, month: YearMonth): BigDecimal {
         val configured = monthlyBudget(household, month)
         if (configured.signum() > 0) return configured
-        return budgets.filter { it.householdId == household.id && !it.isArchived }
+        return budgets.filter { it.householdId == household.id && countsTowardsLimit(it, month) }
             .fold(BigDecimal.ZERO) { sum, b -> sum + b.limit }
     }
+
+    /**
+     * Ob das Limit eines Budgets in den Monat zählt. Ein archiviertes Budget zählt weiter
+     * in Monaten mit eigenen Buchungen, damit das Archivieren die Vergangenheit nicht verschiebt.
+     * (Anders als iOS kennt Android das Archivierungsdatum nicht und zählt nicht bis dahin.)
+     */
+    fun countsTowardsLimit(budget: Budget, month: YearMonth): Boolean =
+        !budget.isArchived || transactions.any { it.budgetId == budget.id && YearMonth.from(it.date) == month }
 
     fun used(householdId: String?, month: YearMonth): BigDecimal =
         transactions.filter { (householdId == null || it.householdId == householdId) && YearMonth.from(it.date) == month }
             .fold(BigDecimal.ZERO) { sum, t -> sum + impact(t) }
 
     /** Fixkosten-Buchungen zählen nicht, wenn das Budget sie ausnimmt. */
-    fun impact(t: Tx): BigDecimal {
-        val budget = budget(t.budgetId)
-        if (budget != null && !budget.includesFixedCosts && t.fixedCostId != null) return BigDecimal.ZERO
-        return t.impact
-    }
+    fun impact(t: Tx): BigDecimal = budget(t.budgetId).impact(t)
 
     fun budgetUsage(budgetId: String, month: YearMonth): BigDecimal =
         transactions.filter { it.budgetId == budgetId && YearMonth.from(it.date) == month }
