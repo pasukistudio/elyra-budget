@@ -141,6 +141,7 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
         }
     }
 
+    val currencyCode = LocalCurrency.current
     fun export(pdf: Boolean) {
         vm.requirePro(if (pdf) "PDF-Export" else "CSV-Export") {
             scope.launch {
@@ -148,9 +149,9 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
                     runCatching {
                         val zone = ZoneId.systemDefault()
                         if (pdf) {
-                            TransactionPdf.render(shown, monthTitle(month), zone)
+                            TransactionPdf.render(shown, monthTitle(month), zone, currencyCode)
                         } else {
-                            TransactionCsv.export(shown, snapshot, zone).toByteArray(Charsets.UTF_8)
+                            TransactionCsv.export(shown, snapshot, zone, currencyCode).toByteArray(Charsets.UTF_8)
                         }
                     }
                 }

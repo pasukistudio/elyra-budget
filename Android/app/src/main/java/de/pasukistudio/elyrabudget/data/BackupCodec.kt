@@ -33,6 +33,8 @@ data class BackupProfile(
     val appearance: String = "system",
     val accent: String = "blue",
     val customHex: String = "#007AFF",
+    /** `null`, wenn die Sicherung keine bekannte Währung enthält. */
+    val currency: String? = null,
 )
 
 /** Das Ergebnis des Lesens: fertige Zeilen, Belege nach Serverpfad und die Einstellungen. */
@@ -84,7 +86,7 @@ object BackupCodec {
                         "appearanceRawValue" to JsonPrimitive(profile.appearance),
                         "accentColorRawValue" to JsonPrimitive(profile.accent),
                         "customAccentHex" to JsonPrimitive(profile.customHex),
-                        "currencyRawValue" to JsonPrimitive("EUR"),
+                        "currencyRawValue" to JsonPrimitive(Currencies.valid(profile.currency) ?: Currencies.DEFAULT),
                         "greenBudgetThreshold" to JsonPrimitive(70),
                         "orangeBudgetThreshold" to JsonPrimitive(100),
                         "budgetNotificationsEnabled" to JsonPrimitive(true),
@@ -494,6 +496,8 @@ object BackupCodec {
                 appearance = it.text("appearanceRawValue")?.takeIf(String::isNotEmpty) ?: "system",
                 accent = it.text("accentColorRawValue")?.takeIf(String::isNotEmpty) ?: "blue",
                 customHex = it.text("customAccentHex")?.takeIf(String::isNotEmpty) ?: "#007AFF",
+                // Eine unbekannte Währung der Sicherung gilt nicht; die Einstellung bleibt dann.
+                currency = Currencies.valid(it.text("currencyRawValue")),
             )
         }
         return BackupPlan(out, receipts, profile)

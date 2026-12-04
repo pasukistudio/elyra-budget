@@ -15,7 +15,7 @@ class BackupService(
         return BackupCodec.export(
             store = store,
             receipt = receipts::read,
-            profile = BackupProfile(values.name, values.appearance, values.accent, values.customHex),
+            profile = BackupProfile(values.name, values.appearance, values.accent, values.customHex, values.currency),
             zone = zone(),
         )
     }
@@ -33,7 +33,7 @@ class BackupService(
         receipts.clear()
         for ((path, data) in plan.receipts) receipts.write(path, data)
         plan.profile?.let { profile ->
-            settings.update { copy(name = profile.name, appearance = profile.appearance, accent = profile.accent, customHex = profile.customHex) }
+            settings.update { copy(name = profile.name, appearance = profile.appearance, accent = profile.accent, customHex = profile.customHex, currency = profile.currency ?: currency) }
         }
     }
 }
