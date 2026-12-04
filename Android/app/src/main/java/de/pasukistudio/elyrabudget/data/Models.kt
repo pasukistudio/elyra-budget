@@ -88,6 +88,8 @@ data class Tx(
     val receiptPath: String?,
     val savingsGoalId: String? = null,
     val savingsGoalOccurrence: LocalDate? = null,
+    /** Wann die Buchung angelegt wurde (`created_at` des Servers); null, solange sie nur lokal liegt. */
+    val createdAt: Instant? = null,
 ) {
     val hasReceipt: Boolean get() = receiptPath != null
     val date: LocalDate get() = bookedAt.localDate()
@@ -121,6 +123,7 @@ data class Tx(
             receiptPath = row.str("receipt_path"),
             savingsGoalId = row.str("savings_goal_id"),
             savingsGoalOccurrence = F.date(row.str("savings_goal_occurrence_date")),
+            createdAt = F.instant(row.str("created_at")),
         )
     }
 }

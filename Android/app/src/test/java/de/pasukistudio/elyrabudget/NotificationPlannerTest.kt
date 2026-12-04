@@ -40,10 +40,10 @@ class NotificationPlannerTest {
     private fun tx(
         id: String, amount: Int, day: LocalDate, type: TransactionType = TransactionType.EXPENSE, budgetId: String? = "b1",
         title: String = "Einkauf", fixedCostId: String? = null, goalId: String? = null, goalDay: LocalDate? = null,
-        fixedDay: LocalDate? = null,
+        fixedDay: LocalDate? = null, createdAt: java.time.Instant? = null,
     ) = Tx(
         id, "h", budgetId, title, BigDecimal(amount), day.atTime(10, 0).atZone(zone).toInstant(), "", type,
-        fixedCostId, fixedDay, null, null, null, savingsGoalId = goalId, savingsGoalOccurrence = goalDay,
+        fixedCostId, fixedDay, null, null, null, savingsGoalId = goalId, savingsGoalOccurrence = goalDay, createdAt = createdAt,
     )
 
     private fun cost(
@@ -122,17 +122,34 @@ class NotificationPlannerTest {
         assertEquals(now, one.at)
 
         val s100 = s.copy(transactions = listOf(tx("t1", 120, now.toLocalDate())))
-        assertEquals(listOf(70, 100), plan(s100, now).titled("Budgetwarnung").map { it.body.substringAfter("hat ").substringBefore(" %").toInt() })
+        // Beide Schwellen zugleich: nur die höhere.
+        assertEquals(listOf(100), plan(s100, now).titled("Budgetwarnung").map { it.body.substringAfter("hat ").substringBefore(" %").toInt() })
     }
 
-    @Test fun budgetWarningOncePerDayAndThreshold() {
+    @Test fun budgetWarningOncePerThresholdAndMonth() {
         val now = at(2026, 12, 10)
         val s = Snapshot(households = listOf(area), budgets = listOf(budget()), transactions = listOf(tx("t1", 120, now.toLocalDate())))
-        val first = plan(s, now).titled("Budgetwarnung")
-        val done = first.mapNotNull { it.onceKey }.toSet()
+        val first = plan(s, now).titled("Budgetwarnung").single()
+        assertEquals("budget.b1.2026-12.100", first.onceKey)
+        val done = setOf(first.onceKey!!)
+        // Später am selben Monat und an anderen Tagen kommt nichts mehr, auch nicht die niedrigere Schwelle.
         assertTrue(plan(s, now, done = done).titled("Budgetwarnung").isEmpty())
-        // Am nächsten Tag wieder.
-        assertEquals(2, plan(s, now.plusDays(1), done = done).titled("Budgetwarnung").size)
+        assertTrue(plan(s, now.plusDays(5), done = done).titled("Budgetwarnung").isEmpty())
+        // Im nächsten Monat gilt es neu (hier ohne Ausgaben: nichts).
+        val january = Snapshot(households = listOf(area), budgets = listOf(budget()), transactions = listOf(tx("t2", 120, LocalDate.of(2027, 1, 3))))
+        assertEquals(1, plan(january, at(2027, 1, 4), done = done).titled("Budgetwarnung").size)
+    }
+
+    @Test fun budgetWarningHigherThresholdWinsAndLowerOneStillOpen() {
+        val now = at(2026, 12, 10)
+        fun spent(amount: Int) = Snapshot(households = listOf(area), budgets = listOf(budget()), transactions = listOf(tx("t", amount, now.toLocalDate())))
+        // 70 % gezeigt, später 100 % erreicht: die 100 kommt.
+        val after = plan(spent(110), now, done = setOf("budget.b1.2026-12.70")).titled("Budgetwarnung").single()
+        assertEquals("budget.b1.2026-12.100", after.onceKey)
+        // 100 % gezeigt: die 70 meldet sich nicht nachträglich.
+        assertTrue(plan(spent(110), now, done = setOf("budget.b1.2026-12.100")).titled("Budgetwarnung").isEmpty())
+        // Der Schlüssel der alten Version (mit Tag) zählt im selben Monat.
+        assertTrue(plan(spent(80), now, done = setOf("budget.b1.2026-12-3.70")).titled("Budgetwarnung").isEmpty())
     }
 
     @Test fun budgetWarningUsesAreaThresholdsAndSkipsArchivedAndUnlimited() {
@@ -312,22 +329,57 @@ class NotificationPlannerTest {
 
     // MARK: Ungewöhnliche Ausgabe
 
+    /** Zehn Ausgaben im Vormonat, je `amount`. */
+    private fun history(amount: Int, count: Int = 10) = (1..count).map { tx("h$it", amount, LocalDate.of(2026, 11, it)) }
+
+    private fun fresh(now: LocalDateTime) = now.minusHours(2).atZone(zone).toInstant()
+
     @Test fun unusualExpenseThreshold() {
         val now = at(2026, 12, 10)
-        val history = (1..4).map { tx("h$it", 30, LocalDate.of(2026, 11, it)) } // Schnitt 30 -> Schwelle 100
         val today = now.toLocalDate()
-        val s = Snapshot(households = listOf(area), transactions = history + tx("big", 100, today, title = "Fernseher") + tx("small", 99, today))
+        // Schnitt 30, 90-%-Perzentil 30: Schwelle 60.
+        val s = Snapshot(
+            households = listOf(area),
+            transactions = history(30) + tx("big", 61, today, title = "Fernseher", createdAt = fresh(now)) + tx("small", 60, today, createdAt = fresh(now)),
+        )
         val item = plan(s, now).titled("Ungewöhnlich hohe Ausgabe").single()
         assertEquals("Fernseher ist deutlich höher als deine üblichen Ausgaben.", item.body)
         assertTrue(plan(s, now, done = setOf(item.onceKey!!)).titled("Ungewöhnlich hohe Ausgabe").isEmpty())
     }
 
-    @Test fun unusualExpenseUsesDoubleAverage() {
+    @Test fun unusualExpenseNeedsTenEarlierExpenses() {
         val now = at(2026, 12, 10)
-        val history = (1..4).map { tx("h$it", 200, LocalDate.of(2026, 11, it)) } // Schnitt 200 -> Schwelle 400
         val today = now.toLocalDate()
-        val s = Snapshot(households = listOf(area), transactions = history + tx("a", 399, today) + tx("b", 400, today))
+        val big = tx("big", 900, today, createdAt = fresh(now))
+        assertTrue(plan(Snapshot(households = listOf(area), transactions = history(30, 9) + big), now).titled("Ungewöhnlich hohe Ausgabe").isEmpty())
+        assertEquals(1, plan(Snapshot(households = listOf(area), transactions = history(30, 10) + big), now).titled("Ungewöhnlich hohe Ausgabe").size)
+        // Älter als sechs Monate zählt nicht zur Vorgeschichte.
+        val old = (1..10).map { tx("o$it", 30, LocalDate.of(2026, 5, it)) }
+        assertTrue(plan(Snapshot(households = listOf(area), transactions = old + big), now).titled("Ungewöhnlich hohe Ausgabe").isEmpty())
+    }
+
+    @Test fun unusualExpenseUsesDoubleAverageOrPercentile() {
+        val now = at(2026, 12, 10)
+        val today = now.toLocalDate()
+        // Schnitt 200 -> Schwelle 400.
+        val s = Snapshot(households = listOf(area), transactions = history(200) + tx("a", 400, today, createdAt = fresh(now)) + tx("b", 401, today, createdAt = fresh(now)))
         assertEquals(listOf("unusual-expense-b"), plan(s, now).titled("Ungewöhnlich hohe Ausgabe").map { it.id })
+        // Neun Kleine und ein Ausreißer: Schnitt 28, Perzentil (Index 9) 190 liegt über 2 × Schnitt.
+        val skewed = (1..9).map { tx("k$it", 10, LocalDate.of(2026, 11, it)) } + tx("x", 190, LocalDate.of(2026, 11, 20))
+        val s2 = Snapshot(households = listOf(area), transactions = skewed + tx("a", 190, today, createdAt = fresh(now)) + tx("b", 191, today, createdAt = fresh(now)))
+        assertEquals(listOf("unusual-expense-b"), plan(s2, now).titled("Ungewöhnlich hohe Ausgabe").map { it.id })
+    }
+
+    @Test fun unusualExpenseOnlyForNewBookings() {
+        val now = at(2026, 12, 10)
+        val today = now.toLocalDate()
+        val old = now.minusDays(4).atZone(zone).toInstant()
+        val recent = now.minusDays(2).atZone(zone).toInstant()
+        val s = Snapshot(
+            households = listOf(area),
+            transactions = history(30) + tx("old", 900, today, createdAt = old) + tx("new", 900, today, createdAt = recent) + tx("local", 900, today),
+        )
+        assertEquals(setOf("unusual-expense-new", "unusual-expense-local"), plan(s, now).titled("Ungewöhnlich hohe Ausgabe").map { it.id }.toSet())
     }
 
     @Test fun unusualExpenseIgnoresFixedCostsSavingsIncomeAndOtherMonths() {
@@ -335,13 +387,13 @@ class NotificationPlannerTest {
         val today = now.toLocalDate()
         val s = Snapshot(
             households = listOf(area),
-            transactions = listOf(
+            transactions = history(30) + listOf(
                 tx("f", 900, today, fixedCostId = "c1"), tx("g", 900, today, goalId = "g1"),
                 tx("i", 900, today, type = TransactionType.INCOME), tx("o", 900, LocalDate.of(2026, 11, 30)),
             ),
         )
         assertTrue(plan(s, now).titled("Ungewöhnlich hohe Ausgabe").isEmpty())
-        assertTrue(plan(s.copy(transactions = listOf(tx("x", 900, today))), now, NotifyConfig()).titled("Ungewöhnlich hohe Ausgabe").isEmpty())
+        assertTrue(plan(s.copy(transactions = s.transactions + tx("x", 900, today)), now, NotifyConfig()).titled("Ungewöhnlich hohe Ausgabe").isEmpty())
     }
 
     // MARK: Tagesüberblick
@@ -352,12 +404,74 @@ class NotificationPlannerTest {
         val item = plan(s, now).titled("Dein Tagesüberblick").single()
         assertEquals(at(2026, 12, 2, 18), item.at)
         assertEquals("Heute: 2 Buchungen, Ausgaben ${NotificationPlanner.money(BigDecimal(10))}.", item.body)
-        assertEquals(at(2026, 12, 3, 18), plan(s, at(2026, 12, 2, 19)).titled("Dein Tagesüberblick").single().at)
+        assertTrue(plan(s, at(2026, 12, 2, 19)).titled("Dein Tagesüberblick").isEmpty())
         assertTrue(plan(s.copy(transactions = emptyList()), now).titled("Dein Tagesüberblick").isEmpty())
         assertTrue(plan(s, now, NotifyConfig()).titled("Dein Tagesüberblick").isEmpty())
     }
 
-    // MARK: Vorgaben
+    // MARK: Ruhezeiten für alle Arten
+
+    @Test fun quietHoursApplyToEveryKind() {
+        // Ruhezeit 8 bis 12: die 9-Uhr-Erinnerungen warten bis 12 Uhr.
+        val c = all.copy(quietStart = 8, quietEnd = 12)
+        val now = at(2026, 12, 2, 6)
+        val s = Snapshot(
+            households = listOf(area), fixedCosts = listOf(cost()),
+            goals = listOf(goal(target = null, automatic = true, amount = 50, anchor = LocalDate.of(2026, 12, 10))),
+        )
+        assertEquals(at(2026, 12, 15, 12), plan(s, now, c).titled("Fixkosten fällig").first().at)
+        assertEquals(at(2026, 12, 10, 12), plan(s, now, c).titled("Sparbeitrag steht an").first().at)
+        assertEquals(at(2027, 1, 1, 12), plan(Snapshot(), now, c).titled("Neuer Monat, neues Budget").single().at)
+        // Ohne Ruhezeiten bleibt es bei 9 Uhr.
+        assertEquals(at(2026, 12, 15, 9), plan(s, now, c.copy(quietEnabled = false)).titled("Fixkosten fällig").first().at)
+        // Tagesüberblick um 18 Uhr in einer Ruhezeit 17 bis 20: 20 Uhr.
+        val digest = Snapshot(households = listOf(area), transactions = listOf(tx("a", 10, now.toLocalDate())))
+        assertEquals(at(2026, 12, 2, 20), plan(digest, at(2026, 12, 2, 12), all.copy(quietStart = 17, quietEnd = 20)).titled("Dein Tagesüberblick").single().at)
+    }
+
+    // MARK: Tagesüberblick nach 18 Uhr, Rückerstattungen
+
+    @Test fun dailyDigestIsDroppedAfterSixAndWhenQuietHoursPushItToTomorrow() {
+        val day = at(2026, 12, 2).toLocalDate()
+        val s = Snapshot(households = listOf(area), transactions = listOf(tx("a", 10, day)))
+        assertTrue(plan(s, at(2026, 12, 2, 18)).titled("Dein Tagesüberblick").isEmpty())
+        assertTrue(plan(s, at(2026, 12, 2, 19)).titled("Dein Tagesüberblick").isEmpty())
+        // Ruhezeit 17 bis 7 schiebt 18 Uhr auf morgen früh: entfällt für heute.
+        assertTrue(plan(s, at(2026, 12, 2, 12), all.copy(quietStart = 17, quietEnd = 7)).titled("Dein Tagesüberblick").isEmpty())
+    }
+
+    @Test fun summariesSubtractRefunds() {
+        val day = LocalDate.of(2026, 12, 2)
+        val s = Snapshot(
+            households = listOf(area),
+            transactions = listOf(tx("a", 50, day), tx("r", 20, day, type = TransactionType.REFUND)),
+        )
+        assertEquals("Heute: 2 Buchungen, Ausgaben ${NotificationPlanner.money(BigDecimal(30))}.", plan(s, at(2026, 12, 2, 12)).titled("Dein Tagesüberblick").single().body)
+        // Mehr Rückerstattungen als Ausgaben: nicht unter 0.
+        val more = s.copy(transactions = listOf(tx("a", 10, day), tx("r", 20, day, type = TransactionType.REFUND)))
+        assertEquals("Heute: 2 Buchungen, Ausgaben ${NotificationPlanner.money(BigDecimal.ZERO)}.", plan(more, at(2026, 12, 2, 12)).titled("Dein Tagesüberblick").single().body)
+        val november = LocalDate.of(2026, 11, 5)
+        val month = Snapshot(households = listOf(area), transactions = listOf(tx("a", 50, november), tx("r", 20, november, type = TransactionType.REFUND)))
+        assertEquals(
+            "Letzten Monat: Ausgaben ${NotificationPlanner.money(BigDecimal(30))}, Einnahmen ${NotificationPlanner.money(BigDecimal.ZERO)}.",
+            plan(month, at(2026, 12, 1, 12)).titled("Dein Monatsüberblick").single().body,
+        )
+    }
+
+    // MARK: Pause
+
+    @Test fun pausedFixedCostKeepsRemindersAfterThePause() {
+        val now = at(2026, 12, 2)
+        val paused = cost(paused = true).copy(pauseUntil = LocalDate.of(2027, 2, 10))
+        val items = plan(Snapshot(households = listOf(area), fixedCosts = listOf(paused)), now).titled("Fixkosten fällig")
+        // 15.12., 15.1. und 15.2. liegen in der Pause (bis 10.2.): erst der 15.2. ist wieder dran.
+        assertEquals(at(2027, 2, 15, 9), items.first().at)
+        val dueAfter = items.map { it.at.toLocalDate() }
+        assertFalse(LocalDate.of(2027, 1, 15) in dueAfter)
+        assertTrue(items.size >= 9)
+    }
+
+
 
     @Test fun defaultsMatchIos() {
         val d = NotifyConfig()
