@@ -52,6 +52,14 @@ final class CloudKitShareAppDelegate: NSObject, UIApplicationDelegate {
     }
 
     static func accept(metadata: CKShare.Metadata) {
+        #if ACCOUNT
+        // After the switch nothing comes from iCloud any more. Accepting would
+        // join the old share without anything showing up in the app.
+        guard OldICloudInvitation.accepts(iCloudEnded: SwitchStage.isICloudEnded()) else {
+            NotificationCenter.default.post(name: OldICloudInvitation.declined, object: nil)
+            return
+        }
+        #endif
         guard let recordID = metadata.hierarchicalRootRecordID else {
             AppLogger.persistence.error("CloudKit-Bereich enthält keine Root-Record-ID.")
             return
