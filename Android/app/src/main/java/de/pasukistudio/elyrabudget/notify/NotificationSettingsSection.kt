@@ -1,7 +1,13 @@
 package de.pasukistudio.elyrabudget.notify
 
 import android.Manifest
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.Settings
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -29,8 +35,21 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.draw.clip
+import androidx.core.app.ActivityCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -80,7 +99,26 @@ fun NotificationSettingsSection(vm: AppViewModel) {
     val prefs = vm.settings.notifications
     val config by prefs.values.collectAsState()
     val context = LocalContext.current
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    var permission by remember { mutableStateOf(readPermission(context)) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permission = readPermission(context) }
+
+    fun askPermission() {
+        markAsked(context)
+        launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    // Beim Öffnen und bei der Rückkehr in die App neu lesen, etwa aus den Systemeinstellungen.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                NotificationScheduler.onForeground()
+                permission = readPermission(context)
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
 
     // Beim Einschalten die Berechtigung erfragen (ab Android 13), wie `requestPermission` auf iOS.
     fun toggle(value: Boolean, change: NotifyConfig.(Boolean) -> NotifyConfig) {
@@ -90,12 +128,29 @@ fun NotificationSettingsSection(vm: AppViewModel) {
             if (Build.VERSION.SDK_INT >= 33 &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             ) {
-                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                askPermission()
             }
         }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        permission.hint?.let { hint ->
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Filled.NotificationsOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(hint, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                }
+                if (permission == NotificationPermission.DENIED) {
+                    OutlinedButton(onClick = { openSystemSettings(context) }) { Text("Einstellungen öffnen") }
+                } else {
+                    OutlinedButton(onClick = ::askPermission) { Text("Benachrichtigungen erlauben") }
+                }
+            }
+        }
         SwitchRow("Budgetwarnungen und Monatsstart", config.budget) { toggle(it) { v -> copy(budget = v) } }
         SwitchRow("Sparbeiträge", config.savingsContribution) { toggle(it) { v -> copy(savingsContribution = v) } }
         SwitchRow("Abgleichfehler", config.syncError) { toggle(it) { v -> copy(syncError = v) } }
@@ -118,6 +173,43 @@ fun NotificationSettingsSection(vm: AppViewModel) {
             "Fixkosten-Erinnerungen werden direkt bei der jeweiligen Fixkostenregel gesteuert.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+private const val PERMISSION_PREFS = "notify_permission"
+private const val KEY_ASKED = "asked"
+
+private fun markAsked(context: Context) {
+    context.getSharedPreferences(PERMISSION_PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ASKED, true).apply()
+}
+
+private fun Context.findActivity(): Activity? {
+    var current: Context? = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return null
+}
+
+private fun readPermission(context: Context): NotificationPermission {
+    val sdk = Build.VERSION.SDK_INT
+    val granted = sdk < 33 ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    val asked = context.getSharedPreferences(PERMISSION_PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ASKED, false)
+    val rationale = sdk >= 33 && context.findActivity()?.let {
+        ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.POST_NOTIFICATIONS)
+    } == true
+    return NotificationPermission.resolve(NotificationScheduler.canPost(context), sdk, granted, asked, rationale)
+}
+
+private fun openSystemSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
     }
 }
 

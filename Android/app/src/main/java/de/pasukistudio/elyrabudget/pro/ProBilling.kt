@@ -45,8 +45,13 @@ data class BillingState(
     /** Falsch, wenn dieses Gerät keine Käufe zulässt, etwa ohne Play Store. */
     val available: Boolean = true,
     val error: String? = null,
+    /** Warum die Angebote nicht geladen werden konnten; die Seite zeigt es mit "Erneut versuchen". */
+    val loadError: String? = null,
+    /** Was das Wiederherstellen fand, bis es bestätigt wird. */
+    val restoreMessage: String? = null,
 ) {
     val selectedProduct: ProProduct? get() = products[selected]
+    val offerState: ProOfferState get() = ProOffer.state(isLoading, selectedProduct != null, loadError)
 }
 
 /**
@@ -97,6 +102,8 @@ class ProBilling(
 
     fun clearError() = _state.update { it.copy(error = null) }
 
+    fun clearRestoreMessage() = _state.update { it.copy(restoreMessage = null) }
+
     private fun fail(message: String) = _state.update { it.copy(error = message) }
 
     // MARK: - Verbindung
@@ -130,10 +137,13 @@ class ProBilling(
 
     suspend fun loadProducts() {
         val current = _state.value
-        if (current.products.isNotEmpty() || current.isLoading) return
-        _state.update { it.copy(isLoading = true) }
+        if (current.products.size >= ProPlan.entries.size || current.isLoading) return
+        _state.update { it.copy(isLoading = true, loadError = null) }
         try {
-            if (!connect()) return
+            if (!connect()) {
+                _state.update { it.copy(loadError = ProOffer.DEVICE_UNAVAILABLE) }
+                return
+            }
             val subscriptions = query(BillingClient.ProductType.SUBS, ProPlan.entries.filter { it.isSubscription })
             val oneTime = query(BillingClient.ProductType.INAPP, ProPlan.entries.filter { !it.isSubscription })
             val loaded = buildMap {
@@ -161,15 +171,11 @@ class ProBilling(
                 else ProPlan.entries.firstOrNull { loaded.containsKey(it) } ?: state.selected
                 state.copy(products = loaded, selected = selected)
             }
-            if (loaded.isEmpty() && subscriptions != null && oneTime != null) {
-                fail("Die Pro-Angebote sind derzeit nicht verfügbar. Bitte versuche es später erneut.")
-            } else if (subscriptions == null && oneTime == null) {
-                fail("Die Pro-Angebote sind derzeit nicht verfügbar. Bitte versuche es später erneut.")
-            }
+            if (loaded.isEmpty()) _state.update { it.copy(loadError = ProOffer.UNAVAILABLE_MESSAGE) }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            fail(error.message ?: "Die Pro-Angebote sind derzeit nicht verfügbar. Bitte versuche es später erneut.")
+            _state.update { it.copy(loadError = ProOffer.UNAVAILABLE_MESSAGE) }
         } finally {
             _state.update { it.copy(isLoading = false) }
         }
@@ -239,7 +245,7 @@ class ProBilling(
     fun purchase(activity: Activity, plan: ProPlan = _state.value.selected) {
         val product = _state.value.products[plan]
         if (product == null) {
-            fail("Das Pro-Angebot ist derzeit nicht verfügbar.")
+            fail(ProOffer.UNAVAILABLE_MESSAGE)
             return
         }
         scope.launch {
@@ -286,28 +292,29 @@ class ProBilling(
 
     // MARK: - Wiederherstellen
 
+    private fun say(message: String) = _state.update { it.copy(restoreMessage = message) }
+
     /** Google Play kennt die Käufe des Kontos; eine neue Abfrage stellt sie wieder her. */
     suspend fun restorePurchases() {
         if (_state.value.isRestoring) return
         _state.update { it.copy(isRestoring = true) }
         try {
             if (!connect()) {
-                fail(UNAVAILABLE)
+                say(ProOffer.restoreMessage(entitled, ProOffer.DEVICE_UNAVAILABLE))
                 return
             }
             val subscriptions = purchases(BillingClient.ProductType.SUBS)
             val oneTime = purchases(BillingClient.ProductType.INAPP)
             apply(subscriptions, oneTime)
-            if (!entitled && (subscriptions == null || oneTime == null)) {
-                fail("Die Käufe konnten nicht abgerufen werden. Bitte versuche es später erneut.")
-            }
+            val failure = ProOffer.RESTORE_FAILED.takeIf { subscriptions == null || oneTime == null }
+            say(ProOffer.restoreMessage(entitled, failure.takeUnless { entitled }))
         } finally {
             _state.update { it.copy(isRestoring = false) }
         }
     }
 
     companion object {
-        const val UNAVAILABLE = "Käufe sind auf diesem Gerät nicht verfügbar"
+        const val UNAVAILABLE = ProOffer.DEVICE_UNAVAILABLE
         private const val KEY_ENTITLED = "entitled"
         private const val KEY_DEBUG = "debug_pro"
     }
