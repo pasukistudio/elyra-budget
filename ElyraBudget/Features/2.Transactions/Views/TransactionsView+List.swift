@@ -1,7 +1,5 @@
-import OSLog
 import SwiftData
 import SwiftUI
-import UniformTypeIdentifiers
 
 // Leere Ansicht, Buchungsliste, Gruppierung und Kontextmenü.
 extension TransactionsView {

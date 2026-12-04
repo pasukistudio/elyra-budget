@@ -205,16 +205,6 @@ struct CurrencyAmountTextField: UIViewRepresentable {
             return normalizedInteger + decimalSeparator + decimals
         }
 
-        private func moveCursorToIntegerEnd(in field: UITextField) {
-            guard let currentText = field.text else {
-                setCursor(in: field, offset: 0)
-                return
-            }
-            let separator = currentText.firstIndex(of: Character(decimalSeparator))
-            let offset = separator.map { currentText.distance(from: currentText.startIndex, to: $0) } ?? currentText.count
-            setCursor(in: field, offset: offset)
-        }
-
         private func moveCursorToFractionStart(in field: UITextField, text: String) {
             let offset = (text.firstIndex(of: Character(decimalSeparator)).map { text.distance(from: text.startIndex, to: $0) } ?? text.count) + 1
             setCursor(in: field, offset: offset)

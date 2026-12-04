@@ -1,4 +1,3 @@
-import OSLog
 import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
@@ -39,41 +38,6 @@ extension TransactionsView {
                 showingProUpgrade = true
             }
         }
-    }
-
-    var transactionToolsMenu: some View {
-        Menu {
-            Button {
-                export(format: .csv)
-            } label: {
-                Label("CSV exportieren", systemImage: "tablecells")
-            }
-            Button {
-                export(format: .pdf)
-            } label: {
-                Label("PDF exportieren", systemImage: "doc.richtext")
-            }
-            Divider()
-            Button {
-                beginImport()
-            } label: {
-                Label("CSV importieren", systemImage: "square.and.arrow.down")
-            }
-            Button {
-                if proAccess.hasPro {
-                    showingRecurringTransactions = true
-                } else {
-                    showingProUpgrade = true
-                }
-            } label: {
-                Label("Wiederkehrende Buchungen", systemImage: "arrow.triangle.2.circlepath")
-            }
-        } label: {
-            Label("Import / Export", systemImage: "arrow.up.arrow.down")
-                .labelStyle(.titleAndIcon)
-        }
-        .buttonStyle(.borderedProminent)
-        .accessibilityLabel("Import und Export")
     }
 
     func beginImport() {

@@ -1,9 +1,5 @@
-import CloudKit
 import Foundation
-import StoreKit
-import SwiftData
 import SwiftUI
-import os
 
 // iOS- und macOS-Layouts, Toolbars, Menüs und Navigation.
 extension ContentView {

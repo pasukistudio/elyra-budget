@@ -560,7 +560,4 @@ struct BudgetManagementView: View {
             saveErrorMessage = errorMessage
         }
     }
-
-    // MARK: - Währung
-
 }

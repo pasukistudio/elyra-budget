@@ -1,7 +1,6 @@
 import OSLog
 import SwiftData
 import SwiftUI
-import UniformTypeIdentifiers
 
 // Löschen und Bindings.
 extension TransactionsView {

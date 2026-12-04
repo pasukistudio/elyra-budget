@@ -9,7 +9,6 @@ import AppKit
 /// stays readable.
 enum BrandColor {
     static let lightHex = "#1D5C43"
-    static let darkHex = "#34A87A"
 
     static var color: Color {
         #if os(iOS)

@@ -1,5 +1,4 @@
 import Charts
-import SwiftData
 import SwiftUI
 
 // Berechnete Werte der Übersicht (Monatsbudget, Ausgaben, Schwellen).

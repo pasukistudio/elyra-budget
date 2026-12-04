@@ -1,6 +1,5 @@
 import SwiftData
 import SwiftUI
-import os
 
 struct BudgetGroupManagementView: View {
     @Binding var selectedGroup: BudgetGroup?

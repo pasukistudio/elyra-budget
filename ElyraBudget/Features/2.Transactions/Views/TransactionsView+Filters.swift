@@ -1,7 +1,4 @@
-import OSLog
-import SwiftData
 import SwiftUI
-import UniformTypeIdentifiers
 
 // Tages- und Budgetfilter inklusive Filterblatt.
 extension TransactionsView {

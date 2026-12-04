@@ -6,8 +6,6 @@
 //
 
 import Foundation
-import CloudKit
-import CoreData
 import SwiftData
 import Testing
 @testable import ElyraBudget

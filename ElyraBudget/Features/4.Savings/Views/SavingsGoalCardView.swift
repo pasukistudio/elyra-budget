@@ -1,6 +1,4 @@
-import SwiftData
 import SwiftUI
-import os
 
 struct SavingsGoalCardView: View {
     let goal: SavingsGoal

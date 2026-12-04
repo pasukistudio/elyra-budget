@@ -617,10 +617,3 @@ private extension Transaction {
         amount < 0 ? -amount : amount
     }
 }
-
-private extension Array where Element: Hashable {
-    func removingDuplicates() -> [Element] {
-        var seen = Set<Element>()
-        return filter { seen.insert($0).inserted }
-    }
-}

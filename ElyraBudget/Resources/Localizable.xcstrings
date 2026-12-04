@@ -107,13 +107,7 @@
     "0,00" : {
 
     },
-    "0,00 € von 23.000,00 €" : {
-
-    },
     "0%@00" : {
-
-    },
-    "16. Aug. 2026" : {
 
     },
     "Ab %lld:00 Uhr" : {
@@ -258,15 +252,6 @@
     "Beispielbuchung" : {
 
     },
-    "Beispielbudgets auswählen" : {
-
-    },
-    "Beispiele für Fixkosten" : {
-
-    },
-    "Beispiele für Sparziele" : {
-
-    },
     "Beleg" : {
 
     },
@@ -290,9 +275,6 @@
       }
     },
     "Benötigt bis zum Zieldatum" : {
-
-    },
-    "Bereich bearbeiten" : {
 
     },
     "Bereich konnte nicht geteilt werden" : {
@@ -340,9 +322,6 @@
     "Blau" : {
 
     },
-    "BMW S1000RR" : {
-
-    },
     "Buchung" : {
 
     },
@@ -359,9 +338,6 @@
 
     },
     "Buchungen aufrunden" : {
-
-    },
-    "Buchungen ausprobieren" : {
 
     },
     "Buchungen automatisch aufrunden?" : {
@@ -385,9 +361,6 @@
     "Budget archivieren" : {
 
     },
-    "Budget auswählen" : {
-
-    },
     "Budget bearbeiten" : {
 
     },
@@ -404,9 +377,6 @@
 
     },
     "Budget löschen?" : {
-
-    },
-    "Budget öffnen" : {
 
     },
     "Budget überschritten" : {
@@ -502,9 +472,6 @@
     "Datum" : {
 
     },
-    "Dein monatlicher Rahmen für alle Ausgaben." : {
-
-    },
     "Dein Monatsrahmen" : {
 
     },
@@ -517,9 +484,6 @@
           }
         }
       }
-    },
-    "Dein Name wird nur für die persönliche Begrüßung in der Übersicht verwendet." : {
-
     },
     "Deine Einnahmen und Ausgaben erscheinen hier." : {
 
@@ -539,16 +503,7 @@
     "Der Bereich %@ und alle darin enthaltenen Daten werden dauerhaft gelöscht." : {
 
     },
-    "Der letzte aktive Bereich kann nicht archiviert werden." : {
-
-    },
     "Der Wert gilt für diesen Monat. Andere Monate verwenden weiterhin ihren Standardwert." : {
-
-    },
-    "Detaillierte Prognosen" : {
-
-    },
-    "Detaillierte Sparprognosen sind in Pro verfügbar." : {
 
     },
     "Die App wartet auf den sicheren Import deiner bestehenden Daten. Es wurde noch nichts überschrieben." : {
@@ -581,25 +536,13 @@
     "Du kannst Budgets, Währung und weitere Einstellungen später jederzeit ändern." : {
 
     },
-    "Du kannst das Beispiel später jederzeit bearbeiten oder löschen." : {
-
-    },
     "Du kannst den Betrag später für jeden Monat anpassen." : {
-
-    },
-    "Du kannst Fixkosten später jederzeit bearbeiten oder löschen." : {
 
     },
     "Du kannst Pro später jederzeit in deinen Apple‑Account‑Einstellungen verwalten." : {
 
     },
-    "Du kannst Sparziele später jederzeit bearbeiten oder löschen." : {
-
-    },
     "Dunkel" : {
-
-    },
-    "Eigene Akzentfarben" : {
 
     },
     "Eigene Farbe" : {
@@ -654,9 +597,6 @@
     "Elyra Budget darf dir noch keine Benachrichtigungen senden." : {
 
     },
-    "Elyra Budget hilft dir, Budgets, Buchungen, Fixkosten und Sparziele an einem Ort zu organisieren." : {
-
-    },
     "Elyra Budget Pro" : {
 
     },
@@ -664,9 +604,6 @@
 
     },
     "Elyra Budget Pro freischalten" : {
-
-    },
-    "Elyra Budget startet mit iOS. Eine optimierte iPadOS-Version und die Mac-App folgen nach einer eigenen Testphase. Die Mac-App kann zunächst 7 Tage kostenlos getestet werden und benötigt danach Pro." : {
 
     },
     "Endgültig löschen" : {
@@ -744,16 +681,10 @@
     "Fixkosten hinzufügen" : {
 
     },
-    "Fixkosten im Blick behalten" : {
-
-    },
     "Fixkosten löschen?" : {
 
     },
     "Fixkosten pausieren" : {
-
-    },
-    "Fixkosten werden automatisch in deiner Monatsplanung berücksichtigt. Wähle Beispiele aus, damit du direkt starten kannst." : {
 
     },
     "Fixkosten-Erinnerungen werden direkt bei der jeweiligen Fixkostenregel gesteuert." : {
@@ -867,9 +798,6 @@
     "Guten Nachmittag," : {
 
     },
-    "Halte eine Karte oder einen Eintrag länger gedrückt, um ein Untermenü zu öffnen." : {
-
-    },
     "Häufigkeit" : {
 
     },
@@ -910,12 +838,6 @@
 
     },
     "Im grünen Bereich" : {
-
-    },
-    "Import / Export" : {
-
-    },
-    "Import und Export" : {
 
     },
     "Importieren" : {
@@ -1036,16 +958,10 @@
     "Manuelle Rücklage" : {
 
     },
-    "Mehr Kontrolle über deine Planung" : {
-
-    },
     "Mehr Kontrolle, tiefere Einblicke und eigene Gestaltung." : {
 
     },
     "Mehr Überblick. Mehr Ruhe." : {
-
-    },
-    "Mit einer Beispielbuchung siehst du direkt, wie Einnahmen und Ausgaben in Elyra Budget funktionieren." : {
 
     },
     "Möchtest du die Einführung von Elyra Budget noch einmal ansehen?" : {
@@ -1086,9 +1002,6 @@
 
     },
     "Nach diesem Datum wird die Fixkostenbuchung wieder fällig." : {
-
-    },
-    "Nach links wischen" : {
 
     },
     "Nach oben oder unten ziehen" : {
@@ -1206,9 +1119,6 @@
     "Optional" : {
 
     },
-    "Optionen für %@" : {
-
-    },
     "Orange" : {
 
     },
@@ -1228,9 +1138,6 @@
 
     },
     "PDF exportieren" : {
-
-    },
-    "Plane regelmäßige Zahlungen und lege Geld für deine Ziele zurück." : {
 
     },
     "PRO" : {
@@ -1287,9 +1194,6 @@
     "Schnellaktionen" : {
 
     },
-    "Schritt %lld von 8" : {
-
-    },
     "Sobald eine Ausgabe regelmäßig wiederkehrt, wird sie hier vorgeschlagen." : {
 
     },
@@ -1299,13 +1203,7 @@
     "Sparen" : {
 
     },
-    "Sparen & Fixkosten" : {
-
-    },
     "Sparen hinzufügen" : {
-
-    },
-    "Sparen planen" : {
 
     },
     "Sparziel" : {
@@ -1324,9 +1222,6 @@
 
     },
     "Sparziele" : {
-
-    },
-    "Sparziele zeigen dir, wofür du regelmäßig Geld zurücklegst. Wähle ein Beispiel aus oder starte ohne Sparziel." : {
 
     },
     "Später" : {
@@ -1383,16 +1278,10 @@
     "Tage" : {
 
     },
-    "Teile dein Gesamtbudget auf, zum Beispiel für Lebensmittel oder Freizeit." : {
-
-    },
     "Teile die Datei oder speichere sie in der Dateien-App." : {
 
     },
     "Teilen" : {
-
-    },
-    "Trage Einnahmen und Ausgaben ein – Elyra zeigt dir, was noch verfügbar ist." : {
 
     },
     "Trotzdem fortfahren" : {
@@ -1411,9 +1300,6 @@
 
     },
     "Übersicht" : {
-
-    },
-    "Überspringen" : {
 
     },
     "Übertrage deine Daten lokal zwischen App-Versionen. Belege werden mitgesichert." : {
@@ -1476,9 +1362,6 @@
     "Weitere Icons" : {
 
     },
-    "Wie dürfen wir dich nennen?" : {
-
-    },
     "Wiederherstellen" : {
 
     },
@@ -1492,9 +1375,6 @@
 
     },
     "Willkommen zurück" : {
-
-    },
-    "Wische eine Karte nach links, um weitere Inhalte oder Funktionen zu sehen." : {
 
     },
     "Ziehe den Griff links, um die Reihenfolge der Budgets zu ändern." : {
@@ -1521,16 +1401,7 @@
     "Zuletzt aktualisiert" : {
 
     },
-    "Zuletzt aktualisiert: %@" : {
-
-    },
     "Zum Beispiel 1.800 €" : {
-
-    },
-    "Zum Beispiel für einen Notgroschen oder deinen nächsten Urlaub." : {
-
-    },
-    "Zum Beispiel Miete oder ein Streaming-Abonnement." : {
 
     },
     "Zuordnung" : {

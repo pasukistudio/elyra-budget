@@ -1,5 +1,3 @@
-import Charts
-import SwiftData
 import SwiftUI
 
 // Begrüßung mit Tageszeit und Namen.

@@ -460,20 +460,4 @@ enum CategoryIconLibrary {
         "pawprint.fill",
         "gift.fill"
     ]
-
-    // MARK: - Häufige Sparziel-Icons
-
-    static let savingsFeatured: [String] = [
-        "banknote.fill",
-        "target",
-        "eurosign.circle.fill",
-        "chart.line.uptrend.xyaxis",
-        "house.fill",
-        "car.fill",
-        "motorcycle.fill",
-        "airplane",
-        "graduationcap.fill",
-        "laptopcomputer",
-        "gift.fill"
-    ]
 }

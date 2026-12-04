@@ -1,9 +1,5 @@
-import CloudKit
 import Foundation
-import StoreKit
-import SwiftData
 import SwiftUI
-import os
 
 // Hintergrund, Akzentfarbe, Erscheinungsbild.
 extension ContentView {

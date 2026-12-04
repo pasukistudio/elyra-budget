@@ -299,16 +299,6 @@ struct SavingsView: View {
         SwiftDataSavingsRepository(modelContext: modelContext)
     }
 
-    private func moveGoals(from source: IndexSet, to destination: Int) {
-        var reordered = goals
-        reordered.move(fromOffsets: source, toOffset: destination)
-        do {
-            try repository.reorder(reordered)
-        } catch {
-            saveErrorMessage = error.localizedDescription
-        }
-    }
-
     private func openEditor(for type: SavingsGoalType) {
         savingsEditorRequest = SavingsEditorRequest(
             goal: nil,
