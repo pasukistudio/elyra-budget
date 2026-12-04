@@ -10,14 +10,14 @@ import java.io.File
 import java.security.MessageDigest
 
 /** Belegdateien auf dem Gerät, je Serverpfad eine Datei. */
-class ReceiptStore(context: Context) : ReceiptFiles {
+class ReceiptStore(context: Context) : de.pasukistudio.elyrabudget.sync.AccountTakeover.ReceiptWriter {
     private val dir = File(context.filesDir, "receipts").also { it.mkdirs() }
 
     private fun file(path: String) = File(dir, fileName(path))
 
     override fun read(path: String): ByteArray? = file(path).takeIf { it.exists() }?.readBytes()
 
-    fun write(path: String, data: ByteArray) {
+    override fun write(path: String, data: ByteArray) {
         file(path).writeBytes(data)
     }
 

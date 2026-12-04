@@ -423,19 +423,39 @@ fun AccountSwitchDialog(vm: AppViewModel) {
             text = {
                 Text(
                     "Du hast dich mit einem anderen Konto angemeldet. Auf diesem Gerät liegen ${open.unsent} Einträge des bisherigen Kontos, " +
-                        "die noch nicht hochgeladen waren. „Gerät zurücksetzen“ sichert sie zuerst in einer Datei, entfernt sie dann vom Gerät und holt stattdessen, " +
-                        "was im neuen Konto liegt. „Abbrechen“ meldet dich wieder ab; die Daten bleiben unverändert auf dem Gerät. " +
-                        "In das neue Konto kopiert wird nichts."
+                        "die noch nicht hochgeladen waren.\n\n" +
+                        "„Daten übernehmen“ kopiert die Bereiche und Einträge dieses Geräts in dein neues Konto. Das bisherige Konto bleibt, wie es ist. " +
+                        "Was dem neuen Konto schon gehört, wird nicht noch einmal kopiert.\n\n" +
+                        "„Gerät zurücksetzen“ sichert sie zuerst in einer Datei, entfernt sie dann vom Gerät und holt stattdessen, " +
+                        "was im neuen Konto liegt. „Abbrechen“ meldet dich wieder ab; die Daten bleiben unverändert auf dem Gerät."
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
-                    vm.resetDeviceForSwitch { result ->
-                        result.onSuccess { saved = it }.onFailure { failure = it.message ?: "Die Sicherung konnte nicht geschrieben werden." }
+                    vm.keepDataForSwitch { result ->
+                        result.onFailure { failure = it.message ?: "Die Daten konnten nicht übernommen werden." }
                     }
-                }) { Text("Gerät zurücksetzen", color = MaterialTheme.colorScheme.error) }
+                }) { Text("Daten übernehmen") }
             },
-            dismissButton = { TextButton(onClick = { vm.cancelSwitch() }) { Text("Abbrechen") } },
+            dismissButton = {
+                androidx.compose.foundation.layout.Row {
+                    TextButton(onClick = { vm.cancelSwitch() }) { Text("Abbrechen") }
+                    TextButton(onClick = {
+                        vm.resetDeviceForSwitch { result ->
+                            result.onSuccess { saved = it }.onFailure { failure = it.message ?: "Die Sicherung konnte nicht geschrieben werden." }
+                        }
+                    }) { Text("Zurücksetzen", color = MaterialTheme.colorScheme.error) }
+                }
+            },
+        )
+    }
+    val taken by vm.takeoverResult.collectAsState()
+    taken?.let { outcome ->
+        AlertDialog(
+            onDismissRequest = { vm.takeoverResult.value = null },
+            title = { Text("Daten übernommen") },
+            text = { Text(takeoverSummary(outcome)) },
+            confirmButton = { TextButton(onClick = { vm.takeoverResult.value = null }) { Text("OK") } },
         )
     }
     saved?.let { path ->
@@ -449,9 +469,21 @@ fun AccountSwitchDialog(vm: AppViewModel) {
     failure?.let { text ->
         AlertDialog(
             onDismissRequest = { failure = null },
-            title = { Text("Zurücksetzen nicht möglich") },
-            text = { Text("$text\nEs wurde nichts entfernt.") },
+            title = { Text("Das hat nicht geklappt") },
+            text = { Text("$text\nEs wurde nichts entfernt, die Frage bleibt offen.") },
             confirmButton = { TextButton(onClick = { failure = null }) { Text("OK") } },
         )
     }
+}
+
+/** Was die Übernahme getan hat, in Worten für die Person. */
+internal fun takeoverSummary(outcome: de.pasukistudio.elyrabudget.sync.AccountTakeover.Result): String = buildString {
+    val areas = outcome.areasCopied + outcome.areasKept
+    append(if (areas == 1) "1 Bereich" else "$areas Bereiche")
+    append(" mit ${outcome.transactions} Buchungen und ${outcome.rows - outcome.transactions} weiteren Einträgen gehen jetzt ins neue Konto.")
+    if (outcome.areasSkipped > 0) {
+        append("\n${outcome.areasSkipped} Bereich(e) gehören dem neuen Konto schon und wurden nicht kopiert.")
+    }
+    if (outcome.receiptsCopied > 0) append("\n${outcome.receiptsCopied} Beleg(e) gingen mit.")
+    if (outcome.receiptsMissing > 0) append("\n${outcome.receiptsMissing} Beleg(e) fehlten auf dem Gerät; die Buchungen kommen ohne.")
 }

@@ -101,7 +101,12 @@ class FakeSettings : SyncEngine.SettingsSource {
 
 class Device(val server: FakeServer, val user: String) {
     val files = mutableMapOf<String, ByteArray>()
-    private val fileSource = object : ReceiptFiles { override fun read(path: String) = files[path] }
+    private val fileSource = object : de.pasukistudio.elyrabudget.sync.AccountTakeover.ReceiptWriter {
+        override fun read(path: String) = files[path]
+        override fun write(path: String, data: ByteArray) { files[path] = data }
+    }
+    /** Die Belegdateien dieses Geräts, auch zum Schreiben. */
+    val receiptFiles: de.pasukistudio.elyrabudget.sync.AccountTakeover.ReceiptWriter get() = fileSource
     val store = MemoryStore()
     val repo = de.pasukistudio.elyrabudget.data.Repository(store) { java.time.ZoneId.of("Europe/Berlin") }
     val settings = FakeSettings()

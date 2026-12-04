@@ -286,6 +286,43 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Ergebnis der letzten Übernahme; die Oberfläche zeigt es einmal und setzt es zurück. */
+    val takeoverResult = MutableStateFlow<de.pasukistudio.elyrabudget.sync.AccountTakeover.Result?>(null)
+
+    /**
+     * „Daten übernehmen“: Die Daten des Geräts gehen als Kopie ins neue Konto. Bereiche des
+     * bisherigen Kontos bekommen neue IDs, Bereiche, die dem neuen Konto schon gehören, werden
+     * nicht kopiert. Scheitert etwas (auch die Frage an den Server), bleibt alles wie es ist
+     * und die Frage offen; ein Wiederholen ergibt dasselbe.
+     */
+    fun keepDataForSwitch(done: (Result<de.pasukistudio.elyrabudget.sync.AccountTakeover.Result>) -> Unit) {
+        viewModelScope.launch {
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    syncLock.withLock {
+                        val user = auth.session?.userId ?: error("Nicht angemeldet.")
+                        val owner = settings.dataOwner ?: error("Kein bisheriges Konto.")
+                        val plan = de.pasukistudio.elyrabudget.sync.AccountTakeover.plan(
+                            local = store.all(Table.HOUSEHOLDS).map { it.str("id").orEmpty() },
+                            oldAccountAreas = loadState(owner).households.keys,
+                            accountAreas = backend.householdIds().toSet(),
+                        )
+                        val outcome = de.pasukistudio.elyrabudget.sync.AccountTakeover.copy(store, receipts, user, plan)
+                        settings.dataOwner = user
+                        switchQuestion.value = null
+                        outcome
+                    }
+                }
+            }.mapFailure()
+            result.onSuccess { outcome ->
+                outcome.renamed[selectedHousehold.value]?.let { selectedHousehold.value = it }
+                takeoverResult.value = outcome
+                syncNow()
+            }
+            done(result)
+        }
+    }
+
     /** „Abbrechen“: wieder abmelden. Die Daten bleiben auf dem Gerät, ihr Besitzer auch. */
     fun cancelSwitch() {
         switchQuestion.value = null
