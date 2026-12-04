@@ -125,7 +125,7 @@ final class SavingsGoal {
         var guardCounter = 0
 
         while occurrence <= endOfDay && guardCounter < 5000 {
-            if occurrence >= calendar.startOfDay(for: anchorDate) {
+            if occurrence >= OccurrenceDay.start(of: anchorDate, calendar: calendar) {
                 occurrences.append(occurrence)
             }
             guardCounter += 1
