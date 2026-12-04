@@ -7,14 +7,26 @@ import UniformTypeIdentifiers
 extension TransactionsView {
     // MARK: - Leere Ansicht
 
+    @ViewBuilder
     var emptyState: some View {
-        ContentUnavailableView(
-            "Noch keine Buchungen",
-            systemImage: "list.bullet.rectangle",
-            description: Text(
-                "Deine Einnahmen und Ausgaben erscheinen hier."
-            )
-        )
+        Group {
+            // With a search or a filter, the month may well have bookings.
+            if !normalizedSearchText.isEmpty || hasActiveFilters {
+                ContentUnavailableView(
+                    "Keine passenden Buchungen",
+                    systemImage: "magnifyingglass",
+                    description: Text("Ändere die Suche oder setze die Filter zurück.")
+                )
+            } else {
+                ContentUnavailableView(
+                    "Noch keine Buchungen",
+                    systemImage: "list.bullet.rectangle",
+                    description: Text(
+                        "Deine Einnahmen und Ausgaben erscheinen hier."
+                    )
+                )
+            }
+        }
         .frame(
             maxWidth: .infinity,
             maxHeight: .infinity,

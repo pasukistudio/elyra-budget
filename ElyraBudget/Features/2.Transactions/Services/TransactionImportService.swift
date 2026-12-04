@@ -84,6 +84,24 @@ enum TransactionImportService {
         return CSVImportResult(rows: rows, skippedCount: invalidRowCount)
     }
 
+    /// Zeilen, die einer vorhandenen Buchung gleichen: gleicher Tag, gleicher
+    /// Titel (ohne Groß-/Kleinschreibung), gleicher Betrag und gleiche Art.
+    /// So fällt auf, wenn dieselbe Datei zweimal importiert wird.
+    static func likelyDuplicates(
+        _ rows: [CSVImportRow],
+        existing: [Transaction],
+        calendar: Calendar = .current
+    ) -> Set<UUID> {
+        func key(_ date: Date, _ title: String, _ amount: Decimal, _ type: TransactionType) -> String {
+            let day = calendar.dateComponents([.year, .month, .day], from: date)
+            let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
+                .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            return "\(day.year ?? 0)-\(day.month ?? 0)-\(day.day ?? 0)|\(name)|\(abs(amount))|\(type.rawValue)"
+        }
+        let known = Set(existing.map { key($0.date, $0.title, $0.amount, $0.type) })
+        return Set(rows.filter { known.contains(key($0.date, $0.title, $0.amount, $0.type)) }.map(\.id))
+    }
+
     /// Erkennt das Trennzeichen an der Kopfzeile; hat sie keines, entscheiden
     /// die ersten Zeilen mehrheitlich. Zeichen in Anführungszeichen zählen nicht.
     nonisolated static func detectSeparator(in text: String) -> Character {
@@ -168,13 +186,22 @@ enum TransactionImportService {
 
     private nonisolated static func date(at index: Int, values: [String]) -> Date? {
         guard let value = value(at: index, values: values) else { return nil }
-        let formats = ["yyyy-MM-dd'T'HH:mm:ssZ", "yyyy-MM-dd", "dd.MM.yyyy", "dd/MM/yyyy"]
+        // Vierstellige Jahre zuerst; "07.03.26" darf nicht als Jahr 26 gelten.
+        let formats = [
+            "yyyy-MM-dd'T'HH:mm:ssZ", "yyyy-MM-dd", "dd.MM.yyyy", "d.M.yyyy",
+            "dd/MM/yyyy", "d/M/yyyy", "dd-MM-yyyy", "dd.MM.yy", "d.M.yy"
+        ]
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "de_DE")
         formatter.timeZone = .current
+        formatter.isLenient = false
+        let calendar = Calendar(identifier: .gregorian)
         for format in formats {
             formatter.dateFormat = format
-            if let date = formatter.date(from: value) { return date }
+            if let date = formatter.date(from: value),
+               calendar.component(.year, from: date) >= 1900 {
+                return date
+            }
         }
         return ISO8601DateFormatter().date(from: value)
     }
