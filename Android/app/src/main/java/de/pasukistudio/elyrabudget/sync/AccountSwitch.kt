@@ -73,9 +73,22 @@ object AccountSwitch {
         return count
     }
 
+    /** So viele Sicherungen vor dem Zurücksetzen bleiben liegen (wie in iOS). */
+    const val BACKUPS_KEPT = 5
+
+    /** Löscht die ältesten Sicherungen über [BACKUPS_KEPT] hinaus; fremde Dateien bleiben. */
+    fun pruneBackups(directory: File) {
+        directory.listFiles { f -> f.name.startsWith(BACKUP_PREFIX) && f.name.endsWith(".json") }
+            ?.sortedByDescending { it.name }
+            ?.drop(BACKUPS_KEPT)
+            ?.forEach { it.delete() }
+    }
+
+    private const val BACKUP_PREFIX = "ElyraBudget-vor-Zuruecksetzen-"
+
     /** Name der Sicherungsdatei vor dem Zurücksetzen. */
     fun backupName(now: LocalDateTime): String =
-        "ElyraBudget-vor-Zuruecksetzen-" + now.format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".json"
+        BACKUP_PREFIX + now.format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".json"
 
     /**
      * Schreibt die Sicherung; gibt die Datei zurück. Scheitert das Schreiben, wirft es,
@@ -88,6 +101,7 @@ object AccountSwitch {
         temp.writeBytes(data)
         check(temp.renameTo(file)) { "Die Sicherung konnte nicht geschrieben werden." }
         check(file.length() == data.size.toLong()) { "Die Sicherung ist unvollständig." }
+        pruneBackups(directory)
         return file
     }
 }

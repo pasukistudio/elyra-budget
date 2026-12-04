@@ -100,6 +100,18 @@ private fun shareFile(context: Context, name: String, bytes: ByteArray, mime: St
     context.startActivity(Intent.createChooser(send, name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
+/** Öffnet das Teilen-Fenster für eine Sicherung im App-Speicher („Sicherungen“); die Person legt sie dort ab, wo sie will. */
+internal fun shareBackup(context: Context, file: File) {
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "application/json"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(Intent.EXTRA_SUBJECT, file.name)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(send, file.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
 private fun readBytes(context: Context, uri: Uri): ByteArray =
     context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw java.io.IOException("Datei nicht lesbar")
 
