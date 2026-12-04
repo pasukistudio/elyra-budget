@@ -342,3 +342,18 @@ data class Snapshot(
 }
 
 private val MC = java.math.MathContext.DECIMAL128
+
+/**
+ * Die nächsten Fixkosten-Termine eines Monats für die Übersicht, ohne gebuchte Termine.
+ * `booked` sind Paare aus Fixkosten-ID und Termin.
+ */
+fun upcomingFixedCosts(
+    costs: List<FixedCost>,
+    booked: Set<Pair<String, LocalDate?>>,
+    month: java.time.YearMonth,
+    limit: Int = 3,
+): List<Pair<FixedCost, LocalDate>> =
+    // `occurrences` lässt Termine in einer laufenden Pause schon aus; eine abgelaufene Pause zählt nicht mehr.
+    costs
+        .flatMap { c -> c.occurrences(month.atEndOfMonth(), month.atDay(1)).filter { (c.id to it) !in booked }.map { c to it } }
+        .sortedBy { it.second }.take(limit)
