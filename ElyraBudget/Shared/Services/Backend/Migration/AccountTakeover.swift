@@ -114,7 +114,34 @@ enum AccountTakeover {
         let stamp = now.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false).timeSeparator(.omitted))
         let url = directory.appending(path: "ElyraBudget-vor-Zuruecksetzen-\(stamp).json")
         try data.write(to: url, options: .atomic)
+        pruneBackups(in: directory, keeping: backupsKept)
         return url
+    }
+
+    /// Backups before a reset or a switch that are kept; older ones go.
+    static let backupsKept = 5
+    private static let backupPrefixes = ["ElyraBudget-vor-Zuruecksetzen-", "ElyraBudget-vor-Umstellung-"]
+
+    /// Deletes the oldest of these backups beyond `count`. Only files with the
+    /// app's own names are touched. The names carry the time, so the order of
+    /// the names is the order in time.
+    static func pruneBackups(in directory: URL, keeping count: Int) {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        let backups = names
+            .filter { name in
+                name.hasSuffix(".json") && backupPrefixes.contains { name.hasPrefix($0) }
+            }
+            .sorted { stamp($0) > stamp($1) }
+        for name in backups.dropFirst(max(count, 1)) {
+            try? FileManager.default.removeItem(at: directory.appending(path: name))
+        }
+    }
+
+    private static func stamp(_ name: String) -> String {
+        for prefix in backupPrefixes where name.hasPrefix(prefix) {
+            return String(name.dropFirst(prefix.count))
+        }
+        return name
     }
 
     /// The device starts empty and takes what the account holds. A backup is

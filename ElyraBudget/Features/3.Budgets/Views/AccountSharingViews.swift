@@ -166,8 +166,15 @@ struct AccountSharingView: View {
                 ShareLink(item: AccountSharingText.invitation(area: group.name, code: code)) {
                     Label("Einladung verschicken", systemImage: "square.and.arrow.up")
                 }
+                Button("Code zurückziehen", role: .destructive) {
+                    Task {
+                        if await account.revokeInvitations(of: group) {
+                            self.code = nil
+                        }
+                    }
+                }
             } footer: {
-                Text("Der Code gilt sieben Tage und für eine Person.")
+                Text("Der Code gilt sieben Tage und für eine Person. Zurückziehen macht alle noch nicht benutzten Codes dieses Bereichs ungültig.")
             }
         } else {
             Section {

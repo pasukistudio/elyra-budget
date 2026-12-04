@@ -168,7 +168,7 @@ struct SyncEngine {
             guard let row = rows.last(where: { $0.string("id") == SyncFormat.key(id) }),
                   row.string("deleted_at") == nil,
                   row.bool("is_archived") != true,
-                  row.string("name")?.caseInsensitiveCompare("Persönlich") == .orderedSame else { continue }
+                  BudgetGroup.isPersonalName(row.string("name") ?? "") else { continue }
             candidates.append(id)
         }
         guard candidates.count == 1, let target = candidates.first else { return }

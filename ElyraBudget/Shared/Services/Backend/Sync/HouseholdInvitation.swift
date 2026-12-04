@@ -40,6 +40,16 @@ enum HouseholdInvitation {
         return code
     }
 
+    /// Withdraws every code of the area that nobody has used yet. Only the
+    /// owner may; the table rules allow deleting.
+    static func revokeUnused(for household: UUID) async throws {
+        try await BackendClient.shared.from("household_invitations")
+            .delete()
+            .eq("household_id", value: SyncFormat.key(household))
+            .is("accepted_by", value: nil)
+            .execute()
+    }
+
     /// Creates the code only once the area is in the account. A sync that was
     /// already running, held back or failed for this area would otherwise
     /// leave a code for an area nobody can join yet.
