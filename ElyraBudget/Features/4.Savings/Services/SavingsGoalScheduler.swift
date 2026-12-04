@@ -84,8 +84,8 @@ enum SavingsGoalScheduler {
         date: Date,
         calendar: Calendar = .autoupdatingCurrent
     ) -> String {
-        let components = calendar.dateComponents([.year, .month, .day], from: date)
-        return "\(id.uuidString)-\(components.year ?? 0)-\(components.month ?? 0)-\(components.day ?? 0)"
+        let day = OccurrenceDay.components(for: date, calendar: calendar)
+        return "\(id.uuidString)-\(day.year)-\(day.month)-\(day.day)"
     }
 
     private static func transactionMarker(

@@ -269,7 +269,7 @@ enum FixedCostScheduler {
     }
 
     private static func dayKey(for date: Date, calendar: Calendar) -> String {
-        let components = calendar.dateComponents([.year, .month, .day], from: date)
-        return "\(components.year ?? 0)-\(components.month ?? 0)-\(components.day ?? 0)"
+        let day = OccurrenceDay.components(for: date, calendar: calendar)
+        return "\(day.year)-\(day.month)-\(day.day)"
     }
 }
