@@ -2,6 +2,7 @@ package de.pasukistudio.elyrabudget.notify
 
 import de.pasukistudio.elyrabudget.data.DeterministicId
 import de.pasukistudio.elyrabudget.data.Recurrence
+import de.pasukistudio.elyrabudget.data.SavingsPlan
 import de.pasukistudio.elyrabudget.data.Skipped
 import de.pasukistudio.elyrabudget.data.Snapshot
 import de.pasukistudio.elyrabudget.data.TransactionType
@@ -178,10 +179,16 @@ object NotificationPlanner {
         for (goal in snapshot.goals) {
             if (goal.isArchived || !goal.automatic || goal.contributionAmount.signum() <= 0) continue
             val dates = Recurrence.dates(goal.anchorDate, goal.frequency, goal.schedule, goal.dayOfMonth, goal.anchorDate, horizon)
+            // Wie die Buchung: ist das Ziel gedeckt, kommt nichts mehr; der letzte Beitrag deckt den Rest.
+            var remaining = SavingsPlan.remaining(goal.isReserve, goal.targetAmount, goal.saved)
             for (occurrence in dates) {
-                val at = reminderDate(occurrence, now) ?: continue
                 // Übersprungene Termine bucht die App nicht; also keine Meldung.
                 if (DeterministicId.marker(goal.id, occurrence) in booked || Skipped.contains(goal.skipped, occurrence)) continue
+                remaining?.let { left ->
+                    if (left.signum() <= 0) break
+                    remaining = left - goal.contributionAmount
+                }
+                val at = reminderDate(occurrence, now) ?: continue
                 result += PlannedNotification(
                     "savings-contribution-${goal.id}-${dayKey(occurrence)}", Channel.SAVINGS, "Sparbeitrag steht an",
                     if (goal.name.isEmpty()) "Ein automatischer Sparbeitrag wird heute gebucht."

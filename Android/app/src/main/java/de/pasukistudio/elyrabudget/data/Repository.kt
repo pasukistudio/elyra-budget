@@ -327,6 +327,15 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
     ) {
         val id = existing?.id ?: newId()
         val old = store.get(Table.SAVINGS_GOALS, id)
+        // Ändert sich der Rhythmus eines bestehenden Plans, läuft er ab dem nächsten
+        // Termin weiter; Vergangenes wird nicht noch einmal gebucht.
+        val rhythmChanged = existing != null && (
+            existing.frequency != frequency || existing.schedule != schedule ||
+                existing.dayOfMonth != anchor.dayOfMonth || existing.anchorDate != anchor
+            )
+        val effectiveAnchor = if (rhythmChanged) {
+            SavingsPlan.nextAnchor(anchor, frequency, schedule, anchor.dayOfMonth, LocalDate.now(zone()))
+        } else anchor
         store.put(
             Table.SAVINGS_GOALS,
             row(
@@ -342,7 +351,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "contribution_amount" to F.n(contribution),
                 "frequency" to F.s(frequency.raw),
                 "schedule" to F.s(schedule.raw),
-                "anchor_date" to F.day(anchor),
+                "anchor_date" to F.day(effectiveAnchor),
                 "day_of_month" to F.i(anchor.dayOfMonth),
                 "automatic_booking" to F.b(automatic),
                 "note" to F.s(note?.trim() ?: old?.str("note").orEmpty()),
@@ -357,7 +366,16 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
 
     fun archiveGoal(id: String, archived: Boolean) {
         val old = store.get(Table.SAVINGS_GOALS, id) ?: return
-        store.put(Table.SAVINGS_GOALS, old + ("is_archived" to F.b(archived)))
+        var next = old + ("is_archived" to F.b(archived))
+        // Beim Wiederherstellen nicht die Zeit der Pause nachbuchen: ab dem nächsten Termin weiter.
+        val anchor = F.date(old.str("anchor_date"))
+        if (!archived && old.bool("is_archived") == true && anchor != null) {
+            val day = old.int("day_of_month") ?: anchor.dayOfMonth
+            next = next + ("anchor_date" to F.day(
+                SavingsPlan.nextAnchor(anchor, Frequency.from(old.str("frequency")), Schedule.from(old.str("schedule")), day, LocalDate.now(zone())),
+            ))
+        }
+        store.put(Table.SAVINGS_GOALS, next)
     }
 
     fun deleteGoal(id: String) = store.transaction {
@@ -430,8 +448,8 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
             }.toMutableSet()
             for (goalRow in goals) {
                 if (goalRow.bool("is_archived") == true || goalRow.bool("automatic_booking") != true) continue
-                val amount = goalRow.dec("contribution_amount") ?: BigDecimal.ZERO
-                if (amount.signum() <= 0) continue
+                val rawAmount = goalRow.dec("contribution_amount") ?: BigDecimal.ZERO
+                if (rawAmount.signum() <= 0) continue
                 val household = goalRow.str("household_id").orEmpty()
                 val budgetId = goalRow.str("budget_id")
                 if (!budgetBelongs(budgetId, household)) continue
@@ -441,9 +459,18 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                     anchor, Frequency.from(goalRow.str("frequency")), Schedule.from(goalRow.str("schedule")),
                     goalRow.int("day_of_month") ?: 1, anchor, through,
                 )
+                // Ein Sparziel hört beim Zielbetrag auf; der letzte Beitrag deckt nur den Rest.
+                val saved = store.all(Table.CONTRIBUTIONS).map(Contribution::of).filter { it.goalId == goalRow.id() }.fold(BigDecimal.ZERO) { sum, c -> sum + c.amount }
+                var remaining = SavingsPlan.remaining(goalRow.str("type") == "reserve", goalRow.dec("target_amount"), saved)
                 for (due in dates) {
                     val marker = DeterministicId.marker(goalRow.id(), due)
                     if (marker in goalMarkers || Skipped.contains(skipped, due)) continue
+                    var amount = rawAmount
+                    remaining?.let { left ->
+                        if (left.signum() <= 0) break
+                        amount = amount.min(left)
+                        remaining = left - amount
+                    }
                     val contribution = DeterministicId.uuid("savings-contribution|$marker").toString().lowercase()
                     val booking = DeterministicId.uuid("savings-booking|$marker").toString().lowercase()
                     val note = goalRow.str("note").orEmpty()
