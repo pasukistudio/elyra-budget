@@ -81,3 +81,20 @@ object Skipped {
     fun adding(stored: String, date: LocalDate): String =
         (stored.split(",").filter { it.isNotBlank() }.toSet() + date.toString()).sorted().joinToString(",")
 }
+
+/**
+ * Der Kalendertag eines Termins, wie `OccurrenceDay` in der iOS-App.
+ *
+ * Termine liegen auf iOS als Zeitpunkt der Mitternacht in der Zone, in der sie angelegt wurden. In einer
+ * Zone weiter westlich fällt dieser Zeitpunkt auf den Vorabend. Ein Zeitpunkt genau auf einer vollen
+ * Stunde zwischen 13 und 23 Uhr zählt deshalb als die folgende Mitternacht. Alles andere behält seinen
+ * Tag: Mitternacht der eigenen Zone, Vormittag, Mittag und Zeiten mit Minuten oder Sekunden.
+ * Marker und IDs ändern sich dadurch für keinen dieser Fälle.
+ */
+object OccurrenceDay {
+    fun of(instant: java.time.Instant, zone: java.time.ZoneId): LocalDate {
+        val local = instant.atZone(zone)
+        val wholeHour = local.minute == 0 && local.second == 0 && local.nano < 1_000_000
+        return if (local.hour >= 13 && wholeHour) local.toLocalDate().plusDays(1) else local.toLocalDate()
+    }
+}
