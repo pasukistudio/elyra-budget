@@ -274,13 +274,11 @@ struct SettingsView: View {
         let enabledCount = [
             profile.budgetNotificationsEnabled,
             profile.savingsContributionNotificationsEnabled,
-            profile.syncErrorNotificationsEnabled,
             profile.savingsGoalCompletionNotificationsEnabled,
             profile.automaticBookingFailureNotificationsEnabled,
             profile.monthlySummaryNotificationsEnabled,
             profile.forecastRiskNotificationsEnabled,
             profile.overdueFixedCostNotificationsEnabled,
-            profile.syncRecoveryNotificationsEnabled,
             profile.unusualExpenseNotificationsEnabled,
             profile.dailyDigestNotificationsEnabled
         ].filter { $0 }.count

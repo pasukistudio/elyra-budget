@@ -168,13 +168,6 @@ extension ContentView {
                 object: nil,
                 userInfo: ["message": firstErrorMessage ?? firstError.localizedDescription]
             )
-            if userSettings.first?.syncErrorNotificationsEnabled ?? true {
-                UserDefaults.standard.set(true, forKey: "elyraBudget.syncFailureActive")
-                await AppNotificationScheduler.scheduleSyncError(
-                    message: firstErrorMessage ?? firstError.localizedDescription,
-                    enabled: true
-                )
-            }
         } else {
             NotificationCenter.default.post(name: .elyraSharedSyncSucceeded, object: nil)
         }

@@ -6,14 +6,12 @@ enum AppNotificationScheduler {
     private static let budgetPrefix = "budget-warning-"
     private static let monthlyBudgetPrefix = "monthly-budget-reminder-"
     private static let savingsPrefix = NotificationPlanning.savingsPrefix
-    private static let syncPrefix = "icloud-sync-error-"
     private static let goalPrefix = "savings-goal-completed-"
     private static let failurePrefix = "automatic-booking-failure-"
     private static let summaryPrefix = "monthly-summary-"
     private static let forecastPrefix = "savings-forecast-risk-"
     private static let overduePrefix = "fixed-cost-overdue-"
     private static let unusualExpensePrefix = "unusual-expense-"
-    private static let syncRecoveryPrefix = "icloud-sync-recovered-"
     private static let dailyDigestIdentifier = "daily-digest"
     private static let reminderHour = 9
 
@@ -213,78 +211,6 @@ enum AppNotificationScheduler {
         } catch {
             AppLogger.persistence.error(
                 "Buchungsfehlerbenachrichtigung konnte nicht geplant werden: \(error)"
-            )
-        }
-    }
-
-    static func scheduleSyncError(
-        message: String,
-        enabled: Bool,
-        now: Date = .now,
-        center: UNUserNotificationCenter = .current()
-    ) async {
-        let pendingRequests = await pendingNotificationRequests(from: center)
-        let oldIdentifiers = pendingRequests
-            .map { $0.identifier }
-            .filter { $0.hasPrefix(syncPrefix) }
-        center.removePendingNotificationRequests(withIdentifiers: oldIdentifiers)
-
-        guard enabled else { return }
-        let authorization = await center.notificationSettings().authorizationStatus
-        guard authorization == .authorized || authorization == .provisional else {
-            return
-        }
-
-        let content = UNMutableNotificationContent()
-        content.title = "iCloud-Synchronisierung fehlgeschlagen"
-        content.body = message
-        content.sound = .default
-        content.threadIdentifier = "sync"
-        content.categoryIdentifier = "sync"
-
-        let trigger = immediateTrigger()
-        let identifier = "\(syncPrefix)\(dayKey(for: now, calendar: .autoupdatingCurrent))"
-        do {
-            try await center.add(
-                UNNotificationRequest(
-                    identifier: identifier,
-                    content: content,
-                    trigger: trigger
-                )
-            )
-        } catch {
-            AppLogger.persistence.error(
-                "iCloud-Fehlerbenachrichtigung konnte nicht geplant werden: \(error)"
-            )
-        }
-    }
-
-    static func scheduleSyncRecovery(
-        enabled: Bool,
-        now: Date = .now,
-        center: UNUserNotificationCenter = .current()
-    ) async {
-        guard enabled else { return }
-        let authorization = await center.notificationSettings().authorizationStatus
-        guard authorization == .authorized || authorization == .provisional else { return }
-
-        let content = UNMutableNotificationContent()
-        content.title = "iCloud wieder synchronisiert"
-        content.body = "Deine Daten werden wieder erfolgreich synchronisiert."
-        content.sound = .default
-        content.threadIdentifier = "sync"
-        let identifier = "\(syncRecoveryPrefix)\(dayKey(for: now, calendar: .autoupdatingCurrent))"
-        do {
-            try await center.add(
-                UNNotificationRequest(
-                    identifier: identifier,
-                    content: content,
-                    trigger: immediateTrigger()
-                )
-            )
-        } catch {
-            AppLogger.persistence.error(
-                "Sync-Wiederherstellungsbenachrichtigung konnte nicht geplant werden: \(error)"
             )
         }
     }
