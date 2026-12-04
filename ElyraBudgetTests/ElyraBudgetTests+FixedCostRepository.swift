@@ -49,7 +49,14 @@ extension ElyraBudgetTests {
         try repository.save(rentDraft(amount: 850, anchorDate: anchor), to: saved)
         #expect(saved.configurationEffectiveDate == original)
 
+        // Nothing is booked yet: the open due dates stay due after the change.
         try repository.save(rentDraft(amount: 900, anchorDate: anchor), to: saved)
+        #expect(saved.configurationEffectiveDate == original)
+
+        // A new rhythm only applies from today on.
+        var quarterly = rentDraft(amount: 900, anchorDate: anchor)
+        quarterly.frequency = .quarterly
+        try repository.save(quarterly, to: saved)
         #expect(saved.configurationEffectiveDate == Calendar.autoupdatingCurrent.startOfDay(for: .now))
         #expect(try repository.allFixedCosts().count == 1)
     }
