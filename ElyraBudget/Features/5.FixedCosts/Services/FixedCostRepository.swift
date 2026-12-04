@@ -61,6 +61,25 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
                 || $0.budget !== draft.budget
                 || $0.group !== draft.group
         } ?? false
+        let ruleChanged = existing.map {
+            $0.frequency != draft.frequency
+                || $0.schedule != draft.schedule
+                || $0.anchorDate != anchorDate
+                || $0.dayOfMonth != dayOfMonth
+        } ?? false
+        // Open due dates from before today, computed with the old settings.
+        // They must stay open when only amount, booking or assignment change.
+        let today = calendar.startOfDay(for: .now)
+        let firstOpenPastDate: Date? = existing.flatMap { existing -> Date? in
+            guard !ruleChanged else { return nil }
+            let fixedCostID = existing.id
+            let linked = (try? modelContext.fetch(
+                FetchDescriptor<Transaction>(predicate: #Predicate { $0.fixedCostID == fixedCostID })
+            )) ?? []
+            guard let open = existing.nextOpenDueDate(transactions: linked, calendar: calendar),
+                  open < today else { return nil }
+            return open
+        }
 
         value.title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         value.amount = amount
@@ -72,7 +91,9 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
             value.configurationEffectiveDate = anchorDate
         } else if configurationChanged {
             // Changes only apply from today on; past occurrences stay as booked.
-            value.configurationEffectiveDate = max(calendar.startOfDay(for: .now), anchorDate)
+            // Occurrences that are still open stay due, so editing does not
+            // make them disappear.
+            value.configurationEffectiveDate = max(firstOpenPastDate ?? today, anchorDate)
         }
         value.automaticBooking = draft.automaticBooking
         value.reminderEnabled = draft.reminderEnabled

@@ -45,9 +45,16 @@ struct SavingsGoalForecast {
             asOf: date,
             calendar: calendar
         )
-        let estimatedCompletionDate = completionDate(
+        let automaticCompletion = automaticCompletionDate(
+            for: goal,
+            remainingAmount: remainingAmount,
+            asOf: date,
+            calendar: calendar
+        )
+        let estimatedCompletionDate = automaticCompletion ?? completionDate(
             remainingAmount: remainingAmount,
             monthlyRate: monthlyRate,
+            countsCurrentMonth: !hasDeposit(in: goal, monthOf: date, calendar: calendar),
             asOf: date,
             calendar: calendar
         )
@@ -57,7 +64,13 @@ struct SavingsGoalForecast {
                   let completionDate = estimatedCompletionDate else {
                 return nil
             }
-            return completionDate <= calendar.startOfDay(for: targetDate)
+            if automaticCompletion != nil {
+                // Exact installment date of a savings plan.
+                return completionDate <= calendar.startOfDay(for: targetDate)
+            }
+            // An average monthly rate only tells the month, not the day.
+            let targetMonth = calendar.dateInterval(of: .month, for: targetDate)?.start ?? targetDate
+            return completionDate <= targetMonth
         }()
 
         let explanation: String? = {
@@ -131,9 +144,13 @@ struct SavingsGoalForecast {
         return rounded(remainingAmount / Decimal(months))
     }
 
+    /// Start of the month in which the remaining amount is reached. The
+    /// current month counts as a savings month as long as nothing was paid
+    /// in yet, otherwise the forecast would be a month too late.
     private static func completionDate(
         remainingAmount: Decimal,
         monthlyRate: Decimal?,
+        countsCurrentMonth: Bool,
         asOf date: Date,
         calendar: Calendar
     ) -> Date? {
@@ -143,7 +160,49 @@ struct SavingsGoalForecast {
             1
         )
         let currentMonth = calendar.dateInterval(of: .month, for: date)?.start ?? date
-        return calendar.date(byAdding: .month, value: months, to: currentMonth)
+        return calendar.date(byAdding: .month, value: countsCurrentMonth ? months - 1 : months, to: currentMonth)
+    }
+
+    /// For an automatic savings plan: the date of the installment that
+    /// completes the goal. Installments from today on count unless they are
+    /// already booked or skipped.
+    private static func automaticCompletionDate(
+        for goal: SavingsGoal,
+        remainingAmount: Decimal,
+        asOf date: Date,
+        calendar: Calendar
+    ) -> Date? {
+        guard goal.automaticBooking, goal.contributionAmount > 0 else { return nil }
+        let today = calendar.startOfDay(for: date)
+        let bookedDays = Set(
+            (goal.contributions ?? []).compactMap { contribution -> Date? in
+                contribution.occurrenceDate.map(calendar.startOfDay(for:))
+            }
+        )
+        let installmentsNeeded = Int(
+            ceil(NSDecimalNumber(decimal: remainingAmount / goal.contributionAmount).doubleValue)
+        )
+        guard installmentsNeeded > 0, installmentsNeeded < 5000 else { return nil }
+        // Generous horizon: enough calendar time for the needed installments
+        // plus the skipped ones.
+        guard let horizon = calendar.date(byAdding: .year, value: 30, to: today) else { return nil }
+
+        var counted = 0
+        for occurrence in goal.occurrenceDates(through: horizon, calendar: calendar) where occurrence >= today {
+            guard !bookedDays.contains(occurrence),
+                  !SkippedOccurrences.contains(occurrence, in: goal.skippedOccurrences, calendar: calendar)
+            else { continue }
+            counted += 1
+            if counted == installmentsNeeded { return occurrence }
+        }
+        return nil
+    }
+
+    private static func hasDeposit(in goal: SavingsGoal, monthOf date: Date, calendar: Calendar) -> Bool {
+        guard let month = calendar.dateInterval(of: .month, for: date) else { return false }
+        return (goal.contributions ?? []).contains {
+            $0.amount > 0 && month.contains($0.date) && $0.date <= date
+        }
     }
 
     private static func rounded(_ value: Decimal) -> Decimal {

@@ -62,9 +62,9 @@ struct SwiftDataSavingsRepository: SavingsRepository {
         value.type = draft.type
         value.iconName = draft.iconName
         value.iconColorHex = draft.iconColorHex
-        value.targetAmount = isGoal ? abs(draft.targetAmount ?? 0) : nil
+        value.targetAmount = isGoal ? Self.cents(abs(draft.targetAmount ?? 0)) : nil
         value.targetDate = isGoal ? draft.targetDate.map { calendar.startOfDay(for: $0) } : nil
-        value.contributionAmount = abs(draft.contributionAmount ?? 0)
+        value.contributionAmount = Self.cents(abs(draft.contributionAmount ?? 0))
         let newAnchor = calendar.startOfDay(for: draft.anchorDate)
         let newDayOfMonth = min(max(calendar.component(.day, from: draft.anchorDate), 1), 31)
         // Changing the rhythm of an existing plan must not book the past
@@ -88,6 +88,14 @@ struct SwiftDataSavingsRepository: SavingsRepository {
         if existing == nil { modelContext.insert(value) }
         try saveOrRollback()
         return value
+    }
+
+    /// Amounts are stored with at most two decimal places.
+    static func cents(_ amount: Decimal) -> Decimal {
+        var value = amount
+        var rounded = Decimal.zero
+        NSDecimalRound(&rounded, &value, 2, .plain)
+        return rounded
     }
 
     func reorder(_ goals: [SavingsGoal]) throws {

@@ -14,11 +14,17 @@ struct RecurringTransactionsView: View {
     let selectedGroup: BudgetGroup?
     @State private var showingUpgrade = false
     @State private var addedTitles: Set<String> = []
+    @State private var saveErrorMessage: String?
 
     private var candidates: [RecurringTransactionCandidate] {
-        RecurringTransactionDetector.detect(in: transactions.filter {
-            selectedGroup == nil || $0.effectiveGroup === selectedGroup
-        })
+        RecurringTransactionDetector.detect(
+            in: transactions.filter {
+                selectedGroup == nil || $0.effectiveGroup === selectedGroup
+            },
+            existingFixedCostTitles: fixedCosts
+                .filter { selectedGroup == nil || $0.group === selectedGroup }
+                .map(\.title)
+        )
     }
 
     var body: some View {
@@ -73,6 +79,7 @@ struct RecurringTransactionsView: View {
                     Button("Schließen") { dismiss() }
                 }
             }
+            .saveErrorAlert(message: $saveErrorMessage)
             .sheet(isPresented: $showingUpgrade) {
                 ProUpgradeView(feature: "Wiederkehrende Buchungen")
             }
@@ -81,19 +88,26 @@ struct RecurringTransactionsView: View {
 
     private func addFixedCost(_ candidate: RecurringTransactionCandidate) {
         guard proAccess.hasPro else { showingUpgrade = true; return }
-        let fixedCost = FixedCost(
-            title: candidate.title,
-            amount: candidate.amount,
-            frequency: .monthly,
-            anchorDate: candidate.lastDate,
-            budget: candidate.budget,
-            group: candidate.group
-        )
+        let fixedCost = RecurringTransactionDetector.makeFixedCost(for: candidate)
         do {
             try SwiftDataFixedCostRepository(modelContext: modelContext).insert(fixedCost)
             addedTitles.insert(candidate.title)
+            rescheduleNotifications()
         } catch {
-            // The editor's regular save-error presentation remains the source of truth.
+            saveErrorMessage = error.localizedDescription
+        }
+    }
+
+    private func rescheduleNotifications() {
+        let repository = SwiftDataFixedCostRepository(modelContext: modelContext)
+        guard let allFixedCosts = try? repository.allFixedCosts(),
+              let allTransactions = try? repository.allTransactions() else { return }
+        Task {
+            _ = await FixedCostNotificationScheduler.requestAuthorizationIfNeeded()
+            await FixedCostNotificationScheduler.reschedule(
+                fixedCosts: allFixedCosts,
+                transactions: allTransactions
+            )
         }
     }
 }

@@ -134,7 +134,7 @@ struct SavingsView: View {
             )
         }
         .alert(
-            "In den Archiv verschieben?",
+            "Ins Archiv verschieben?",
             isPresented: archiveConfirmationIsPresented,
             presenting: goalToArchive
         ) { goal in
@@ -144,14 +144,18 @@ struct SavingsView: View {
             Text("„\(goal.name)“ bleibt erhalten und kann später im Archiv wiederhergestellt werden.")
         }
         .alert(
-            "Sparziel löschen?",
+            goalToDelete?.type == .reserve ? "Rücklage löschen?" : "Sparziel löschen?",
             isPresented: deleteConfirmationIsPresented,
             presenting: goalToDelete
         ) { goal in
             Button("Löschen", role: .destructive) { delete(goal) }
             Button("Abbrechen", role: .cancel) { goalToDelete = nil }
         } message: { goal in
-            Text("„\(goal.name)“ und seine Einzahlungen werden dauerhaft gelöscht.")
+            Text(
+                goal.type == .reserve
+                    ? "„\(goal.name)“ und ihre Einzahlungen werden dauerhaft gelöscht."
+                    : "„\(goal.name)“ und seine Einzahlungen werden dauerhaft gelöscht."
+            )
         }
         .saveErrorAlert(message: $saveErrorMessage)
         .task {

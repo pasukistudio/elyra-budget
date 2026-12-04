@@ -487,13 +487,15 @@ private struct SavingsAmountRow: View {
             )
             .multilineTextAlignment(.trailing)
             .frame(minWidth: 100)
+            #if os(iOS)
+            .keyboardType(.decimalPad)
+            #endif
+            .accessibilityLabel(title)
 
             Text(currencySymbol)
                 .foregroundStyle(.secondary)
                 .frame(minWidth: 22, alignment: .leading)
-                #if os(iOS)
-                .keyboardType(.decimalPad)
-                #endif
+                .accessibilityHidden(true)
         }
     }
 }

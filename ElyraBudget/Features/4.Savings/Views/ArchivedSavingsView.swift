@@ -13,36 +13,15 @@ struct ArchivedSavingsView: View {
     var body: some View {
         NavigationStack {
             List(goals) { goal in
-                HStack {
-                    IconBadgeView(
-                        iconName: goal.iconName,
-                        color: Color(hexString: goal.iconColorHex),
-                        size: 36
+                archivedRow(goal)
+            }
+            .overlay {
+                if goals.isEmpty {
+                    ContentUnavailableView(
+                        "Archiv ist leer",
+                        systemImage: "archivebox",
+                        description: Text("Archivierte Sparziele und Rücklagen erscheinen hier und lassen sich wiederherstellen.")
                     )
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(goal.name)
-                            .lineLimit(1)
-                        Text(goal.type == .goal ? "Sparziel" : "Freie Rücklage")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Menu {
-                        Button {
-                            restore(goal)
-                        } label: {
-                            Label("Wiederherstellen", systemImage: "arrow.uturn.backward")
-                        }
-                        Divider()
-                        Button(role: .destructive) {
-                            goalToDelete = goal
-                        } label: {
-                            Label("Löschen", systemImage: "trash")
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                            .imageScale(.large)
-                    }
                 }
             }
             .navigationTitle("Archiv")
@@ -62,9 +41,47 @@ struct ArchivedSavingsView: View {
                 Button("Löschen", role: .destructive) { delete(goal) }
                 Button("Abbrechen", role: .cancel) { goalToDelete = nil }
             } message: { goal in
-                Text("„\(goal.name)“ und seine Einzahlungen werden dauerhaft gelöscht.")
+                Text(
+                    goal.type == .reserve
+                        ? "„\(goal.name)“ und ihre Einzahlungen werden dauerhaft gelöscht."
+                        : "„\(goal.name)“ und seine Einzahlungen werden dauerhaft gelöscht."
+                )
             }
             .saveErrorAlert(message: $saveErrorMessage)
+        }
+    }
+
+    private func archivedRow(_ goal: SavingsGoal) -> some View {
+        HStack {
+            IconBadgeView(
+                iconName: goal.iconName,
+                color: Color(hexString: goal.iconColorHex),
+                size: 36
+            )
+            VStack(alignment: .leading, spacing: 3) {
+                Text(goal.name)
+                    .lineLimit(1)
+                Text(goal.type == .goal ? "Sparziel" : "Freie Rücklage")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Menu {
+                Button {
+                    restore(goal)
+                } label: {
+                    Label("Wiederherstellen", systemImage: "arrow.uturn.backward")
+                }
+                Divider()
+                Button(role: .destructive) {
+                    goalToDelete = goal
+                } label: {
+                    Label("Löschen", systemImage: "trash")
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .imageScale(.large)
+            }
         }
     }
 
