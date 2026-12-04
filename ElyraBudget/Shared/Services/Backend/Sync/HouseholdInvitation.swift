@@ -40,6 +40,22 @@ enum HouseholdInvitation {
         return code
     }
 
+    /// Creates the code only once the area is in the account. A sync that was
+    /// already running, held back or failed for this area would otherwise
+    /// leave a code for an area nobody can join yet.
+    static func afterUpload(
+        of household: UUID,
+        sync: () async -> Void,
+        households: () async throws -> [UUID],
+        create: (UUID) async throws -> String
+    ) async throws -> String {
+        await sync()
+        guard try await households().contains(household) else {
+            throw InvitationError.notUploaded
+        }
+        return try await create(household)
+    }
+
     /// Returns the area that was joined.
     @discardableResult
     static func accept(_ code: String) async throws -> UUID {
@@ -47,6 +63,13 @@ enum HouseholdInvitation {
             .rpc("accept_invitation", params: ["code": normalize(code)])
             .execute()
             .value
+    }
+}
+enum InvitationError: Error, LocalizedError, Equatable {
+    case notUploaded
+
+    var errorDescription: String? {
+        "Der Bereich ist noch nicht in deinem Konto. Gleiche zuerst ab und versuche es danach erneut."
     }
 }
 #endif

@@ -43,15 +43,28 @@ enum AppleRevocation: Equatable {
 /// remove the files of the areas that went with the account (see
 /// `supabase/design/delete-account.md`). A failure there is only logged: the
 /// account is gone either way, and the server keeps a note of what is left.
+///
+/// If the call times out after the server deleted the account, a second try
+/// no longer sees the areas (the memberships are gone). The areas found before
+/// the first try are therefore remembered until the account is gone, or the
+/// second try would report "all done" and the server would drop its note.
 enum AccountDeletion {
     static func run(
         households: () async throws -> [UUID],
+        remembered: () -> [UUID] = { [] },
+        remember: ([UUID]) -> Void = { _ in },
         deleteAccount: () async throws -> Void,
         deleteFiles: (UUID) async throws -> Void,
         finish: () async throws -> Void
     ) async throws {
-        let own = try await households()
+        var own = remembered()
+        for household in try await households() where !own.contains(household) {
+            own.append(household)
+        }
+        remember(own)
         try await deleteAccount()
+        // Gone with the account; only an unclear end needs the list.
+        remember([])
         var complete = true
         for household in own {
             do {
@@ -139,11 +152,13 @@ final class AccountService {
     }
 
     func signOut() async {
-        await perform {
+        let done = await perform {
             // iCloud stays off after a switch. Until the next sign-in the data
             // is only on this device.
             try await client.auth.signOut()
         }
+        // What the last sync said belongs to this account, not the next one.
+        if done { SyncCoordinator.shared.forgetLastRun() }
     }
 
     static let personalAreaNotShareable = "Der Bereich „Persönlich“ bleibt privat und lässt sich nicht teilen oder einladen."
@@ -160,9 +175,14 @@ final class AccountService {
             return nil
         }
         var code: String?
+        let household = group.id
         await perform {
-            await SyncCoordinator.shared.sync(context)
-            code = try await HouseholdInvitation.create(for: group.id)
+            code = try await HouseholdInvitation.afterUpload(
+                of: household,
+                sync: { await SyncCoordinator.shared.syncAndWait(context) },
+                households: { try await SupabaseSyncBackend().householdIDs() },
+                create: HouseholdInvitation.create(for:)
+            )
         }
         return code
     }
@@ -213,9 +233,20 @@ final class AccountService {
         let deleted = await perform {
             let user = try await client.auth.session.user.id
             let backend = SupabaseSyncBackend()
+            let rememberedKey = "elyraBudget.account.deletionHouseholds.\(SyncFormat.key(user))"
             try await AccountDeletion.run(
                 // Only read here: nothing on the server goes before the account does.
                 households: backend.soleMemberHouseholds,
+                remembered: {
+                    (defaults.stringArray(forKey: rememberedKey) ?? []).compactMap(UUID.init(uuidString:))
+                },
+                remember: { list in
+                    if list.isEmpty {
+                        defaults.removeObject(forKey: rememberedKey)
+                    } else {
+                        defaults.set(list.map(SyncFormat.key), forKey: rememberedKey)
+                    }
+                },
                 deleteAccount: {
                     // A sync must not upload into the account while it is deleted.
                     defaults.set(false, forKey: SyncCoordinator.automaticKey)
