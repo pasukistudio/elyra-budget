@@ -1,0 +1,31 @@
+import Foundation
+
+/// The calendar day an occurrence belongs to, as a key.
+///
+/// Occurrences are stored as the instant of local midnight in the zone they
+/// were created in. Read in another zone that instant can fall on the
+/// evening of the day before (zone change to the west), which made an
+/// already booked occurrence look unbooked and booked it a second time.
+/// A date that sits exactly on a whole hour in the evening (13:00 to 23:00)
+/// is therefore read as the following midnight. Everything else keeps the
+/// day it shows: midnight of the current zone, noon, mornings (a zone change
+/// to the east lands there and is already correct) and dates with minutes
+/// (an edited booking time). Keys, and the IDs derived from them, do not
+/// change for any of these.
+enum OccurrenceDay {
+    static func components(for date: Date, calendar: Calendar) -> (year: Int, month: Int, day: Int) {
+        let parts = calendar.dateComponents(
+            [.year, .month, .day, .hour, .minute, .second, .nanosecond],
+            from: date
+        )
+        var day = date
+        if let hour = parts.hour, hour >= 13,
+           parts.minute == 0, parts.second == 0,
+           abs(parts.nanosecond ?? 0) < 1_000_000,
+           let next = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date)) {
+            day = next
+        }
+        let result = calendar.dateComponents([.year, .month, .day], from: day)
+        return (result.year ?? 0, result.month ?? 0, result.day ?? 0)
+    }
+}
