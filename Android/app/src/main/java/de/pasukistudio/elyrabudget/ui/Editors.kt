@@ -458,7 +458,7 @@ internal fun isAmountInput(text: String): Boolean {
 private fun AmountFormRow(label: String, value: String, onChange: (String) -> Unit, placeholder: String = "0,00") {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f).padding(start = 17.dp))
-        Box(Modifier.width(130.dp)) {
+        Box(Modifier.width(90.dp)) {
             FormTextField(value, { t -> if (isAmountInput(t)) onChange(t) }, placeholder, keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
         }
         Text(Currencies.symbol(LocalCurrency.current), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -572,7 +572,7 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
                 }
             }
         }
-        FormSection(if (reserve) "Freie Rücklage" else "Sparziel", footer = if (reserve) "Eine freie Rücklage hat keinen festen Zielbetrag." else "Ein Sparziel benötigt einen Zielbetrag.") {
+        FormSection(if (reserve) "Freie Rücklage" else "Sparziel", footer = if (reserve) "Eine freie Rücklage hat keinen festen Zielbetrag." else if (targetValue == null || targetValue.signum() <= 0) "Ein Sparziel benötigt einen Zielbetrag." else null) {
             FormTextField(name, { name = it }, "Bezeichnung")
             if (!reserve) {
                 FormDivider()
