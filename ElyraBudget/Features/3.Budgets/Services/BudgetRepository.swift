@@ -1,6 +1,5 @@
 import Foundation
 import SwiftData
-import os
 
 /// The values a user can edit on a budget. `limit` 0 means no limit.
 struct BudgetDraft {

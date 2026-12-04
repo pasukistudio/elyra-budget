@@ -1,4 +1,3 @@
-import OSLog
 import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers

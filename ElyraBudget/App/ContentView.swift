@@ -1,7 +1,6 @@
 // xcode: set sdk=iOS
 
 import SwiftData
-import CloudKit
 import StoreKit
 import SwiftUI
 import os

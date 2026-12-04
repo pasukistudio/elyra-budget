@@ -1,6 +1,5 @@
 import SwiftData
 import SwiftUI
-import os
 
 struct BudgetGroupEditorView: View {
     let group: BudgetGroup?

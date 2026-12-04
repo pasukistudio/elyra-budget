@@ -9,7 +9,6 @@
 
 import SwiftData
 import SwiftUI
-import os
 
 struct OnboardingView: View {
     let group: BudgetGroup?

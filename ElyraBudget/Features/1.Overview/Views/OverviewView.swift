@@ -1,6 +1,5 @@
 import SwiftData
 import SwiftUI
-import Charts
 
 struct OverviewView: View {
     @Binding var selectedGroup: BudgetGroup?

@@ -1,6 +1,5 @@
 import SwiftData
 import SwiftUI
-import os
 
 extension OnboardingView {
     var welcomePage: some View {

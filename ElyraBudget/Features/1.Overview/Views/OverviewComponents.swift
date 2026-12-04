@@ -1,5 +1,3 @@
-import Charts
-import SwiftData
 import SwiftUI
 
 struct OverviewCard<Content: View>: View {

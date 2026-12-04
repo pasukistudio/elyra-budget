@@ -1,6 +1,5 @@
 import SwiftData
 import SwiftUI
-import os
 
 struct SavingsManagementView: View {
     let goals: [SavingsGoal]

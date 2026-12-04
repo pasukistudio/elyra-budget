@@ -1,6 +1,4 @@
-import SwiftData
 import SwiftUI
-import os
 
 struct BudgetTemplate: Identifiable {
     let name: String
