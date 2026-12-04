@@ -253,8 +253,7 @@ private fun CsvImportPreview(
                     FormCard {
                         Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(
-                                (if (importCount == 1) "1 Buchung wird importiert" else "$importCount Buchungen werden importiert") +
-                                    ". Bestehende Buchungen bleiben unverändert.",
+                                importSummary(importCount),
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             if (duplicates.isNotEmpty()) {

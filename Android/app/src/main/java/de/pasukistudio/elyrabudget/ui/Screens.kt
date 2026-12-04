@@ -416,8 +416,9 @@ fun TransactionsScreen(
         if (items.isEmpty()) {
             Column(Modifier.weight(1f).fillMaxWidth().padding(bottom = 88.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(Icons2.of("list.bullet.rectangle"), null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(48.dp))
-                Text("Noch keine Buchungen", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("Deine Einnahmen und Ausgaben erscheinen hier.", Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                val narrowed = needle.isNotEmpty() || filterActive
+                Text(if (narrowed) "Keine passenden Buchungen" else "Noch keine Buchungen", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(if (narrowed) "Ändere die Suche oder setze die Filter zurück." else "Deine Einnahmen und Ausgaben erscheinen hier.", Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             for ((date, rows) in groups) {
@@ -784,7 +785,7 @@ fun SavingsScreen(
     var deleting by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<de.pasukistudio.elyrabudget.data.Goal?>(null) }
     archiving?.let { g ->
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = { archiving = null }, title = { Text("In den Archiv verschieben?") },
+            onDismissRequest = { archiving = null }, title = { Text("Ins Archiv verschieben?") },
             text = { Text("„${g.name}“ bleibt erhalten und kann später im Archiv wiederhergestellt werden.") },
             confirmButton = { androidx.compose.material3.TextButton(onClick = { onArchive(g.id); archiving = null }) { Text("Archivieren") } },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { archiving = null }) { Text("Abbrechen") } },
@@ -792,8 +793,8 @@ fun SavingsScreen(
     }
     deleting?.let { g ->
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = { deleting = null }, title = { Text("Sparziel löschen?") },
-            text = { Text("„${g.name}“ und seine Einzahlungen werden dauerhaft gelöscht.") },
+            onDismissRequest = { deleting = null }, title = { Text(if (g.isReserve) "Rücklage löschen?" else "Sparziel löschen?") },
+            text = { Text(goalDeletionText(g.name, g.isReserve)) },
             confirmButton = { androidx.compose.material3.TextButton(onClick = { onDelete(g.id); deleting = null }) { Text("Löschen", color = Ios.red()) } },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { deleting = null }) { Text("Abbrechen") } },
         )
@@ -915,13 +916,7 @@ private fun FixedCostHistoryDialog(snapshot: Snapshot, cost: de.pasukistudio.ely
 private fun Greeting(fullName: String) {
     val first = fullName.trim().split(" ").firstOrNull().orEmpty()
     val hour = java.time.LocalTime.now().hour
-    val period = when (hour) {
-        in 5..10 -> "Guten Morgen"
-        in 11..13 -> "Guten Mittag"
-        in 14..17 -> "Guten Nachmittag"
-        in 18..22 -> "Guten Abend"
-        else -> "Gute Nacht"
-    }
+    val period = greetingPeriod(hour)
     val today = LocalDate.now()
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {

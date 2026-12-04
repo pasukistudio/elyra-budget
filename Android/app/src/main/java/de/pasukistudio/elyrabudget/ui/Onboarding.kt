@@ -147,10 +147,10 @@ fun OnboardingScreen(vm: AppViewModel, onDone: () -> Unit) {
                     for (e in fixedExamples) Choice(e.icon, e.color, e.title, e.text, e.id in fixed) { fixed = if (e.id in fixed) fixed - e.id else fixed + e.id }
                 }
                 else -> {
-                    Header("checkmark", "Alles bereit", "Drei Dinge, die dir den Start leichter machen.\n\nMehrere Geräte? Mit einem Konto (Oben rechts › Konto) gleichen sie sich ab, auch mit der iPhone-App. Ohne Konto bleibt alles auf diesem Gerät.")
-                    Info("plus", "Unten rechts", "Neue Buchung, Budget, Fixkosten oder Sparziel.")
-                    Info("square.grid.2x2.fill", "Oben links", "Budgetbereiche wechseln.")
-                    Info("hand.tap.fill", "Antippen", "Einträge bearbeiten, archivieren oder löschen.")
+                    Header("checkmark", "Alles bereit", "Drei Dinge, die dir den Start leichter machen.\n\nMehrere Geräte? Mit einem Konto (Einstellungen › Konto) gleichen sie sich ab, auch mit der iPhone-App. Ohne Konto bleibt alles auf diesem Gerät.")
+                    Info("plus", "Oben rechts", "Neue Buchung, Budget, Fixkosten oder Sparziel.")
+                    Info("square.grid.2x2.fill", "Oben links", "Budgetbereiche und Einstellungen.")
+                    Info("hand.tap.fill", "Gedrückt halten", "Einträge bearbeiten, archivieren oder löschen.")
                 }
             }
         }

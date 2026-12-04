@@ -1,0 +1,34 @@
+package de.pasukistudio.elyrabudget
+
+import de.pasukistudio.elyrabudget.ui.firstContributionText
+import de.pasukistudio.elyrabudget.ui.goalDeletionText
+import de.pasukistudio.elyrabudget.ui.greetingPeriod
+import de.pasukistudio.elyrabudget.ui.importSummary
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class WordingTest {
+    @Test
+    fun greetingFollowsTheTimeOfDay() {
+        assertEquals("Guten Morgen", greetingPeriod(5))
+        assertEquals("Guten Mittag", greetingPeriod(11))
+        assertEquals("Guten Nachmittag", greetingPeriod(14))
+        assertEquals("Guten Abend", greetingPeriod(18))
+        assertEquals("Hallo", greetingPeriod(23))
+        assertEquals("Hallo", greetingPeriod(3))
+    }
+
+    @Test
+    fun importSummaryUsesSingularForOne() {
+        assertEquals("1 Buchung wird importiert. Bestehende Buchungen bleiben unverändert.", importSummary(1))
+        assertEquals("3 Buchungen werden importiert. Bestehende Buchungen bleiben unverändert.", importSummary(3))
+    }
+
+    @Test
+    fun reserveAndGoalGetTheirOwnGender() {
+        assertEquals("„Urlaub“ und seine Einzahlungen werden dauerhaft gelöscht.", goalDeletionText("Urlaub", false))
+        assertEquals("„Notgroschen“ und ihre Einzahlungen werden dauerhaft gelöscht.", goalDeletionText("Notgroschen", true))
+        assertEquals("Füge die erste Einzahlung für diese Rücklage hinzu.", firstContributionText(true))
+        assertEquals("Füge die erste Einzahlung für dieses Sparziel hinzu.", firstContributionText(false))
+    }
+}

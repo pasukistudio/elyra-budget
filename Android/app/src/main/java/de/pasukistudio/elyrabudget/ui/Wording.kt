@@ -1,0 +1,22 @@
+package de.pasukistudio.elyrabudget.ui
+
+/** Texte, die von Zahl oder Art abhängen; sie stehen hier, damit sie sich testen lassen. */
+
+/** Begrüßung nach Tageszeit. Nachts ein „Hallo“, denn „Gute Nacht“ verabschiedet, wie in der iOS-App. */
+internal fun greetingPeriod(hour: Int): String = when (hour) {
+    in 5..10 -> "Guten Morgen"
+    in 11..13 -> "Guten Mittag"
+    in 14..17 -> "Guten Nachmittag"
+    in 18..22 -> "Guten Abend"
+    else -> "Hallo"
+}
+
+internal fun importSummary(count: Int): String =
+    (if (count == 1) "1 Buchung wird importiert" else "$count Buchungen werden importiert") + ". Bestehende Buchungen bleiben unverändert."
+
+/** „ihre“ für die freie Rücklage, „seine“ für das Sparziel. */
+internal fun goalDeletionText(name: String, reserve: Boolean): String =
+    "„$name“ und ${if (reserve) "ihre" else "seine"} Einzahlungen werden dauerhaft gelöscht."
+
+internal fun firstContributionText(reserve: Boolean): String =
+    "Füge die erste Einzahlung für ${if (reserve) "diese Rücklage" else "dieses Sparziel"} hinzu."
