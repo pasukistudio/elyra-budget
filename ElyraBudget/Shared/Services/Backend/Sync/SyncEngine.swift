@@ -51,6 +51,9 @@ struct SyncState: Codable, Equatable {
         /// "table/rowKey" to when this device first noticed a local change that
         /// is not uploaded yet, for example one made offline.
         var changedAt: [String: Date]?
+        /// The person confirmed that up to this many deletions may go to the
+        /// server at once. Used up by the next upload.
+        var allowedDeletions: Int?
     }
 
     var households: [String: Household] = [:]
@@ -64,6 +67,11 @@ struct SyncState: Codable, Equatable {
     var held: Set<String>?
     /// Held entries to take off this device once the transfer is verified.
     var obsolete: Set<String>?
+
+    /// The person confirmed the deletions held back in this area.
+    mutating func allowDeletions(in household: UUID, count: Int) {
+        households[SyncFormat.key(household)]?.allowedDeletions = count
+    }
 }
 
 /// An area this device once synced that the account no longer gives it, for
@@ -73,7 +81,17 @@ struct SyncLostArea: Identifiable, Equatable {
     var name: String
 }
 
+/// An area whose upload stopped because it would delete a lot at once. The
+/// person decides: the deletions were wanted, or the entries come back from
+/// the account.
+struct SyncHeldDeletions: Identifiable, Equatable {
+    let id: UUID
+    var name: String
+    var count: Int
+}
+
 struct SyncReport: Equatable {
+    var heldDeletions: [SyncHeldDeletions] = []
     var uploaded = 0
     var deletedRemotely = 0
     var received = 0
@@ -200,6 +218,9 @@ struct SyncEngine {
                 try await pull(id, state: &state, report: &report)
             } catch let error as CancellationError {
                 throw error
+            } catch SyncError.tooManyDeletions(let name, let count) {
+                report.heldDeletions.append(SyncHeldDeletions(id: id, name: name, count: count))
+                report.problems.append(SyncError.tooManyDeletions(household: name, count: count).errorDescription ?? "")
             } catch {
                 // One failing area must not keep the others from syncing.
                 let name = (try? mapping.groups().first { $0.id == id }?.name) ?? "Unbekannt"
@@ -221,6 +242,39 @@ struct SyncEngine {
             report.problems.append("Einstellungen: \(ServerMessage.german(error))")
         }
         return report
+    }
+
+    /// Dates the local changes without asking the server, for example right
+    /// after a save while the automatic sync is off. Without this a change
+    /// would only be dated when the person syncs by hand, and an older change
+    /// would then win over a newer one from another device.
+    func noteChanges() throws {
+        var state = loadState()
+        try noteLocalChanges(state: &state)
+    }
+
+    /// The deletions held back in this area were not wanted: what is missing
+    /// here comes back from the account with the next sync. Changes made here
+    /// to the other entries stay and are uploaded as usual.
+    func restoreMissing(in household: UUID) throws {
+        var state = loadState()
+        let key = SyncFormat.key(household)
+        guard var known = state.households[key],
+              let group = try mapping.groups().first(where: { $0.id == household }) else { return }
+        let current = mapping.rows(for: group)
+        for fingerprintKey in known.fingerprints.keys {
+            let parts = fingerprintKey.split(separator: "/").map(String.init)
+            guard parts.count == 2, let table = SyncTable(rawValue: parts[0]),
+                  current[table]?[parts[1]] == nil else { continue }
+            // Without a fingerprint the row is new to this device again.
+            known.fingerprints[fingerprintKey] = nil
+            known.changedAt?[fingerprintKey] = nil
+        }
+        // From the start, so the rows synced long ago are downloaded too.
+        known.cursor = 0
+        known.allowedDeletions = nil
+        state.households[key] = known
+        try saveState(state)
     }
 
     /// Remembers when changes were first seen that the server does not have.
@@ -295,8 +349,9 @@ struct SyncEngine {
             deletions[table, default: []].append(parts[1])
         }
         let deletionCount = deletions.values.reduce(0) { $0 + $1.count }
-        // A wiped or half-loaded store must not empty the server.
-        if deletionCount > 20 && deletionCount * 2 > known.fingerprints.count {
+        // A wiped or half-loaded store must not empty the server, unless the
+        // person confirmed these deletions (see `allowDeletions`).
+        if Self.holdsDeletions(deletionCount, synced: known.fingerprints.count, allowed: known.allowedDeletions) {
             throw SyncError.tooManyDeletions(household: group.name, count: deletionCount)
         }
 
@@ -352,8 +407,11 @@ struct SyncEngine {
             } else {
                 // One request must not mix rows with different columns, or the
                 // missing ones would be written as empty.
+                // Large areas go in portions, so no single request grows too big.
                 for batch in Dictionary(grouping: rows, by: { Set($0.keys) }).values {
-                    try await backend.upsert(batch, into: table)
+                    for portion in Self.portions(batch, of: Self.uploadPortion) {
+                        try await backend.upsert(portion, into: table)
+                    }
                 }
             }
             if table == .transactions {
@@ -373,20 +431,40 @@ struct SyncEngine {
 
         for table in SyncTable.allCases.reversed() {
             guard let rowKeys = deletions[table], !rowKeys.isEmpty else { continue }
-            try await backend.markDeleted(rowKeys.sorted(), in: table)
-            for rowKey in rowKeys {
-                known.fingerprints["\(table.rawValue)/\(rowKey)"] = nil
+            // The IDs travel in the URL, so they go in portions; each finished
+            // portion is remembered.
+            for portion in Self.portions(rowKeys.sorted(), of: Self.deletionPortion) {
+                try await backend.markDeleted(portion, in: table)
+                for rowKey in portion {
+                    known.fingerprints["\(table.rawValue)/\(rowKey)"] = nil
+                }
+                report.deletedRemotely += portion.count
+                if table == .transactions {
+                    let files = portion.compactMap { known.receipts?.removeValue(forKey: $0) }
+                    if !files.isEmpty { try? await backend.deleteReceipts(files) }
+                }
+                state.households[key] = known
+                try saveState(state)
             }
-            report.deletedRemotely += rowKeys.count
-            if table == .transactions {
-                let files = rowKeys.compactMap { known.receipts?.removeValue(forKey: $0) }
-                if !files.isEmpty { try? await backend.deleteReceipts(files) }
-            }
-            state.households[key] = known
-            try saveState(state)
         }
+        // A confirmation of many deletions is used up once they are through.
+        known.allowedDeletions = nil
         state.households[key] = known
         try saveState(state)
+    }
+
+    /// Rows per request when deleting (IDs in the URL) and uploading.
+    static let deletionPortion = 100
+    static let uploadPortion = 500
+
+    static func portions<T>(_ items: [T], of size: Int) -> [[T]] {
+        stride(from: 0, to: items.count, by: size).map { Array(items[$0..<min($0 + size, items.count)]) }
+    }
+
+    static func holdsDeletions(_ count: Int, synced: Int, allowed: Int?) -> Bool {
+        guard count > 20 && count * 2 > synced else { return false }
+        guard let allowed else { return true }
+        return count > allowed
     }
 
     /// Entries whose ID does not depend on when they were made, and which only
@@ -470,13 +548,23 @@ struct SyncEngine {
         }
 
         // Fetch missing receipts first: writing below must not be interrupted.
-        var files: [String: Data] = [:]
+        // They wait on disk, not in memory, so a restore with many receipts
+        // does not hold all of them at once.
+        var files: [String: URL] = [:]
+        let staging = URL.temporaryDirectory.appending(path: "sync-receipts-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: staging) }
         let present = try mapping.groups().first { $0.id == household }
             .map { mapping.rows(for: $0)[.transactions] ?? [:] } ?? [:]
         for row in incoming[.transactions] ?? [] where !row.isDeleted {
             guard let rowKey = row.string("id"), let path = row.string(SyncReceipt.column),
+                  // Only a file in this booking's own folder is taken.
+                  SyncReceipt.belongs(path, household: household, transaction: rowKey),
                   present[rowKey]?.string(SyncReceipt.column) != path else { continue }
-            files[rowKey] = try await backend.downloadReceipt(path: path)
+            guard let data = try await backend.downloadReceipt(path: path) else { continue }
+            try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+            let url = staging.appending(path: rowKey)
+            try data.write(to: url)
+            files[rowKey] = url
         }
 
         // Rows changed or deleted here since the last sync, for example while
@@ -500,7 +588,9 @@ struct SyncEngine {
                     try mapping.apply(
                         row,
                         table: table,
-                        receipt: table == .transactions ? files[rowKey] : nil,
+                        receipt: table == .transactions
+                            ? try files[rowKey].map { try Data(contentsOf: $0, options: .mappedIfSafe) }
+                            : nil,
                         receiptWasSynced: known.receipts?[rowKey] != nil
                     )
                     applied.append((table, rowKey))
