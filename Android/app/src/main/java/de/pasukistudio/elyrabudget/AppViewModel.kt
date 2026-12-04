@@ -115,7 +115,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         // Nach jeder lokalen Änderung kurz warten, dann abgleichen.
         store.version.drop(1).debounce(3_000).onEach {
-            if (auth.session != null && settings.autoSync) syncNow()
+            if (auth.session != null && settings.autoSync) syncNow() else noteChangesNow()
         }.launchIn(viewModelScope)
         viewModelScope.launch {
             while (true) {
@@ -137,6 +137,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val temp = File(file.parentFile, file.name + ".tmp")
         temp.writeText(json.encodeToString(SyncState.serializer(), state))
         temp.renameTo(file)
+    }
+
+    /**
+     * Datiert lokale Änderungen ohne Netz, etwa bei ausgeschaltetem „Automatisch
+     * abgleichen“: Eine ältere Änderung überschreibt so keine neuere Zeile eines
+     * anderen Geräts. Nur Bereiche, die schon abgeglichen wurden, kommen vor.
+     */
+    private suspend fun noteChangesNow() = withContext(Dispatchers.IO) {
+        val user = auth.session?.userId ?: return@withContext
+        if (!stateFile(user).exists()) return@withContext
+        // Läuft gerade ein Abgleich, datiert er selbst.
+        if (!syncLock.tryLock()) return@withContext
+        try {
+            runCatching {
+                SyncEngine(store, backend, settings, receipts, loadState(user)) { saveState(user, it) }.noteChanges()
+            }
+        } finally {
+            syncLock.unlock()
+        }
     }
 
     /** Gleicht jetzt ab. Gibt es kein Konto, werden nur fällige Buchungen gebucht. */

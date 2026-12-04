@@ -28,6 +28,8 @@ class SyncEngine(
     private val settings: SettingsSource,
     private val files: ReceiptFiles,
     private var state: SyncState,
+    /** Die Uhr des Geräts; nur dafür, wann eine lokale Änderung entstand. */
+    private val now: () -> Instant = { Instant.now() },
     private val saveState: (SyncState) -> Unit,
 ) {
     /** Konto-Einstellungen, wie die App sie hält. */
@@ -44,6 +46,8 @@ class SyncEngine(
 
     suspend fun sync(): SyncReport {
         val report = SyncReport()
+        // Vor jedem Netzzugriff, damit eine Änderung ohne Verbindung datiert ist.
+        runCatching { noteChanges() }
         val remote = backend.householdIds()
         val local = store.all(Table.HOUSEHOLDS).map { it.id() }
 
@@ -94,6 +98,49 @@ class SyncEngine(
         return report
     }
 
+    /**
+     * Datiert die lokalen Änderungen, ohne den Server zu fragen, etwa gleich nach
+     * dem Speichern bei ausgeschaltetem „Automatisch abgleichen“. Sonst bekäme eine
+     * Änderung erst beim Abgleich von Hand ein Datum, und eine ältere Änderung
+     * würde eine neuere von einem anderen Gerät überschreiben.
+     */
+    fun noteChanges() {
+        var touched = false
+        for ((household, known) in state.households) {
+            if (known.detached) continue
+            val current = rowsOf(household)
+            for ((key, synced) in known.fingerprints.toMap()) {
+                val parts = key.split("/")
+                if (parts.size != 2) continue
+                val table = Table.from(parts[0]) ?: continue
+                val row = current[table]?.get(parts[1]) ?: continue
+                if (fingerprint(row) != synced) {
+                    if (key !in known.changedAt) { known.changedAt[key] = now().toEpochMilli(); touched = true }
+                } else if (known.changedAt.remove(key) != null) {
+                    // Zurück bei dem, was der Server hat.
+                    touched = true
+                }
+            }
+        }
+        if (touched) saveState(state)
+    }
+
+    /** Zeilen, deren Änderung hier älter ist als die Fassung auf dem Server. */
+    private suspend fun supersededByServer(
+        table: Table,
+        changed: Map<String, Row>,
+        known: SyncState.HouseholdState,
+    ): List<String> {
+        // Neue Zeilen haben auf dem Server nichts, gegen das sie verlieren.
+        val candidates = changed.keys.filter { known.fingerprints["${table.raw}/$it"] != null }.sorted()
+        if (candidates.isEmpty()) return emptyList()
+        val server = backend.versions(candidates, table)
+        return candidates.filter { rowKey ->
+            val key = "${table.raw}/$rowKey"
+            serverWins(known.versions[key], server[rowKey], known.changedAt[key]?.let(Instant::ofEpochMilli))
+        }
+    }
+
     // MARK: - Hochladen
 
     private fun rowsOf(household: String): Map<Table, Map<String, Row>> =
@@ -125,9 +172,21 @@ class SyncEngine(
 
         var exists = existsRemotely
         for (table in Table.entries) {
-            val changed = (current[table] ?: emptyMap()).filter { (rowKey, row) ->
+            val pending = (current[table] ?: emptyMap()).filter { (rowKey, row) ->
                 known.fingerprints["${table.raw}/$rowKey"] != fingerprint(row)
             }
+            if (pending.isEmpty()) continue
+            // Eine neuere Fassung auf dem Server ersetzt keine ältere Änderung. Die Zeile
+            // gilt als abgeglichen, das Herunterladen holt die des Servers.
+            val superseded = supersededByServer(table, pending, known)
+            for (rowKey in superseded) {
+                val key = "${table.raw}/$rowKey"
+                known.fingerprints[key] = fingerprint(pending.getValue(rowKey))
+                known.changedAt.remove(key)
+                report.supersededLocally++
+            }
+            if (superseded.isNotEmpty()) saveState(state)
+            val changed = pending - superseded.toSet()
             if (changed.isEmpty()) continue
             val outgoing = changed.mapValues { it.value.toMutableMap() }.toMutableMap()
             val obsoleteFiles = mutableListOf<String>()
@@ -166,6 +225,7 @@ class SyncEngine(
                         for (row in portion) {
                             val rowKey = row.id()
                             known.fingerprints["${table.raw}/$rowKey"] = fingerprint(changed.getValue(rowKey))
+                            known.changedAt.remove("${table.raw}/$rowKey")
                         }
                         saveState(state)
                     }
@@ -173,7 +233,10 @@ class SyncEngine(
             }
             // Eine übrig gebliebene Datei schadet nicht, ein Fehler hier darf also scheitern.
             if (obsoleteFiles.isNotEmpty()) runCatching { backend.deleteReceipts(obsoleteFiles) }
-            for ((rowKey, row) in changed) known.fingerprints["${table.raw}/$rowKey"] = fingerprint(row)
+            for ((rowKey, row) in changed) {
+                known.fingerprints["${table.raw}/$rowKey"] = fingerprint(row)
+                known.changedAt.remove("${table.raw}/$rowKey")
+            }
             report.uploaded += rows.size
             // Jeden fertigen Schritt merken, ein Abbruch lässt sich wiederholen.
             saveState(state)
@@ -184,7 +247,11 @@ class SyncEngine(
             // Die IDs stehen in der Anfrage, also in Portionen; jede fertige wird gemerkt.
             for (portion in rowKeys.sorted().chunked(DELETION_PORTION)) {
                 backend.markDeleted(portion, table)
-                for (rowKey in portion) known.fingerprints.remove("${table.raw}/$rowKey")
+                for (rowKey in portion) {
+                    known.fingerprints.remove("${table.raw}/$rowKey")
+                    known.versions.remove("${table.raw}/$rowKey")
+                    known.changedAt.remove("${table.raw}/$rowKey")
+                }
                 report.deletedRemotely += portion.size
                 if (table == Table.TRANSACTIONS) {
                     val gone = portion.mapNotNull { known.receipts.remove(it) }
@@ -281,6 +348,7 @@ class SyncEngine(
                     store.put(table, clean)
                     // Was gespeichert ist, gilt als abgeglichen und geht nicht zurück.
                     known.fingerprints["${table.raw}/${row.id()}"] = fingerprint(clean)
+                    row.str("updated_at")?.let { known.versions["${table.raw}/${row.id()}"] = it }
                     if (table == Table.TRANSACTIONS) {
                         val path = clean.str(ReceiptPath.COLUMN)
                         if (path != null) known.receipts[row.id()] = path else known.receipts.remove(row.id())
@@ -293,6 +361,8 @@ class SyncEngine(
                     // Ganze Bereiche entfernt der Abgleich nie.
                     if (table != Table.HOUSEHOLDS) store.delete(table, row.id())
                     known.fingerprints.remove("${table.raw}/${row.id()}")
+                    known.versions.remove("${table.raw}/${row.id()}")
+                    known.changedAt.remove("${table.raw}/${row.id()}")
                     if (table == Table.TRANSACTIONS) known.receipts.remove(row.id())
                 }
             }
@@ -389,7 +459,10 @@ class SyncEngine(
                 val present = if (table == Table.HOUSEHOLDS) store.get(table, parts[1]) != null
                 else store.all(table, household).any { it.id() == parts[1] }
                 // Ohne Fingerabdruck ist die Zeile für dieses Gerät wieder neu.
-                if (!present) known.fingerprints.remove(key)
+                if (!present) {
+                    known.fingerprints.remove(key)
+                    known.changedAt.remove(key)
+                }
             }
             // Von vorn, damit auch lange abgeglichene Zeilen wieder geladen werden.
             known.cursor = 0
@@ -402,6 +475,19 @@ class SyncEngine(
             val text = json.encodeToString(JsonObject.serializer(), sorted)
             return MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
                 .joinToString("") { "%02x".format(it) }
+        }
+
+        /**
+         * Gewinnt der Server? Ja, wenn jemand die Zeile dort nach dieser lokalen
+         * Änderung geändert hat; ein Upload würde die neuere Zeile durch eine ältere
+         * ersetzen. Ohne bekannte frühere Fassung oder Datum wird nichts zurückgehalten.
+         */
+        fun serverWins(base: String?, server: String?, changedAt: Instant?): Boolean {
+            if (base == null || server == null || base == server || changedAt == null) return false
+            val serverDate = F.instant(server) ?: return false
+            // Derselbe Zeitpunkt in anderer Schreibweise ist keine Änderung.
+            if (F.instant(base) == serverDate) return false
+            return serverDate.isAfter(changedAt)
         }
 
         fun now(): JsonElement = F.timestamp(Instant.now())
