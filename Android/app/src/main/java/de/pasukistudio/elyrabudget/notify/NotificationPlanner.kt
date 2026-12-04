@@ -1,5 +1,6 @@
 package de.pasukistudio.elyrabudget.notify
 
+import de.pasukistudio.elyrabudget.data.Currencies
 import de.pasukistudio.elyrabudget.data.DeterministicId
 import de.pasukistudio.elyrabudget.data.Recurrence
 import de.pasukistudio.elyrabudget.data.Skipped
@@ -8,11 +9,9 @@ import de.pasukistudio.elyrabudget.data.TransactionType
 import de.pasukistudio.elyrabudget.data.Tx
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
-import java.util.Locale
 
 /** Die Kanäle, entsprechend den Threads der iOS-App. */
 enum class Channel(val id: String, val title: String) {
@@ -41,6 +40,8 @@ data class NotifyConfig(
     val quietEnabled: Boolean = true,
     val quietStart: Int = 22,
     val quietEnd: Int = 7,
+    /** Die Währung der Einstellungen; Mitteilungen laufen auch ohne Oberfläche. */
+    val currency: String = Currencies.DEFAULT,
 ) {
     /** In der Reihenfolge der Liste, wie `notificationSummary` in der iOS-App. */
     val toggles: List<Boolean>
@@ -78,7 +79,7 @@ object NotificationPlanner {
 
     fun dayKey(date: LocalDate) = "${date.year}-${date.monthValue}-${date.dayOfMonth}"
 
-    fun money(value: BigDecimal): String = NumberFormat.getCurrencyInstance(Locale.GERMANY).format(value)
+    fun money(value: BigDecimal, currency: String = Currencies.DEFAULT): String = Currencies.format(value, currency)
 
     /** Ruhezeiten: Sofortige Meldungen warten bis zum Ende der Ruhezeit. */
     fun deliveryTime(now: LocalDateTime, config: NotifyConfig): LocalDateTime {
@@ -127,7 +128,7 @@ object NotificationPlanner {
         if (isPro && config.forecastRisk) result += forecastRisks(snapshot, config, now, isDone)
         if (config.overdueFixedCost) result += overdueFixedCosts(snapshot, config, now, isDone)
         if (config.unusualExpense) result += unusualExpenses(snapshot, config, now, isDone)
-        if (config.dailyDigest) result += dailyDigest(snapshot, now)
+        if (config.dailyDigest) result += dailyDigest(snapshot, config, now)
         return result
     }
 
@@ -220,7 +221,7 @@ object NotificationPlanner {
         return listOf(
             immediate(
                 "monthly-summary-$monthKey", Channel.SUMMARY, "Dein Monatsüberblick",
-                "Letzten Monat: Ausgaben ${money(expenses)}, Einnahmen ${money(income)}.", config, now, key,
+                "Letzten Monat: Ausgaben ${money(expenses, config.currency)}, Einnahmen ${money(income, config.currency)}.", config, now, key,
             ),
         )
     }
@@ -290,7 +291,7 @@ object NotificationPlanner {
             }
     }
 
-    private fun dailyDigest(snapshot: Snapshot, now: LocalDateTime): List<PlannedNotification> {
+    private fun dailyDigest(snapshot: Snapshot, config: NotifyConfig, now: LocalDateTime): List<PlannedNotification> {
         val today = now.toLocalDate()
         val transactions = snapshot.transactions.filter { it.date == today }
         if (transactions.isEmpty()) return emptyList()
@@ -300,7 +301,7 @@ object NotificationPlanner {
         return listOf(
             PlannedNotification(
                 "daily-digest", Channel.SUMMARY, "Dein Tagesüberblick",
-                "Heute: ${transactions.size} Buchungen, Ausgaben ${money(expenses)}.", delivery,
+                "Heute: ${transactions.size} Buchungen, Ausgaben ${money(expenses, config.currency)}.", delivery,
             ),
         )
     }

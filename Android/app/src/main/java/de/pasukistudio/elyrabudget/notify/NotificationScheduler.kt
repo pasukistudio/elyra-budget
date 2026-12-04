@@ -48,7 +48,9 @@ object NotificationScheduler {
     @OptIn(FlowPreview::class)
     fun observe(context: Context, scope: CoroutineScope, snapshot: Flow<Snapshot>, isPro: Flow<Boolean>, settings: AppSettings) {
         val app = context.applicationContext
-        combine(snapshot, isPro, settings.notifications.values, foregroundTick) { s, pro, config, _ -> Triple(s, pro, config) }
+        combine(snapshot, isPro, settings.notifications.values, settings.values, foregroundTick) { s, pro, config, values, _ ->
+            Triple(s, pro, config.copy(currency = values.currency))
+        }
             .debounce(1_000)
             .onEach { (s, pro, config) ->
                 // Der erste Stand ist leer, bevor der Speicher gelesen wurde.
@@ -60,7 +62,7 @@ object NotificationScheduler {
     }
 
     fun reschedule(context: Context, snapshot: Snapshot, settings: AppSettings, isPro: Boolean) =
-        reschedule(context, snapshot, settings.notifications.values.value, isPro)
+        reschedule(context, snapshot, settings.notifications.values.value.copy(currency = settings.values.value.currency), isPro)
 
     fun reschedule(
         context: Context, snapshot: Snapshot, config: NotifyConfig, isPro: Boolean,

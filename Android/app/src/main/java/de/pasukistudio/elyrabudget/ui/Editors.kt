@@ -1,5 +1,6 @@
 package de.pasukistudio.elyrabudget.ui
 
+import de.pasukistudio.elyrabudget.data.Currencies
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.ui.text.font.FontWeight
@@ -317,7 +318,7 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
                 Box(Modifier.weight(1f)) {
                     FormTextField(limit, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) limit = t }, "Kein Limit", keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
                 }
-                Text("€", Modifier.padding(end = 17.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(Currencies.symbol(LocalCurrency.current), Modifier.padding(end = 17.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         FormSection("Zuordnung") {
@@ -440,7 +441,7 @@ private fun AmountFormRow(label: String, value: String, onChange: (String) -> Un
         Box(Modifier.width(130.dp)) {
             FormTextField(value, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) onChange(t) }, placeholder, keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
         }
-        Text("€", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(Currencies.symbol(LocalCurrency.current), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

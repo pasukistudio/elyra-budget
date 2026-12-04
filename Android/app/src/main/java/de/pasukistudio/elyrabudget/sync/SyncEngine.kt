@@ -36,6 +36,8 @@ class SyncEngine(
         fun read(table: AccountTable): Map<String, String>?
         fun isDefault(table: AccountTable, values: Map<String, String>): Boolean
         fun write(table: AccountTable, values: Map<String, String>)
+        /** Die Voreinstellungen je Spalte; leer, wenn die Quelle keine nennt. */
+        fun untouched(table: AccountTable): Map<String, String> = emptyMap()
     }
 
     val currentState: SyncState get() = state
@@ -286,7 +288,19 @@ class SyncEngine(
             val row = backend.accountRow(table)
             val local = settings.read(table)
             val remote = row?.let { r -> table.columns.associateWith { r.str(it) ?: "" } }
-            val last = state.account[table.raw]
+            var last = state.account[table.raw]
+            // Eine Spalte, die nach dem letzten Abgleich dazukam: Eine Wahl hier wird gesendet,
+            // ein Standardwert hier übernimmt, was das Konto hat.
+            if (last != null && local != null) {
+                val untouched = settings.untouched(table)
+                val known = last.toMutableMap()
+                for (column in table.columns) {
+                    if (column in known) continue
+                    val mine = local[column]
+                    known[column] = if (mine == untouched[column]) mine ?: "" else remote?.get(column) ?: ""
+                }
+                last = known
+            }
             val isDefault = local == null || settings.isDefault(table, local)
 
             var upload = false

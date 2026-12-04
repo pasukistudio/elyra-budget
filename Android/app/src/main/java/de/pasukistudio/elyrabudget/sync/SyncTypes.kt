@@ -22,7 +22,11 @@ interface SyncBackend {
 /** Einstellungen, die dem Konto folgen. Alles andere bleibt auf dem Gerät. */
 enum class AccountTable(val raw: String, val columns: List<String>) {
     PROFILES("profiles", listOf("display_name")),
-    USER_SETTINGS("user_settings", listOf("appearance", "accent_color", "custom_accent_hex")),
+    USER_SETTINGS("user_settings", listOf(
+        "appearance", "accent_color", "custom_accent_hex",
+        // Die Spalte gibt es auf dem Server seit Anfang an.
+        "currency",
+    )),
 }
 
 /** Was dieses Gerät vom Server weiß. */

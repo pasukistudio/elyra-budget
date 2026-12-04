@@ -1,5 +1,6 @@
 package de.pasukistudio.elyrabudget.ui
 
+import de.pasukistudio.elyrabudget.data.Currencies
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -197,7 +198,7 @@ fun BigAmount(text: String, onChange: (String) -> Unit) {
                 modifier = Modifier.width((maxOf(text.length, 1) * size.value * 0.58f + 18f).coerceIn(82f, 300f).dp),
             )
         }
-        Text("€", fontSize = size, fontWeight = FontWeight.SemiBold, color = if (text.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f) else MaterialTheme.colorScheme.onSurface)
+        Text(Currencies.symbol(LocalCurrency.current), fontSize = size, fontWeight = FontWeight.SemiBold, color = if (text.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f) else MaterialTheme.colorScheme.onSurface)
     }
 }
 

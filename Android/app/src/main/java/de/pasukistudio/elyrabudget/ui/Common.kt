@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import de.pasukistudio.elyrabudget.data.Currencies
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.time.Instant
@@ -64,16 +65,14 @@ import java.util.Locale
 
 // MARK: - Formate
 
-private var currency = NumberFormat.getCurrencyInstance(Locale.GERMANY)
+private var currencyCode = Currencies.DEFAULT
 
 /** Stellt die Währung für alle Beträge um (EUR, USD, GBP, CHF). */
 fun setCurrency(code: String) {
-    currency = NumberFormat.getCurrencyInstance(Locale.GERMANY).apply {
-        runCatching { this.currency = java.util.Currency.getInstance(code) }
-    }
+    currencyCode = Currencies.valid(code) ?: Currencies.DEFAULT
 }
 
-fun money(value: BigDecimal): String = currency.format(value)
+fun money(value: BigDecimal): String = Currencies.format(value, currencyCode)
 
 private val dayFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.GERMANY)
 fun day(date: LocalDate): String = dayFormat.format(date)
@@ -252,7 +251,7 @@ fun AmountField(label: String, value: String, onChange: (String) -> Unit, modifi
         label = { Text(label) },
         singleLine = true,
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        suffix = { Text("€") },
+        suffix = { Text(Currencies.symbol(LocalCurrency.current)) },
         modifier = modifier.fillMaxWidth(),
     )
 }
