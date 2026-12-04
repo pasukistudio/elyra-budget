@@ -97,6 +97,7 @@ final class MigrationModel {
             let url = dependencies.backupDirectory
                 .appending(path: "ElyraBudget-vor-Umstellung-\(stamp).json")
             try data.write(to: url, options: .atomic)
+            AccountTakeover.pruneBackups(in: dependencies.backupDirectory, keeping: AccountTakeover.backupsKept)
             backupURL = url
 
             // The backup holds the state before; what the server would reject is

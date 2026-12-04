@@ -187,6 +187,14 @@ final class AccountService {
         return code
     }
 
+    /// Withdraws the codes of an area that nobody has used.
+    func revokeInvitations(of group: BudgetGroup) async -> Bool {
+        let household = group.id
+        return await perform {
+            try await HouseholdInvitation.revokeUnused(for: household)
+        }
+    }
+
     func join(code: String, context: ModelContext) async -> Bool {
         let joined = await perform {
             let household = try await HouseholdInvitation.accept(code)
