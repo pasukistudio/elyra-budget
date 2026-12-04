@@ -92,10 +92,10 @@ fun ArchiveScreen(snapshot: Snapshot, repo: Repository, onBack: () -> Unit, budg
             Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(Icons.Filled.Archive, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(48.dp))
                 Spacer(Modifier.height(12.dp))
-                Text(if (budgetsOnly) "Keine archivierten Budgets" else "Nichts archiviert", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                if (budgetsOnly) {
+                Text(if (budgetsOnly) "Keine archivierten Budgets" else "Archiv ist leer", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                run {
                     Spacer(Modifier.height(6.dp))
-                    Text("Archivierte Budgets werden hier angezeigt und können wiederhergestellt werden.", textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (budgetsOnly) "Archivierte Budgets werden hier angezeigt und können wiederhergestellt werden." else "Archivierte Sparziele und Rücklagen erscheinen hier und lassen sich wiederherstellen.", textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         } else LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -113,7 +113,7 @@ fun ArchiveScreen(snapshot: Snapshot, repo: Repository, onBack: () -> Unit, budg
                 ArchiveGroup("Sparziele") {
                     goals.forEachIndexed { i, g ->
                         ArchiveRow(g.iconName, g.colorHex, g.name, snapshot.household(g.householdId)?.name,
-                            "Sparziel endgültig löschen?", "Das Sparziel „${g.name}“ wird dauerhaft gelöscht.",
+                            "Archivierten Eintrag löschen?", goalDeletionText(g.name, g.isReserve),
                             onRestore = { repo.archiveGoal(g.id, false) }, onDelete = { repo.deleteGoal(g.id) })
                         if (i < goals.lastIndex) FormDivider()
                     }
@@ -434,7 +434,7 @@ fun GoalDetailScreen(vm: AppViewModel, snapshot: Snapshot, goalId: String, onEdi
                 if (contributions.isEmpty()) {
                     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Noch keine Einzahlungen", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text("Füge die erste Einzahlung für dieses ${if (goal.isReserve) "Rücklage" else "Sparziel"} hinzu.", color = grey, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Text(firstContributionText(goal.isReserve), color = grey, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                 }
                 contributions.forEachIndexed { i, c ->

@@ -238,7 +238,7 @@ private fun CsvImportPreview(rows: List<CsvImportRow>, onCancel: () -> Unit, onI
                 ) {
                     FormCard {
                         Text(
-                            "${rows.size} Buchungen werden importiert. Bestehende Buchungen bleiben unverändert.",
+                            importSummary(rows.size),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(17.dp),
                         )
