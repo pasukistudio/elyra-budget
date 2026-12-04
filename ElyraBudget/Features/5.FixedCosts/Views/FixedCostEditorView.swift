@@ -197,6 +197,8 @@ struct FixedCostEditorView: View {
                     Color.black.opacity(0.001)
                         .ignoresSafeArea()
                         .onTapGesture { closeBudgetMenu() }
+                        .accessibilityLabel("Menü schließen")
+                        .accessibilityAddTraits(.isButton)
                         .zIndex(1)
 
                     VStack {

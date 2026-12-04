@@ -421,6 +421,8 @@ struct TransactionEditorView: View {
             .onTapGesture {
                 closeBudgetMenu()
             }
+            .accessibilityLabel("Menü schließen")
+            .accessibilityAddTraits(.isButton)
             .zIndex(1)
     }
 

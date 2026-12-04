@@ -102,7 +102,10 @@ extension OnboardingView {
             dismiss()
         } catch {
             modelContext.rollback()
-            saveErrorMessage = error.localizedDescription
+            saveErrorMessage = UserFacingError.message(
+                for: error,
+                fallback: "Die Daten konnten nicht gespeichert werden. Bitte versuche es noch einmal."
+            )
         }
     }
 
