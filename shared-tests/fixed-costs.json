@@ -1,0 +1,414 @@
+{
+  "cases": [
+    {
+      "description": "Monatlich am 15., Fenster Okt–Dez",
+      "expected": {
+        "occurrences": [
+          "2026-10-15",
+          "2026-11-15",
+          "2026-12-15"
+        ]
+      },
+      "input": {
+        "anchor": "2026-10-15",
+        "dayOfMonth": 15,
+        "frequency": "monthly",
+        "schedule": "fixedDay",
+        "through": "2026-12-31",
+        "zone": "Europe/Berlin"
+      },
+      "name": "monatlich fester Tag"
+    },
+    {
+      "description": "Fester Tag 31: Februar/April auf Monatsende",
+      "expected": {
+        "occurrences": [
+          "2026-01-31",
+          "2026-02-28",
+          "2026-03-31",
+          "2026-04-30",
+          "2026-05-31"
+        ]
+      },
+      "input": {
+        "anchor": "2026-01-31",
+        "dayOfMonth": 31,
+        "frequency": "monthly",
+        "schedule": "fixedDay",
+        "through": "2026-05-31",
+        "zone": "Europe/Berlin"
+      },
+      "name": "Tag 31 im kurzen Monat"
+    },
+    {
+      "description": "",
+      "expected": {
+        "occurrences": [
+          "2026-10-01",
+          "2026-11-01",
+          "2026-12-01"
+        ]
+      },
+      "input": {
+        "anchor": "2026-10-01",
+        "dayOfMonth": 1,
+        "frequency": "monthly",
+        "schedule": "firstDayOfMonth",
+        "through": "2026-12-31",
+        "zone": "Europe/Berlin"
+      },
+      "name": "erster Tag des Monats"
+    },
+    {
+      "description": "",
+      "expected": {
+        "occurrences": [
+          "2026-10-15",
+          "2026-11-15",
+          "2026-12-15"
+        ]
+      },
+      "input": {
+        "anchor": "2026-10-03",
+        "dayOfMonth": 3,
+        "frequency": "monthly",
+        "schedule": "middleOfMonth",
+        "through": "2026-12-31",
+        "zone": "Europe/Berlin"
+      },
+      "name": "Mitte des Monats"
+    },
+    {
+      "description": "",
+      "expected": {
+        "occurrences": [
+          "2026-10-31",
+          "2026-11-30",
+          "2026-12-31",
+          "2027-01-31",
+          "2027-02-28"
+        ]
+      },
+      "input": {
+        "anchor": "2026-10-05",
+        "dayOfMonth": 5,
+        "frequency": "monthly",
+        "schedule": "lastDayOfMonth",
+        "through": "2027-02-28",
+        "zone": "Europe/Berlin"
+      },
+      "name": "letzter Tag des Monats"
+    },
+    {
+      "description": "",
+      "expected": {
+        "occurrences": [
+          "2026-01-10",
+          "2026-04-10",
+          "2026-07-10",
+          "2026-10-10"
+        ]
+      },
+      "input": {
+        "anchor": "2026-01-10",
+        "dayOfMonth": 10,
+        "frequency": "quarterly",
+        "schedule": "fixedDay",
+        "through": "2026-12-31",
+        "zone": "Europe/Berlin"
+      },
+      "name": "vierteljährlich"
+    },
+    {
+      "description": "",
+      "expected": {
+        "occurrences": [
+          "2026-01-10",
+          "2026-07-10",
+          "2027-01-10",
+          "2027-07-10"
+        ]
+      },
+      "input": {
+        "anchor": "2026-01-10",
+        "dayOfMonth": 10,
+        "frequency": "halfYearly",
+        "schedule": "fixedDay",
+        "through": "2027-12-31",
+        "zone": "Europe/Berlin"
+      },
+      "name": "halbjährlich"
+    },
+    {
+      "description": "",
+      "expected": {
+        "occurrences": [
+          "2024-03-01",
+          "2025-03-01",
+          "2026-03-01",
+          "2027-03-01"
+        ]
+      },
+      "input": {
+        "anchor": "2024-03-01",
+        "dayOfMonth": 1,
+        "frequency": "yearly",
+        "schedule": "fixedDay",
+        "through": "2027-12-31",
+        "zone": "Europe/Berlin"
+      },
+      "name": "jährlich"
+    },
+    {
+      "description": "Dienstags ab 1.12.",
+      "expected": {
+        "occurrences": [
+          "2026-12-01",
+          "2026-12-08",
+          "2026-12-15",
+          "2026-12-22",
+          "2026-12-29"
+        ]
+      },
+      "input": {
+        "anchor": "2026-12-01",
+        "dayOfMonth": 1,
+        "frequency": "weekly",
+        "schedule": "fixedDay",
+        "through": "2026-12-31",
+        "zone": "Europe/Berlin"
+      },
+      "name": "wöchentlich"
+    },
+    {
+      "description": "",
+      "expected": {
+        "occurrences": [
+          "2026-12-01",
+          "2026-12-02",
+          "2026-12-03",
+          "2026-12-04",
+          "2026-12-05"
+        ]
+      },
+      "input": {
+        "anchor": "2026-12-01",
+        "dayOfMonth": 1,
+        "frequency": "daily",
+        "schedule": "fixedDay",
+        "through": "2026-12-05",
+        "zone": "Europe/Berlin"
+      },
+      "name": "täglich"
+    },
+    {
+      "description": "Nur Termine ab 'from'",
+      "expected": {
+        "occurrences": [
+          "2026-10-15",
+          "2026-11-15",
+          "2026-12-15"
+        ]
+      },
+      "input": {
+        "anchor": "2026-01-15",
+        "dayOfMonth": 15,
+        "frequency": "monthly",
+        "from": "2026-10-01",
+        "schedule": "fixedDay",
+        "through": "2026-12-31",
+        "zone": "Europe/Berlin"
+      },
+      "name": "Fenster ab Datum"
+    },
+    {
+      "description": "Pausiert bis einschließlich 1.11.: der Termin am Pausenende zählt noch zur Pause, ab 1.12. wieder aktiv",
+      "expected": {
+        "occurrences": [
+          "2026-12-01"
+        ]
+      },
+      "input": {
+        "anchor": "2026-09-01",
+        "dayOfMonth": 1,
+        "frequency": "monthly",
+        "paused": true,
+        "pauseUntil": "2026-11-01",
+        "schedule": "firstDayOfMonth",
+        "through": "2026-12-31",
+        "zone": "Europe/Berlin"
+      },
+      "name": "Pause bis 1.11."
+    },
+    {
+      "description": "Dauerhaft pausiert: keine Termine",
+      "expected": {
+        "occurrences": []
+      },
+      "input": {
+        "anchor": "2026-09-01",
+        "dayOfMonth": 1,
+        "frequency": "monthly",
+        "paused": true,
+        "schedule": "firstDayOfMonth",
+        "through": "2026-12-31",
+        "zone": "Europe/Berlin"
+      },
+      "name": "Pause ohne Ende"
+    },
+    {
+      "description": "Der Termin vom 1.11. ist übersprungen",
+      "expected": {
+        "occurrences": [
+          "2026-10-01",
+          "2026-12-01"
+        ]
+      },
+      "input": {
+        "anchor": "2026-10-01",
+        "dayOfMonth": 1,
+        "frequency": "monthly",
+        "schedule": "firstDayOfMonth",
+        "skipped": [
+          "2026-11-01"
+        ],
+        "through": "2026-12-31",
+        "zone": "Europe/Berlin"
+      },
+      "name": "übersprungener Termin"
+    },
+    {
+      "description": "Betrag/Zuordnung geändert: das Datum bleibt beim ältesten offenen Termin (1.10.); gebucht ist nur der 1.10. Offen: 1.11. und 1.12.",
+      "expected": {
+        "nextOpen": "2026-11-01",
+        "occurrences": [
+          "2026-10-01",
+          "2026-11-01",
+          "2026-12-01"
+        ],
+        "pending": [
+          "2026-11-01",
+          "2026-12-01"
+        ]
+      },
+      "input": {
+        "anchor": "2026-10-01",
+        "booked": [
+          "2026-10-01"
+        ],
+        "dayOfMonth": 1,
+        "effective": "2026-10-01",
+        "frequency": "monthly",
+        "schedule": "firstDayOfMonth",
+        "through": "2026-12-05",
+        "zone": "Europe/Berlin"
+      },
+      "name": "Wirksamkeitsdatum behält offene Termine"
+    },
+    {
+      "description": "Regel geändert (z. B. Rhythmus): gilt ab heute, vergangene offene Termine entfallen",
+      "expected": {
+        "nextOpen": "2027-01-01",
+        "occurrences": [],
+        "pending": []
+      },
+      "input": {
+        "anchor": "2026-10-01",
+        "booked": [
+          "2026-10-01"
+        ],
+        "dayOfMonth": 1,
+        "effective": "2026-12-04",
+        "frequency": "monthly",
+        "schedule": "firstDayOfMonth",
+        "through": "2026-12-05",
+        "zone": "Europe/Berlin"
+      },
+      "name": "Wirksamkeitsdatum heute"
+    },
+    {
+      "description": "Derselbe Plan, Anker in New York gesetzt",
+      "expected": {
+        "occurrences": [
+          "2026-12-01",
+          "2026-12-08",
+          "2026-12-15",
+          "2026-12-22",
+          "2026-12-29"
+        ]
+      },
+      "input": {
+        "anchor": "2026-12-01",
+        "dayOfMonth": 1,
+        "frequency": "weekly",
+        "schedule": "fixedDay",
+        "through": "2026-12-31",
+        "zone": "America/New_York"
+      },
+      "name": "New York wie Berlin"
+    },
+    {
+      "description": "Derselbe Plan, Anker in Tokio gesetzt",
+      "expected": {
+        "occurrences": [
+          "2026-12-01",
+          "2026-12-08",
+          "2026-12-15",
+          "2026-12-22",
+          "2026-12-29"
+        ]
+      },
+      "input": {
+        "anchor": "2026-12-01",
+        "dayOfMonth": 1,
+        "frequency": "weekly",
+        "schedule": "fixedDay",
+        "through": "2026-12-31",
+        "zone": "Asia/Tokyo"
+      },
+      "name": "Tokio wie Berlin"
+    },
+    {
+      "description": "Der Anker wurde in Berlin gesetzt und wird in New York gelesen: gleiche Tage (1., 8., 15.)",
+      "expected": {
+        "occurrences": [
+          "2026-12-01",
+          "2026-12-08",
+          "2026-12-15"
+        ]
+      },
+      "input": {
+        "anchor": "2026-12-01",
+        "anchorZone": "Europe/Berlin",
+        "dayOfMonth": 1,
+        "frequency": "weekly",
+        "schedule": "fixedDay",
+        "through": "2026-12-20",
+        "zone": "America/New_York"
+      },
+      "name": "Anker Berlin, gelesen in New York"
+    },
+    {
+      "description": "Umgekehrt",
+      "expected": {
+        "occurrences": [
+          "2026-12-01",
+          "2026-12-08",
+          "2026-12-15"
+        ]
+      },
+      "input": {
+        "anchor": "2026-12-01",
+        "anchorZone": "America/New_York",
+        "dayOfMonth": 1,
+        "frequency": "weekly",
+        "schedule": "fixedDay",
+        "through": "2026-12-20",
+        "zone": "Europe/Berlin"
+      },
+      "name": "Anker New York, gelesen in Berlin"
+    }
+  ],
+  "description": "Termine einer Fixkost in einem Fenster (Tage als yyyy-MM-dd in der angegebenen Zone), offene Termine und nächster offener Termin. 'anchorZone' ist die Zone, in der der Anker gesetzt wurde (Mitternacht dort); 'zone' die, in der gelesen wird. 'effective' ist das Wirksamkeitsdatum der Regel, 'booked' die Tage gebuchter Termine, 'skipped' übersprungene.",
+  "version": 1
+}

@@ -1,0 +1,277 @@
+{
+  "cases" : [
+    {
+      "description" : "Rundet auf 5, Original 4,30, Rücklage 0,70",
+      "expected" : [
+        {
+          "amount" : "5",
+          "contribution" : "0.7",
+          "original" : "4.3"
+        }
+      ],
+      "input" : {
+        "roundUpEnabled" : true,
+        "steps" : [
+          {
+            "action" : "create",
+            "amount" : "4.30",
+            "type" : "expense"
+          }
+        ]
+      },
+      "name" : "Ausgabe 4,30"
+    },
+    {
+      "description" : "Nichts zu runden: kein Original, keine Rücklage",
+      "expected" : [
+        {
+          "amount" : "5",
+          "contribution" : null,
+          "original" : null
+        }
+      ],
+      "input" : {
+        "roundUpEnabled" : true,
+        "steps" : [
+          {
+            "action" : "create",
+            "amount" : "5.00",
+            "type" : "expense"
+          }
+        ]
+      },
+      "name" : "ganzer Betrag"
+    },
+    {
+      "description" : "Rundet auf 1, Rücklage 0,99",
+      "expected" : [
+        {
+          "amount" : "1",
+          "contribution" : "0.99",
+          "original" : "0.01"
+        }
+      ],
+      "input" : {
+        "roundUpEnabled" : true,
+        "steps" : [
+          {
+            "action" : "create",
+            "amount" : "0.01",
+            "type" : "expense"
+          }
+        ]
+      },
+      "name" : "ein Cent"
+    },
+    {
+      "description" : "12,99 wird 13, Rücklage 0,01",
+      "expected" : [
+        {
+          "amount" : "13",
+          "contribution" : "0.01",
+          "original" : "12.99"
+        }
+      ],
+      "input" : {
+        "roundUpEnabled" : true,
+        "steps" : [
+          {
+            "action" : "create",
+            "amount" : "12.99",
+            "type" : "expense"
+          }
+        ]
+      },
+      "name" : "knapp unter ganz"
+    },
+    {
+      "description" : "12,01 wird 13, Rücklage 0,99",
+      "expected" : [
+        {
+          "amount" : "13",
+          "contribution" : "0.99",
+          "original" : "12.01"
+        }
+      ],
+      "input" : {
+        "roundUpEnabled" : true,
+        "steps" : [
+          {
+            "action" : "create",
+            "amount" : "12.01",
+            "type" : "expense"
+          }
+        ]
+      },
+      "name" : "knapp über ganz"
+    },
+    {
+      "description" : "1234,56 wird 1235",
+      "expected" : [
+        {
+          "amount" : "1235",
+          "contribution" : "0.44",
+          "original" : "1234.56"
+        }
+      ],
+      "input" : {
+        "roundUpEnabled" : true,
+        "steps" : [
+          {
+            "action" : "create",
+            "amount" : "1234.56",
+            "type" : "expense"
+          }
+        ]
+      },
+      "name" : "großer Betrag"
+    },
+    {
+      "description" : "Einnahmen werden nie gerundet",
+      "expected" : [
+        {
+          "amount" : "4.3",
+          "contribution" : null,
+          "original" : null
+        }
+      ],
+      "input" : {
+        "roundUpEnabled" : true,
+        "steps" : [
+          {
+            "action" : "create",
+            "amount" : "4.30",
+            "type" : "income"
+          }
+        ]
+      },
+      "name" : "Einnahme bleibt"
+    },
+    {
+      "description" : "Rückerstattungen werden nie gerundet",
+      "expected" : [
+        {
+          "amount" : "4.3",
+          "contribution" : null,
+          "original" : null
+        }
+      ],
+      "input" : {
+        "roundUpEnabled" : true,
+        "steps" : [
+          {
+            "action" : "create",
+            "amount" : "4.30",
+            "type" : "refund"
+          }
+        ]
+      },
+      "name" : "Rückerstattung bleibt"
+    },
+    {
+      "description" : "Ohne Schalter bleibt der Betrag",
+      "expected" : [
+        {
+          "amount" : "4.3",
+          "contribution" : null,
+          "original" : null
+        }
+      ],
+      "input" : {
+        "roundUpEnabled" : false,
+        "steps" : [
+          {
+            "action" : "create",
+            "amount" : "4.30",
+            "type" : "expense"
+          }
+        ]
+      },
+      "name" : "Aufrunden aus"
+    },
+    {
+      "description" : "4,30 → 7,10 → 7,00 (ganz: Rücklage fällt weg) → 4,30",
+      "expected" : [
+        {
+          "amount" : "5",
+          "contribution" : "0.7",
+          "original" : "4.3"
+        },
+        {
+          "amount" : "8",
+          "contribution" : "0.9",
+          "original" : "7.1"
+        },
+        {
+          "amount" : "7",
+          "contribution" : null,
+          "original" : null
+        },
+        {
+          "amount" : "5",
+          "contribution" : "0.7",
+          "original" : "4.3"
+        }
+      ],
+      "input" : {
+        "roundUpEnabled" : true,
+        "steps" : [
+          {
+            "action" : "create",
+            "amount" : "4.30",
+            "type" : "expense"
+          },
+          {
+            "action" : "update",
+            "amount" : "7.10",
+            "type" : "expense"
+          },
+          {
+            "action" : "update",
+            "amount" : "7.00",
+            "type" : "expense"
+          },
+          {
+            "action" : "update",
+            "amount" : "4.30",
+            "type" : "expense"
+          }
+        ]
+      },
+      "name" : "Betrag nachträglich ändern"
+    },
+    {
+      "description" : "Ausgabe 4,30, dann als Einnahme gespeichert: Rücklage fällt weg",
+      "expected" : [
+        {
+          "amount" : "5",
+          "contribution" : "0.7",
+          "original" : "4.3"
+        },
+        {
+          "amount" : "4.3",
+          "contribution" : null,
+          "original" : null
+        }
+      ],
+      "input" : {
+        "roundUpEnabled" : true,
+        "steps" : [
+          {
+            "action" : "create",
+            "amount" : "4.30",
+            "type" : "expense"
+          },
+          {
+            "action" : "update",
+            "amount" : "4.30",
+            "type" : "income"
+          }
+        ]
+      },
+      "name" : "Art ändern"
+    }
+  ],
+  "description" : "Aufrunden einer Buchung auf die nächste ganze Einheit; Originalbetrag und Rücklagen-Buchung (Differenz). Jeder Schritt nennt den Zustand danach. Beträge als Text mit Punkt. Die Aufrundung kennt keine Währung und rundet immer auf die nächste ganze Einheit.",
+  "version" : 1
+}

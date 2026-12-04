@@ -1,0 +1,1411 @@
+{
+  "cases": [
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T00:00:00",
+        "readIn": "Europe/Berlin"
+      },
+      "name": "Europe/Berlin 00:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T12:00:00",
+        "readIn": "Europe/Berlin"
+      },
+      "name": "Europe/Berlin 12:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T13:00:00",
+        "readIn": "Europe/Berlin"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "Europe/Berlin 13:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T18:00:00",
+        "readIn": "Europe/Berlin"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "Europe/Berlin 18:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:00:00",
+        "readIn": "Europe/Berlin"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "Europe/Berlin 23:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:30:00",
+        "readIn": "Europe/Berlin"
+      },
+      "name": "Europe/Berlin 23:30"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T00:00:00",
+        "readIn": "America/New_York"
+      },
+      "name": "America/New_York 00:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T12:00:00",
+        "readIn": "America/New_York"
+      },
+      "name": "America/New_York 12:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T13:00:00",
+        "readIn": "America/New_York"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "America/New_York 13:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T18:00:00",
+        "readIn": "America/New_York"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "America/New_York 18:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:00:00",
+        "readIn": "America/New_York"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "America/New_York 23:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:30:00",
+        "readIn": "America/New_York"
+      },
+      "name": "America/New_York 23:30"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T00:00:00",
+        "readIn": "Asia/Tokyo"
+      },
+      "name": "Asia/Tokyo 00:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T12:00:00",
+        "readIn": "Asia/Tokyo"
+      },
+      "name": "Asia/Tokyo 12:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T13:00:00",
+        "readIn": "Asia/Tokyo"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "Asia/Tokyo 13:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T18:00:00",
+        "readIn": "Asia/Tokyo"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "Asia/Tokyo 18:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:00:00",
+        "readIn": "Asia/Tokyo"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "Asia/Tokyo 23:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:30:00",
+        "readIn": "Asia/Tokyo"
+      },
+      "name": "Asia/Tokyo 23:30"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "UTC",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T00:00:00",
+        "readIn": "UTC"
+      },
+      "name": "UTC 00:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "UTC",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T12:00:00",
+        "readIn": "UTC"
+      },
+      "name": "UTC 12:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "UTC",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T13:00:00",
+        "readIn": "UTC"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "UTC 13:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "UTC",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T18:00:00",
+        "readIn": "UTC"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "UTC 18:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "UTC",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:00:00",
+        "readIn": "UTC"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "UTC 23:00"
+    },
+    {
+      "description": "gespeichert und gelesen in derselben Zone",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "UTC",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:30:00",
+        "readIn": "UTC"
+      },
+      "name": "UTC 23:30"
+    },
+    {
+      "description": "Zonenwechsel: gespeichert um Mitternacht in createdIn, gelesen in readIn",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T00:00:00",
+        "readIn": "America/New_York"
+      },
+      "name": "Mitternacht Europe/Berlin gelesen in America/New_York"
+    },
+    {
+      "description": "Zonenwechsel: gespeichert um Mitternacht in createdIn, gelesen in readIn",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T00:00:00",
+        "readIn": "Asia/Tokyo"
+      },
+      "name": "Mitternacht Europe/Berlin gelesen in Asia/Tokyo"
+    },
+    {
+      "description": "Zonenwechsel: gespeichert um Mitternacht in createdIn, gelesen in readIn",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T00:00:00",
+        "readIn": "UTC"
+      },
+      "name": "Mitternacht Europe/Berlin gelesen in UTC"
+    },
+    {
+      "description": "Zonenwechsel: gespeichert um Mitternacht in createdIn, gelesen in readIn",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T00:00:00",
+        "readIn": "Europe/Berlin"
+      },
+      "name": "Mitternacht America/New_York gelesen in Europe/Berlin"
+    },
+    {
+      "description": "Zonenwechsel: gespeichert um Mitternacht in createdIn, gelesen in readIn",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T00:00:00",
+        "readIn": "Asia/Tokyo"
+      },
+      "knownIssue": "Echter Fall (Mitternacht): Der Zonenunterschied beträgt mehr als 12 Stunden, die Regel aus PR 138 liest den falschen Tag. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "Mitternacht America/New_York gelesen in Asia/Tokyo"
+    },
+    {
+      "description": "Zonenwechsel: gespeichert um Mitternacht in createdIn, gelesen in readIn",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T00:00:00",
+        "readIn": "UTC"
+      },
+      "name": "Mitternacht America/New_York gelesen in UTC"
+    },
+    {
+      "description": "Zonenwechsel: gespeichert um Mitternacht in createdIn, gelesen in readIn",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T00:00:00",
+        "readIn": "Europe/Berlin"
+      },
+      "name": "Mitternacht Asia/Tokyo gelesen in Europe/Berlin"
+    },
+    {
+      "description": "Zonenwechsel: gespeichert um Mitternacht in createdIn, gelesen in readIn",
+      "expected": {
+        "fixedCostBookingID": "10B62CFE-94F5-5D82-9B6C-F444ECCAA0C4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-11-30",
+        "savingsBookingID": "B100E5C8-6528-5155-B6B5-B24A62F258C3",
+        "savingsContributionID": "811EE79E-9769-573C-8393-E88AECFBA41E",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-11-30",
+        "skippedKey": "2026-11-30"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T00:00:00",
+        "readIn": "America/New_York"
+      },
+      "knownIssue": "Echter Fall (Mitternacht): Der Zonenunterschied beträgt mehr als 12 Stunden, die Regel aus PR 138 liest den falschen Tag. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "Mitternacht Asia/Tokyo gelesen in America/New_York"
+    },
+    {
+      "description": "Zonenwechsel: gespeichert um Mitternacht in createdIn, gelesen in readIn",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T00:00:00",
+        "readIn": "UTC"
+      },
+      "name": "Mitternacht Asia/Tokyo gelesen in UTC"
+    },
+    {
+      "description": "Zonenwechsel: gespeichert um Mitternacht in createdIn, gelesen in readIn",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "UTC",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T00:00:00",
+        "readIn": "Europe/Berlin"
+      },
+      "name": "Mitternacht UTC gelesen in Europe/Berlin"
+    },
+    {
+      "description": "Zonenwechsel: gespeichert um Mitternacht in createdIn, gelesen in readIn",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "UTC",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T00:00:00",
+        "readIn": "America/New_York"
+      },
+      "name": "Mitternacht UTC gelesen in America/New_York"
+    },
+    {
+      "description": "Zonenwechsel: gespeichert um Mitternacht in createdIn, gelesen in readIn",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "UTC",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T00:00:00",
+        "readIn": "Asia/Tokyo"
+      },
+      "name": "Mitternacht UTC gelesen in Asia/Tokyo"
+    },
+    {
+      "description": "volle Abendstunde nach Westen",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T13:00:00",
+        "readIn": "America/New_York"
+      },
+      "name": "Berlin 13:00 gelesen in New York"
+    },
+    {
+      "description": "volle Abendstunde nach Westen",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T18:00:00",
+        "readIn": "America/New_York"
+      },
+      "name": "Berlin 18:00 gelesen in New York"
+    },
+    {
+      "description": "volle Abendstunde nach Westen",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:00:00",
+        "readIn": "America/New_York"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "Berlin 23:00 gelesen in New York"
+    },
+    {
+      "description": "31.12. Mitternacht Berlin gelesen in New York",
+      "expected": {
+        "fixedCostBookingID": "973FDC9C-32FF-5EB0-B51D-065F72E16E04",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-31",
+        "savingsBookingID": "4D47DC63-C9C8-56E6-AB77-0A13826A54AC",
+        "savingsContributionID": "48569CD2-F636-5BCE-9CA9-200ECEE1695E",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-31",
+        "skippedKey": "2026-12-31"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-31T00:00:00",
+        "readIn": "America/New_York"
+      },
+      "name": "Monatsende Berlin → New York"
+    },
+    {
+      "description": "1.1. Mitternacht Tokio gelesen in UTC",
+      "expected": {
+        "fixedCostBookingID": "1FFD9252-8AF9-5A9A-84F0-2DD34F3D3E7D",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2027-1-1",
+        "savingsBookingID": "63430604-3C51-5B31-8C4D-04309DBAA05D",
+        "savingsContributionID": "8CFC808E-4226-5D6B-8AF5-18E6487D04B5",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2027-1-1",
+        "skippedKey": "2027-01-01"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2027-01-01T00:00:00",
+        "readIn": "UTC"
+      },
+      "name": "Jahreswechsel Tokio → UTC"
+    },
+    {
+      "description": "Mitternacht im Juli (Sommerzeit) gelesen in Berlin",
+      "expected": {
+        "fixedCostBookingID": "A59291F6-DF09-592D-966D-4E6FA57A58DA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-7-1",
+        "savingsBookingID": "EA73B10E-ABCF-52FF-8E3D-13B248304871",
+        "savingsContributionID": "8FE883DE-DC1B-56BE-9785-9704ED2BF1C9",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-7-1",
+        "skippedKey": "2026-07-01"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-07-01T00:00:00",
+        "readIn": "Europe/Berlin"
+      },
+      "name": "Sommerzeit New York"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T12:00:00",
+        "readIn": "America/New_York"
+      },
+      "name": "12:00 Europe/Berlin gelesen in America/New_York"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T12:00:00",
+        "readIn": "Asia/Tokyo"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "12:00 Europe/Berlin gelesen in Asia/Tokyo"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T13:00:00",
+        "readIn": "Asia/Tokyo"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "13:00 Europe/Berlin gelesen in Asia/Tokyo"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:00:00",
+        "readIn": "Asia/Tokyo"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "23:00 Europe/Berlin gelesen in Asia/Tokyo"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T12:00:00",
+        "readIn": "UTC"
+      },
+      "name": "12:00 Europe/Berlin gelesen in UTC"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T13:00:00",
+        "readIn": "UTC"
+      },
+      "name": "13:00 Europe/Berlin gelesen in UTC"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "Europe/Berlin",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:00:00",
+        "readIn": "UTC"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "23:00 Europe/Berlin gelesen in UTC"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T12:00:00",
+        "readIn": "Europe/Berlin"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "12:00 America/New_York gelesen in Europe/Berlin"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T13:00:00",
+        "readIn": "Europe/Berlin"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "13:00 America/New_York gelesen in Europe/Berlin"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:00:00",
+        "readIn": "Europe/Berlin"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "23:00 America/New_York gelesen in Europe/Berlin"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T12:00:00",
+        "readIn": "Asia/Tokyo"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "12:00 America/New_York gelesen in Asia/Tokyo"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T13:00:00",
+        "readIn": "Asia/Tokyo"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "13:00 America/New_York gelesen in Asia/Tokyo"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "86BEE595-BD07-5B96-ACB4-C8A0E91DBB1F",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-3",
+        "savingsBookingID": "878076A5-5DDE-5A29-9C4A-94118D35FE5B",
+        "savingsContributionID": "76F9C625-E54F-5DDF-AEA6-33E147CE58A7",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-3",
+        "skippedKey": "2026-12-03"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:00:00",
+        "readIn": "Asia/Tokyo"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "23:00 America/New_York gelesen in Asia/Tokyo"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T12:00:00",
+        "readIn": "UTC"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "12:00 America/New_York gelesen in UTC"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T13:00:00",
+        "readIn": "UTC"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "13:00 America/New_York gelesen in UTC"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "America/New_York",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:00:00",
+        "readIn": "UTC"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "23:00 America/New_York gelesen in UTC"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T12:00:00",
+        "readIn": "Europe/Berlin"
+      },
+      "name": "12:00 Asia/Tokyo gelesen in Europe/Berlin"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T13:00:00",
+        "readIn": "Europe/Berlin"
+      },
+      "name": "13:00 Asia/Tokyo gelesen in Europe/Berlin"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:00:00",
+        "readIn": "Europe/Berlin"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "23:00 Asia/Tokyo gelesen in Europe/Berlin"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T12:00:00",
+        "readIn": "America/New_York"
+      },
+      "name": "12:00 Asia/Tokyo gelesen in America/New_York"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T13:00:00",
+        "readIn": "America/New_York"
+      },
+      "name": "13:00 Asia/Tokyo gelesen in America/New_York"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:00:00",
+        "readIn": "America/New_York"
+      },
+      "name": "23:00 Asia/Tokyo gelesen in America/New_York"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T12:00:00",
+        "readIn": "UTC"
+      },
+      "name": "12:00 Asia/Tokyo gelesen in UTC"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T13:00:00",
+        "readIn": "UTC"
+      },
+      "name": "13:00 Asia/Tokyo gelesen in UTC"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "Asia/Tokyo",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:00:00",
+        "readIn": "UTC"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "23:00 Asia/Tokyo gelesen in UTC"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "UTC",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T12:00:00",
+        "readIn": "Europe/Berlin"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "12:00 UTC gelesen in Europe/Berlin"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "UTC",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T13:00:00",
+        "readIn": "Europe/Berlin"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "13:00 UTC gelesen in Europe/Berlin"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "UTC",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:00:00",
+        "readIn": "Europe/Berlin"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "23:00 UTC gelesen in Europe/Berlin"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "UTC",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T12:00:00",
+        "readIn": "America/New_York"
+      },
+      "name": "12:00 UTC gelesen in America/New_York"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
+      },
+      "input": {
+        "createdIn": "UTC",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T13:00:00",
+        "readIn": "America/New_York"
+      },
+      "name": "13:00 UTC gelesen in America/New_York"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "UTC",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:00:00",
+        "readIn": "America/New_York"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "23:00 UTC gelesen in America/New_York"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "UTC",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T12:00:00",
+        "readIn": "Asia/Tokyo"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "12:00 UTC gelesen in Asia/Tokyo"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "UTC",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T13:00:00",
+        "readIn": "Asia/Tokyo"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "13:00 UTC gelesen in Asia/Tokyo"
+    },
+    {
+      "description": "Zonenwechsel zu einer Uhrzeit",
+      "expected": {
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
+      },
+      "input": {
+        "createdIn": "UTC",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "local": "2026-12-01T23:00:00",
+        "readIn": "Asia/Tokyo"
+      },
+      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "name": "23:00 UTC gelesen in Asia/Tokyo"
+    }
+  ],
+  "description": "Kennung eines Termins aus dem gespeicherten Zeitpunkt. 'local' ist die Ortszeit in 'createdIn' (daraus ergibt sich der gespeicherte Zeitpunkt); gelesen wird in 'readIn'. Ausgabe: Marker (Fixkosten und Sparen), Überspringen-Schlüssel und die daraus abgeleiteten Buchungs-IDs. Die Regel: Zeitpunkte auf voller Stunde zwischen 13:00 und 23:00 zählen als Mitternacht des Folgetags, alles andere behält seinen Tag. Fälle mit 'knownIssue' zeigen heutiges iOS-Verhalten, das vom gewollten Tag abweicht; sie sind nicht als Vorbild für Android gedacht, bis die Regel entschieden ist.",
+  "version": 1
+}

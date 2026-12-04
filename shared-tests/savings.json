@@ -1,0 +1,410 @@
+{
+  "cases" : [
+    {
+      "description" : "Ziel 300, 100 pro Monat ab 1.10.: drei Termine 1.10., 1.11., 1.12.",
+      "expected" : [
+        {
+          "amount" : "100",
+          "date" : "2026-10-01"
+        },
+        {
+          "amount" : "100",
+          "date" : "2026-11-01"
+        },
+        {
+          "amount" : "100",
+          "date" : "2026-12-01"
+        }
+      ],
+      "input" : {
+        "anchor" : "2026-10-01",
+        "contribution" : "100",
+        "dayOfMonth" : 1,
+        "frequency" : "monthly",
+        "kind" : "autoBooking",
+        "saved" : [
+
+        ],
+        "target" : "300",
+        "today" : "2026-12-20",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "Plan bucht bis zum Ziel"
+    },
+    {
+      "description" : "Ziel 250, 100 pro Monat: 100, 100, dann nur 50",
+      "expected" : [
+        {
+          "amount" : "100",
+          "date" : "2026-10-01"
+        },
+        {
+          "amount" : "100",
+          "date" : "2026-11-01"
+        },
+        {
+          "amount" : "50",
+          "date" : "2026-12-01"
+        }
+      ],
+      "input" : {
+        "anchor" : "2026-10-01",
+        "contribution" : "100",
+        "dayOfMonth" : 1,
+        "frequency" : "monthly",
+        "kind" : "autoBooking",
+        "saved" : [
+
+        ],
+        "target" : "250",
+        "today" : "2026-12-20",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "letzter Beitrag deckt den Rest"
+    },
+    {
+      "description" : "Gespart 300 von 300: keine weitere Buchung",
+      "expected" : [
+
+      ],
+      "input" : {
+        "anchor" : "2026-10-01",
+        "contribution" : "100",
+        "dayOfMonth" : 1,
+        "frequency" : "monthly",
+        "kind" : "autoBooking",
+        "saved" : [
+          {
+            "amount" : "300",
+            "date" : "2026-09-15"
+          }
+        ],
+        "target" : "300",
+        "today" : "2026-12-20",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "Ziel schon erreicht"
+    },
+    {
+      "description" : "Ziel 300, 250 gespart: nur 50 am ersten Termin",
+      "expected" : [
+        {
+          "amount" : "50",
+          "date" : "2026-10-01"
+        }
+      ],
+      "input" : {
+        "anchor" : "2026-10-01",
+        "contribution" : "100",
+        "dayOfMonth" : 1,
+        "frequency" : "monthly",
+        "kind" : "autoBooking",
+        "saved" : [
+          {
+            "amount" : "250",
+            "date" : "2026-09-15"
+          }
+        ],
+        "target" : "300",
+        "today" : "2026-12-20",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "schon teilweise gespart"
+    },
+    {
+      "description" : "Ohne Ziel wird jeder Termin gebucht",
+      "expected" : [
+        {
+          "amount" : "25",
+          "date" : "2026-10-01"
+        },
+        {
+          "amount" : "25",
+          "date" : "2026-11-01"
+        },
+        {
+          "amount" : "25",
+          "date" : "2026-12-01"
+        }
+      ],
+      "input" : {
+        "anchor" : "2026-10-01",
+        "contribution" : "25",
+        "dayOfMonth" : 1,
+        "frequency" : "monthly",
+        "kind" : "autoBooking",
+        "saved" : [
+
+        ],
+        "target" : null,
+        "today" : "2026-12-20",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "ohne Zielbetrag"
+    },
+    {
+      "description" : "Der Termin vom 1.11. ist übersprungen",
+      "expected" : [
+        {
+          "amount" : "25",
+          "date" : "2026-10-01"
+        },
+        {
+          "amount" : "25",
+          "date" : "2026-12-01"
+        }
+      ],
+      "input" : {
+        "anchor" : "2026-10-01",
+        "contribution" : "25",
+        "dayOfMonth" : 1,
+        "frequency" : "monthly",
+        "kind" : "autoBooking",
+        "saved" : [
+
+        ],
+        "skipped" : [
+          "2026-11-01"
+        ],
+        "target" : null,
+        "today" : "2026-12-20",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "übersprungener Termin"
+    },
+    {
+      "description" : "Dienstags",
+      "expected" : [
+        {
+          "amount" : "5",
+          "date" : "2026-12-01"
+        },
+        {
+          "amount" : "5",
+          "date" : "2026-12-08"
+        },
+        {
+          "amount" : "5",
+          "date" : "2026-12-15"
+        }
+      ],
+      "input" : {
+        "anchor" : "2026-12-01",
+        "contribution" : "5",
+        "dayOfMonth" : 1,
+        "frequency" : "weekly",
+        "kind" : "autoBooking",
+        "saved" : [
+
+        ],
+        "target" : null,
+        "today" : "2026-12-20",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "wöchentlich"
+    },
+    {
+      "description" : "Gleiche Tage",
+      "expected" : [
+        {
+          "amount" : "5",
+          "date" : "2026-12-01"
+        },
+        {
+          "amount" : "5",
+          "date" : "2026-12-08"
+        },
+        {
+          "amount" : "5",
+          "date" : "2026-12-15"
+        }
+      ],
+      "input" : {
+        "anchor" : "2026-12-01",
+        "anchorZone" : "Europe/Berlin",
+        "contribution" : "5",
+        "dayOfMonth" : 1,
+        "frequency" : "weekly",
+        "kind" : "autoBooking",
+        "saved" : [
+
+        ],
+        "target" : null,
+        "today" : "2026-12-20",
+        "zone" : "America/New_York"
+      },
+      "name" : "wöchentlich, Anker Berlin gelesen in New York"
+    },
+    {
+      "description" : "Noch nichts im Dezember eingezahlt: 100 + 100 + Dezember = 300 am 1.12.",
+      "expected" : {
+        "completion" : "2026-12-01",
+        "hasExplanation" : false,
+        "onTrack" : true
+      },
+      "input" : {
+        "anchor" : "2026-01-01",
+        "asOf" : "2026-12-04",
+        "automatic" : false,
+        "contribution" : "0",
+        "contributions" : [
+          {
+            "amount" : "100",
+            "date" : "2026-10-10"
+          },
+          {
+            "amount" : "100",
+            "date" : "2026-11-10"
+          }
+        ],
+        "dayOfMonth" : 1,
+        "kind" : "forecast",
+        "target" : "300",
+        "targetDate" : "2026-12-20",
+        "zone" : "UTC"
+      },
+      "name" : "manuell: laufender Monat zählt"
+    },
+    {
+      "description" : "Im Dezember schon eingezahlt: der laufende Monat zählt nicht mehr",
+      "expected" : {
+        "completion" : "2027-01-01",
+        "hasExplanation" : true,
+        "onTrack" : false
+      },
+      "input" : {
+        "anchor" : "2026-01-01",
+        "asOf" : "2026-12-04",
+        "automatic" : false,
+        "contribution" : "0",
+        "contributions" : [
+          {
+            "amount" : "100",
+            "date" : "2026-10-10"
+          },
+          {
+            "amount" : "100",
+            "date" : "2026-12-01"
+          }
+        ],
+        "dayOfMonth" : 1,
+        "kind" : "forecast",
+        "target" : "300",
+        "targetDate" : "2026-12-20",
+        "zone" : "UTC"
+      },
+      "name" : "manuell: nach Einzahlung zählt der Folgemonat"
+    },
+    {
+      "description" : "Raten am 15.12. und 15.1. beenden das Ziel; Ziel am 20.1. wird erreicht",
+      "expected" : {
+        "completion" : "2027-01-15",
+        "hasExplanation" : false,
+        "onTrack" : true
+      },
+      "input" : {
+        "anchor" : "2026-11-15",
+        "asOf" : "2026-12-04",
+        "automatic" : true,
+        "contribution" : "50",
+        "contributions" : [
+          {
+            "amount" : "50",
+            "date" : "2026-11-15",
+            "occurrence" : "2026-11-15"
+          }
+        ],
+        "dayOfMonth" : 15,
+        "kind" : "forecast",
+        "target" : "150",
+        "targetDate" : "2027-01-20",
+        "zone" : "UTC"
+      },
+      "name" : "automatisch: nach Terminen"
+    },
+    {
+      "description" : "Gleicher Plan, Ziel schon am 10.1.: nicht rechtzeitig",
+      "expected" : {
+        "completion" : "2027-01-15",
+        "hasExplanation" : true,
+        "onTrack" : false
+      },
+      "input" : {
+        "anchor" : "2026-11-15",
+        "asOf" : "2026-12-04",
+        "automatic" : true,
+        "contribution" : "50",
+        "contributions" : [
+          {
+            "amount" : "50",
+            "date" : "2026-11-15",
+            "occurrence" : "2026-11-15"
+          }
+        ],
+        "dayOfMonth" : 15,
+        "kind" : "forecast",
+        "target" : "150",
+        "targetDate" : "2027-01-10",
+        "zone" : "UTC"
+      },
+      "name" : "automatisch: zu spät"
+    },
+    {
+      "description" : "Heute gebucht, 4.1. übersprungen",
+      "expected" : {
+        "completion" : "2027-02-04",
+        "hasExplanation" : false,
+        "onTrack" : null
+      },
+      "input" : {
+        "anchor" : "2026-12-04",
+        "asOf" : "2026-12-04",
+        "automatic" : true,
+        "contribution" : "50",
+        "contributions" : [
+          {
+            "amount" : "50",
+            "date" : "2026-12-04",
+            "occurrence" : "2026-12-04"
+          }
+        ],
+        "dayOfMonth" : 4,
+        "kind" : "forecast",
+        "skipped" : [
+          "2027-01-04"
+        ],
+        "target" : "100",
+        "zone" : "UTC"
+      },
+      "name" : "automatisch: gebuchte und übersprungene Termine zählen nicht"
+    },
+    {
+      "description" : "Gespart ≥ Ziel",
+      "expected" : {
+        "completion" : null,
+        "hasExplanation" : true,
+        "onTrack" : true
+      },
+      "input" : {
+        "anchor" : "2026-01-01",
+        "asOf" : "2026-12-04",
+        "automatic" : false,
+        "contribution" : "0",
+        "contributions" : [
+          {
+            "amount" : "100",
+            "date" : "2026-11-10"
+          }
+        ],
+        "dayOfMonth" : 1,
+        "kind" : "forecast",
+        "target" : "100",
+        "targetDate" : "2027-01-01",
+        "zone" : "UTC"
+      },
+      "name" : "Ziel schon erreicht"
+    }
+  ],
+  "description" : "Sparplan: automatische Buchungen (kind autoBooking: gebuchte Tage und Beträge) und Sparprognose (kind forecast: geschätztes Abschlussdatum als Monatsanfang/Termin und ob das Ziel rechtzeitig erreicht wird). 'saved' und 'contributions' sind schon vorhandene Einzahlungen.",
+  "version" : 1
+}
