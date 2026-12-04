@@ -241,7 +241,7 @@ object NotificationPlanner {
             val completed = target != null && target.signum() > 0 && goal.saved >= target
             val targetDate = goal.targetDate
             if (goal.isArchived || completed || targetDate == null) continue
-            if (SavingsForecast.calculate(goal, today).isOnTrack != false) continue
+            if (SavingsForecast.calculate(goal, today, bookedOccurrences = SavingsForecast.bookedOccurrences(goal.id, snapshot.transactions)).isOnTrack != false) continue
             val key = "forecast-risk.${goal.id}.${dayKey(targetDate)}"
             if (isDone(key)) continue
             result += immediate(
