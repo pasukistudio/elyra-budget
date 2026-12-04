@@ -168,9 +168,9 @@ fun OverviewScreen(
     val allGoals = snapshot.goals.filter { g -> !g.isArchived && households.any { it.id == g.householdId } }
     val goals = allGoals.sortedWith(compareBy({ it.targetDate == null }, { it.targetDate }, { it.progress })).take(3)
     val booked = snapshot.transactions.mapNotNull { if (it.fixedCostId != null && it.fixedCostOccurrence != null) it.fixedCostId to it.fixedCostOccurrence else null }.toSet()
-    val upcoming = snapshot.fixedCosts.filter { c -> !c.isPaused && households.any { it.id == c.householdId } }
-        .flatMap { c -> c.occurrences(month.atEndOfMonth(), month.atDay(1)).filter { (c.id to it) !in booked }.map { c to it } }
-        .sortedBy { it.second }.take(3)
+    val upcoming = de.pasukistudio.elyrabudget.data.upcomingFixedCosts(
+        snapshot.fixedCosts.filter { c -> households.any { it.id == c.householdId } }, booked, month,
+    )
 
     LazyColumn(Modifier.fillMaxSize()) {
         item { Greeting(name) }
@@ -683,7 +683,7 @@ fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, on
     @Composable
     fun costRow(cost: de.pasukistudio.elyrabudget.data.FixedCost) {
         val budget = snapshot.budget(cost.budgetId)
-        val next = cost.nextDue(LocalDate.now(), bookedDates(snapshot, cost))
+        val next = cost.nextOpenDue(bookedDates(snapshot, cost)) // wie iOS: auch ein überfälliger, ungebuchter Termin
         val tint = budget?.let { hex(it.colorHex) } ?: accentColor
         Box {
             Row(

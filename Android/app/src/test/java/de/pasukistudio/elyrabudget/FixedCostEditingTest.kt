@@ -1,6 +1,7 @@
 package de.pasukistudio.elyrabudget
 
 import de.pasukistudio.elyrabudget.data.FixedCost
+import de.pasukistudio.elyrabudget.data.upcomingFixedCosts
 import de.pasukistudio.elyrabudget.data.Frequency
 import de.pasukistudio.elyrabudget.data.Repository
 import de.pasukistudio.elyrabudget.data.Schedule
@@ -94,5 +95,20 @@ class FixedCostEditingTest {
         assertFalse(cost.isCurrentlyPaused(LocalDate.of(2026, 7, 1)))
         assertTrue(FixedCost("c", "h", null, "x", BigDecimal.ONE, Frequency.MONTHLY, Schedule.FIXED_DAY,
             LocalDate.of(2026, 1, 1), null, 1, false, true, null, "", "").isCurrentlyPaused(LocalDate.of(2030, 1, 1)))
+    }
+
+    @Test
+    fun upcomingListSkipsActivePauseButKeepsExpiredPause() {
+        fun cost(until: LocalDate?) = FixedCost(
+            "c", "h", null, "Miete", BigDecimal("800"), Frequency.MONTHLY, Schedule.FIXED_DAY,
+            LocalDate.of(2026, 1, 1), null, 1, false, true, until, "", "",
+        )
+        val july = java.time.YearMonth.of(2026, 7)
+        // Pause bis 30.6. ist im Juli abgelaufen: der Termin am 1.7. steht in der Übersicht
+        assertEquals(listOf(LocalDate.of(2026, 7, 1)), upcomingFixedCosts(listOf(cost(LocalDate.of(2026, 6, 30))), emptySet(), july).map { it.second })
+        // Pause bis Jahresende: im Juli kein Termin
+        assertTrue(upcomingFixedCosts(listOf(cost(LocalDate.of(2026, 12, 31))), emptySet(), july).isEmpty())
+        // gebuchter Termin fällt weg
+        assertTrue(upcomingFixedCosts(listOf(cost(LocalDate.of(2026, 6, 30))), setOf("c" to LocalDate.of(2026, 7, 1)), july).isEmpty())
     }
 }
