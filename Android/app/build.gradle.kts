@@ -21,8 +21,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Muss bei jedem Upload zu Google Play steigen. 1 ist für den ersten Upload richtig (siehe README).
-        versionCode = 1
-        versionName = "1.6.0"
+        versionCode = 2
+        versionName = "1.6.2"
         // Eigene Schemata für die Anmeldung per Browser.
         manifestPlaceholders["authScheme"] = "elyrabudget"
     }
