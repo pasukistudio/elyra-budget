@@ -165,6 +165,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         val bookedAt = if (existing != null && existing.date == date) existing.bookedAt else
             date.atTime(java.time.LocalTime.now(zone())).atZone(zone()).toInstant().takeIf { date == LocalDate.now(zone()) }
                 ?: date.atTime(12, 0).atZone(zone()).toInstant()
+        store.transaction {
         store.put(
             Table.TRANSACTIONS,
             row(
@@ -189,6 +190,8 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "receipt_path" to F.s(receiptPath),
             ),
         )
+        roundUpSavedTransaction(id, old?.dec("amount"), old?.dec("round_up_original_amount"))
+        }
     }
 
     /** Löscht eine Buchung samt verknüpfter Einzahlung; ein Termin wird nicht neu gebucht. */

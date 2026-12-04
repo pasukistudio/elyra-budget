@@ -740,7 +740,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, repo: Repository, onClos
         }
         FormSection("Automatisches Sparen") {
             FormRow("Buchungen aufrunden") { Switch(checked = roundUp, onCheckedChange = { if (it) confirmRoundUp = true else roundUp = false }) }
-            Text("Ausgaben werden auf den nächsten vollen Euro aufgerundet. Die Differenz wird automatisch als freie Rücklage gespeichert.", Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
+            Text("Neue Ausgaben werden auf den nächsten vollen Betrag aufgerundet. Bestehende Buchungen bleiben unverändert. Die Differenz wird automatisch als freie Rücklage gespeichert.", Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
         }
         FormSection("Darstellung") {
             Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -755,7 +755,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, repo: Repository, onClos
         AlertDialog(
             onDismissRequest = { confirmRoundUp = false },
             title = { Text("Buchungen automatisch aufrunden?") },
-            text = { Text("Wenn du diese Funktion aktivierst, werden die Ausgaben in diesem Bereich auf den nächsten vollen Euro aufgerundet. Die jeweilige Differenz wird automatisch in einer neuen freien Rücklage gesammelt.") },
+            text = { Text("Wenn du diese Funktion aktivierst, werden neue Ausgaben in diesem Bereich auf den nächsten vollen Betrag aufgerundet. Bestehende Buchungen bleiben unverändert. Die jeweilige Differenz wird automatisch in einer freien Rücklage gesammelt.") },
             confirmButton = { TextButton(onClick = { confirmRoundUp = false; roundUp = true }) { Text("Aufrundung aktivieren") } },
             dismissButton = { TextButton(onClick = { confirmRoundUp = false }) { Text("Abbrechen") } },
         )

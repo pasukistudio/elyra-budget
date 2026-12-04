@@ -1,11 +1,13 @@
 package de.pasukistudio.elyrabudget
 
 import de.pasukistudio.elyrabudget.data.Repository
+import de.pasukistudio.elyrabudget.data.Row
 import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.TransactionType
 import de.pasukistudio.elyrabudget.data.applyRoundUps
 import de.pasukistudio.elyrabudget.data.dec
 import de.pasukistudio.elyrabudget.data.saveAreaOptions
+import de.pasukistudio.elyrabudget.data.str
 import java.math.BigDecimal
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -13,6 +15,8 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class RoundUpTest {
+    private val day = LocalDate.of(2026, 3, 4)
+
     private fun setup(): Triple<MemoryStore, Repository, String> {
         val store = MemoryStore()
         val repo = Repository(store) { java.time.ZoneId.of("Europe/Berlin") }
@@ -21,36 +25,118 @@ class RoundUpTest {
         return Triple(store, repo, household)
     }
 
+    private fun Repository.book(household: String, title: String, amount: String, type: TransactionType = TransactionType.EXPENSE) =
+        saveTransaction(null, household, null, title, BigDecimal(amount), day, "", type)
+
+    private fun MemoryStore.tx(title: String): Row = all(Table.TRANSACTIONS).first { it.str("title") == title }
+
+    private fun assertAmount(expected: String, actual: BigDecimal?) =
+        assertEquals(0, BigDecimal(expected).compareTo(actual))
+
     @Test
-    fun roundsExpensesUpAndBooksTheDifference() {
+    fun newExpenseIsRoundedWhenSaved() {
         val (store, repo, household) = setup()
-        repo.saveTransaction(null, household, null, "Kaffee", BigDecimal("3.20"), LocalDate.of(2026, 3, 4), "", TransactionType.EXPENSE)
         repo.saveAreaOptions(household, 70, 100, true)
-        val tx = store.all(Table.TRANSACTIONS).single()
-        assertEquals(0, BigDecimal(4).compareTo(tx.dec("amount")))
-        assertEquals(0, BigDecimal("3.2").compareTo(tx.dec("round_up_original_amount")))
-        val contribution = store.all(Table.CONTRIBUTIONS).single()
-        assertEquals(0, BigDecimal("0.8").compareTo(contribution.dec("amount")))
-        assertEquals(1, store.all(Table.SAVINGS_GOALS).size)
+        repo.book(household, "Kaffee", "12.30")
+        val tx = store.tx("Kaffee")
+        assertAmount("13", tx.dec("amount"))
+        assertAmount("12.3", tx.dec("round_up_original_amount"))
+        assertAmount("0.7", store.all(Table.CONTRIBUTIONS).single().dec("amount"))
+        val reserve = store.all(Table.SAVINGS_GOALS).single()
+        assertEquals("reserve", reserve.str("type"))
+    }
+
+    @Test
+    fun switchingOnLeavesExistingBookingsAlone() {
+        val (store, repo, household) = setup()
+        repo.book(household, "Alt", "4.30")
+        repo.saveAreaOptions(household, 70, 100, true)
+        val old = store.tx("Alt")
+        assertAmount("4.3", old.dec("amount"))
+        assertNull(old.str("round_up_original_amount"))
+        assertEquals(0, store.all(Table.CONTRIBUTIONS).size)
+        assertEquals(0, repo.applyRoundUps())
+        assertAmount("4.3", store.tx("Alt").dec("amount"))
+        repo.book(household, "Neu", "2.40")
+        assertAmount("3", store.tx("Neu").dec("amount"))
+    }
+
+    @Test
+    fun switchingOffKeepsWhatWasRounded() {
+        val (store, repo, household) = setup()
+        repo.saveAreaOptions(household, 70, 100, true)
+        repo.book(household, "Vorher", "4.30")
+        repo.saveAreaOptions(household, 70, 100, false)
+        assertAmount("5", store.tx("Vorher").dec("amount"))
+        assertEquals(1, store.all(Table.CONTRIBUTIONS).size)
+        assertEquals(0, repo.applyRoundUps())
+        repo.book(household, "Nachher", "2.40")
+        val after = store.tx("Nachher")
+        assertAmount("2.4", after.dec("amount"))
+        assertNull(after.str("round_up_contribution_id"))
+        assertEquals(1, store.all(Table.CONTRIBUTIONS).size)
+    }
+
+    @Test
+    fun editingAmountAfterSwitchingOffDropsOldDifference() {
+        val (store, repo, household) = setup()
+        repo.saveAreaOptions(household, 70, 100, true)
+        repo.book(household, "Test", "4.30")
+        repo.saveAreaOptions(household, 70, 100, false)
+        val existing = de.pasukistudio.elyrabudget.data.Tx.of(store.tx("Test"))
+        repo.saveTransaction(existing, household, null, "Test", BigDecimal("6.10"), day, "", TransactionType.EXPENSE)
+        val tx = store.tx("Test")
+        assertAmount("6.1", tx.dec("amount"))
+        assertNull(tx.str("round_up_original_amount"))
+        assertNull(tx.str("round_up_contribution_id"))
+        assertEquals(0, store.all(Table.CONTRIBUTIONS).size)
+    }
+
+    @Test
+    fun savingRoundedBookingUnchangedKeepsOriginal() {
+        val (store, repo, household) = setup()
+        repo.saveAreaOptions(household, 70, 100, true)
+        repo.book(household, "Kaffee", "12.30")
+        val existing = de.pasukistudio.elyrabudget.data.Tx.of(store.tx("Kaffee"))
+        repo.saveTransaction(existing, household, null, "Kaffee", existing.amount, day, "Notiz", TransactionType.EXPENSE)
+        val tx = store.tx("Kaffee")
+        assertAmount("13", tx.dec("amount"))
+        assertAmount("12.3", tx.dec("round_up_original_amount"))
+        assertAmount("0.7", store.all(Table.CONTRIBUTIONS).single().dec("amount"))
     }
 
     @Test
     fun secondRunChangesNothing() {
         val (_, repo, household) = setup()
-        repo.saveTransaction(null, household, null, "Brot", BigDecimal("2.10"), LocalDate.of(2026, 3, 4), "", TransactionType.EXPENSE)
         repo.saveAreaOptions(household, 70, 100, true)
+        repo.book(household, "Brot", "2.10")
+        assertEquals(0, repo.applyRoundUps())
         assertEquals(0, repo.applyRoundUps())
     }
 
     @Test
-    fun incomeStaysExactAndWholeAmountsGetNoContribution() {
+    fun repairOnlyTouchesBookingsWithAMark() {
         val (store, repo, household) = setup()
-        repo.saveTransaction(null, household, null, "Lohn", BigDecimal("100.50"), LocalDate.of(2026, 3, 1), "", TransactionType.INCOME)
-        repo.saveTransaction(null, household, null, "Miete", BigDecimal("5.00"), LocalDate.of(2026, 3, 1), "", TransactionType.EXPENSE)
         repo.saveAreaOptions(household, 70, 100, true)
+        repo.book(household, "Gerundet", "1.20")
+        store.put(Table.TRANSACTIONS, store.tx("Gerundet") + ("round_up_contribution_id" to de.pasukistudio.elyrabudget.data.F.nul))
+        val ohneMarke = store.tx("Gerundet") + ("round_up_original_amount" to de.pasukistudio.elyrabudget.data.F.nul) +
+            ("amount" to de.pasukistudio.elyrabudget.data.F.n(BigDecimal("1.20")))
+        store.put(Table.TRANSACTIONS, ohneMarke)
+        assertEquals(0, repo.applyRoundUps())
+        assertAmount("1.2", store.tx("Gerundet").dec("amount"))
+    }
+
+    @Test
+    fun incomeRefundsSavingsAndWholeAmountsStayExact() {
+        val (store, repo, household) = setup()
+        repo.saveAreaOptions(household, 70, 100, true)
+        repo.book(household, "Lohn", "100.50", TransactionType.INCOME)
+        repo.book(household, "Miete", "5.00")
         assertEquals(0, store.all(Table.CONTRIBUTIONS).size)
-        val income = store.all(Table.TRANSACTIONS).first { it["title"].toString().contains("Lohn") }
-        assertEquals(0, BigDecimal("100.5").compareTo(income.dec("amount")))
-        assertNull(income["round_up_original_amount"]?.toString()?.takeIf { it != "null" })
+        assertAmount("100.5", store.tx("Lohn").dec("amount"))
+        assertNull(store.tx("Lohn").str("round_up_original_amount"))
+        assertAmount("5", store.tx("Miete").dec("amount"))
+        assertNull(store.tx("Miete").str("round_up_original_amount"))
     }
 }
