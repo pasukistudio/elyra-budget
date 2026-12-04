@@ -6,6 +6,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.pasukistudio.elyrabudget.data.LocalStore
 import de.pasukistudio.elyrabudget.data.ReceiptStore
+import de.pasukistudio.elyrabudget.data.Table
+import de.pasukistudio.elyrabudget.data.str
 import de.pasukistudio.elyrabudget.data.Repository
 import de.pasukistudio.elyrabudget.data.Snapshot
 import de.pasukistudio.elyrabudget.sync.AuthService
@@ -53,6 +55,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     internal val backend = SupabaseBackend(auth)
     internal val syncLock = Mutex()
     private val json = Json { ignoreUnknownKeys = true }
+
+    init {
+        // Verwaiste Belegdateien vom letzten Lauf aufräumen.
+        viewModelScope.launch(Dispatchers.IO) { syncLock.withLock { runCatching { pruneReceipts() } } }
+    }
 
     val snapshot: StateFlow<Snapshot> = MutableStateFlow(Snapshot()).also { flow ->
         store.version.map { repo.snapshot() }.onEach { flow.value = it }.launchIn(viewModelScope)
@@ -146,6 +153,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // Neue Buchungen entstehen erst mit dem Stand des Servers, sonst doppelt.
                 if (repo.runAutomations() > 0) report = engine.sync()
                 repo.ensureDefaultHousehold()
+                pruneReceipts()
                 if (report.problems.isEmpty()) {
                     de.pasukistudio.elyrabudget.notify.Notifier.syncRecovered()
                 } else {
@@ -226,6 +234,39 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         receipts.read(path) ?: runCatching { backend.downloadReceipt(path) }.getOrNull()?.also { receipts.write(path, it) }
     }
 
+    /** Neue Belege, die noch in einem offenen Editor liegen und noch keine Buchung nennt. */
+    private val pendingReceipts: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** Löscht die Belegdatei, sobald kein Abgleich mehr läuft, der sie noch hochladen könnte. */
+    fun releaseReceipt(path: String?) {
+        if (path == null) return
+        viewModelScope.launch(Dispatchers.IO) { syncLock.withLock { receipts.remove(path) } }
+    }
+
+    /** Ein Beleg, der nicht gespeichert wurde (ersetzt, entfernt oder Editor ohne Speichern verlassen). */
+    fun discardReceipt(path: String) {
+        pendingReceipts.remove(path)
+        releaseReceipt(path)
+    }
+
+    /** Die Buchung nennt den Beleg jetzt. */
+    fun keepReceipt(path: String?) {
+        if (path != null) pendingReceipts.remove(path)
+    }
+
+    /** Löscht eine Buchung samt Belegdatei. */
+    fun deleteTransaction(id: String) {
+        val path = store.get(Table.TRANSACTIONS, id)?.str("receipt_path")
+        repo.deleteTransaction(id)
+        releaseReceipt(path)
+    }
+
+    /** Räumt Belegdateien auf, die keine Buchung mehr nennt. Der Aufrufer hält den Abgleichsschloss. */
+    internal fun pruneReceipts() {
+        val referenced = store.all(Table.TRANSACTIONS).mapNotNull { it.str("receipt_path") }.toSet()
+        receipts.prune(referenced, pendingReceipts)
+    }
+
     /** Legt einen neuen Beleg lokal ab und gibt den Serverpfad zurück; hochgeladen wird beim Abgleich. */
     fun addReceipt(household: String, transaction: String, raw: ByteArray): String? {
         val data = ReceiptStore.prepare(raw) ?: return null
@@ -238,6 +279,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             household, transaction, "${java.util.UUID.randomUUID()}.$extension",
         )
         receipts.write(path, data)
+        pendingReceipts.add(path)
         return path
     }
 

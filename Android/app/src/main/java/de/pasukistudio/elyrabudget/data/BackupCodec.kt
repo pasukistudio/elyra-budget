@@ -462,7 +462,7 @@ object BackupCodec {
             if (bytes != null && bytes.isNotEmpty()) {
                 val prepared = if (bytes.size > ReceiptPath.SIZE_LIMIT) shrink(bytes) else bytes
                 if (prepared != null) {
-                    val name = item.text("receiptFilename")?.takeIf { it.isNotEmpty() && !it.contains('/') && it != ".." && it != "." }
+                    val name = item.text("receiptFilename")?.takeIf(::isSafeReceiptName)
                         ?: "$id.${extension(prepared)}"
                     path = ReceiptPath.make(household, id, name)
                     receipts[path] = prepared
@@ -585,3 +585,6 @@ object BackupCodec {
             ?: runCatching { Instant.parse(text) }.getOrNull()
 }
 
+/** Ein Belegname ohne Pfadanteil: nicht leer, ohne `/` und NUL, nicht `.` oder `..`. */
+internal fun isSafeReceiptName(name: String): Boolean =
+    name.isNotEmpty() && name != "." && name != ".." && '/' !in name && '\u0000' !in name
