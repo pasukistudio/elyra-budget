@@ -155,7 +155,7 @@ class NotificationPlannerTest {
 
     @Test fun savingsContributionAt9OnBookingDay() {
         val now = at(2026, 12, 2)
-        val s = Snapshot(households = listOf(area), goals = listOf(goal(automatic = true, amount = 50)))
+        val s = Snapshot(households = listOf(area), goals = listOf(goal(target = null, automatic = true, amount = 50)))
         val items = plan(s, now).titled("Sparbeitrag steht an")
         assertEquals(at(2026, 12, 10, 9), items.first().at)
         assertEquals("Der Sparbeitrag für Urlaub wird heute gebucht.", items.first().body)
@@ -182,6 +182,19 @@ class NotificationPlannerTest {
         val items = plan(Snapshot(households = listOf(area), goals = listOf(daily)), at(2026, 12, 2)).titled("Sparbeitrag steht an")
         assertEquals(60, items.size)
         assertEquals(at(2026, 12, 3, 9), items.first().at)
+    }
+
+    @Test fun savingsReminderStopsAtTheTarget() {
+        val now = at(2026, 12, 2)
+        fun reminders(target: Int?, saved: Int) = plan(
+            Snapshot(households = listOf(area), goals = listOf(goal(target = target, saved = saved, automatic = true, amount = 50, anchor = LocalDate.of(2026, 12, 10)))), now,
+        ).titled("Sparbeitrag steht an")
+        // Gedeckt: keine Meldung mehr.
+        assertTrue(reminders(100, 100).isEmpty())
+        // Es fehlen 40: der letzte Beitrag deckt den Rest, danach nichts mehr.
+        assertEquals(1, reminders(100, 60).size)
+        // Ohne Zielbetrag läuft die Rücklage weiter.
+        assertTrue(reminders(null, 100).size > 5)
     }
 
     // MARK: Sparziel erreicht
