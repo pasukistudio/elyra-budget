@@ -125,6 +125,21 @@ class RoundUpTest {
     }
 
     @Test
+    fun savingARoundedExpenseAsIncomeDropsOriginalAndReserve() {
+        val (store, repo, household) = setup()
+        repo.saveAreaOptions(household, 70, 100, true)
+        repo.book(household, "Kaffee", "4.30")
+        val existing = de.pasukistudio.elyrabudget.data.Tx.of(store.tx("Kaffee"))
+        assertAmount("5", existing.amount)
+        repo.saveTransaction(existing, household, null, "Kaffee", BigDecimal("4.30"), day, "", TransactionType.INCOME)
+        val tx = store.tx("Kaffee")
+        assertAmount("4.3", tx.dec("amount"))
+        assertNull(tx.str("round_up_original_amount"))
+        assertNull(tx.str("round_up_contribution_id"))
+        assertEquals(0, store.all(Table.CONTRIBUTIONS).count { it.str("deleted_at") == null })
+    }
+
+    @Test
     fun secondRunChangesNothing() {
         val (_, repo, household) = setup()
         repo.saveAreaOptions(household, 70, 100, true)

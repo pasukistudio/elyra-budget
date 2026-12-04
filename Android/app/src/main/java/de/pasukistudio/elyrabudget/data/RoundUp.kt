@@ -83,7 +83,13 @@ private class RoundUpRun(val repo: Repository, val householdId: String) {
     fun apply(tx: Row, base: BigDecimal? = null) {
         if (tx.isDeleted()) return
         if (tx.str("type") != "expense" || tx.str("savings_goal_id") != null) {
-            removeContribution(tx); return
+            // Was keine gerundete Ausgabe mehr ist, verliert auch den Originalbetrag (wie in iOS).
+            removeContribution(tx)
+            store.get(Table.TRANSACTIONS, tx.id())?.takeIf { it.str("round_up_original_amount") != null }?.let {
+                store.put(Table.TRANSACTIONS, it + ("round_up_original_amount" to F.nul))
+                changed++
+            }
+            return
         }
         val original = base ?: tx.dec("round_up_original_amount") ?: tx.dec("amount") ?: return
         if (original.signum() <= 0) return
