@@ -32,8 +32,42 @@ enum TransactionReceiptService {
         return String(parts[5])
     }
 
+    /// Whether a stored name stays a plain file name inside the receipt
+    /// folder. Names arrive from other devices, shared areas and backups,
+    /// so one like `../x` must never reach the file system. Every name the
+    /// app has ever written passes: `<UUID>-<original name>` and
+    /// `<UUID>-Beleg-<day>.jpg`.
+    nonisolated static func isSafeFilename(_ filename: String) -> Bool {
+        !filename.isEmpty
+            && filename != "."
+            && filename != ".."
+            && !filename.contains("/")
+            && !filename.contains("\0")
+    }
+
+    /// A name that can be written to disk. Safe names stay as they are.
+    nonisolated static func safeFilename(_ filename: String) -> String {
+        guard !isSafeFilename(filename) else { return filename }
+        let cleaned = filename
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: "\0", with: "")
+        return isSafeFilename(cleaned) ? cleaned : "Beleg"
+    }
+
     nonisolated static func url(for filename: String) -> URL? {
-        try? receiptDirectory().appendingPathComponent(filename)
+        guard isSafeFilename(filename), let directory = try? receiptDirectory() else { return nil }
+        let url = directory.appendingPathComponent(filename, isDirectory: false)
+        // Belt and braces: the result has to sit directly in the folder.
+        guard url.standardizedFileURL.deletingLastPathComponent().path
+            == directory.standardizedFileURL.path else { return nil }
+        return url
+    }
+
+    /// Deletes a stored receipt file. Names outside the folder are ignored.
+    nonisolated static func removeFile(named filename: String) {
+        guard let url = url(for: filename),
+              FileManager.default.fileExists(atPath: url.path) else { return }
+        try? FileManager.default.removeItem(at: url)
     }
 
     nonisolated static func data(for filename: String) -> Data? {
@@ -95,7 +129,7 @@ enum TransactionReceiptService {
             at: directory,
             withIntermediateDirectories: true
         )
-        let url = directory.appendingPathComponent(filename)
+        let url = directory.appendingPathComponent(safeFilename(filename), isDirectory: false)
         try data.write(to: url, options: .atomic)
         return url
     }

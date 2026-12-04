@@ -370,7 +370,8 @@ enum ElyraBudgetBackupService {
                 group: item.groupID.flatMap { groups[$0] }
             )
             transaction.id = item.id
-            transaction.receiptFilename = item.receiptFilename
+            // A backup is a file from outside; its names must not leave the receipt folder.
+            transaction.receiptFilename = item.receiptFilename.map(TransactionReceiptService.safeFilename)
             transaction.receiptRecordName = item.receiptRecordName
             transaction.receiptData = item.receiptData
             transaction.fixedCostID = item.fixedCostID
