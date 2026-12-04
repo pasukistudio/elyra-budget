@@ -447,12 +447,19 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
 }
 
 /** Betrag als Zeile: Beschriftung links, Eingabe und Währungszeichen rechts. */
+/** Ziffern mit höchstens einem Trennzeichen und zwei Nachkommastellen. */
+internal fun isAmountInput(text: String): Boolean {
+    if (!text.all { it.isDigit() || it == ',' || it == '.' }) return false
+    val parts = text.split(',', '.')
+    return parts.size <= 2 && (parts.getOrNull(1)?.length ?: 0) <= 2
+}
+
 @Composable
 private fun AmountFormRow(label: String, value: String, onChange: (String) -> Unit, placeholder: String = "0,00") {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f).padding(start = 17.dp))
         Box(Modifier.width(130.dp)) {
-            FormTextField(value, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) onChange(t) }, placeholder, keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
+            FormTextField(value, { t -> if (isAmountInput(t)) onChange(t) }, placeholder, keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
         }
         Text(Currencies.symbol(LocalCurrency.current), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
