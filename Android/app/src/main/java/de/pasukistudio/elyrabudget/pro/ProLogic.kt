@@ -121,3 +121,31 @@ sealed interface SharingAccess {
         }
     }
 }
+
+/** Was die Kaufseite für das gewählte Modell anbieten kann, wie `ProOfferState` in der iOS-App. */
+sealed interface ProOfferState {
+    data object Loading : ProOfferState
+    data object Available : ProOfferState
+    data class Failed(val message: String) : ProOfferState
+}
+
+/** Zustand und Texte der Kaufseite, ohne Play-Bibliothek. */
+object ProOffer {
+    const val UNAVAILABLE_MESSAGE = "Das Pro-Angebot ist derzeit nicht verfügbar. Bitte versuche es später erneut."
+    const val DEVICE_UNAVAILABLE = "Käufe sind auf diesem Gerät nicht verfügbar"
+    const val RESTORE_FAILED = "Die Käufe konnten nicht abgerufen werden. Bitte versuche es später erneut."
+
+    /** Gekauft werden darf nur, wenn ein Produkt geladen ist; sonst Meldung mit "Erneut versuchen". */
+    fun state(isLoading: Boolean, hasSelectedProduct: Boolean, loadError: String?): ProOfferState = when {
+        hasSelectedProduct -> ProOfferState.Available
+        isLoading -> ProOfferState.Loading
+        else -> ProOfferState.Failed(loadError ?: UNAVAILABLE_MESSAGE)
+    }
+
+    /** Rückmeldung nach "Käufe wiederherstellen": gefunden, nichts gefunden oder Fehler. */
+    fun restoreMessage(hasPro: Boolean, failure: String?): String = when {
+        hasPro -> "Pro ist freigeschaltet."
+        failure != null -> "Deine Käufe konnten nicht wiederhergestellt werden. $failure"
+        else -> "Zu deinem Google-Konto wurde kein Kauf von Elyra Budget Pro gefunden."
+    }
+}

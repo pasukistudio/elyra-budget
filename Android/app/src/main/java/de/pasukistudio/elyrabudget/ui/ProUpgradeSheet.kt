@@ -33,6 +33,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,7 +57,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import de.pasukistudio.elyrabudget.AppViewModel
 import de.pasukistudio.elyrabudget.pro.BillingState
-import de.pasukistudio.elyrabudget.pro.ProBilling
+import de.pasukistudio.elyrabudget.pro.ProOfferState
 import de.pasukistudio.elyrabudget.pro.ProPlan
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -113,6 +114,7 @@ fun ProUpgradeSheet(vm: AppViewModel) {
                     PlanSelection(state, billing::select)
                     PurchaseAction(
                         state = state,
+                        onRetry = { scope.launch { billing.loadProducts() } },
                         hasPro = hasPro,
                         onPurchase = { context.findActivity()?.let { billing.purchase(it) } },
                         onRestore = { scope.launch { billing.restorePurchases() } },
@@ -120,6 +122,15 @@ fun ProUpgradeSheet(vm: AppViewModel) {
                 }
             }
         }
+    }
+
+    state.restoreMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = billing::clearRestoreMessage,
+            title = { Text("Käufe wiederherstellen") },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = billing::clearRestoreMessage) { Text("OK") } },
+        )
     }
 
     state.error?.let { message ->
@@ -145,7 +156,7 @@ private fun Hero(feature: String) {
         }
         Text("Mehr Überblick. Mehr Ruhe.", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Text(
-            "$feature ist in Elyra Budget Pro enthalten.",
+            "Enthalten in Elyra Budget Pro: $feature",
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
     }
@@ -225,6 +236,7 @@ private fun PlanSelection(state: BillingState, onSelect: (ProPlan) -> Unit) {
                 when {
                     product != null -> Text(product.price, style = MaterialTheme.typography.titleMedium)
                     state.isLoading -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else -> Text("Nicht verfügbar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -232,7 +244,7 @@ private fun PlanSelection(state: BillingState, onSelect: (ProPlan) -> Unit) {
 }
 
 @Composable
-private fun PurchaseAction(state: BillingState, hasPro: Boolean, onPurchase: () -> Unit, onRestore: () -> Unit) {
+private fun PurchaseAction(state: BillingState, onRetry: () -> Unit, hasPro: Boolean, onPurchase: () -> Unit, onRestore: () -> Unit) {
     val uri = LocalUriHandler.current
     val product = state.selectedProduct
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -241,15 +253,21 @@ private fun PurchaseAction(state: BillingState, hasPro: Boolean, onPurchase: () 
                 Icon(Icons.Filled.Verified, null, tint = Color(0xFF34C759))
                 Text("Pro ist bereits freigeschaltet", color = Color(0xFF34C759))
             }
-            !state.available -> Hint(ProBilling.UNAVAILABLE)
-            product != null -> Button(onClick = onPurchase, modifier = Modifier.fillMaxWidth()) {
-                Text(if (product.trialDays != null) "${product.trialDays} Tage kostenlos testen" else "Pro kaufen – ${product.price}")
+            else -> when (val offer = state.offerState) {
+                ProOfferState.Available -> if (product != null) {
+                    Button(onClick = onPurchase, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (product.trialDays != null) "${product.trialDays} Tage kostenlos testen" else "Pro kaufen – ${product.price}")
+                    }
+                }
+                ProOfferState.Loading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text("Pro-Angebot wird geladen …", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                is ProOfferState.Failed -> {
+                    Hint(offer.message)
+                    OutlinedButton(onClick = onRetry) { Text("Erneut versuchen") }
+                }
             }
-            state.isLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                Text("Pro-Angebot wird geladen …", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            else -> Hint("Das Pro-Angebot ist noch nicht in Google Play konfiguriert.")
         }
 
         TextButton(onClick = onRestore, enabled = !state.isRestoring) {
