@@ -807,7 +807,7 @@ fun ReceiptSection(vm: de.pasukistudio.elyrabudget.AppViewModel, household: Stri
     androidx.compose.runtime.LaunchedEffect(path) {
         if (path != null) {
             loading = true
-            bytes = vm.loadReceipt(path)
+            bytes = vm.loadReceipt(household, transaction, path)
             loading = false
         }
     }

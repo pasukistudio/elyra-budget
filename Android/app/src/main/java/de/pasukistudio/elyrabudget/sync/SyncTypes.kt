@@ -47,10 +47,15 @@ data class SyncState(
         val unsendable: MutableSet<String> = mutableSetOf(),
         /** Auf diesem Gerät behalten, aber nicht mehr abgleichen, bis der Server den Bereich wieder nennt. */
         var detached: Boolean = false,
+        /** Die Person hat bestätigt, dass bis zu so viele Löschungen auf einmal zum Server dürfen; der nächste Upload verbraucht es. */
+        var allowedDeletions: Int? = null,
     )
 }
 
 data class LostArea(val id: String, val name: String)
+
+/** Ein Bereich, dessen Upload anhält, weil er auf einmal viel löschen würde; die Person entscheidet. */
+data class HeldDeletions(val id: String, val name: String, val count: Int)
 
 data class SyncReport(
     var uploaded: Int = 0,
@@ -58,6 +63,7 @@ data class SyncReport(
     var received: Int = 0,
     val problems: MutableList<String> = mutableListOf(),
     val lostAreas: MutableList<LostArea> = mutableListOf(),
+    val heldDeletions: MutableList<HeldDeletions> = mutableListOf(),
     /** Belege, die der Server nicht annimmt; sie bleiben auf dem Gerät. */
     var skippedReceipts: Int = 0,
 )
@@ -71,6 +77,25 @@ interface ReceiptFiles {
 }
 
 object ReceiptPath {
+    /** Der Name aus dem letzten Teil des Pfades; null, wenn er nicht gültig ist. */
+    fun filename(path: String): String? {
+        val last = path.split("/").lastOrNull() ?: return null
+        val name = runCatching { String(java.util.Base64.getUrlDecoder().decode(last), Charsets.UTF_8) }.getOrNull()
+            ?: return null
+        return name.takeIf { it.isNotEmpty() && !it.contains("/") && it != ".." && it != "." }
+    }
+
+    /**
+     * Eine Zeile darf nur auf eine Datei in ihrem eigenen Ordner zeigen
+     * ("Bereich/Buchung/Name"), sonst würde sie Belege einer anderen Buchung oder
+     * eines anderen Bereichs holen.
+     */
+    fun belongs(path: String, household: String, transaction: String): Boolean {
+        val parts = path.split("/")
+        if (parts.size != 3) return false
+        return parts[0] == household.lowercase() && parts[1] == transaction.lowercase() && filename(path) != null
+    }
+
     const val COLUMN = "receipt_path"
     const val SIZE_LIMIT = 2 * 1024 * 1024
 
@@ -90,8 +115,8 @@ object ReceiptPath {
 
 class SyncException(message: String) : Exception(message)
 
-class TooManyDeletions(household: String, count: Int) :
-    Exception("Abgleich von „$household“ angehalten: $count Einträge würden auf einmal gelöscht.")
+class TooManyDeletions(val household: String, val name: String, val count: Int) :
+    Exception("Abgleich von „$name“ angehalten: $count Einträge würden auf einmal gelöscht.")
 
 class HouseholdBelongsToSomeoneElse :
     Exception("Dieser Bereich wurde schon von jemand anderem angelegt. Lass dir einen Einladungscode geben und tritt bei.")

@@ -41,6 +41,7 @@ data class SyncStatus(
     val problems: List<String> = emptyList(),
     val lostAreas: List<String> = emptyList(),
     val lostAreaList: List<de.pasukistudio.elyrabudget.sync.LostArea> = emptyList(),
+    val heldDeletions: List<de.pasukistudio.elyrabudget.sync.HeldDeletions> = emptyList(),
 )
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -156,6 +157,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     problems = report.problems,
                     lostAreas = report.lostAreas.map { it.name },
                     lostAreaList = report.lostAreas.toList(),
+                    heldDeletions = report.heldDeletions.toList(),
                 )
                 report
             } catch (error: Exception) {
@@ -166,6 +168,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 null
             }
         }
+    }
+
+    /** Die angehaltenen Löschungen eines Bereichs sind gewollt; der nächste Abgleich schickt sie. */
+    suspend fun allowDeletions(household: String, count: Int) = settleHeldDeletions(household) { state ->
+        SyncEngine.allowDeletions(state, household, count)
+    }
+
+    /** Die Löschungen waren nicht gewollt: Was hier fehlt, kommt aus dem Konto zurück. */
+    suspend fun restoreMissing(household: String) = settleHeldDeletions(household) { state ->
+        SyncEngine.restoreMissing(store, state, household)
+    }
+
+    private suspend fun settleHeldDeletions(household: String, change: (SyncState) -> Unit) {
+        val user = auth.session?.userId ?: return
+        withContext(Dispatchers.IO) {
+            // Ein laufender Abgleich schreibt seinen eigenen Stand zurück, also warten.
+            syncLock.withLock {
+                val state = loadState(user)
+                change(state)
+                saveState(user, state)
+            }
+        }
+        status.update { it.copy(heldDeletions = it.heldDeletions.filter { held -> held.id != household }) }
+        syncNow()
     }
 
     /**
@@ -194,7 +220,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // MARK: - Belege
 
     /** Der Beleg zu einem Serverpfad: erst vom Gerät, sonst vom Server (und dann gemerkt). */
-    suspend fun loadReceipt(path: String): ByteArray? = withContext(Dispatchers.IO) {
+    suspend fun loadReceipt(household: String, transaction: String, path: String): ByteArray? = withContext(Dispatchers.IO) {
+        // Nur eine Datei im Ordner dieser Buchung, nie die einer fremden.
+        if (!de.pasukistudio.elyrabudget.sync.ReceiptPath.belongs(path, household, transaction)) return@withContext null
         receipts.read(path) ?: runCatching { backend.downloadReceipt(path) }.getOrNull()?.also { receipts.write(path, it) }
     }
 
@@ -297,8 +325,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun createInvitation(household: String, done: (Result<String>) -> Unit) {
         viewModelScope.launch {
             // Der Bereich muss vorher auf dem Server sein.
-            syncNow()
-            done(runCatching { backend.createInvitation(household) }.mapFailure())
+            val report = syncNow()
+            done(runCatching {
+                // Ohne den Bereich auf dem Server gäbe es einen Code, mit dem niemand beitreten kann.
+                if (report == null || household !in backend.householdIds()) {
+                    throw IllegalStateException("Der Bereich ist noch nicht im Konto. Gleiche zuerst ab und versuche es dann erneut.")
+                }
+                backend.createInvitation(household)
+            }.mapFailure())
         }
     }
 
