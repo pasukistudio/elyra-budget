@@ -27,16 +27,23 @@ enum AppNotificationScheduler {
         calendar: Calendar = .autoupdatingCurrent,
         includesForecasts: Bool = true
     ) async {
-        configureQuietHours(using: settings)
+        let preferences = NotificationPreferences(settings: settings)
+        let quietHours = preferences.quietHours
+        quietHours.store()
 
         // iOS keeps only 64 scheduled notifications: the soonest reminders of
         // fixed costs and savings contributions share what is left.
-        let savingsEnabled = settings?.savingsContributionNotificationsEnabled ?? true
-        let savingsPlan = savingsEnabled
-            ? plannedSavingsContributions(goals: savingsGoals, transactions: transactions, now: now, calendar: calendar)
+        let savingsPlan = preferences.savingsContributions
+            ? plannedSavingsContributions(
+                goals: savingsGoals, transactions: transactions,
+                now: now, calendar: calendar, quietHours: quietHours
+            )
             : []
         let fixedCostDates = FixedCostNotificationScheduler
-            .plannedRequests(fixedCosts: fixedCosts, transactions: transactions, now: now, calendar: calendar)
+            .plannedRequests(
+                fixedCosts: fixedCosts, transactions: transactions,
+                now: now, calendar: calendar, quietHours: quietHours
+            )
             .map(\.date)
         let allowance = NotificationPlanning.allocate(
             fixedCosts: fixedCostDates,
@@ -48,7 +55,8 @@ enum AppNotificationScheduler {
             transactions: transactions,
             now: now,
             calendar: calendar,
-            limit: allowance.fixedCosts
+            limit: allowance.fixedCosts,
+            quietHours: quietHours
         )
 
         let center = UNUserNotificationCenter.current()
@@ -61,7 +69,7 @@ enum AppNotificationScheduler {
             savingsPrefix,
             dailyDigestIdentifier
         ]
-        let currencyCode = settings?.currencyRawValue ?? AppCurrency.eur.rawValue
+        let currencyCode = preferences.currencyCode
         let oldIdentifiers = pendingRequests
             .map { $0.identifier }
             .filter { identifier in
@@ -74,14 +82,15 @@ enum AppNotificationScheduler {
             return
         }
 
-        if settings?.budgetNotificationsEnabled ?? true {
+        if preferences.budget {
             await scheduleMonthlyBudgetReminder(
-                center: center
+                center: center,
+                quietHours: quietHours
             )
             await scheduleBudgetWarnings(
                 budgets: budgets,
                 transactions: transactions,
-                settings: settings,
+                preferences: preferences,
                 center: center,
                 now: now,
                 calendar: calendar
@@ -98,14 +107,14 @@ enum AppNotificationScheduler {
             }
         }
 
-        if settings?.savingsGoalCompletionNotificationsEnabled ?? true {
+        if preferences.goalCompleted {
             await scheduleCompletedSavingsGoals(
                 goals: savingsGoals,
                 center: center
             )
         }
 
-        if settings?.monthlySummaryNotificationsEnabled ?? true {
+        if preferences.monthlySummary {
             await scheduleMonthlySummary(
                 transactions: transactions,
                 currencyCode: currencyCode,
@@ -115,7 +124,7 @@ enum AppNotificationScheduler {
             )
         }
 
-        if includesForecasts, settings?.forecastRiskNotificationsEnabled ?? true {
+        if includesForecasts, preferences.forecastRisks {
             await scheduleForecastRisks(
                 goals: savingsGoals,
                 center: center,
@@ -124,7 +133,7 @@ enum AppNotificationScheduler {
             )
         }
 
-        if settings?.overdueFixedCostNotificationsEnabled ?? true {
+        if preferences.overdueFixedCosts {
             await scheduleOverdueFixedCosts(
                 fixedCosts: fixedCosts,
                 transactions: transactions,
@@ -134,7 +143,7 @@ enum AppNotificationScheduler {
             )
         }
 
-        if settings?.unusualExpenseNotificationsEnabled ?? false {
+        if preferences.unusualExpenses {
             await scheduleUnusualExpenses(
                 transactions: transactions,
                 center: center,
@@ -143,19 +152,35 @@ enum AppNotificationScheduler {
             )
         }
 
-        if settings?.dailyDigestNotificationsEnabled ?? false {
+        if preferences.dailyDigest {
             await scheduleDailyDigest(
                 transactions: transactions,
                 currencyCode: currencyCode,
                 center: center,
                 now: now,
-                calendar: calendar
+                calendar: calendar,
+                quietHours: quietHours
             )
         }
     }
 
+    // MARK: - One run at a time
+
+    private static var lastRun: Task<Void, Never>?
+
+    /// Runs `work` after the run before it has finished. Two runs at once
+    /// would both see a budget warning as not sent yet and send it twice.
+    static func enqueue(_ work: @escaping () async -> Void) {
+        let previous = lastRun
+        lastRun = Task {
+            await previous?.value
+            await work()
+        }
+    }
+
     private static func scheduleMonthlyBudgetReminder(
-        center: UNUserNotificationCenter
+        center: UNUserNotificationCenter,
+        quietHours: QuietHours
     ) async {
         let content = UNMutableNotificationContent()
         content.title = "Neuer Monat, neues Budget"
@@ -165,7 +190,11 @@ enum AppNotificationScheduler {
         content.categoryIdentifier = "budget"
 
         let trigger = UNCalendarNotificationTrigger(
-            dateMatching: DateComponents(day: 1, hour: reminderHour, minute: 0),
+            dateMatching: DateComponents(
+                day: 1,
+                hour: quietHours.contains(hour: reminderHour) ? quietHours.end : reminderHour,
+                minute: 0
+            ),
             repeats: true
         )
 
@@ -292,7 +321,7 @@ enum AppNotificationScheduler {
     private static func scheduleBudgetWarnings(
         budgets: [Budget],
         transactions: [Transaction],
-        settings: UserSettings?,
+        preferences: NotificationPreferences,
         center: UNUserNotificationCenter,
         now: Date,
         calendar: Calendar
@@ -300,31 +329,38 @@ enum AppNotificationScheduler {
         let warnings = NotificationPlanning.dueBudgetWarnings(
             budgets: budgets,
             transactions: transactions,
-            defaultThresholds: (settings?.greenBudgetThreshold ?? 70, settings?.orangeBudgetThreshold ?? 100),
+            defaultThresholds: (preferences.greenThreshold, preferences.orangeThreshold),
             now: now,
             calendar: calendar
         )
-        for warning in warnings {
-            let content = UNMutableNotificationContent()
-            content.title = "Budgetwarnung"
+        guard !warnings.isEmpty else { return }
+
+        // Several budgets at once give one notification, not a burst.
+        let content = UNMutableNotificationContent()
+        content.title = "Budgetwarnung"
+        if let warning = warnings.first, warnings.count == 1 {
             content.body = "\(warning.budgetName) hat \(warning.threshold) % des Monatsbudgets erreicht."
-            content.sound = .default
-            content.threadIdentifier = "budget"
-            content.categoryIdentifier = "budget"
-            let request = UNNotificationRequest(
-                identifier: "\(budgetPrefix)\(UUID().uuidString)",
-                content: content,
-                trigger: immediateTrigger()
-            )
-            do {
-                try await center.add(request)
-                // Once per budget, threshold and month.
-                UserDefaults.standard.set(true, forKey: warning.key)
-            } catch {
-                AppLogger.persistence.error(
-                    "Budgetwarnung konnte nicht geplant werden: \(error)"
-                )
+        } else {
+            content.body = "\(NotificationPlanning.listed(warnings.map(\.budgetName))) haben ihre Warnschwelle erreicht."
+        }
+        content.sound = .default
+        content.threadIdentifier = "budget"
+        content.categoryIdentifier = "budget"
+        let request = UNNotificationRequest(
+            identifier: "\(budgetPrefix)\(UUID().uuidString)",
+            content: content,
+            trigger: immediateTrigger()
+        )
+        do {
+            try await center.add(request)
+            // Once per budget, threshold and month.
+            for key in warnings.flatMap({ $0.coveredKeys.isEmpty ? [$0.key] : $0.coveredKeys }) {
+                UserDefaults.standard.set(true, forKey: key)
             }
+        } catch {
+            AppLogger.persistence.error(
+                "Budgetwarnung konnte nicht geplant werden: \(error)"
+            )
         }
     }
 
@@ -333,48 +369,37 @@ enum AppNotificationScheduler {
         goals: [SavingsGoal],
         transactions: [Transaction],
         now: Date,
-        calendar: Calendar
+        calendar: Calendar,
+        quietHours: QuietHours
     ) -> [(date: Date, request: UNNotificationRequest)] {
-        let bookedMarkers = Set(
-            transactions.compactMap { transaction -> String? in
-                guard let goalID = transaction.savingsGoalID,
-                      let occurrenceDate = transaction.savingsGoalOccurrenceDate else {
-                    return nil
-                }
-                return SavingsGoalScheduler.marker(for: goalID, date: occurrenceDate, calendar: calendar)
-            }
-        )
-        let horizon = calendar.date(byAdding: .year, value: 1, to: now) ?? now
-        var planned: [(date: Date, request: UNNotificationRequest)] = []
-
-        for goal in goals where !goal.isArchived && goal.automaticBooking && goal.contributionAmount > 0 {
-            for occurrence in goal.occurrenceDates(through: horizon, calendar: calendar) {
-                guard let reminderDate = reminderDate(for: occurrence, now: now, calendar: calendar),
-                      !bookedMarkers.contains(SavingsGoalScheduler.marker(for: goal.id, date: occurrence, calendar: calendar)) else {
-                    continue
-                }
-
-                let content = UNMutableNotificationContent()
-                content.title = "Sparbeitrag steht an"
-                content.body = goal.name.isEmpty
-                    ? "Ein automatischer Sparbeitrag wird heute gebucht."
-                    : "Der Sparbeitrag für \(goal.name) wird heute gebucht."
-                content.sound = .default
-                content.threadIdentifier = "savings"
-                content.categoryIdentifier = "savings"
-                let trigger = UNCalendarNotificationTrigger(
-                    dateMatching: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: reminderDate),
-                    repeats: false
-                )
-                let identifier = "\(savingsPrefix)\(goal.id.uuidString)-\(dayKey(for: occurrence, calendar: calendar))"
-                planned.append((
-                    date: reminderDate,
-                    request: UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
-                ))
-            }
+        NotificationPlanning.savingsReminders(
+            goals: goals,
+            transactions: transactions,
+            now: now,
+            calendar: calendar,
+            quietHours: quietHours,
+            reminderHour: reminderHour
+        ).map { entry in
+            let content = UNMutableNotificationContent()
+            content.title = "Sparbeitrag steht an"
+            content.body = entry.goal.name.isEmpty
+                ? "Ein automatischer Sparbeitrag wird heute gebucht."
+                : "Der Sparbeitrag für \(entry.goal.name) wird heute gebucht."
+            content.sound = .default
+            content.threadIdentifier = "savings"
+            content.categoryIdentifier = "savings"
+            let trigger = UNCalendarNotificationTrigger(
+                dateMatching: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: entry.reminder),
+                repeats: false
+            )
+            let identifier = "\(savingsPrefix)\(entry.goal.id.uuidString)-\(dayKey(for: entry.occurrence, calendar: calendar))"
+            return (
+                date: entry.reminder,
+                request: UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+            )
         }
-        return planned.sorted { $0.date < $1.date }
     }
+
 
     private static func scheduleCompletedSavingsGoals(
         goals: [SavingsGoal],
@@ -428,9 +453,7 @@ enum AppNotificationScheduler {
         let key = "elyraBudget.notification.monthly-summary.\(monthKey)"
         guard !UserDefaults.standard.bool(forKey: key) else { return }
 
-        let expenses = previousTransactions
-            .filter { $0.type == .expense }
-            .reduce(Decimal.zero) { $0 + $1.absoluteNotificationAmount }
+        let expenses = NotificationPlanning.netExpenses(previousTransactions)
         let income = previousTransactions
             .filter { $0.type == .income }
             .reduce(Decimal.zero) { $0 + $1.absoluteNotificationAmount }
@@ -505,31 +528,46 @@ enum AppNotificationScheduler {
             through: now,
             calendar: calendar
         )
-
-        for item in pending where item.dueDate < today && item.fixedCost.reminderEnabled {
-            let dateKey = dayKey(for: item.dueDate, calendar: calendar)
-            let key = "elyraBudget.notification.overdue-fixed-cost.\(item.fixedCost.id.uuidString).\(dateKey)"
-            guard !UserDefaults.standard.bool(forKey: key) else { continue }
-
-            let content = UNMutableNotificationContent()
-            content.title = "Fixkosten überfällig"
-            content.body = item.fixedCost.title.isEmpty
-                ? "Eine manuelle Fixkostenbuchung ist noch offen."
-                : "\(item.fixedCost.title) ist noch nicht gebucht."
-            content.sound = .default
-            content.threadIdentifier = "fixed-costs"
-            do {
-                try await center.add(
-                    UNNotificationRequest(
-                        identifier: "\(overduePrefix)\(item.fixedCost.id.uuidString)-\(dateKey)",
-                        content: content,
-                        trigger: immediateTrigger()
-                    )
+        let due = pending
+            .filter { $0.dueDate < today && $0.fixedCost.reminderEnabled }
+            .map { item in
+                (
+                    item: item,
+                    key: "elyraBudget.notification.overdue-fixed-cost.\(item.fixedCost.id.uuidString)."
+                        + dayKey(for: item.dueDate, calendar: calendar)
                 )
-                UserDefaults.standard.set(true, forKey: key)
-            } catch {
-                AppLogger.persistence.error("Überfällige Fixkostenmeldung konnte nicht geplant werden: \(error)")
             }
+            .filter { !UserDefaults.standard.bool(forKey: $0.key) }
+        guard let first = due.first else { return }
+
+        // Several open bookings give one notification, not one each.
+        let content = UNMutableNotificationContent()
+        content.title = "Fixkosten überfällig"
+        let identifier: String
+        if due.count == 1 {
+            content.body = first.item.fixedCost.title.isEmpty
+                ? "Eine manuelle Fixkostenbuchung ist noch offen."
+                : "\(first.item.fixedCost.title) ist noch nicht gebucht."
+            identifier = "\(overduePrefix)\(first.item.fixedCost.id.uuidString)-\(dayKey(for: first.item.dueDate, calendar: calendar))"
+        } else {
+            content.body = "\(due.count) manuelle Fixkostenbuchungen sind noch offen."
+            identifier = "\(overduePrefix)several-\(dayKey(for: now, calendar: calendar))"
+        }
+        content.sound = .default
+        content.threadIdentifier = "fixed-costs"
+        do {
+            try await center.add(
+                UNNotificationRequest(
+                    identifier: identifier,
+                    content: content,
+                    trigger: immediateTrigger()
+                )
+            )
+            for entry in due {
+                UserDefaults.standard.set(true, forKey: entry.key)
+            }
+        } catch {
+            AppLogger.persistence.error("Überfällige Fixkostenmeldung konnte nicht geplant werden: \(error)")
         }
     }
 
@@ -539,44 +577,38 @@ enum AppNotificationScheduler {
         now: Date,
         calendar: Calendar
     ) async {
-        let currentMonth = calendar.dateInterval(of: .month, for: now)
-        let historicalExpenses = transactions.filter {
-            $0.type == .expense && $0.fixedCostID == nil && $0.savingsGoalID == nil
-                && $0.date < (currentMonth?.start ?? now)
-        }
-        let average = historicalExpenses.isEmpty
-            ? Decimal.zero
-            : historicalExpenses.reduce(Decimal.zero) { $0 + $1.absoluteNotificationAmount }
-                / Decimal(max(historicalExpenses.count, 1))
-        let threshold = max(average * 2, 100)
-
-        for transaction in transactions where transaction.type == .expense
-            && transaction.fixedCostID == nil
-            && transaction.savingsGoalID == nil
-            && transaction.date.isInSameMonth(as: now, calendar: calendar)
-            && transaction.absoluteNotificationAmount >= threshold {
-            let transactionKey = transaction.createdAt.timeIntervalSinceReferenceDate
-            let key = "elyraBudget.notification.unusual-expense.\(transactionKey)"
-            guard !UserDefaults.standard.bool(forKey: key) else { continue }
-
-            let content = UNMutableNotificationContent()
-            content.title = "Ungewöhnlich hohe Ausgabe"
-            content.body = "\(transaction.title) ist deutlich höher als deine üblichen Ausgaben."
-            content.sound = .default
-            content.threadIdentifier = "transactions"
-            content.categoryIdentifier = "transactions"
-            do {
-                try await center.add(
-                    UNNotificationRequest(
-                        identifier: "\(unusualExpensePrefix)\(transactionKey)",
-                        content: content,
-                        trigger: immediateTrigger()
-                    )
+        let due = NotificationPlanning
+            .unusualExpenses(transactions: transactions, now: now, calendar: calendar)
+            .map { transaction in
+                (
+                    transaction: transaction,
+                    key: "elyraBudget.notification.unusual-expense.\(transaction.createdAt.timeIntervalSinceReferenceDate)"
                 )
-                UserDefaults.standard.set(true, forKey: key)
-            } catch {
-                AppLogger.persistence.error("Ausgabenwarnung konnte nicht geplant werden: \(error)")
             }
+            .filter { !UserDefaults.standard.bool(forKey: $0.key) }
+        guard let first = due.first else { return }
+
+        let content = UNMutableNotificationContent()
+        content.title = "Ungewöhnlich hohe Ausgabe"
+        content.body = due.count == 1
+            ? "\(first.transaction.title) ist deutlich höher als deine üblichen Ausgaben."
+            : "\(due.count) Ausgaben sind deutlich höher als deine üblichen Ausgaben."
+        content.sound = .default
+        content.threadIdentifier = "transactions"
+        content.categoryIdentifier = "transactions"
+        do {
+            try await center.add(
+                UNNotificationRequest(
+                    identifier: "\(unusualExpensePrefix)\(first.transaction.createdAt.timeIntervalSinceReferenceDate)",
+                    content: content,
+                    trigger: immediateTrigger()
+                )
+            )
+            for entry in due {
+                UserDefaults.standard.set(true, forKey: entry.key)
+            }
+        } catch {
+            AppLogger.persistence.error("Ausgabenwarnung konnte nicht geplant werden: \(error)")
         }
     }
 
@@ -585,20 +617,18 @@ enum AppNotificationScheduler {
         currencyCode: String,
         center: UNUserNotificationCenter,
         now: Date,
-        calendar: Calendar
+        calendar: Calendar,
+        quietHours: QuietHours
     ) async {
-        let todayTransactions = transactions.filter { calendar.isDateInToday($0.date) }
-        guard !todayTransactions.isEmpty else { return }
+        let todayTransactions = transactions.filter { calendar.isDate($0.date, inSameDayAs: now) }
+        guard !todayTransactions.isEmpty,
+              let deliveryDate = NotificationPlanning.dailyDigestDate(
+                now: now,
+                calendar: calendar,
+                quietHours: quietHours
+              ) else { return }
 
-        let digestHour = 18
-        var deliveryDate = calendar.date(bySettingHour: digestHour, minute: 0, second: 0, of: now) ?? now
-        if deliveryDate <= now {
-            deliveryDate = calendar.date(byAdding: .day, value: 1, to: deliveryDate) ?? deliveryDate
-        }
-
-        let expenses = todayTransactions
-            .filter { $0.type == .expense }
-            .reduce(Decimal.zero) { $0 + $1.absoluteNotificationAmount }
+        let expenses = NotificationPlanning.netExpenses(todayTransactions)
         let content = UNMutableNotificationContent()
         content.title = "Dein Tagesüberblick"
         content.body = "Heute: \(NotificationPlanning.bookingCount(todayTransactions.count)), "
@@ -625,50 +655,19 @@ enum AppNotificationScheduler {
         }
     }
 
-    private static func configureQuietHours(using settings: UserSettings?) {
-        guard let settings else { return }
-        let defaults = UserDefaults.standard
-        defaults.set(settings.notificationQuietHoursEnabled, forKey: "elyraBudget.notifications.quiet.enabled")
-        defaults.set(settings.notificationQuietHoursStart, forKey: "elyraBudget.notifications.quiet.start")
-        defaults.set(settings.notificationQuietHoursEnd, forKey: "elyraBudget.notifications.quiet.end")
-    }
-
+    /// Now, or at the end of the quiet hours.
     private static func immediateTrigger(
         now: Date = .now,
         calendar: Calendar = .autoupdatingCurrent
     ) -> UNNotificationTrigger {
-        let defaults = UserDefaults.standard
-        guard defaults.object(forKey: "elyraBudget.notifications.quiet.enabled") as? Bool ?? true else {
+        let deliveryDate = QuietHours.stored().deliveryDate(for: now, calendar: calendar)
+        guard deliveryDate > now else {
             return UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
         }
-
-        let start = defaults.integer(forKey: "elyraBudget.notifications.quiet.start")
-        let end = defaults.integer(forKey: "elyraBudget.notifications.quiet.end")
-        let hour = calendar.component(.hour, from: now)
-        let isQuiet = start == end
-            ? false
-            : start > end
-                ? hour >= start || hour < end
-                : hour >= start && hour < end
-        guard isQuiet,
-              let quietEnd = calendar.date(bySettingHour: end, minute: 0, second: 0, of: now) else {
-            return UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
-        }
-
-        let deliveryDate = quietEnd > now
-            ? quietEnd
-            : calendar.date(byAdding: .day, value: 1, to: quietEnd) ?? quietEnd
         return UNCalendarNotificationTrigger(
             dateMatching: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: deliveryDate),
             repeats: false
         )
-    }
-
-    private static func reminderDate(for occurrence: Date, now: Date, calendar: Calendar) -> Date? {
-        guard let date = calendar.date(bySettingHour: reminderHour, minute: 0, second: 0, of: occurrence) else {
-            return nil
-        }
-        return date > now ? date : nil
     }
 
     private static func pendingNotificationRequests(
