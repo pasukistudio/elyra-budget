@@ -18,7 +18,7 @@ MEHR MIT ELYRA BUDGET PRO
 • CSV-Import sowie Export als CSV und PDF
 • Belege zu Buchungen speichern
 • Wiederkehrende Ausgaben erkennen lassen
-• Eigene Akzentfarbe
+• Eigene Farben
 
 Pro gibt es als Monats- oder Jahresabo, beide 14 Tage kostenlos zum Testen, oder einmalig als Lifetime-Kauf.
 
