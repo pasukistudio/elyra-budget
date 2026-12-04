@@ -83,7 +83,7 @@ extension ElyraBudgetTests {
     }
 
     private var noActivation: RoundUpActivationContext {
-        RoundUpActivationContext(transactions: [], savingsGoals: [], contributions: [])
+        RoundUpActivationContext(savingsGoals: [])
     }
 
     @Test func budgetGroupRepositorySetsAndRemovesMonthlyOverride() throws {

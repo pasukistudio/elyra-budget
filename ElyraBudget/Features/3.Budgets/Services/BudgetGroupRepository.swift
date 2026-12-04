@@ -17,15 +17,13 @@ struct BudgetGroupDraft {
     var roundUpTransactionsEnabled: Bool
 }
 
-/// Data needed when round-up is switched on for existing transactions.
+/// Data needed when round-up is switched on. Existing bookings are not
+/// rounded afterwards, so only the reserve has to be found.
 struct RoundUpActivationContext {
-    var transactions: [Transaction]
     var savingsGoals: [SavingsGoal]
-    var contributions: [SavingsContribution]
 }
 
 enum BudgetGroupRepositoryError: Error {
-    case roundUpActivationFailed(Error)
     /// The personal area is never archived or deleted.
     case personalAreaStays
 }
@@ -96,11 +94,7 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
                 allocation.amount = amount
                 allocation.updatedAt = .now
             } else {
-                modelContext.insert(
-                    BudgetGroupMonthlyAllocation(
-                        monthStart: draft.monthStart, amount: amount, group: value
-                    )
-                )
+                insertAllocation(month: draft.monthStart, amount: amount, group: value)
             }
         } else if let allocation = value.monthlyAllocation(for: draft.monthStart) {
             deletedAllocationKey = CloudKitSharedAreaService.allocationKey(for: allocation.monthStart)
@@ -108,18 +102,13 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
         }
 
         if draft.roundUpTransactionsEnabled {
-            do {
-                try TransactionRoundUpService.enable(
-                    for: value,
-                    transactions: roundUp.transactions,
-                    savingsGoals: roundUp.savingsGoals,
-                    contributions: roundUp.contributions,
-                    modelContext: modelContext
-                )
-            } catch {
-                modelContext.rollback()
-                throw BudgetGroupRepositoryError.roundUpActivationFailed(error)
-            }
+            TransactionRoundUpService.enable(
+                for: value,
+                savingsGoals: roundUp.savingsGoals,
+                modelContext: modelContext
+            )
+        } else {
+            TransactionRoundUpService.disable(for: value)
         }
 
         if let deletedAllocationKey {
@@ -137,19 +126,50 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
         return value
     }
 
+    /// The date a new month value is stored with: noon UTC on the first,
+    /// as shared areas store it. Midnight in one time zone is still the
+    /// previous month in another, so the value would move with the clock.
+    static func storedMonthStart(for month: Date, calendar: Calendar = .current) -> Date {
+        CloudKitSharedAreaService.canonicalMonthStart(
+            for: CloudKitSharedAreaService.monthKey(for: month, calendar: calendar)
+        ) ?? month
+    }
+
+    private func insertAllocation(month: Date, amount: Decimal, group: BudgetGroup) {
+        let allocation = BudgetGroupMonthlyAllocation(monthStart: month, amount: amount, group: group)
+        allocation.monthStart = Self.storedMonthStart(for: month)
+        modelContext.insert(allocation)
+    }
+
+    /// Sets the budget of one month. An amount equal to the standard budget
+    /// is not kept as a value of its own, so the month keeps following the
+    /// standard when that changes later.
     func setMonthlyBudgets(_ amounts: [(group: BudgetGroup, amount: Decimal)], month: Date) throws {
+        var deleted: [(key: String, groupID: UUID)] = []
         for (group, amount) in amounts {
-            if let allocation = group.monthlyAllocation(for: month) {
+            let allocation = group.monthlyAllocation(for: month)
+            if amount == group.standardMonthlyBudget {
+                guard let allocation else { continue }
+                deleted.append((CloudKitSharedAreaService.allocationKey(for: allocation.monthStart), group.id))
+                modelContext.delete(allocation)
+            } else if let allocation {
+                guard allocation.amount != amount else { continue }
                 allocation.amount = amount
                 allocation.updatedAt = .now
             } else {
-                modelContext.insert(
-                    BudgetGroupMonthlyAllocation(monthStart: month, amount: amount, group: group)
-                )
+                insertAllocation(month: month, amount: amount, group: group)
             }
             group.updatedAt = .now
         }
+        for item in deleted {
+            CloudKitSharedAreaService.prepareDeletion(
+                key: item.key, kind: .allocation, groupID: item.groupID, modelContext: modelContext
+            )
+        }
         try saveOrRollback()
+        for item in deleted {
+            CloudKitSharedAreaService.finalizeDeletion(key: item.key, kind: .allocation, groupID: item.groupID)
+        }
     }
 
     func reorder(_ groups: [BudgetGroup]) throws {

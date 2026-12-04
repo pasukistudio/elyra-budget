@@ -4,13 +4,14 @@ import SwiftData
 enum TransactionRoundUpService {
     static let reserveName = "Aufrundungs-Rücklage"
 
+    /// Switches round-up on for bookings made from now on. Existing bookings
+    /// keep their amounts: switching on must not change the past.
     static func enable(
         for group: BudgetGroup,
-        transactions: [Transaction],
         savingsGoals: [SavingsGoal],
-        contributions: [SavingsContribution],
         modelContext: ModelContext
-    ) throws {
+    ) {
+        guard !group.roundUpTransactionsEnabled else { return }
         let reserve = reserve(
             for: group,
             in: savingsGoals,
@@ -19,28 +20,21 @@ enum TransactionRoundUpService {
         group.roundUpTransactionsEnabled = true
         group.roundUpReserveID = reserve.id
         group.updatedAt = .now
+    }
 
-        var deletedContributionIDs: [UUID] = []
-        for transaction in transactions where transaction.effectiveGroup === group {
-            if let deletedContributionID = try apply(
-                to: transaction,
-                reserve: reserve,
-                contributions: contributions,
-                modelContext: modelContext
-            ) {
-                deletedContributionIDs.append(deletedContributionID)
-            }
-        }
+    /// Switches round-up off. Bookings rounded so far and their savings in
+    /// the reserve stay as they are.
+    static func disable(for group: BudgetGroup) {
+        guard group.roundUpTransactionsEnabled else { return }
+        group.roundUpTransactionsEnabled = false
+        group.updatedAt = .now
+    }
 
-        guard modelContext.hasChanges else { return }
-        prepareDeletions(deletedContributionIDs, groupID: group.id, modelContext: modelContext)
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            throw error
-        }
-        finalizeDeletions(deletedContributionIDs, groupID: group.id)
+    /// Whether a booking was rounded before, so a repair may touch it.
+    /// Bookings from before round-up was switched on carry neither mark.
+    static func wasRoundedUp(_ transaction: Transaction) -> Bool {
+        transaction.roundUpOriginalAmount != nil
+            || transaction.roundUpSavingsContributionID != nil
     }
 
     static func applyIfNeeded(
@@ -89,7 +83,9 @@ enum TransactionRoundUpService {
         var reservesByGroupID: [UUID: SavingsGoal] = [:]
         var deletedContributionIDsByGroupID: [UUID: [UUID]] = [:]
 
-        for transaction in transactions {
+        // Only bookings that were rounded before are kept in line. New
+        // bookings are rounded when they are saved; older ones stay untouched.
+        for transaction in transactions where wasRoundedUp(transaction) {
             let group = transaction.effectiveGroup
             guard let group,
                   group.roundUpTransactionsEnabled,

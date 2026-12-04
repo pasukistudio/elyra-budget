@@ -302,6 +302,10 @@ extension ElyraBudgetTests {
         group.roundUpTransactionsEnabled = true
         let first = Transaction(title: "Kaffee", amount: 2.40, group: group)
         let second = Transaction(title: "Bäcker", amount: 3.60, group: group)
+        // The repair only keeps bookings in line that were rounded before;
+        // here their difference got lost, e.g. in an older sync.
+        first.roundUpOriginalAmount = 2.40
+        second.roundUpOriginalAmount = 3.60
         context.insert(group)
         context.insert(first)
         context.insert(second)
