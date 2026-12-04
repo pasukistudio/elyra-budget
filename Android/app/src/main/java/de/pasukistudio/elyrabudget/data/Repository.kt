@@ -2,6 +2,7 @@ package de.pasukistudio.elyrabudget.data
 
 import kotlinx.serialization.json.JsonElement
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -342,6 +343,9 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
     ) {
         val id = existing?.id ?: newId()
         val old = store.get(Table.SAVINGS_GOALS, id)
+        // Beträge auf ganze Cent, kaufmännisch wie iOS (`NSDecimalRound(.plain)`).
+        val target = target?.setScale(2, RoundingMode.HALF_UP)
+        val contribution = contribution.setScale(2, RoundingMode.HALF_UP)
         // Ändert sich der Rhythmus eines bestehenden Plans, läuft er ab dem nächsten
         // Termin weiter; Vergangenes wird nicht noch einmal gebucht.
         val rhythmChanged = existing != null && (
