@@ -3,7 +3,7 @@ import Foundation
 import SwiftData
 
 /// The settings that follow a person to every device. Everything else, such as
-/// notifications and the app lock, stays on the device.
+/// notifications, stays on the device.
 enum AccountSettingsTable: String, CaseIterable {
     case profiles
     case userSettings = "user_settings"

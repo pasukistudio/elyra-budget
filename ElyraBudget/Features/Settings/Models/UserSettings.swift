@@ -43,7 +43,6 @@ final class UserSettings {
     var feedbackStatusNotificationsEnabled: Bool = false
     var unusualExpenseNotificationsEnabled: Bool = false
     var dailyDigestNotificationsEnabled: Bool = false
-    var appLockEnabled: Bool = false
     var notificationQuietHoursEnabled: Bool = true
     var notificationQuietHoursStart: Int = 22
     var notificationQuietHoursEnd: Int = 7
@@ -77,7 +76,6 @@ final class UserSettings {
         feedbackStatusNotificationsEnabled: Bool = false,
         unusualExpenseNotificationsEnabled: Bool = false,
         dailyDigestNotificationsEnabled: Bool = false,
-        appLockEnabled: Bool = false,
         notificationQuietHoursEnabled: Bool = true,
         notificationQuietHoursStart: Int = 22,
         notificationQuietHoursEnd: Int = 7
@@ -101,7 +99,6 @@ final class UserSettings {
         self.feedbackStatusNotificationsEnabled = feedbackStatusNotificationsEnabled
         self.unusualExpenseNotificationsEnabled = unusualExpenseNotificationsEnabled
         self.dailyDigestNotificationsEnabled = dailyDigestNotificationsEnabled
-        self.appLockEnabled = appLockEnabled
         self.notificationQuietHoursEnabled = notificationQuietHoursEnabled
         self.notificationQuietHoursStart = notificationQuietHoursStart
         self.notificationQuietHoursEnd = notificationQuietHoursEnd

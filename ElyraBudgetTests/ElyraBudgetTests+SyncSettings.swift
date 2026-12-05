@@ -19,7 +19,7 @@ extension ElyraBudgetTests {
             accentColorRawValue: "custom", customAccentHex: "#112233"
         ))
         // A new device that has not been set up yet.
-        second.context.insert(UserSettings(appLockEnabled: true))
+        second.context.insert(UserSettings(dailyDigestNotificationsEnabled: true))
 
         try await first.sync()
         try await second.sync()
@@ -27,7 +27,7 @@ extension ElyraBudgetTests {
         #expect(copy.name == "Alex" && copy.appearanceRawValue == "dark")
         #expect(copy.accentColorRawValue == "custom" && copy.customAccentHex == "#112233")
         // What belongs to the device stays.
-        #expect(copy.appLockEnabled)
+        #expect(copy.dailyDigestNotificationsEnabled)
 
         // A later change travels back, and nothing is sent twice.
         copy.name = "Kim"
