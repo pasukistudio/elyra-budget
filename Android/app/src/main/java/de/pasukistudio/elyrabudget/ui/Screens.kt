@@ -466,7 +466,7 @@ fun TransactionsScreen(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text("Buchung löschen?") },
-            text = { Text("Die Buchung „${tx.title}“ wird dauerhaft gelöscht.") },
+            text = { Text(transactionDeletionText(tx.title, tx.hasReceipt, tx.hasLinkedContribution)) },
             confirmButton = { TextButton(onClick = { deleting = null; onDelete(tx.id) }) { Text("Löschen", color = Ios.red()) } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Abbrechen") } },
         )
@@ -548,6 +548,9 @@ private fun TransactionRow(snapshot: Snapshot, t: Tx, showHousehold: Boolean, on
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(t.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
             if (t.hasReceipt) Text("Beleg", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            t.roundUpOriginal?.let { original ->
+                Text(roundUpLine(original, t.amount, ::money), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
             if (budget != null) Text(budget.name, style = MaterialTheme.typography.bodySmall, color = accent, maxLines = 1)
             if (showHousehold) snapshot.householdName(t.householdId).let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
         }
@@ -578,7 +581,7 @@ fun BudgetsScreen(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text("Budget löschen?") },
-            text = { Text("Das Budget „${b.name}“ wird dauerhaft gelöscht.") },
+            text = { Text(budgetDeletionText(b.name)) },
             confirmButton = { TextButton(onClick = { deleting = null; onDelete(b.id) }) { Text("Löschen", color = Ios.red()) } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Abbrechen") } },
         )

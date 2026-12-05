@@ -89,7 +89,7 @@ class FixedCostPauseAndDeleteTest {
 
     @Test
     fun deletionHintNamesTheRealOutcome() {
-        assertEquals("Diese Fixkosten-Buchung wird nicht erneut gebucht.", fixedCostBookingDeletionText(true))
-        assertTrue(fixedCostBookingDeletionText(false).contains("wieder fällig"))
+        assertEquals("Der Termin wird nicht erneut gebucht.", fixedCostBookingDeletionText(true))
+        assertEquals("Die Fixkosten werden wieder fällig.", fixedCostBookingDeletionText(false))
     }
 }

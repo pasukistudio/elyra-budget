@@ -216,9 +216,11 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
         onSave = { if (moved) confirmingMove = true else save() },
         onDelete = existing?.let { { vm.deleteTransaction(it.id); onClose() } },
         deleteTitle = "Buchung löschen",
-        deleteText = if (existing?.fixedCostId != null) {
-            fixedCostBookingDeletionText(existing.fixedCostAutomatic == true || snapshot.fixedCost(existing.fixedCostId)?.automatic == true)
-        } else "Diese Buchung wird gelöscht.",
+        deleteText = existing?.let { tx ->
+            transactionDeletionText(tx.title, tx.hasReceipt, tx.hasLinkedContribution) + (
+                if (tx.fixedCostId != null) " " + fixedCostBookingDeletionText(tx.fixedCostAutomatic == true || snapshot.fixedCost(tx.fixedCostId)?.automatic == true) else ""
+                )
+        } ?: "Diese Buchung wird gelöscht.",
     ) {
         FormCard(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(27.dp))) {
             Box(Modifier.padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 15.dp)) {
@@ -312,7 +314,7 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
         },
         onDelete = existing?.let { { repo.deleteBudget(it.id); onClose() } },
         deleteTitle = "Budget löschen",
-        deleteText = "Das Budget wird gelöscht. Seine Buchungen bleiben ohne Budget erhalten.",
+        deleteText = budgetDeletionText(existing?.name.orEmpty()),
     ) {
         val accent = hex(color)
         FormSection("Vorschau") {
