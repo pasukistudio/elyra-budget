@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import de.pasukistudio.elyrabudget.data.LocalStore
 import de.pasukistudio.elyrabudget.data.ReceiptStore
 import de.pasukistudio.elyrabudget.data.Table
+import de.pasukistudio.elyrabudget.data.id
 import de.pasukistudio.elyrabudget.data.str
 import de.pasukistudio.elyrabudget.data.Repository
 import de.pasukistudio.elyrabudget.data.Snapshot
@@ -349,10 +350,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         if (stateFile(user).exists()) {
                             val local = store.all(Table.HOUSEHOLDS).map { it.str("id").orEmpty() }.toSet()
                             saveState(user, de.pasukistudio.elyrabudget.sync.AccountTakeover.forgetting(loadState(user), local))
-                        } else {
-                            // Erster Kontakt mit diesem Konto: Ein „Persönlich“ des Kontos und eins hier werden eins.
-                            runCatching { de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount(repo, backend, receipts) }
                         }
+                        // Ein „Persönlich“ des Kontos und die Kopie hier werden eins, auch bei Rückkehr zu einem Konto
+                        // mit altem Stand (sonst läge „Persönlich“ danach doppelt im Konto).
+                        runCatching { de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount(repo, backend, receipts) }
                         settings.dataOwner = user
                         switchQuestion.value = null
                         outcome
@@ -361,6 +362,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }.mapFailure()
             result.onSuccess { outcome ->
                 outcome.renamed[selectedHousehold.value]?.let { selectedHousehold.value = it }
+                // Die Kopie kann im „Persönlich“ des Kontos aufgegangen sein: Dann gibt es ihre Kennung nicht mehr.
+                if (store.all(Table.HOUSEHOLDS).none { it.id() == selectedHousehold.value }) selectedHousehold.value = null
                 takeoverResult.value = outcome
                 syncNow()
             }
