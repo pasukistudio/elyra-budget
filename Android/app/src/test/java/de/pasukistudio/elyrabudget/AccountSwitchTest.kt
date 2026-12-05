@@ -115,6 +115,31 @@ class AccountSwitchTest {
     }
 }
 
+class AccountSwitchKeptAreaTest {
+    /** „Auf diesem Gerät behalten“ heißt: nur noch hier. Beim Kontowechsel darf es nicht stumm verschwinden. */
+    @Test
+    fun areaKeptOnDeviceCountsAsUnsent() = runTest {
+        val server = FakeServer()
+        val device = Device(server, "anna")
+        device.repo.ensureDefaultHousehold()
+        val id = device.repo.snapshot().households.first().id
+        device.repo.saveTransaction(
+            null, id, null, "Miete", BigDecimal("3.50"),
+            LocalDate.of(2026, 12, 1), "", de.pasukistudio.elyrabudget.data.TransactionType.EXPENSE,
+        )
+        device.sync()
+        assertEquals(0, AccountSwitch.unsentRows(device.store, device.state))
+
+        server.members.remove(id)
+        device.sync()
+        device.state.households.getValue(id).detached = true
+
+        val unsent = AccountSwitch.unsentRows(device.store, device.state)
+        assertTrue("Der behaltene Bereich zählt mit allem, was er enthält", unsent >= 2)
+        assertEquals(Verdict.ASK, AccountSwitch.decide("anna", "ben", unsent).verdict)
+    }
+}
+
 class AccountSwitchBackAndForthTest {
     /** Konto A abgleichen, auf B wechseln und zurück auf A: Die Bereiche von A müssen wieder kommen. */
     @Test

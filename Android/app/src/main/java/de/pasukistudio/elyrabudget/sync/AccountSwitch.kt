@@ -52,13 +52,14 @@ object AccountSwitch {
      * Zeilen auf dem Gerät, die der Stand des alten Kontos nicht kennt oder deren
      * Inhalt sich seit dem letzten Abgleich geändert hat (gleiche Regel wie beim Hochladen).
      * Ein Bereich, den das alte Konto nie abgeglichen hat, zählt mit allem, was er enthält.
-     * Ein abgetrennter Bereich zählt nicht: Er ist dem Konto schon verloren gegangen.
+     * Ein Bereich, den die Person „auf diesem Gerät behalten“ hat, zählt ebenfalls mit allem: Nur hier liegt er noch.
      */
     fun unsentRows(store: RowStore, oldState: SyncState): Int {
         var count = 0
         for (household in store.all(Table.HOUSEHOLDS)) {
-            val known = oldState.households[household.id()]
-            if (known?.detached == true) continue
+            val detached = oldState.households[household.id()]?.detached == true
+            // Ein behaltener Bereich liegt nur noch auf diesem Gerät: Er zählt mit allem, was er enthält.
+            val known = oldState.households[household.id()]?.takeUnless { detached }
             // Der leere Standardbereich ist keine Daten.
             val empty = Table.entries.filter { it != Table.HOUSEHOLDS }.all { store.all(it, household.id()).isEmpty() }
             val untouched = empty && Household.of(household).isPersonal && known == null
