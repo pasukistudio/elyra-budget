@@ -39,7 +39,9 @@ struct ProfileBackup: Codable {
     let feedbackStatusNotificationsEnabled: Bool
     let unusualExpenseNotificationsEnabled: Bool
     let dailyDigestNotificationsEnabled: Bool
-    let appLockEnabled: Bool
+    /// No longer used. Version 1.6.0 and older read it as a required value,
+    /// so new backups keep writing `false`. It is ignored on import.
+    let appLockEnabled: Bool?
     let notificationQuietHoursEnabled: Bool
     let notificationQuietHoursStart: Int
     let notificationQuietHoursEnd: Int
@@ -409,7 +411,6 @@ enum ElyraBudgetBackupService {
                 feedbackStatusNotificationsEnabled: item.feedbackStatusNotificationsEnabled,
                 unusualExpenseNotificationsEnabled: item.unusualExpenseNotificationsEnabled,
                 dailyDigestNotificationsEnabled: item.dailyDigestNotificationsEnabled,
-                appLockEnabled: item.appLockEnabled,
                 notificationQuietHoursEnabled: item.notificationQuietHoursEnabled,
                 notificationQuietHoursStart: item.notificationQuietHoursStart,
                 notificationQuietHoursEnd: item.notificationQuietHoursEnd
@@ -527,7 +528,7 @@ private extension ProfileBackup {
         feedbackStatusNotificationsEnabled = profile.feedbackStatusNotificationsEnabled
         unusualExpenseNotificationsEnabled = profile.unusualExpenseNotificationsEnabled
         dailyDigestNotificationsEnabled = profile.dailyDigestNotificationsEnabled
-        appLockEnabled = profile.appLockEnabled
+        appLockEnabled = false
         notificationQuietHoursEnabled = profile.notificationQuietHoursEnabled
         notificationQuietHoursStart = profile.notificationQuietHoursStart
         notificationQuietHoursEnd = profile.notificationQuietHoursEnd

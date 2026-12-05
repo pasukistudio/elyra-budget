@@ -109,7 +109,7 @@ einem Haushalt.
 ## Einstellungen (01.12.2026)
 
 Name (`profiles`), Darstellung und Farbe (`user_settings`) gehören zum Konto,
-alles andere (Mitteilungen, App-Sperre, Ruhezeiten) bleibt auf dem Gerät. Das
+alles andere (Mitteilungen, Ruhezeiten) bleibt auf dem Gerät. Das
 Gerät merkt sich die zuletzt abgeglichenen Werte:
 
 - Hier seitdem geändert: hochladen.
