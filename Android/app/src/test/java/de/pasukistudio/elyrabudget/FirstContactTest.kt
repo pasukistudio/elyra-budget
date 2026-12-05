@@ -66,4 +66,44 @@ class FirstContactTest {
         assertFalse(mergeLocalPersonalIntoAccount(phone.repo, server.backend("anna")))
         assertEquals(1, phone.repo.snapshot().households.size)
     }
+
+    @Test
+    fun receiptsAndMonthlyBudgetsMoveWithThePersonalArea() = runTest {
+        val server = FakeServer()
+        val other = accountWithPersonal(server)
+        val serverId = other.repo.snapshot().households.single().id
+
+        val phone = Device(server, "anna")
+        phone.repo.ensureDefaultHousehold()
+        val localId = phone.repo.snapshot().households.single().id
+        val txId = "33333333-3333-3333-3333-333333333333"
+        val old = de.pasukistudio.elyrabudget.sync.ReceiptPath.make(localId, txId, "a.jpg")
+        phone.files[old] = byteArrayOf(7, 7)
+        phone.repo.saveTransaction(null, localId, null, "Kasse", BigDecimal("5"), java.time.LocalDate.of(2026, 12, 1), "", de.pasukistudio.elyrabudget.data.TransactionType.EXPENSE, old, txId)
+        phone.repo.setMonthlyBudget(localId, java.time.YearMonth.of(2026, 12), BigDecimal("1234"))
+
+        assertTrue(mergeLocalPersonalIntoAccount(phone.repo, server.backend("anna"), phone.receiptFiles))
+
+        val moved = phone.repo.snapshot().transactions.single { it.title == "Kasse" }
+        assertEquals(de.pasukistudio.elyrabudget.sync.ReceiptPath.make(serverId, txId, "a.jpg"), moved.receiptPath)
+        org.junit.Assert.assertArrayEquals(byteArrayOf(7, 7), phone.files[moved.receiptPath!!])
+        val allocation = phone.store.all(Table.ALLOCATIONS).single()
+        assertEquals(
+            de.pasukistudio.elyrabudget.data.DeterministicId.allocation(serverId, java.time.LocalDate.of(2026, 12, 1)),
+            allocation["id"].toString().trim('"'),
+        )
+    }
+
+    @Test
+    fun aMissingReceiptFileKeepsBothAreas() = runTest {
+        val server = FakeServer()
+        accountWithPersonal(server)
+        val phone = Device(server, "anna")
+        phone.repo.ensureDefaultHousehold()
+        val localId = phone.repo.snapshot().households.single().id
+        val txId = "33333333-3333-3333-3333-333333333333"
+        val old = de.pasukistudio.elyrabudget.sync.ReceiptPath.make(localId, txId, "a.jpg")
+        phone.repo.saveTransaction(null, localId, null, "Kasse", BigDecimal("5"), java.time.LocalDate.of(2026, 12, 1), "", de.pasukistudio.elyrabudget.data.TransactionType.EXPENSE, old, txId)
+        assertFalse(mergeLocalPersonalIntoAccount(phone.repo, server.backend("anna"), phone.receiptFiles))
+    }
 }

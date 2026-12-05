@@ -394,3 +394,15 @@ class AccountTakeoverTest {
         return engine.sync().also { state = engine.currentState }
     }
 }
+
+class AccountTakeoverForgettingTest {
+    @Test
+    fun onlyAreasThatAreNotOnTheDeviceAreForgotten() {
+        val state = de.pasukistudio.elyrabudget.sync.SyncState()
+        state.households["a"] = de.pasukistudio.elyrabudget.sync.SyncState.HouseholdState(cursor = 5)
+        state.households["b"] = de.pasukistudio.elyrabudget.sync.SyncState.HouseholdState(cursor = 7)
+        val trimmed = AccountTakeover.forgetting(state, setOf("a", "c"))
+        assertEquals(setOf("a"), trimmed.households.keys)
+        assertEquals(5L, trimmed.households.getValue("a").cursor)
+    }
+}
