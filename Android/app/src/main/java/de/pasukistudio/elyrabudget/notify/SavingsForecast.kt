@@ -116,9 +116,11 @@ data class SavingsForecast(
             if (!goal.automatic || goal.contributionAmount.signum() <= 0) return null
             val needed = monthsFor(remaining, goal.contributionAmount)
             if (needed <= 0 || needed >= 5000) return null
+            // Wie iOS: jede Einzahlung mit Termin deckt ihn, und vor dem Startdatum gibt es keine Termine.
+            val covered = booked + goal.contributions.mapNotNull { it.occurrenceDate }
             val dates = Recurrence.dates(
-                goal.anchorDate, goal.frequency, goal.schedule, goal.dayOfMonth, asOf, asOf.plusYears(30),
-            ) { it !in booked && !Skipped.contains(goal.skipped, it) }
+                goal.anchorDate, goal.frequency, goal.schedule, goal.dayOfMonth, maxOf(goal.anchorDate, asOf), asOf.plusYears(30),
+            ) { it !in covered && !Skipped.contains(goal.skipped, it) }
             return dates.getOrNull(needed - 1)
         }
 

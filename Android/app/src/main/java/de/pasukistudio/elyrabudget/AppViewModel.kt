@@ -18,6 +18,7 @@ import de.pasukistudio.elyrabudget.sync.SyncEngine
 import de.pasukistudio.elyrabudget.sync.SyncReport
 import de.pasukistudio.elyrabudget.sync.SyncState
 import de.pasukistudio.elyrabudget.sync.deleteAccountWithFiles
+import de.pasukistudio.elyrabudget.sync.forgettingHousehold
 import de.pasukistudio.elyrabudget.sync.leaveDeletedAccount
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -513,7 +514,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun joinWithCode(code: String, done: (Result<Unit>) -> Unit) {
         viewModelScope.launch {
-            val result = runCatching { backend.acceptInvitation(code) }.map { }.mapFailure()
+            val result = runCatching {
+                val household = backend.acceptInvitation(code)
+                // Wer vorher Mitglied war, bekommt den Bereich neu.
+                auth.session?.userId?.let { user -> saveState(user, loadState(user).forgettingHousehold(household)) }
+            }.map { }.mapFailure()
             if (result.isSuccess) syncNow()
             done(result)
         }

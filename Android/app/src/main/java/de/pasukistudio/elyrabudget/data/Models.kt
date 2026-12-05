@@ -18,9 +18,20 @@ data class Household(
     val orangeThreshold: Int,
     val roundUpEnabled: Boolean = false,
 ) {
-    val isPersonal get() = name.equals("Persönlich", ignoreCase = true)
+    val isPersonal get() = isPersonalName(name)
 
     companion object {
+        /** Der Bereich für einen selbst, am Namen erkannt (ohne Leerraum am Rand, Groß-/Kleinschreibung egal). */
+        fun isPersonalName(name: String): Boolean = name.trim().equals("Persönlich", ignoreCase = true)
+
+        /** „Persönlich“ behält seinen Namen; gibt es zwei, muss einer umbenannt werden können (wie iOS `keepsName`). */
+        fun keepsName(area: Household?, among: List<Household>): Boolean =
+            area != null && area.isPersonal && among.none { it.id != area.id && it.isPersonal }
+
+        /** Nur ein Bereich kann „Persönlich“ sein (wie iOS `isNameTaken`). */
+        fun isNameTaken(name: String, area: Household?, among: List<Household>): Boolean =
+            isPersonalName(name) && area?.isPersonal != true && among.any { it.id != area?.id && it.isPersonal }
+
         fun of(row: Row) = Household(
             id = row.id(),
             name = row.str("name").orEmpty(),
@@ -198,6 +209,16 @@ data class FixedCost(
         return null
     }
 
+    /** Der nächste Termin ab `after` wie `nextDueDate` in iOS: Gebuchte und übersprungene Termine zählen mit. */
+    fun nextDueDate(after: LocalDate): LocalDate? {
+        var occurrence = Recurrence.first(anchorDate, frequency, schedule, dayOfMonth)
+        repeat(5000) {
+            if (occurrence >= after && isActive(occurrence)) return occurrence
+            occurrence = Recurrence.next(occurrence, frequency, schedule, dayOfMonth)
+        }
+        return null
+    }
+
     /** Der früheste Termin, der weder gebucht noch übersprungen ist; liegt er in der Vergangenheit, ist er überfällig. */
     fun nextOpenDue(booked: Set<LocalDate>): LocalDate? =
         nextDue(maxOf(anchorDate, effectiveDate ?: anchorDate), booked)
@@ -232,6 +253,8 @@ data class Contribution(
     val bookedAt: Instant,
     val note: String,
     val automatic: Boolean,
+    /** Der Termin des Sparplans, den die Einzahlung deckt (`occurrence_date`); null bei einer freien Einzahlung. */
+    val occurrenceDate: LocalDate? = null,
 ) {
     companion object {
         fun of(row: Row) = Contribution(
@@ -242,6 +265,7 @@ data class Contribution(
             bookedAt = F.instant(row.str("booked_at")) ?: Instant.EPOCH,
             note = row.str("note").orEmpty(),
             automatic = row.bool("automatic") ?: false,
+            occurrenceDate = F.date(row.str("occurrence_date")),
         )
     }
 }

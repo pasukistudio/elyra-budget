@@ -84,7 +84,9 @@ private class RoundUpRun(val repo: Repository, val householdId: String) {
         if (tx.isDeleted()) return
         // Aufrunden gilt nur für Ausgaben, die man selbst einträgt: Buchungen aus Fixkosten bleiben, wie sie sind.
         if (tx.str("fixed_cost_id") != null) return
-        if (tx.str("type") != "expense" || tx.str("savings_goal_id") != null) {
+        // Eine Buchung aus einem Sparziel bleibt ganz in Ruhe, auch eine früher gerundete (wie iOS `isExcluded`).
+        if (tx.str("savings_goal_id") != null) return
+        if (tx.str("type") != "expense") {
             // Was keine gerundete Ausgabe mehr ist, verliert auch den Originalbetrag (wie in iOS).
             removeContribution(tx)
             store.get(Table.TRANSACTIONS, tx.id())?.takeIf { it.str("round_up_original_amount") != null }?.let {
@@ -160,7 +162,7 @@ internal fun Repository.roundUpSavedTransaction(
     previousType: String? = null, previousHousehold: String? = null,
 ) {
     val tx = store.get(Table.TRANSACTIONS, id) ?: return
-    if (tx.str("fixed_cost_id") != null) return
+    if (tx.str("fixed_cost_id") != null || tx.str("savings_goal_id") != null) return
     val householdId = tx.str("household_id") ?: return
     val household = store.get(Table.HOUSEHOLDS, householdId) ?: return
     val amount = tx.dec("amount") ?: return
