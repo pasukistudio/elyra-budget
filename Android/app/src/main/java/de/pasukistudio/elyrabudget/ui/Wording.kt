@@ -41,6 +41,21 @@ internal fun budgetDeletionText(name: String): String =
 internal fun roundUpLine(original: java.math.BigDecimal, amount: java.math.BigDecimal, format: (java.math.BigDecimal) -> String): String =
     "Original ${format(original)} · ${format(amount - original)} gespart"
 
+/** Texte der Statistik und des Teasers wie in der iOS-App (`ProAnalyticsView`). */
+internal object StatisticsTexts {
+    const val TEASER_TITLE = "Dein Monat in Zahlen"
+    const val TEASER_MESSAGE = "Wohin dein Geld geht, was übrig bleibt und wie sich Budgets entwickeln."
+    const val TEASER_FEATURE = "Statistiken und Monatsberichte"
+    const val FORECAST_FEATURE = "Detaillierte Sparprognosen"
+    const val FOOTNOTE = "Ausgaben wie in der Übersicht: nach Abzug von Rückerstattungen und Anteilen aus Sparzielen, Fixkosten nur, wo das Budget sie anrechnet."
+    const val REPORT_BUTTON = "Monatsbericht als PDF teilen"
+    const val REPORT_ERROR_TITLE = "Bericht nicht möglich"
+    const val REPORT_ERROR = "Der Bericht konnte nicht erstellt werden."
+}
+
+/** Länge eines Balkens von 0 bis 1 im Verhältnis zum größten Betrag. */
+internal fun barFraction(amount: Double, largest: Double): Float =
+    if (largest <= 0.0) 0f else (amount / largest).coerceIn(0.0, 1.0).toFloat()
 /** Löschhinweis für Fixkosten (iOS `DeletionMessage.fixedCost`). */
 internal fun fixedCostDeletionText(title: String): String =
     "„$title“ wird dauerhaft gelöscht. Bereits gebuchte Termine bleiben in den Buchungen."
