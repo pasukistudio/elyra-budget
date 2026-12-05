@@ -318,6 +318,74 @@ class AccountTakeoverTest {
         assertEquals(AccountSwitch.Verdict.CLEAR, AccountSwitch.decide("anna", "ben", 0).verdict)
     }
 
+    // MARK: - A → B (Daten übernehmen) → A (iOS #184)
+
+    /** Anna abgleichen, ungesendete Änderung, Ben übernimmt die Daten und gleicht ab. Gibt Annas Bereich zurück. */
+    private suspend fun annaThenTakeoverByBen(server: FakeServer, phone: Device): String {
+        filled(phone)
+        phone.sync()
+        val annaArea = phone.household()
+        val annaState = phone.state
+        // Eine Änderung, die Annas Konto nie erreicht hat: Sie macht die Frage beim Wechsel nötig.
+        phone.repo.saveTransaction(null, annaArea, null, "Nur auf dem Gerät", BigDecimal("1.00"), today, "", TransactionType.EXPENSE)
+        val unsent = AccountSwitch.unsentRows(phone.store, annaState)
+        assertEquals(AccountSwitch.Verdict.ASK, AccountSwitch.decide("anna", "ben", unsent).verdict)
+        val result = takeover(phone, "ben")
+        phone.state = de.pasukistudio.elyrabudget.sync.SyncState()
+        assertTrue(phone.syncAs(server, "ben").problems.isEmpty())
+        assertNotEquals(annaArea, result.renamed.getValue(annaArea))
+        return annaArea
+    }
+
+    private fun backToAnna(phone: Device) = AccountSwitch.clearDevice(
+        clearStore = { phone.store.clearAll() },
+        clearReceipts = { phone.files.clear() },
+        forgetSyncStates = { phone.state = de.pasukistudio.elyrabudget.sync.SyncState() },
+    )
+
+    @Test
+    fun backToTheFirstAccountAfterATakeoverFetchesItsAreaAndWritesNothingIntoTheOtherAccount() = runTest {
+        val server = FakeServer()
+        val phone = Device(server, "anna")
+        val annaArea = annaThenTakeoverByBen(server, phone)
+        val benAreas = server.members.filterValues { it == setOf("ben") }.keys
+        val benRows = server.tables.mapValues { (_, rows) -> rows.mapValues { it.value.toMap() } }
+
+        // Das Gerät gehört jetzt Ben und ist für Ben abgeglichen: Es ist nichts ungesendet, also leeren ohne Frage.
+        val unsent = AccountSwitch.unsentRows(phone.store, phone.state)
+        assertEquals(0, unsent)
+        assertEquals(AccountSwitch.Verdict.CLEAR, AccountSwitch.decide("ben", "anna", unsent).verdict)
+        backToAnna(phone)
+        assertTrue(phone.syncAs(server, "anna").problems.isEmpty())
+
+        val areas = phone.repo.snapshot().households.map { it.id }
+        assertEquals("Nur Annas eigener Bereich, keine Kennung von Ben", listOf(annaArea), areas)
+        assertTrue(phone.store.all(Table.TRANSACTIONS).none { it.str("household_id") in benAreas })
+        assertEquals(1, phone.repo.snapshot().transactions.count { it.title == "Brot" })
+        // Bens Konto ist unverändert, Annas Bereich gehört weiter nur Anna.
+        for ((table, rows) in benRows) for ((id, row) in rows) {
+            if (row[table.householdColumn]?.toString()?.trim('"') in benAreas) assertEquals(row, server.tables.getValue(table)[id])
+        }
+        assertEquals(setOf("anna"), server.members.getValue(annaArea))
+    }
+
+    @Test
+    fun backToTheFirstAccountAsksWhenTheDeviceHoldsChangesNeverSentToTheOtherAccount() = runTest {
+        val server = FakeServer()
+        val phone = Device(server, "anna")
+        annaThenTakeoverByBen(server, phone)
+        // Nach der Übernahme geändert, aber für Ben noch nicht abgeglichen.
+        val benArea = phone.household()
+        phone.repo.saveTransaction(null, benArea, null, "Nach der Übernahme", BigDecimal("2.00"), today, "", TransactionType.EXPENSE)
+
+        val unsent = AccountSwitch.unsentRows(phone.store, phone.state)
+        assertTrue(unsent > 0)
+        val decision = AccountSwitch.decide("ben", "anna", unsent)
+        assertEquals(AccountSwitch.Verdict.ASK, decision.verdict)
+        assertTrue(decision.needsBackup)
+        assertTrue(decision.holdsSync)
+    }
+
     private suspend fun Device.syncAs(server: FakeServer, user: String): de.pasukistudio.elyrabudget.sync.SyncReport {
         // Gleicher Speicher und gleiche Dateien wie dieses Gerät, aber ein anderes Konto.
         val engine = de.pasukistudio.elyrabudget.sync.SyncEngine(
