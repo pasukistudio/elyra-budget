@@ -124,7 +124,7 @@ fun ElyraApp(vm: AppViewModel) {
     if (subId != null) {
         val openBudget = snapshot.budget(subId.removePrefix("budget:")).takeIf { subId.startsWith("budget:") }
         when {
-            subId == "stats" -> StatisticsScreen(vm, snapshot, selected, month, { vm.month.value = it }, { sub = null })
+            subId == "stats" -> StatisticsScreen(vm, snapshot, selected, month) { sub = null }
             subId == "archive" || subId == "archive-budgets" -> ArchiveScreen(snapshot, vm.repo, { sub = null }, budgetsOnly = subId == "archive-budgets")
             subId.startsWith("goal:") -> GoalDetailScreen(vm, snapshot, subId.removePrefix("goal:"), { editor = it }, { sub = null })
             openBudget != null -> BudgetDetailScreen(snapshot, openBudget, month, { vm.month.value = it }, { editor = it }, { sub = null })

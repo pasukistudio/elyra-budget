@@ -44,6 +44,23 @@ class ReceiptTextsTest {
     }
 }
 
+class StatisticsTextsTest {
+    @org.junit.Test
+    fun textsMatchTheIosApp() {
+        org.junit.Assert.assertEquals("Dein Monat in Zahlen", de.pasukistudio.elyrabudget.ui.StatisticsTexts.TEASER_TITLE)
+        org.junit.Assert.assertEquals("Statistiken und Monatsberichte", de.pasukistudio.elyrabudget.ui.StatisticsTexts.TEASER_FEATURE)
+        org.junit.Assert.assertEquals("Detaillierte Sparprognosen", de.pasukistudio.elyrabudget.ui.StatisticsTexts.FORECAST_FEATURE)
+        org.junit.Assert.assertEquals("Monatsbericht als PDF teilen", de.pasukistudio.elyrabudget.ui.StatisticsTexts.REPORT_BUTTON)
+    }
+
+    @org.junit.Test
+    fun barLengthFollowsTheLargestAmount() {
+        org.junit.Assert.assertEquals(1f, de.pasukistudio.elyrabudget.ui.barFraction(50.0, 50.0), 0.0001f)
+        org.junit.Assert.assertEquals(0.5f, de.pasukistudio.elyrabudget.ui.barFraction(25.0, 50.0), 0.0001f)
+        org.junit.Assert.assertEquals(0f, de.pasukistudio.elyrabudget.ui.barFraction(5.0, 0.0), 0.0001f)
+    }
+}
+
 class AccountDialogsTest {
     @org.junit.Test
     fun dialogsUseTheWordingOfTheIosApp() {
