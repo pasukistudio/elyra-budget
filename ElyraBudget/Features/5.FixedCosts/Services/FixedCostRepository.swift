@@ -139,17 +139,6 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
                 savingsGoals: savingsGoals,
                 modelContext: modelContext
             )
-            let transactions = try allTransactions()
-            let contributions = try modelContext.fetch(FetchDescriptor<SavingsContribution>())
-            for transaction in transactions {
-                try TransactionRoundUpService.applyIfNeeded(
-                    to: transaction,
-                    group: transaction.effectiveGroup,
-                    savingsGoals: savingsGoals,
-                    contributions: contributions,
-                    modelContext: modelContext
-                )
-            }
         } catch {
             modelContext.rollback()
             throw error

@@ -146,6 +146,73 @@ extension ElyraBudgetTests {
         }
     }
 
+    @Test func sharedRoundUpFixedCostCases() throws {
+        try runShared("roundup-fixed-costs") { input in
+            let container = try sharedContainer()
+            let context = container.mainContext
+            let transactions = SwiftDataTransactionRepository(modelContext: context)
+            let fixedCosts = SwiftDataFixedCostRepository(modelContext: context)
+            let group = BudgetGroup(name: "Bereich")
+            context.insert(group)
+            let today = Calendar.autoupdatingCurrent.startOfDay(for: .now)
+            for step in input["steps"] as? [[String: Any]] ?? [] {
+                let goals = try context.fetch(FetchDescriptor<SavingsGoal>())
+                switch step["action"] as? String {
+                case "create":
+                    let draft = TransactionDraft(
+                        title: "Einkauf", amount: sharedDecimal(step["amount"]) ?? 0,
+                        date: today, note: "", type: .expense, budget: nil, group: group
+                    )
+                    try transactions.create(draft, roundUp: RoundUpContext(
+                        savingsGoals: goals,
+                        contributions: try context.fetch(FetchDescriptor<SavingsContribution>())
+                    ))
+                case "enableRoundUp":
+                    TransactionRoundUpService.enable(for: group, savingsGoals: goals, modelContext: context)
+                case "bookFixedCost":
+                    let automatic = step["automatic"] as? Bool ?? false
+                    let draft = FixedCostDraft(
+                        title: "Fixkost", amount: sharedDecimal(step["amount"]) ?? 0,
+                        frequency: .monthly, schedule: .fixedDay, anchorDate: today,
+                        automaticBooking: automatic, reminderEnabled: false,
+                        isPaused: false, pauseUntil: today, note: "", budget: nil, group: group
+                    )
+                    let cost = try fixedCosts.save(draft, to: nil)
+                    if automatic {
+                        try fixedCosts.processAutomaticBookings(
+                            for: cost, savingsGoals: goals,
+                            transactions: try fixedCosts.allTransactions()
+                        )
+                    } else {
+                        let due = try #require(cost.occurrenceDates(through: .now).first)
+                        try fixedCosts.book(FixedCostDueItem(fixedCost: cost, dueDate: due), savingsGoals: goals)
+                    }
+                case "startup":
+                    try TransactionRoundUpService.applyAllIfNeeded(
+                        transactions: try context.fetch(FetchDescriptor<Transaction>()),
+                        groups: [group], savingsGoals: goals,
+                        contributions: try context.fetch(FetchDescriptor<SavingsContribution>()),
+                        modelContext: context
+                    )
+                default:
+                    Issue.record("Unbekannter Schritt")
+                }
+            }
+            let contributions = try context.fetch(FetchDescriptor<SavingsContribution>())
+            return try context.fetch(FetchDescriptor<Transaction>())
+                .sorted { $0.title < $1.title }
+                .map { transaction -> [String: Any] in
+                    let contribution = contributions.first { $0.id == transaction.roundUpSavingsContributionID }
+                    return [
+                        "title": transaction.title,
+                        "amount": sharedAmountText(transaction.amount),
+                        "original": sharedAmountText(transaction.roundUpOriginalAmount),
+                        "contribution": sharedAmountText(contribution?.amount)
+                    ]
+                }
+        }
+    }
+
     @Test func sharedFixedCostCases() throws {
         try runShared("fixed-costs") { input in
             let zone = sharedCalendar(input["zone"] as? String ?? "UTC")
