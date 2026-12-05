@@ -69,27 +69,17 @@ fun NotificationSettingsRow(vm: AppViewModel, onClick: () -> Unit) {
     ) {
         androidx.compose.material3.Icon(Icons.Filled.NotificationsActive, null, tint = MaterialTheme.colorScheme.primary)
         Text("Benachrichtigungen", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(config.summary, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val signedIn by vm.session.collectAsState()
+        Text(config.summaryFor(signedIn != null), color = MaterialTheme.colorScheme.onSurfaceVariant)
         androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
     }
 }
 
-/** Die Seite mit Titelleiste, erreichbar über `NotificationSettingsRow`. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Die Seite mit rundem Zurück-Knopf und zentriertem Titel wie die übrigen Einstellungen, erreichbar über `NotificationSettingsRow`. */
 @Composable
 fun NotificationSettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Benachrichtigungen") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") } },
-            )
-        },
-    ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-            NotificationSettingsSection(vm)
-        }
+    de.pasukistudio.elyrabudget.ui.SettingsPage("Benachrichtigungen", onBack) {
+        NotificationSettingsSection(vm)
     }
 }
 
@@ -98,6 +88,7 @@ fun NotificationSettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
 fun NotificationSettingsSection(vm: AppViewModel) {
     val prefs = vm.settings.notifications
     val config by prefs.values.collectAsState()
+    val signedIn = vm.session.collectAsState().value != null
     val context = LocalContext.current
     var permission by remember { mutableStateOf(readPermission(context)) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permission = readPermission(context) }
@@ -153,13 +144,13 @@ fun NotificationSettingsSection(vm: AppViewModel) {
         }
         SwitchRow("Budgetwarnungen und Monatsstart", config.budget) { toggle(it) { v -> copy(budget = v) } }
         SwitchRow("Sparbeiträge", config.savingsContribution) { toggle(it) { v -> copy(savingsContribution = v) } }
-        SwitchRow("Abgleichfehler", config.syncError) { toggle(it) { v -> copy(syncError = v) } }
+        if (signedIn) SwitchRow("Abgleichfehler", config.syncError) { toggle(it) { v -> copy(syncError = v) } }
         SwitchRow("Sparziel erreicht", config.goalCompletion) { toggle(it) { v -> copy(goalCompletion = v) } }
         SwitchRow("Fehlgeschlagene automatische Buchungen", config.bookingFailure) { toggle(it) { v -> copy(bookingFailure = v) } }
         SwitchRow("Monatlicher Finanzüberblick", config.monthlySummary) { toggle(it) { v -> copy(monthlySummary = v) } }
         SwitchRow("Sparziel-Prognose (Pro)", config.forecastRisk) { toggle(it) { v -> copy(forecastRisk = v) } }
         SwitchRow("Überfällige Fixkosten", config.overdueFixedCost) { toggle(it) { v -> copy(overdueFixedCost = v) } }
-        SwitchRow("Abgleich wieder aktiv", config.syncRecovery) { toggle(it) { v -> copy(syncRecovery = v) } }
+        if (signedIn) SwitchRow("Abgleich wieder aktiv", config.syncRecovery) { toggle(it) { v -> copy(syncRecovery = v) } }
         SwitchRow("Ungewöhnlich hohe Ausgaben", config.unusualExpense) { toggle(it) { v -> copy(unusualExpense = v) } }
         SwitchRow("Tägliche Zusammenfassung", config.dailyDigest) { toggle(it) { v -> copy(dailyDigest = v) } }
 

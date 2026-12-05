@@ -55,6 +55,16 @@ data class NotifyConfig(
 
     val activeCount: Int get() = toggles.count { it }
     val summary: String get() = if (activeCount == 0) "Aus" else "$activeCount aktiv"
+
+    /**
+     * Die Kurzfassung der Einstellungen. Die beiden Abgleich-Schalter gibt es nur mit Konto (iOS kennt
+     * sie nicht); ohne Konto zählen sie nicht mit, sonst stünde dort „5 aktiv“ gegen „4 aktiv“ auf iOS.
+     */
+    fun summaryFor(signedIn: Boolean): String {
+        if (signedIn) return summary
+        val count = toggles.count { it } - listOf(syncError, syncRecovery).count { it }
+        return if (count == 0) "Aus" else "$count aktiv"
+    }
 }
 
 /**
