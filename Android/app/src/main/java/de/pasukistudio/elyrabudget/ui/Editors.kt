@@ -420,6 +420,7 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
             }
         },
         onDelete = existing?.let { { repo.deleteFixedCost(it.id); onClose() } },
+        busy = savingCost,
         deleteTitle = "Fixkosten löschen",
         deleteText = fixedCostDeletionText(existing?.title.orEmpty()),
     ) {
