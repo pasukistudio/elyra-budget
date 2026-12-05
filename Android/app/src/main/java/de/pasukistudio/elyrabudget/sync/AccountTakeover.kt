@@ -70,6 +70,17 @@ object AccountTakeover {
         "round_up_contribution_id", "round_up_reserve_id", "transaction_id",
     )
 
+    /**
+     * Der Abgleichstand eines Kontos ohne die Bereiche, die nicht mehr auf dem Gerät liegen (wie
+     * `forgetting` in iOS). Solche Bereiche kommen aus dem Konto neu; sonst hielte der Abgleich ihr
+     * Fehlen für eine bewusste Löschung. Der Rest des Stands bleibt, so gehen ungesendete
+     * Änderungen an Bereichen, die schon im Konto liegen, beim Übernehmen nicht verloren.
+     */
+    fun forgetting(state: SyncState, missingFrom: Set<String>): SyncState {
+        val keep = state.households.filterKeys { it in missingFrom }.toMutableMap()
+        return state.copy(households = keep)
+    }
+
     /** Neue ID, aus der alten und dem Konto. */
     fun fresh(user: String, id: String): String =
         DeterministicId.uuid("account-copy|${user.lowercase()}|${id.lowercase()}").toString().lowercase()

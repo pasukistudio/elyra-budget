@@ -42,11 +42,27 @@ object AccountSwitch {
     /** Offene Frage an die Person: für welches Konto und wie viel auf dem Gerät noch nicht gesendet ist. */
     data class Question(val user: String, val unsent: Int)
 
-    fun decide(owner: String?, user: String, unsent: Int): Decision = when {
+    /**
+     * Wie iOS (`AccountTakeover.isNeeded`) fragt es bei einem anderen Konto, sobald Daten auf dem Gerät
+     * liegen und dieses Konto hier noch nie abgeglichen wurde ([knowsAccount] falsch) oder die Bereiche
+     * hier einem anderen Konto gehören ([foreignAreas]). Ungesendetes fragt immer, es ginge sonst verloren.
+     */
+    fun decide(
+        owner: String?, user: String, unsent: Int,
+        hasLocalData: Boolean = unsent > 0, knowsAccount: Boolean = false, foreignAreas: Boolean = false,
+    ): Decision = when {
         owner == null || owner == user -> Decision(Verdict.NOT_A_SWITCH, 0)
-        unsent > 0 -> Decision(Verdict.ASK, unsent)
+        unsent > 0 || (hasLocalData && (!knowsAccount || foreignAreas)) -> Decision(Verdict.ASK, unsent)
         else -> Decision(Verdict.CLEAR, 0)
     }
+
+    /** Liegen Buchungen, Budgets, Fixkosten oder Sparziele auf dem Gerät (wie `hasLocalData` in iOS)? */
+    fun hasLocalData(store: RowStore): Boolean =
+        listOf(Table.TRANSACTIONS, Table.BUDGETS, Table.FIXED_COSTS, Table.SAVINGS_GOALS).any { store.all(it).isNotEmpty() }
+
+    /** Bereiche hier, die das bisherige Konto kennt und dieses nicht (wie `foreignAreas` in iOS). */
+    fun foreignAreas(local: Set<String>, others: Set<String>, own: Set<String>): Set<String> =
+        local.intersect(others) - own
 
     /**
      * Zeilen auf dem Gerät, die der Stand des alten Kontos nicht kennt oder deren

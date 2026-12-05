@@ -11,6 +11,35 @@ import org.junit.Test
 
 class AccountDeletionTest {
     @Test
+    fun aSecondTryAfterATimeoutStillRemovesTheFilesOfTheRememberedAreas() = runTest {
+        var memory = emptyList<String>()
+        val removed = mutableListOf<String>()
+        // Erster Versuch: Das Konto ist weg, die Antwort kam nie an.
+        try {
+            deleteAccountWithFiles(
+                households = { listOf("a", "b") },
+                remembered = { memory }, remember = { memory = it },
+                deleteAccount = { throw java.io.IOException("timeout") },
+                deleteFiles = { removed += it }, finish = {},
+            )
+            fail()
+        } catch (_: java.io.IOException) {
+        }
+        assertEquals(listOf("a", "b"), memory)
+        // Zweiter Versuch: Der Server nennt keine Bereiche mehr.
+        var finished = false
+        val complete = deleteAccountWithFiles(
+            households = { emptyList() },
+            remembered = { memory }, remember = { memory = it },
+            deleteAccount = {}, deleteFiles = { removed += it }, finish = { finished = true },
+        )
+        assertTrue(complete)
+        assertTrue(finished)
+        assertEquals(listOf("a", "b"), removed)
+        assertEquals(emptyList<String>(), memory)
+    }
+
+    @Test
     fun theAccountGoesBeforeItsFiles() = runTest {
         val steps = mutableListOf<String>()
         val complete = deleteAccountWithFiles(
