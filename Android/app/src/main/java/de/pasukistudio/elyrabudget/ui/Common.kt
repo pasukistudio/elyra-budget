@@ -104,12 +104,39 @@ fun usedPercent(usage: BigDecimal, limit: BigDecimal): Int =
 
 // MARK: - Symbole
 
+private fun filledIcon(name: String, evenOdd: Boolean = false, path: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit): ImageVector =
+    ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+        addPath(
+            pathData = androidx.compose.ui.graphics.vector.PathBuilder().apply(path).nodes,
+            pathFillType = if (evenOdd) androidx.compose.ui.graphics.PathFillType.EvenOdd else androidx.compose.ui.graphics.PathFillType.NonZero,
+            fill = androidx.compose.ui.graphics.SolidColor(Color.Black),
+        )
+    }.build()
+
+/** T-Shirt wie `tshirt.fill`; Material hat nur einen Kleiderbügel. */
+private val TShirtIcon = filledIcon("tshirt") {
+    moveTo(16.5f, 3f); lineTo(21.5f, 5.5f); lineTo(19.5f, 10f); lineTo(17f, 9f); lineTo(17f, 21f); lineTo(7f, 21f); lineTo(7f, 9f)
+    lineTo(4.5f, 10f); lineTo(2.5f, 5.5f); lineTo(7.5f, 3f)
+    curveTo(8.2f, 4.7f, 9.9f, 5.5f, 12f, 5.5f); curveTo(14.1f, 5.5f, 15.8f, 4.7f, 16.5f, 3f); close()
+}
+
+/** Brille wie `eyeglasses`: zwei Ringe mit Steg und Bügeln. */
+private val EyeglassesIcon = filledIcon("eyeglasses", evenOdd = true) {
+    for (cx in listOf(6.5f, 17.5f)) {
+        moveTo(cx, 10f); arcToRelative(4f, 4f, 0f, true, false, 0f, 8f); arcToRelative(4f, 4f, 0f, true, false, 0f, -8f); close()
+        moveTo(cx, 11.5f); arcToRelative(2.5f, 2.5f, 0f, true, true, 0f, 5f); arcToRelative(2.5f, 2.5f, 0f, true, true, 0f, -5f); close()
+    }
+    moveTo(10.2f, 13f); lineTo(13.8f, 13f); lineTo(13.8f, 14.4f); lineTo(10.2f, 14.4f); close()
+    moveTo(2.5f, 13.2f); lineTo(1f, 8f); lineTo(2.4f, 7.6f); lineTo(3.9f, 12.8f); close()
+    moveTo(21.5f, 13.2f); lineTo(23f, 8f); lineTo(21.6f, 7.6f); lineTo(20.1f, 12.8f); close()
+}
+
 /** SF-Symbol-Namen aus der iOS-App, soweit sie hier eine Entsprechung haben. */
 object Icons2 {
     val map: Map<String, ImageVector> = linkedMapOf(
         "cart.fill" to Icons.Filled.ShoppingCart,
         "bag.fill" to Icons.Filled.ShoppingBag,
-        "tshirt.fill" to Icons.Filled.Checkroom,
+        "tshirt.fill" to TShirtIcon,
         "fork.knife" to Icons.Filled.Restaurant,
         "cup.and.saucer.fill" to Icons.Filled.Coffee,
         "house.fill" to Icons.Filled.Home,
@@ -128,7 +155,7 @@ object Icons2 {
         "music.note" to Icons.Filled.MusicNote,
         "book.fill" to Icons.Filled.MenuBook,
         "graduationcap.fill" to Icons.Filled.School,
-        "gift.fill" to Icons.Filled.CardGiftcard,
+        "gift.fill" to Icons.Filled.Redeem,
         "pawprint.fill" to Icons.Filled.Pets,
         "leaf.fill" to Icons.Filled.Eco,
         "wifi" to Icons.Filled.Wifi,
@@ -148,7 +175,7 @@ object Icons2 {
         "ellipsis.circle.fill" to Icons.Filled.MoreHoriz,
         "motorcycle.fill" to Icons.Filled.TwoWheeler,
         "receipt.fill" to Icons.Filled.Receipt,
-        "eyeglasses" to Icons.Filled.Visibility,
+        "eyeglasses" to EyeglassesIcon,
     )
 
     /** Die häufigen Budget-Symbole der iOS-App, in deren Reihenfolge. */
@@ -362,7 +389,13 @@ fun EditorColorPicker(selected: String, onSelect: (String) -> Unit) {
             Icon(Icons.Filled.Palette, null, tint = MaterialTheme.colorScheme.primary)
             Text("Eigene Farbe", Modifier.weight(1f))
             if (pro) {
-                Box(Modifier.size(28.dp).clip(CircleShape).background(if (isPreset) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f) else hex(selected)))
+                // Wie das Farbrad bei iOS: Regenbogenring, in der Mitte die gewählte Farbe.
+                Box(
+                    Modifier.size(28.dp).clip(CircleShape).background(
+                        androidx.compose.ui.graphics.Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)),
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) { Box(Modifier.size(18.dp).clip(CircleShape).background(if (isPreset) MaterialTheme.colorScheme.surface else hex(selected))) }
             } else {
                 Text(
                     "PRO", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,

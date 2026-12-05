@@ -863,19 +863,14 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
             val isLast = !existing.isArchived && snapshot.households.count { !it.isArchived } <= 1
             val permanent = vm.areas.isPermanent(existing.id)
             FormSection(null, footer = if (isLast && !permanent) "Der letzte aktive Bereich kann nicht archiviert oder gelöscht werden." else null) {
-                Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column {
                     if (!permanent && !existing.isArchived) {
-                        androidx.compose.material3.OutlinedButton(
-                            onClick = {
-                                repo.archiveHousehold(existing.id, true)
-                                if (vm.selectedHousehold.value == existing.id) vm.selectedHousehold.value = null
-                                onClose()
-                            },
-                            enabled = !isLast, modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Icon(Icons.Filled.Archive, null, Modifier.size(18.dp))
-                            Text("  Archivieren")
+                        RemovalRow(Icons.Filled.Archive, "Archivieren", enabled = !isLast) {
+                            repo.archiveHousehold(existing.id, true)
+                            if (vm.selectedHousehold.value == existing.id) vm.selectedHousehold.value = null
+                            onClose()
                         }
+                        FormDivider()
                     }
                     AreaRemovalSection(vm, existing, isLast = isLast, onRemoved = {
                         if (vm.selectedHousehold.value == existing.id) vm.selectedHousehold.value = null
