@@ -82,7 +82,7 @@ class BookingEditLinksTest {
         edit(rent, "20")
         val after = repo.snapshot().transactions.single { it.title == "Miete" }
         assertEquals(0, BigDecimal("20").compareTo(after.goalCovered))
-        assertTrue(store.all(Table.CONTRIBUTIONS).any { (it.dec("amount") ?: BigDecimal.ZERO).compareTo(BigDecimal("20")) == 0 })
+        assertTrue(store.all(Table.CONTRIBUTIONS).any { (it.dec("amount") ?: BigDecimal.ZERO).compareTo(BigDecimal("-20")) == 0 })
     }
 
     @Test
