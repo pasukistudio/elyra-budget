@@ -278,12 +278,12 @@ class NotificationPlannerTest {
     @Test fun overdueFixedCostOncePerOccurrence() {
         val now = at(2026, 12, 20)
         val s = Snapshot(households = listOf(area), fixedCosts = listOf(cost(anchor = LocalDate.of(2026, 11, 15))))
+        // 15.11. und 15.12. ergeben eine gebündelte Meldung.
         val items = plan(s, now).titled("Fixkosten überfällig")
-        assertEquals(listOf("Miete ist noch nicht gebucht.", "Miete ist noch nicht gebucht."), items.map { it.body })
-        assertEquals(2, items.size) // 15.11. und 15.12.
+        assertEquals(listOf("2 manuelle Fixkostenbuchungen sind noch offen."), items.map { it.body })
         val booked = tx("t", 500, LocalDate.of(2026, 11, 15), fixedCostId = "c1", fixedDay = LocalDate.of(2026, 11, 15))
-        assertEquals(1, plan(s.copy(transactions = listOf(booked)), now).titled("Fixkosten überfällig").size)
-        assertTrue(plan(s, now, done = items.mapNotNull { it.onceKey }.toSet()).titled("Fixkosten überfällig").isEmpty())
+        assertEquals(listOf("Miete ist noch nicht gebucht."), plan(s.copy(transactions = listOf(booked)), now).titled("Fixkosten überfällig").map { it.body })
+        assertTrue(plan(s, now, done = items.flatMap { it.allKeys }.toSet()).titled("Fixkosten überfällig").isEmpty())
         // Heute fällige zählen noch nicht als überfällig.
         assertTrue(plan(s, at(2026, 12, 15)).titled("Fixkosten überfällig").size == 1)
     }
@@ -388,7 +388,9 @@ class NotificationPlannerTest {
             households = listOf(area),
             transactions = history(30) + tx("old", 900, today, createdAt = old) + tx("new", 900, today, createdAt = recent) + tx("local", 900, today),
         )
-        assertEquals(setOf("unusual-expense-new", "unusual-expense-local"), plan(s, now).titled("Ungewöhnlich hohe Ausgabe").map { it.id }.toSet())
+        val item = plan(s, now).titled("Ungewöhnlich hohe Ausgabe").single()
+        assertEquals("2 Ausgaben sind deutlich höher als deine üblichen Ausgaben.", item.body)
+        assertEquals(setOf("unusual-expense.new", "unusual-expense.local"), item.allKeys.toSet())
     }
 
     @Test fun unusualExpenseIgnoresFixedCostsSavingsIncomeAndOtherMonths() {
@@ -497,5 +499,33 @@ class NotificationPlannerTest {
         assertEquals(listOf("Neuer Monat, neues Budget"), items.map { it.title })
         assertNull(items.single().onceKey)
         assertFalse(items.isEmpty())
+    }
+
+    // MARK: Bündeln (iOS AppNotificationScheduler)
+
+    @Test fun severalBudgetWarningsGiveOneNotificationThatCoversEveryKey() {
+        val now = at(2026, 12, 10)
+        val day = now.toLocalDate()
+        val s = Snapshot(
+            households = listOf(area),
+            budgets = listOf(budget(id = "b1", name = "Essen"), budget(id = "b2", name = "Wohnen"), budget(id = "b3", name = "Auto")),
+            transactions = listOf(tx("t1", 80, day, budgetId = "b1"), tx("t2", 80, day, budgetId = "b2"), tx("t3", 80, day, budgetId = "b3")),
+        )
+        val item = plan(s, now).titled("Budgetwarnung").single()
+        assertEquals("Essen, Wohnen und Auto haben ihre Warnschwelle erreicht.", item.body)
+        assertEquals(3, item.allKeys.size)
+        // Nach dem Zeigen kommt keine der drei Warnungen wieder.
+        assertTrue(plan(s, now, done = item.allKeys.toSet()).titled("Budgetwarnung").isEmpty())
+    }
+
+    @Test fun namesAreListedLikeInIos() {
+        assertEquals("A", NotificationPlanner.listed(listOf("A")))
+        assertEquals("A und B", NotificationPlanner.listed(listOf("A", "B")))
+        assertEquals("A, B und C", NotificationPlanner.listed(listOf("A", "B", "C")))
+    }
+
+    @Test fun bookingCountUsesTheSingular() {
+        assertEquals("1 Buchung", NotificationPlanner.bookingCount(1))
+        assertEquals("3 Buchungen", NotificationPlanner.bookingCount(3))
     }
 }
