@@ -73,3 +73,36 @@ class AccountDialogsTest {
         org.junit.Assert.assertFalse(de.pasukistudio.elyrabudget.ui.AccountDialogs.DELETE_MESSAGE.contains("entfernt"))
     }
 }
+
+class OnboardingTextsTest {
+    private fun norm(text: String) = text.replace(' ', ' ')
+
+    @org.junit.Test
+    fun exampleTextsUseTheChosenCurrencyWithoutDecimals() {
+        org.junit.Assert.assertEquals("100 € monatlich für unerwartete Ausgaben", norm(de.pasukistudio.elyrabudget.ui.OnboardingTexts.example(100, "monatlich für unerwartete Ausgaben", "EUR")))
+        org.junit.Assert.assertEquals("850 $ monatlich am 1. des Monats", norm(de.pasukistudio.elyrabudget.ui.OnboardingTexts.example(850, "monatlich am 1. des Monats", "USD")))
+        org.junit.Assert.assertEquals("Zum Beispiel 1.800 €", norm(de.pasukistudio.elyrabudget.ui.OnboardingTexts.placeholder("EUR")))
+    }
+
+    @org.junit.Test
+    fun theMonthlyBudgetIsPrefilledLikeIos() {
+        org.junit.Assert.assertEquals("1800", de.pasukistudio.elyrabudget.ui.OnboardingTexts.DEFAULT_MONTHLY)
+    }
+}
+
+class MonthlyBudgetPromptTest {
+    private fun area(standard: Int = 0, archived: Boolean = false) =
+        de.pasukistudio.elyrabudget.data.Household("h", "Persönlich", "person.fill", "#000000", 0, archived, java.math.BigDecimal(standard), 70, 100)
+    private val month = java.time.YearMonth.of(2026, 12)
+
+    @org.junit.Test
+    fun asksOnceForAnAreaWithoutAnyBudgetForTheMonth() {
+        val prompt = de.pasukistudio.elyrabudget.ui.MonthlyBudgetPrompt
+        org.junit.Assert.assertTrue(prompt.isDue(area(), month, null, false))
+        org.junit.Assert.assertFalse("Schon gefragt", prompt.isDue(area(), month, null, true))
+        org.junit.Assert.assertFalse("Standardbudget gesetzt", prompt.isDue(area(standard = 1800), month, null, false))
+        org.junit.Assert.assertFalse("Wert für den Monat", prompt.isDue(area(), month, java.math.BigDecimal(900), false))
+        org.junit.Assert.assertFalse("Archiviert", prompt.isDue(area(archived = true), month, null, false))
+        org.junit.Assert.assertEquals("h.2026-12", prompt.key("h", month))
+    }
+}

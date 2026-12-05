@@ -118,4 +118,8 @@ class AppSettings(context: Context) : SyncEngine.SettingsSource {
     var whatsNewSeen: String
         get() = prefs.getString("whats_new_seen", "") ?: ""
         set(value) { prefs.edit().putString("whats_new_seen", value).apply() }
+
+    /** Ob die Aufforderung zum Monatsbudget für diesen Schlüssel (Bereich und Monat) schon gezeigt wurde. */
+    fun monthlyPromptShown(key: String): Boolean = prefs.getBoolean("monthly_prompt.$key", false)
+    fun markMonthlyPrompt(key: String) { prefs.edit().putBoolean("monthly_prompt.$key", true).apply() }
 }

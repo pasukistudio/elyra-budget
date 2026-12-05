@@ -125,3 +125,26 @@ internal data class RoundUpSavings(val month: java.math.BigDecimal, val total: j
         }
     }
 }
+
+/** Beispieltexte der Einführung mit Beträgen in der gewählten Währung (iOS `onboardingAmount`). */
+internal object OnboardingTexts {
+    /** Das Gesamtbudget ist vorbelegt wie in iOS. */
+    const val DEFAULT_MONTHLY = "1800"
+    fun placeholder(currency: String?) = "Zum Beispiel ${de.pasukistudio.elyrabudget.data.Currencies.formatWhole(java.math.BigDecimal(1800), currency)}"
+    fun example(amount: Int, description: String, currency: String?) =
+        "${de.pasukistudio.elyrabudget.data.Currencies.formatWhole(java.math.BigDecimal(amount), currency)} $description"
+}
+
+/**
+ * Aufforderung zum Monatsbudget (iOS `scheduleMonthlyBudgetPromptIfNeeded`): einmal je Bereich und
+ * Monat, nur für einen nicht archivierten Bereich ohne Standardbudget und ohne Wert für den Monat.
+ */
+internal object MonthlyBudgetPrompt {
+    fun key(householdId: String, month: java.time.YearMonth) = "$householdId.${month.year}-${month.monthValue}"
+
+    fun isDue(
+        household: de.pasukistudio.elyrabudget.data.Household, month: java.time.YearMonth,
+        monthlyValue: java.math.BigDecimal?, alreadyShown: Boolean,
+    ): Boolean =
+        !household.isArchived && household.standardMonthlyBudget.signum() <= 0 && monthlyValue == null && !alreadyShown
+}

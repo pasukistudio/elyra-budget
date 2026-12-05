@@ -99,6 +99,17 @@ fun ElyraApp(vm: AppViewModel) {
     }
     AccountSwitchDialog(vm)
     LaunchedEffect(session) { if (session != null) showAccount = false }
+    // Zum Monatsanfang: Ist für den Bereich noch kein Budget festgelegt, fragt die App einmal danach (wie iOS).
+    LaunchedEffect(snapshot.households, selected, onboarding, whatsNew) {
+        if (onboarding || whatsNew || editor != null) return@LaunchedEffect
+        val area = snapshot.household(selected) ?: snapshot.households.firstOrNull { !it.isArchived } ?: return@LaunchedEffect
+        val thisMonth = YearMonth.now()
+        val key = MonthlyBudgetPrompt.key(area.id, thisMonth)
+        if (MonthlyBudgetPrompt.isDue(area, thisMonth, snapshot.allocations[area.id to thisMonth], vm.settings.monthlyPromptShown(key))) {
+            vm.settings.markMonthlyPrompt(key)
+            editor = Editor.MonthlyBudget(area, thisMonth)
+        }
+    }
 
     androidx.activity.compose.BackHandler(enabled = showAccount && sub == null) { showAccount = false }
     var onboarding by remember { mutableStateOf(!vm.settings.onboardingDone && vm.repo.isFresh()) }
