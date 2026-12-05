@@ -398,6 +398,8 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
     var paused by remember { mutableStateOf(existing?.isPaused ?: false) }
     var pauseUntil by remember { mutableStateOf(existing?.pauseUntil ?: LocalDate.now()) }
     var goalEditor by remember { mutableStateOf<Editor.Saving?>(null) }
+    val costScope = androidx.compose.runtime.rememberCoroutineScope()
+    var savingCost by remember { mutableStateOf(false) }
     val value = parseAmount(amount)
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     goalEditor?.let { GoalEditor(it, snapshot, repo) { goalEditor = null } }
@@ -406,8 +408,16 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
         onClose = onClose,
         saveEnabled = title.isNotBlank() && value != null && value.signum() > 0,
         onSave = {
-            repo.saveFixedCost(existing, household, budgetId, title, value!!, frequency, schedule, anchor, automatic, note, reminder, paused, pauseUntil)
-            onClose()
+            // Ein automatischer Eintrag bucht beim Speichern fällige Termine; das gehört nicht auf den UI-Thread.
+            if (!savingCost) {
+                savingCost = true
+                costScope.launch {
+                    withContext(Dispatchers.IO) {
+                        repo.saveFixedCost(existing, household, budgetId, title, value!!, frequency, schedule, anchor, automatic, note, reminder, paused, pauseUntil, bookDue = true)
+                    }
+                    onClose()
+                }
+            }
         },
         onDelete = existing?.let { { repo.deleteFixedCost(it.id); onClose() } },
         deleteTitle = "Fixkosten löschen",

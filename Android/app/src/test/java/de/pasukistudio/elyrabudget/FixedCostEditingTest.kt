@@ -112,3 +112,37 @@ class FixedCostEditingTest {
         assertTrue(upcomingFixedCosts(listOf(cost(LocalDate.of(2026, 6, 30))), setOf("c" to LocalDate.of(2026, 7, 1)), july).isEmpty())
     }
 }
+
+class FixedCostSaveBooksDueTest {
+    private fun setup(): Pair<Repository, String> {
+        val repo = Repository(MemoryStore()) { java.time.ZoneId.of("Europe/Berlin") }
+        repo.ensureDefaultHousehold()
+        return repo to repo.snapshot().households.single().id
+    }
+
+    private fun save(repo: Repository, household: String, automatic: Boolean, bookDue: Boolean) = repo.saveFixedCost(
+        null, household, null, "Strom", java.math.BigDecimal("30"), Frequency.MONTHLY, Schedule.FIXED_DAY,
+        java.time.LocalDate.now().minusDays(1), automatic, "", bookDue = bookDue,
+    )
+
+    @org.junit.Test
+    fun savingAnAutomaticFixedCostFromTheEditorBooksTheDueDateAtOnce() {
+        val (repo, household) = setup()
+        save(repo, household, automatic = true, bookDue = true)
+        org.junit.Assert.assertEquals(1, repo.snapshot().transactions.size)
+    }
+
+    @org.junit.Test
+    fun aManualFixedCostIsNotBookedOnSave() {
+        val (repo, household) = setup()
+        save(repo, household, automatic = false, bookDue = true)
+        org.junit.Assert.assertEquals(0, repo.snapshot().transactions.size)
+    }
+
+    @org.junit.Test
+    fun savingWithoutTheEditorLeavesTheBookingToTheStart() {
+        val (repo, household) = setup()
+        save(repo, household, automatic = true, bookDue = false)
+        org.junit.Assert.assertEquals(0, repo.snapshot().transactions.size)
+    }
+}
