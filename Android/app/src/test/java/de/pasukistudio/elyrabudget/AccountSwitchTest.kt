@@ -108,6 +108,19 @@ class AccountSwitchTest {
     }
 
     @Test
+    fun onlyTheNewestFiveBackupsStay() {
+        val dir = java.nio.file.Files.createTempDirectory("sicherung").toFile().resolve("Sicherungen")
+        repeat(7) { AccountSwitch.writeBackup(dir, LocalDateTime.of(2026, 12, 4, 9, 30, it), "{}".toByteArray()) }
+        dir.resolve("andere-datei.txt").writeText("bleibt")
+        AccountSwitch.writeBackup(dir, LocalDateTime.of(2026, 12, 4, 9, 31, 0), "{}".toByteArray())
+        val names = dir.list()!!.sorted()
+        assertEquals(6, names.size)
+        assertTrue("andere-datei.txt" in names)
+        assertTrue("Die älteste fällt weg", names.none { it.endsWith("093000.json") || it.endsWith("093001.json") || it.endsWith("093002.json") })
+        assertTrue(names.any { it.endsWith("093100.json") })
+    }
+
+    @Test
     fun failingBackupThrows() {
         val blocker = java.nio.file.Files.createTempFile("datei", "").toFile()
         val result = runCatching { AccountSwitch.writeBackup(blocker.resolve("x"), LocalDateTime.now(), "{}".toByteArray()) }

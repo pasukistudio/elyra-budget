@@ -459,11 +459,15 @@ fun AccountSwitchDialog(vm: AppViewModel) {
         )
     }
     saved?.let { path ->
+        val context = androidx.compose.ui.platform.LocalContext.current
         AlertDialog(
             onDismissRequest = { saved = null },
             title = { Text("Sicherung gespeichert") },
-            text = { Text("Die Daten dieses Geräts liegen im Speicher der App, Ordner „Sicherungen“:\n$path\n\nDie Datei bleibt, bis die App entfernt wird. Sie hat das Format von „Backup exportieren“.") },
-            confirmButton = { TextButton(onClick = { saved = null }) { Text("OK") } },
+            text = { Text("Die Daten dieses Geräts sind gesichert. Lege die Datei jetzt über „Sicherung ablegen“ an einem Ort ab, an den du später herankommst (Dateien, Drive, E-Mail). Sie hat das Format von „Backup exportieren“. Die App behält nur die letzten ${de.pasukistudio.elyrabudget.sync.AccountSwitch.BACKUPS_KEPT} Sicherungen und entfernt sie mit der App.") },
+            confirmButton = {
+                TextButton(onClick = { shareBackup(context, java.io.File(path)) }) { Text("Sicherung ablegen") }
+            },
+            dismissButton = { TextButton(onClick = { saved = null }) { Text("Fertig") } },
         )
     }
     failure?.let { text ->
