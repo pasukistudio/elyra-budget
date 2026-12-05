@@ -1,5 +1,8 @@
 package de.pasukistudio.elyrabudget.ui
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import de.pasukistudio.elyrabudget.data.Currencies
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -540,17 +543,27 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
     val chosenBudget = goalBudgets.firstOrNull { it.id == budgetId }
     val targetValue = parseAmount(target)
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
     EditorPage(
         title = if (existing == null) (if (reserve) "Neue freie Rücklage" else "Neues Sparziel") else (if (reserve) "Rücklage bearbeiten" else "Sparziel bearbeiten"),
         onClose = onClose,
         saveEnabled = name.isNotBlank() && (reserve || (targetValue != null && targetValue.signum() > 0)),
         onSave = {
-            repo.saveGoal(
-                existing, household, name, reserve, if (reserve) null else targetValue, if (hasDate && !reserve) targetDate else null,
-                parseAmount(contribution) ?: BigDecimal.ZERO, icon, color, automatic, anchor, frequency, schedule,
-                fixedCostId, if (chosenBudget != null) chosenBudget.id else null, true, note, true,
-            )
-            onClose()
+            // Ein automatischer Plan bucht beim Speichern fällige Termine; das gehört nicht auf den UI-Thread.
+            if (!saving) {
+                saving = true
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        repo.saveGoal(
+                            existing, household, name, reserve, if (reserve) null else targetValue, if (hasDate && !reserve) targetDate else null,
+                            parseAmount(contribution) ?: BigDecimal.ZERO, icon, color, automatic, anchor, frequency, schedule,
+                            fixedCostId, if (chosenBudget != null) chosenBudget.id else null, true, note, true,
+                        )
+                    }
+                    onClose()
+                }
+            }
         },
         onDelete = existing?.let { { repo.deleteGoal(it.id); onClose() } },
         deleteTitle = if (reserve) "Rücklage löschen" else "Sparziel löschen",

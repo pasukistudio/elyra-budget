@@ -1,0 +1,111 @@
+{
+  "cases": [
+    {
+      "description": "Alte Ausgabe bleibt 4,30; die neue Fixkost-Buchung wird auf 13 gerundet",
+      "expected": [
+        {
+          "amount": "4.3",
+          "contribution": null,
+          "original": null,
+          "title": "Einkauf"
+        },
+        {
+          "amount": "13",
+          "contribution": "0.7",
+          "original": "12.3",
+          "title": "Fixkost"
+        }
+      ],
+      "input": {
+        "steps": [
+          {
+            "action": "create",
+            "amount": "4.30"
+          },
+          {
+            "action": "enableRoundUp"
+          },
+          {
+            "action": "bookFixedCost",
+            "amount": "12.30",
+            "automatic": false
+          }
+        ]
+      },
+      "name": "Manuelle Fixkost-Buchung"
+    },
+    {
+      "description": "Gilt auch für automatisch gebuchte Fixkosten",
+      "expected": [
+        {
+          "amount": "4.3",
+          "contribution": null,
+          "original": null,
+          "title": "Einkauf"
+        },
+        {
+          "amount": "13",
+          "contribution": "0.7",
+          "original": "12.3",
+          "title": "Fixkost"
+        }
+      ],
+      "input": {
+        "steps": [
+          {
+            "action": "create",
+            "amount": "4.30"
+          },
+          {
+            "action": "enableRoundUp"
+          },
+          {
+            "action": "bookFixedCost",
+            "amount": "12.30",
+            "automatic": true
+          }
+        ]
+      },
+      "name": "Automatische Fixkost-Buchung"
+    },
+    {
+      "description": "Der Start-Lauf (alle Buchungen durchgehen) rundet alte Buchungen nicht",
+      "expected": [
+        {
+          "amount": "4.3",
+          "contribution": null,
+          "original": null,
+          "title": "Einkauf"
+        },
+        {
+          "amount": "13",
+          "contribution": "0.7",
+          "original": "12.3",
+          "title": "Fixkost"
+        }
+      ],
+      "input": {
+        "steps": [
+          {
+            "action": "create",
+            "amount": "4.30"
+          },
+          {
+            "action": "enableRoundUp"
+          },
+          {
+            "action": "bookFixedCost",
+            "amount": "12.30",
+            "automatic": false
+          },
+          {
+            "action": "startup"
+          }
+        ]
+      },
+      "name": "Start nach dem Einschalten"
+    }
+  ],
+  "description": "Aufrunden, wenn es nach alten Buchungen eingeschaltet wird und Fixkosten buchen. Neue Buchungen werden gerundet, alte bleiben unberührt. Ausgabe: alle Buchungen nach Titel sortiert.",
+  "version": 1
+}
