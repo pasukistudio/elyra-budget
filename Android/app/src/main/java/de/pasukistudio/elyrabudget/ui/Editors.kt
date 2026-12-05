@@ -372,7 +372,7 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
                 }
             }
             FormDivider()
-            Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { ColorPicker(color) { color = it } }
+            Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { EditorColorPicker(color) { color = it } }
         }
         FormSection(null, footer = "Ist diese Option aktiviert, werden später auch Fixkosten berücksichtigt, die diesem Budget zugeordnet sind.") {
             FormRow("Fixkosten anrechnen") { Switch(checked = includes, onCheckedChange = { includes = it }) }
@@ -398,6 +398,8 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
     var paused by remember { mutableStateOf(existing?.isPaused ?: false) }
     var pauseUntil by remember { mutableStateOf(existing?.pauseUntil ?: LocalDate.now()) }
     var goalEditor by remember { mutableStateOf<Editor.Saving?>(null) }
+    val costScope = androidx.compose.runtime.rememberCoroutineScope()
+    var savingCost by remember { mutableStateOf(false) }
     val value = parseAmount(amount)
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     goalEditor?.let { GoalEditor(it, snapshot, repo) { goalEditor = null } }
@@ -406,8 +408,16 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
         onClose = onClose,
         saveEnabled = title.isNotBlank() && value != null && value.signum() > 0,
         onSave = {
-            repo.saveFixedCost(existing, household, budgetId, title, value!!, frequency, schedule, anchor, automatic, note, reminder, paused, pauseUntil)
-            onClose()
+            // Ein automatischer Eintrag bucht beim Speichern fällige Termine; das gehört nicht auf den UI-Thread.
+            if (!savingCost) {
+                savingCost = true
+                costScope.launch {
+                    withContext(Dispatchers.IO) {
+                        repo.saveFixedCost(existing, household, budgetId, title, value!!, frequency, schedule, anchor, automatic, note, reminder, paused, pauseUntil, bookDue = true)
+                    }
+                    onClose()
+                }
+            }
         },
         onDelete = existing?.let { { repo.deleteFixedCost(it.id); onClose() } },
         deleteTitle = "Fixkosten löschen",
@@ -523,7 +533,7 @@ private fun AppearanceSection(icon: String, color: String, onIcon: (String) -> U
             }
         }
         FormDivider()
-        Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { ColorPicker(color, onColor) }
+        Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { EditorColorPicker(color, onColor) }
     }
 }
 
@@ -845,7 +855,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
                 IconPicker(icon, color) { icon = it }
             }
             FormDivider()
-            Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { ColorPicker(color) { color = it } }
+            Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { EditorColorPicker(color) { color = it } }
         }
         if (existing != null) {
             val isLast = !existing.isArchived && snapshot.households.count { !it.isArchived } <= 1

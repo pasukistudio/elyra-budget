@@ -106,3 +106,29 @@ class MonthlyBudgetPromptTest {
         org.junit.Assert.assertEquals("h.2026-12", prompt.key("h", month))
     }
 }
+
+class OverviewTextsTest {
+    private fun d(v: String) = java.math.BigDecimal(v)
+
+    @org.junit.Test
+    fun withoutAMonthlyLimitTheCardShowsWhatWasSpent() {
+        val (amount, caption) = de.pasukistudio.elyrabudget.ui.OverviewTexts.headline(d("0"), d("-60.90"), d("60.90"))
+        org.junit.Assert.assertEquals(0, d("60.90").compareTo(amount))
+        org.junit.Assert.assertEquals("ausgegeben in diesem Monat", caption)
+    }
+
+    @org.junit.Test
+    fun withALimitTheCardShowsWhatIsAvailable() {
+        val (amount, caption) = de.pasukistudio.elyrabudget.ui.OverviewTexts.headline(d("1800"), d("1739.10"), d("60.90"))
+        org.junit.Assert.assertEquals(0, d("1739.10").compareTo(amount))
+        org.junit.Assert.assertEquals("verfügbar in diesem Monat", caption)
+    }
+
+    @org.junit.Test
+    fun budgetDetailUsesTheIosWordsAndFourRecentBookings() {
+        org.junit.Assert.assertEquals("Ausgaben", de.pasukistudio.elyrabudget.ui.OverviewTexts.BUDGET_EXPENSES)
+        org.junit.Assert.assertEquals("Buchungen", de.pasukistudio.elyrabudget.ui.OverviewTexts.BUDGET_BOOKINGS)
+        org.junit.Assert.assertEquals("Keine Buchungen in diesem Monat", de.pasukistudio.elyrabudget.ui.OverviewTexts.BUDGET_NO_BOOKINGS)
+        org.junit.Assert.assertEquals(4, de.pasukistudio.elyrabudget.ui.OverviewTexts.RECENT_COUNT)
+    }
+}

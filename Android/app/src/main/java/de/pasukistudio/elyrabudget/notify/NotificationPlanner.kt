@@ -69,7 +69,12 @@ data class PlannedNotification(
     val at: LocalDateTime,
     val onceKey: String? = null,
     val repeatsMonthly: Boolean = false,
-)
+    /** Weitere Schlüssel, die mit dieser gebündelten Meldung als gezeigt gelten (iOS `coveredKeys`). */
+    val coveredKeys: List<String> = emptyList(),
+) {
+    /** Alle Schlüssel, die nach dem Zeigen vermerkt werden. */
+    val allKeys: List<String> get() = listOfNotNull(onceKey) + coveredKeys.filter { it != onceKey }
+}
 
 /**
  * Welche Benachrichtigungen zu einem Stand existieren sollen. Rein rechnend: die Regeln
@@ -81,6 +86,16 @@ object NotificationPlanner {
     const val MAX_SCHEDULED = 60
 
     fun dayKey(date: LocalDate) = "${date.year}-${date.monthValue}-${date.dayOfMonth}"
+
+    /** „A“, „A und B“, „A, B und C“ wie `NotificationPlanning.listed` in iOS. */
+    fun listed(names: List<String>): String = when {
+        names.isEmpty() -> ""
+        names.size == 1 -> names.single()
+        else -> names.dropLast(1).joinToString(", ") + " und " + names.last()
+    }
+
+    /** „1 Buchung“ oder „n Buchungen“ wie `bookingCount` in iOS. */
+    fun bookingCount(count: Int) = if (count == 1) "1 Buchung" else "$count Buchungen"
 
     fun money(value: BigDecimal, currency: String = Currencies.DEFAULT): String = Currencies.format(value, currency)
 
@@ -156,7 +171,7 @@ object NotificationPlanner {
 
     private fun budgetWarnings(snapshot: Snapshot, config: NotifyConfig, now: LocalDateTime, isDone: (String) -> Boolean): List<PlannedNotification> {
         val month = YearMonth.from(now)
-        val result = mutableListOf<PlannedNotification>()
+        val warnings = mutableListOf<Triple<de.pasukistudio.elyrabudget.data.Budget, Int, String>>()
         for (budget in snapshot.budgets) {
             if (budget.isArchived || budget.limit.signum() <= 0) continue
             val household = snapshot.household(budget.householdId)
@@ -168,12 +183,25 @@ object NotificationPlanner {
             val reached = thresholds.filter { spent * BigDecimal(100) >= budget.limit * BigDecimal(it) }
             val open = reached.filter { threshold -> thresholds.none { it >= threshold && sent(budget.id, it, month, isDone) } }
             val highest = open.lastOrNull() ?: continue
-            result += immediate(
-                "budget-warning-${budget.id}-$highest", Channel.BUDGET, "Budgetwarnung",
-                "${budget.name} hat $highest % des Monatsbudgets erreicht.", config, now, budgetKey(budget.id, highest, month),
+            warnings += Triple(budget, highest, budgetKey(budget.id, highest, month))
+        }
+        if (warnings.isEmpty()) return emptyList()
+        // Mehrere Budgets zugleich ergeben eine Meldung, keine Salve (wie iOS).
+        val (first, highest, key) = warnings.first()
+        if (warnings.size == 1) {
+            return listOf(
+                immediate(
+                    "budget-warning-${first.id}-$highest", Channel.BUDGET, "Budgetwarnung",
+                    "${first.name} hat $highest % des Monatsbudgets erreicht.", config, now, key,
+                ),
             )
         }
-        return result
+        return listOf(
+            immediate(
+                "budget-warning-several-${dayKey(now.toLocalDate())}", Channel.BUDGET, "Budgetwarnung",
+                "${listed(warnings.map { it.first.name })} haben ihre Warnschwelle erreicht.", config, now, key,
+            ).copy(coveredKeys = warnings.map { it.third }),
+        )
     }
 
     private fun bookedGoalMarkers(transactions: List<Tx>): Set<String> =
@@ -281,21 +309,34 @@ object NotificationPlanner {
     private fun overdueFixedCosts(snapshot: Snapshot, config: NotifyConfig, now: LocalDateTime, isDone: (String) -> Boolean): List<PlannedNotification> {
         val today = now.toLocalDate()
         val booked = bookedCostMarkers(snapshot.transactions)
-        val result = mutableListOf<PlannedNotification>()
+        val open = mutableListOf<Triple<de.pasukistudio.elyrabudget.data.FixedCost, LocalDate, String>>()
         for (cost in snapshot.fixedCosts) {
             if (cost.automatic || !cost.reminderEnabled) continue
             for (due in cost.occurrences(today)) {
                 if (!due.isBefore(today) || DeterministicId.marker(cost.id, due) in booked) continue
                 val key = "overdue-fixed-cost.${cost.id}.${dayKey(due)}"
                 if (isDone(key)) continue
-                result += immediate(
+                open += Triple(cost, due, key)
+            }
+        }
+        if (open.isEmpty()) return emptyList()
+        // Mehrere offene Buchungen ergeben eine Meldung, nicht je eine (wie iOS).
+        val (cost, due, key) = open.first()
+        if (open.size == 1) {
+            return listOf(
+                immediate(
                     "fixed-cost-overdue-${cost.id}-${dayKey(due)}", Channel.FIXED_COSTS, "Fixkosten überfällig",
                     if (cost.title.isEmpty()) "Eine manuelle Fixkostenbuchung ist noch offen." else "${cost.title} ist noch nicht gebucht.",
                     config, now, key,
-                )
-            }
+                ),
+            )
         }
-        return result
+        return listOf(
+            immediate(
+                "fixed-cost-overdue-several-${dayKey(today)}", Channel.FIXED_COSTS, "Fixkosten überfällig",
+                "${open.size} manuelle Fixkostenbuchungen sind noch offen.", config, now, key,
+            ).copy(coveredKeys = open.map { it.third }),
+        )
     }
 
     /**
@@ -314,15 +355,20 @@ object NotificationPlanner {
         val percentile = history[minOf(history.size * 9 / 10, history.size - 1)]
         val threshold = (average * BigDecimal(2)).max(percentile)
         val recent = now.minusDays(3).atZone(ZoneId.systemDefault()).toInstant()
-        return snapshot.transactions
+        val due = snapshot.transactions
             // Der Abgleich bringt kein Anlegedatum mit: Dann gilt der Buchungstag, sonst löst jede Altbuchung aus.
             .filter { regular(it) && YearMonth.from(it.date) == month && (it.createdAt ?: it.bookedAt) >= recent && absolute(it) > threshold && !isDone("unusual-expense.${it.id}") }
-            .map { t ->
-                immediate(
-                    "unusual-expense-${t.id}", Channel.TRANSACTIONS, "Ungewöhnlich hohe Ausgabe",
-                    "${t.title} ist deutlich höher als deine üblichen Ausgaben.", config, now, "unusual-expense.${t.id}",
-                )
-            }
+        val first = due.firstOrNull() ?: return emptyList()
+        // Mehrere ergeben eine Meldung (wie iOS).
+        return listOf(
+            immediate(
+                if (due.size == 1) "unusual-expense-${first.id}" else "unusual-expense-several-${dayKey(now.toLocalDate())}",
+                Channel.TRANSACTIONS, "Ungewöhnlich hohe Ausgabe",
+                if (due.size == 1) "${first.title} ist deutlich höher als deine üblichen Ausgaben."
+                else "${due.size} Ausgaben sind deutlich höher als deine üblichen Ausgaben.",
+                config, now, "unusual-expense.${first.id}",
+            ).copy(coveredKeys = due.map { "unusual-expense.${it.id}" }),
+        )
     }
 
     private fun dailyDigest(snapshot: Snapshot, config: NotifyConfig, now: LocalDateTime): List<PlannedNotification> {
@@ -336,7 +382,7 @@ object NotificationPlanner {
         return listOf(
             PlannedNotification(
                 "daily-digest", Channel.SUMMARY, "Dein Tagesüberblick",
-                "Heute: ${transactions.size} Buchungen, Ausgaben ${money(expenses, config.currency)}.", delivery,
+                "Heute: ${bookingCount(transactions.size)}, Ausgaben ${money(expenses, config.currency)}.", delivery,
             ),
         )
     }

@@ -138,7 +138,7 @@ fun ElyraApp(vm: AppViewModel) {
             subId == "stats" -> StatisticsScreen(vm, snapshot, selected, month) { sub = null }
             subId == "archive" || subId == "archive-budgets" -> ArchiveScreen(snapshot, vm.repo, { sub = null }, budgetsOnly = subId == "archive-budgets")
             subId.startsWith("goal:") -> GoalDetailScreen(vm, snapshot, subId.removePrefix("goal:"), { editor = it }, { sub = null })
-            openBudget != null -> BudgetDetailScreen(snapshot, openBudget, month, { vm.month.value = it }, { editor = it }, { sub = null })
+            openBudget != null -> BudgetDetailScreen(snapshot, openBudget, month, { vm.month.value = it }, { editor = it }, { sub = null }, onDelete = { vm.deleteTransaction(it) })
             else -> sub = null
         }
     } else if (showAccount) {
@@ -236,7 +236,7 @@ fun ElyraApp(vm: AppViewModel) {
                 var drag by remember { mutableStateOf(0f) }
                 Box(
                     Modifier.weight(1f).fillMaxWidth().pointerInput(tab, month) {
-                        if (tab <= 2) detectHorizontalDragGestures(
+                        if (tab == 0) detectHorizontalDragGestures(
                             onDragStart = { drag = 0f },
                             onDragEnd = {
                                 if (drag > 160f) vm.month.value = month.minusMonths(1)
@@ -282,6 +282,7 @@ fun ElyraApp(vm: AppViewModel) {
     if (showAreas) AreaManagementSheet(vm, snapshot, onEdit = { editor = Editor.Area(it) }, onClose = { showAreas = false })
 
     val close = { editor = null }
+    androidx.compose.runtime.CompositionLocalProvider(LocalAppVm provides vm) {
     when (val e = editor) {
         is Editor.Transaction -> TransactionEditor(e, snapshot, vm, close)
         is Editor.BudgetItem -> BudgetEditor(e, snapshot, vm.repo, close)
@@ -291,5 +292,6 @@ fun ElyraApp(vm: AppViewModel) {
         is Editor.Contribution -> ContributionEditor(e, snapshot, vm.repo, close)
         is Editor.MonthlyBudget -> MonthlyBudgetEditor(e, snapshot, vm.repo, close)
         null -> Unit
+    }
     }
 }
