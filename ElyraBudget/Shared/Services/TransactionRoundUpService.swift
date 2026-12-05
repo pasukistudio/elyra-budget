@@ -155,6 +155,13 @@ enum TransactionRoundUpService {
         // Round spending only. Income and refunds must retain their exact amount.
         guard transaction.type == .expense,
               transaction.savingsGoalID == nil else {
+            // No longer a rounded expense: the original amount of the old
+            // round-up goes with its reserve contribution. The amount stays
+            // as it is.
+            if transaction.roundUpOriginalAmount != nil {
+                transaction.roundUpOriginalAmount = nil
+                transaction.updatedAt = .now
+            }
             return removeExistingContribution(
                 from: transaction,
                 contributions: contributions,
