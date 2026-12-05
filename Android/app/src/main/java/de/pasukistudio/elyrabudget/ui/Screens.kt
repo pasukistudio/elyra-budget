@@ -164,7 +164,7 @@ fun OverviewScreen(
         .take(3)
     val pending = repo.pendingManualBookings(month.atEndOfMonth().coerceAtMost(LocalDate.now()))
         .filter { (c, _) -> households.any { it.id == c.householdId } }
-    val recent = snapshot.transactions.filter { t -> households.any { it.id == t.householdId } && YearMonth.from(t.date) == month }.take(5)
+    val recent = snapshot.transactions.filter { t -> households.any { it.id == t.householdId } && YearMonth.from(t.date) == month }.take(OverviewTexts.RECENT_COUNT)
     val allGoals = snapshot.goals.filter { g -> !g.isArchived && households.any { it.id == g.householdId } }
     val goals = allGoals.sortedWith(compareBy({ it.targetDate == null }, { it.targetDate }, { it.progress })).take(3)
     val booked = snapshot.transactions.mapNotNull { if (it.fixedCostId != null && it.fixedCostOccurrence != null) it.fixedCostId to it.fixedCostOccurrence else null }.toSet()
@@ -219,12 +219,13 @@ fun OverviewScreen(
                             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(title, style = MaterialTheme.typography.titleSmall, color = tone, fontWeight = FontWeight.SemiBold)
+                                    val headline = OverviewTexts.headline(limit, available, used)
                                     Text(
-                                        money(available), fontSize = 34.sp, fontWeight = FontWeight.Bold,
+                                        money(headline.first), fontSize = 34.sp, fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                     )
                                     Text(
-                                        "verfügbar in diesem Monat",
+                                        headline.second,
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
@@ -291,9 +292,9 @@ fun OverviewScreen(
                     for ((budget, usage) in budgets) {
                         val within = budget.limit.signum() <= 0 || usage <= budget.limit
                         val accent = hex(budget.colorHex)
-                        Column(Modifier.fillMaxWidth().clickable { onEdit(Editor.BudgetItem(budget, null)) }, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                IconBadge(budget.iconName, budget.colorHex, 32)
+                                IconBadge(budget.iconName, budget.colorHex, 46)
                                 Text(budget.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
                                 Text(money(usage), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                             }
@@ -327,7 +328,7 @@ fun OverviewScreen(
                     else {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Gespart", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(money(allGoals.fold(BigDecimal.ZERO) { sum, g -> sum + g.saved }), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            Text(money(allGoals.fold(BigDecimal.ZERO) { sum, g -> sum + g.saved(month.atEndOfMonth()) }), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         }
                         for (goal in goals) {
                             Row(

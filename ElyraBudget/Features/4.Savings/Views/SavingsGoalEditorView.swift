@@ -169,7 +169,7 @@ struct SavingsGoalEditorView: View {
                 Spacer()
 
                 VStack(alignment: .trailing, spacing: 3) {
-                    Text(Decimal.zero, format: .currency(code: currencyCode))
+                    Text(goal?.savedAmount(asOf: .now) ?? .zero, format: .currency(code: currencyCode))
                         .font(.headline)
                     if type == .goal, let targetAmount, targetAmount > 0 {
                         Text("von \(targetAmount, format: .currency(code: currencyCode))")

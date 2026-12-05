@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package de.pasukistudio.elyrabudget.ui
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Receipt
@@ -337,6 +339,39 @@ fun ColorPicker(selected: String, onSelect: (String) -> Unit) {
             ) { if (isSelected) Icon(Icons.Filled.Check, null, tint = Color.White) }
         }
     }
+}
+
+/** Das Modell für Teile, die nur ein Composable-Baum erreicht, etwa die Pro-Sperre in den Editoren. */
+val LocalAppVm = androidx.compose.runtime.staticCompositionLocalOf<de.pasukistudio.elyrabudget.AppViewModel?> { null }
+
+/** Farbauswahl der Editoren wie iOS `PresetColorSelectionView`: Vorlagen und darunter „Eigene Farbe“ (Pro). */
+@Composable
+fun EditorColorPicker(selected: String, onSelect: (String) -> Unit) {
+    val vm = LocalAppVm.current
+    val pro by (vm?.isPro ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
+    var dialog by remember { mutableStateOf(false) }
+    val isPreset = Presets.all.any { it.second.equals(selected, true) } || selected.equals(Presets.BRAND_LIGHT, true)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        ColorPicker(selected, onSelect)
+        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { vm?.requirePro("Eigene Farben") { dialog = true } },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(Icons.Filled.Palette, null, tint = MaterialTheme.colorScheme.primary)
+            Text("Eigene Farbe", Modifier.weight(1f))
+            if (pro) {
+                Box(Modifier.size(28.dp).clip(CircleShape).background(if (isPreset) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f) else hex(selected)))
+            } else {
+                Text(
+                    "PRO", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)).padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+                Icon(Icons.Filled.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+    if (dialog) CustomColorDialog(selected, { dialog = false }) { value -> dialog = false; onSelect(value) }
 }
 
 @Composable

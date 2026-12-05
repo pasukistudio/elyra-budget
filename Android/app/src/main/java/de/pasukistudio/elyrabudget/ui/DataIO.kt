@@ -77,6 +77,7 @@ import de.pasukistudio.elyrabudget.data.TransactionCsv
 import de.pasukistudio.elyrabudget.data.TransactionPdf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import de.pasukistudio.elyrabudget.sync.AccountSwitch
 import java.io.File
@@ -482,8 +483,11 @@ fun DataTransferSection(vm: AppViewModel) {
                     scope.launch {
                         val result = withContext(Dispatchers.IO) {
                             runCatching {
-                                service.restore(plan)
-                                vm.repo.ensureDefaultHousehold()
+                                // Ein laufender Abgleich schreibt sonst mitten in die Wiederherstellung.
+                                vm.syncLock.withLock {
+                                    service.restore(plan)
+                                    vm.repo.ensureDefaultHousehold()
+                                }
                             }
                         }
                         vm.selectedHousehold.value = null

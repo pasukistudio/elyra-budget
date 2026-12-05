@@ -71,6 +71,24 @@ extension ElyraBudgetTests {
         #expect(more.map(\.threshold) == [group.orangeBudgetThreshold])
     }
 
+    @Test func aThresholdIsReachedExactlyWithoutRoundingErrors() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        // 57 of 100 as a fraction in floating point is 56.99999999999999.
+        for threshold in [29, 57, 58, 113] {
+            let budget = Budget(name: "Essen", limit: 100)
+            let spending = Transaction(
+                title: "Einkauf", amount: Decimal(threshold), type: .expense, budget: budget
+            )
+            spending.date = now
+            let due = NotificationPlanning.dueBudgetWarnings(
+                budgets: [budget], transactions: [spending],
+                defaultThresholds: (threshold, 1000), now: now, calendar: Calendar.current,
+                defaults: isolatedDefaults()
+            )
+            #expect(due.map(\.threshold) == [threshold])
+        }
+    }
+
     @Test func aWarningSentInTheNextMonthIsNew() {
         let defaults = isolatedDefaults()
         let calendar = Calendar.current

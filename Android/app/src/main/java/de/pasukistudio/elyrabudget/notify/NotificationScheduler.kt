@@ -125,7 +125,7 @@ object NotificationScheduler {
         } catch (_: SecurityException) {
             return
         }
-        item.onceKey?.let { state.markDone(it) }
+        item.allKeys.forEach { state.markDone(it) }
     }
 
     /** Zeigt jetzt oder legt sie auf das Ende der Ruhezeit; für einzelne Ereignisse wie Abgleichfehler. */
@@ -145,6 +145,7 @@ object NotificationScheduler {
         if (item != null) {
             intent.putExtra("id", item.id).putExtra("channel", item.channel.name).putExtra("title", item.title)
                 .putExtra("body", item.body).putExtra("once", item.onceKey).putExtra("repeats", item.repeatsMonthly)
+                .putExtra("covered", item.coveredKeys.toTypedArray())
         }
         return PendingIntent.getBroadcast(context, 0, intent, flags or PendingIntent.FLAG_IMMUTABLE)
     }
@@ -172,6 +173,7 @@ object NotificationScheduler {
             at = LocalDateTime.now(),
             onceKey = intent.getStringExtra("once"),
             repeatsMonthly = intent.getBooleanExtra("repeats", false),
+            coveredKeys = intent.getStringArrayExtra("covered")?.toList().orEmpty(),
         )
         show(context, item)
         if (item.repeatsMonthly && NotificationPrefs(context).values.value.budget) {

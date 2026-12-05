@@ -185,7 +185,7 @@ class CurrencyTest {
         val config = NotifyConfig(dailyDigest = true, currency = "USD")
         val items = NotificationPlanner.plan(Snapshot(households = listOf(area), transactions = listOf(tx)), config, true, LocalDateTime.of(2026, 12, 2, 12, 0))
         val body = items.single { it.title == "Dein Tagesüberblick" }.body
-        assertEquals("Heute: 1 Buchungen, Ausgaben ${NotificationPlanner.money(BigDecimal(10), "USD")}.", body)
+        assertEquals("Heute: 1 Buchung, Ausgaben ${NotificationPlanner.money(BigDecimal(10), "USD")}.", body)
         assertTrue(norm(body).contains("10,00 $"))
     }
 

@@ -77,11 +77,13 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
                 || $0.anchorDate != anchorDate
                 || $0.dayOfMonth != dayOfMonth
         } ?? false
+        // Switching to automatic booking must not book old open dates in one go.
+        let switchedToAutomatic = existing.map { !$0.automaticBooking && draft.automaticBooking } ?? false
         // Open due dates from before today, computed with the old settings.
         // They must stay open when only amount, booking or assignment change.
         let today = calendar.startOfDay(for: .now)
         let firstOpenPastDate: Date? = existing.flatMap { existing -> Date? in
-            guard !ruleChanged else { return nil }
+            guard !ruleChanged, !switchedToAutomatic else { return nil }
             let fixedCostID = existing.id
             let linked = (try? modelContext.fetch(
                 FetchDescriptor<Transaction>(predicate: #Predicate { $0.fixedCostID == fixedCostID })

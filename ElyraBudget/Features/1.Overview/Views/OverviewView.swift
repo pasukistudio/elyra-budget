@@ -159,16 +159,7 @@ struct OverviewView: View {
 
     #if os(iOS)
     func handleMonthSwipe(_ value: DragGesture.Value) {
-        let horizontalDistance = value.translation.width
-        let verticalDistance = value.translation.height
-        let minimumSwipeDistance: CGFloat = 60
-
-        guard abs(horizontalDistance) >= minimumSwipeDistance,
-              abs(horizontalDistance) > abs(verticalDistance) else {
-            return
-        }
-
-        let periodOffset = horizontalDistance > 0 ? -1 : 1
+        guard let periodOffset = MonthSwipe.offset(for: value.translation) else { return }
         guard let newDate = Calendar.current.date(
             byAdding: .month,
             value: periodOffset,
@@ -183,6 +174,19 @@ struct OverviewView: View {
     }
 
     #endif
+}
+
+/// When a drag over the overview moves to another month: clearly sideways,
+/// so scrolling up and down with a slanted finger changes nothing.
+enum MonthSwipe {
+    static let minimumDistance: CGFloat = 80
+
+    /// -1 for the month before, 1 for the next, nil for no change.
+    static func offset(for translation: CGSize) -> Int? {
+        guard abs(translation.width) >= minimumDistance,
+              abs(translation.width) > 2 * abs(translation.height) else { return nil }
+        return translation.width > 0 ? -1 : 1
+    }
 }
 
 #Preview {

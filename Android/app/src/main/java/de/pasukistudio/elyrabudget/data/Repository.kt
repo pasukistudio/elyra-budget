@@ -171,6 +171,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
             date.atTime(java.time.LocalTime.now(zone())).atZone(zone()).toInstant().takeIf { date == LocalDate.now(zone()) }
                 ?: date.atTime(12, 0).atZone(zone()).toInstant()
         store.transaction {
+        val links = followLinks(old, amount.abs(), date, bookedAt, type)
         store.put(
             Table.TRANSACTIONS,
             row(
@@ -183,20 +184,88 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "booked_at" to F.timestamp(bookedAt),
                 "note" to F.s(note.trim()),
                 "type" to F.s(type.raw),
-                "fixed_cost_id" to F.s(old?.str("fixed_cost_id")),
-                "fixed_cost_occurrence_date" to F.s(old?.str("fixed_cost_occurrence_date")),
-                "fixed_cost_booking_automatic" to F.b(old?.bool("fixed_cost_booking_automatic")),
-                "savings_goal_id" to F.s(old?.str("savings_goal_id")),
-                "savings_goal_covered_amount" to (old?.get("savings_goal_covered_amount") ?: F.nul),
-                "savings_goal_occurrence_date" to F.s(old?.str("savings_goal_occurrence_date")),
-                "savings_contribution_id" to F.s(old?.str("savings_contribution_id")),
+                "fixed_cost_id" to F.s(links.str("fixed_cost_id")),
+                "fixed_cost_occurrence_date" to F.s(links.str("fixed_cost_occurrence_date")),
+                "fixed_cost_booking_automatic" to F.b(links.bool("fixed_cost_booking_automatic")),
+                "savings_goal_id" to F.s(links.str("savings_goal_id")),
+                "savings_goal_covered_amount" to (links["savings_goal_covered_amount"] ?: F.nul),
+                "savings_goal_occurrence_date" to F.s(links.str("savings_goal_occurrence_date")),
+                "savings_contribution_id" to F.s(links.str("savings_contribution_id")),
                 "round_up_original_amount" to (old?.get("round_up_original_amount") ?: F.nul),
                 "round_up_contribution_id" to F.s(old?.str("round_up_contribution_id")),
                 "receipt_path" to F.s(receiptPath),
             ),
         )
-        roundUpSavedTransaction(id, old?.dec("amount"), old?.dec("round_up_original_amount"))
+        roundUpSavedTransaction(
+            id, old?.dec("amount"), old?.dec("round_up_original_amount"),
+            previousType = old?.str("type"), previousHousehold = old?.str("household_id"),
+        )
         }
+    }
+
+    /**
+     * Was eine Änderung an Betrag, Datum oder Art mit den Verknüpfungen einer Buchung tut (iOS
+     * `TransactionRepository.update`): Die Einzahlung folgt Betrag und Datum (bei Fixkosten-Deckung
+     * höchstens der neue Betrag). Ist es keine Ausgabe mehr, geht die Einzahlung, und die Marken von
+     * Sparziel und Fixkosten werden gelöst. Ein Termin, den die Buchung nicht mehr belegt, wird bei
+     * Automatik übersprungen, sonst bucht der Start ihn gleich wieder. Gibt die Verknüpfungsfelder zurück.
+     */
+    private fun followLinks(old: Row?, amount: BigDecimal, date: LocalDate, bookedAt: java.time.Instant, type: TransactionType): Row {
+        val keys = listOf(
+            "fixed_cost_id", "fixed_cost_occurrence_date", "fixed_cost_booking_automatic", "savings_goal_id",
+            "savings_goal_covered_amount", "savings_goal_occurrence_date", "savings_contribution_id",
+        )
+        if (old == null) return emptyMap()
+        var links: Row = keys.associateWith { old[it] ?: F.nul }
+        val oldDate = old.str("booked_at")?.let { runCatching { java.time.Instant.parse(it).atZone(zone()).toLocalDate() }.getOrNull() }
+        val changed = (old.dec("amount") ?: BigDecimal.ZERO).compareTo(amount) != 0 || oldDate != date
+        val contributionId = links.str("savings_contribution_id")?.lowercase()
+        val contribution = contributionId?.let { store.get(Table.CONTRIBUTIONS, it) }
+        if (type != TransactionType.EXPENSE && contributionId != null) {
+            if (contribution != null) store.delete(Table.CONTRIBUTIONS, contributionId)
+            links = links + ("savings_contribution_id" to F.nul) + ("savings_goal_id" to F.nul) + ("savings_goal_occurrence_date" to F.nul)
+        } else if (changed && contribution != null) {
+            val current = contribution.dec("amount") ?: BigDecimal.ZERO
+            val sign = if (current.signum() < 0) BigDecimal.ONE.negate() else BigDecimal.ONE
+            val linked = if (links.str("fixed_cost_id") == null) amount else current.abs().min(amount)
+            store.put(
+                Table.CONTRIBUTIONS,
+                contribution + ("amount" to F.n(linked * sign)) + ("booked_at" to F.timestamp(bookedAt)) +
+                    (if (contribution.str("occurrence_date") != null) mapOf("occurrence_date" to F.day(date)) else emptyMap()),
+            )
+            if (links.str("fixed_cost_id") != null) {
+                links = links + ("savings_goal_covered_amount" to (if (linked.signum() > 0) F.n(linked) else F.nul)) +
+                    ("fixed_cost_occurrence_date" to F.day(date))
+            } else if (links.str("savings_goal_occurrence_date") != null) {
+                links = links + ("savings_goal_occurrence_date" to F.day(date))
+            }
+        }
+        if (type != TransactionType.EXPENSE) {
+            links = links + ("fixed_cost_id" to F.nul) + ("fixed_cost_occurrence_date" to F.nul) +
+                ("fixed_cost_booking_automatic" to F.nul) + ("savings_goal_covered_amount" to F.nul)
+        }
+        // Ein Termin, den die Buchung jetzt nicht mehr belegt, darf nicht neu gebucht werden.
+        val oldCost = old.str("fixed_cost_id")?.lowercase()
+        val oldCostDay = F.date(old.str("fixed_cost_occurrence_date"))
+        if (oldCost != null && oldCostDay != null &&
+            !(links.str("fixed_cost_id")?.lowercase() == oldCost && F.date(links.str("fixed_cost_occurrence_date")) == oldCostDay)
+        ) {
+            val cost = store.get(Table.FIXED_COSTS, oldCost)
+            if (cost != null && (old.bool("fixed_cost_booking_automatic") == true || cost.bool("automatic_booking") == true)) {
+                store.put(Table.FIXED_COSTS, cost + ("skipped_occurrences" to F.s(Skipped.adding(cost.str("skipped_occurrences").orEmpty(), oldCostDay))))
+            }
+        }
+        val oldGoal = old.str("savings_goal_id")?.lowercase()
+        val oldGoalDay = F.date(old.str("savings_goal_occurrence_date"))
+        if (oldGoal != null && oldGoalDay != null &&
+            !(links.str("savings_goal_id")?.lowercase() == oldGoal && F.date(links.str("savings_goal_occurrence_date")) == oldGoalDay)
+        ) {
+            val goal = store.get(Table.SAVINGS_GOALS, oldGoal)
+            if (goal != null) {
+                store.put(Table.SAVINGS_GOALS, goal + ("skipped_occurrences" to F.s(Skipped.adding(goal.str("skipped_occurrences").orEmpty(), oldGoalDay))))
+            }
+        }
+        return links
     }
 
     /** Löscht eine Buchung samt verknüpfter Einzahlung; ein automatischer Termin wird nicht neu gebucht, ein manueller wird wieder fällig. */
@@ -267,6 +336,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         paused: Boolean? = null,
         pauseUntil: LocalDate? = null,
         dayOfMonth: Int? = null,
+        bookDue: Boolean = false,
     ) {
         val id = existing?.id ?: newId()
         val old = store.get(Table.FIXED_COSTS, id)
@@ -320,6 +390,8 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "skipped_occurrences" to F.s(old?.str("skipped_occurrences").orEmpty()),
             ),
         )
+        // Wie in iOS aus dem Editor: Automatisch gebuchte Fixkosten buchen fällige Termine beim Speichern, nicht erst beim nächsten Start.
+        if (bookDue && automatic) processAutomaticBookings()
     }
 
     fun setFixedCostPaused(id: String, paused: Boolean) {
@@ -426,11 +498,19 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         for (tx in store.all(Table.TRANSACTIONS)) {
             val linked = tx.str("savings_goal_id")?.lowercase() == id.lowercase() ||
                 tx.str("savings_contribution_id")?.lowercase() in contributionIds
-            if (!linked) continue
-            store.put(
-                Table.TRANSACTIONS,
-                tx + ("savings_goal_id" to F.nul) + ("savings_goal_occurrence_date" to F.nul) + ("savings_contribution_id" to F.nul),
-            )
+            val rounded = tx.str("round_up_contribution_id")?.lowercase() in contributionIds
+            if (!linked && !rounded) continue
+            var updated = tx
+            if (linked) {
+                updated = updated + ("savings_goal_id" to F.nul) + ("savings_goal_occurrence_date" to F.nul) + ("savings_contribution_id" to F.nul)
+            }
+            if (rounded) {
+                // Mit der Rücklage geht ihre Einzahlung: Der Kaufbetrag kommt zurück, damit Verlauf und Budget
+                // keine Aufrundung ohne Rücklage enthalten (iOS `SavingsGoalDeletionService`).
+                tx.dec("round_up_original_amount")?.let { updated = updated + ("amount" to F.n(it)) }
+                updated = updated + ("round_up_original_amount" to F.nul) + ("round_up_contribution_id" to F.nul)
+            }
+            store.put(Table.TRANSACTIONS, updated)
         }
         store.delete(Table.SAVINGS_GOALS, id)
     }

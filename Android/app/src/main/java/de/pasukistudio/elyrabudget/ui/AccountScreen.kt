@@ -395,7 +395,7 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
 
 /** Eigene Akzentfarbe (Pro): Regler für Rot, Grün und Blau mit Vorschau. */
 @Composable
-private fun CustomColorDialog(start: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+internal fun CustomColorDialog(start: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     val initial = hex(start)
     var r by remember { mutableStateOf(initial.red) }
     var g by remember { mutableStateOf(initial.green) }

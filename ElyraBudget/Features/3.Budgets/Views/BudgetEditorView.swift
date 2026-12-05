@@ -151,7 +151,7 @@ struct BudgetEditorView: View {
                     .font(.headline)
                     .lineLimit(1)
 
-                    Text("Ausgaben: 0,00 \(currencySymbol)")
+                    Text("Ausgaben: \((budget?.spentAmount(in: .now) ?? .zero).formatted(.currency(code: currencyCode)))")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

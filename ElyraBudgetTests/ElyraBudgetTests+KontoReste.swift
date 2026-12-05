@@ -34,21 +34,20 @@ extension ElyraBudgetTests {
         func make(_ name: String) throws {
             try Data("x".utf8).write(to: directory.appending(path: name))
         }
-        for day in 1...5 {
+        for day in 1...8 {
             try make("ElyraBudget-vor-Zuruecksetzen-2026120\(day)T100000.json")
         }
-        for day in 6...8 {
-            try make("ElyraBudget-vor-Umstellung-2026120\(day)T100000.json")
-        }
+        // Made before the resets: the backup of the switch stays all the same.
+        try make("ElyraBudget-vor-Umstellung-20261101T100000.json")
         try make("Mein-Export.json")
 
         AccountTakeover.pruneBackups(in: directory, keeping: 5)
 
         let left = try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
-        #expect(left.count == 6)
+        #expect(left.count == 7)
         #expect(left.contains("Mein-Export.json"))
-        // The newest five stay: days 4 to 8.
-        #expect(left.contains("ElyraBudget-vor-Umstellung-20261208T100000.json"))
+        #expect(left.contains("ElyraBudget-vor-Umstellung-20261101T100000.json"))
+        // The newest five resets stay: days 4 to 8.
         #expect(left.contains("ElyraBudget-vor-Zuruecksetzen-20261204T100000.json"))
         #expect(!left.contains("ElyraBudget-vor-Zuruecksetzen-20261203T100000.json"))
     }
