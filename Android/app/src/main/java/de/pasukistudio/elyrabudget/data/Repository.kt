@@ -199,7 +199,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         }
     }
 
-    /** Löscht eine Buchung samt verknüpfter Einzahlung; ein Termin wird nicht neu gebucht. */
+    /** Löscht eine Buchung samt verknüpfter Einzahlung; ein automatischer Termin wird nicht neu gebucht, ein manueller wird wieder fällig. */
     fun deleteTransaction(id: String) = store.transaction {
         val row = store.get(Table.TRANSACTIONS, id) ?: return@transaction
         for (key in listOf("savings_contribution_id", "round_up_contribution_id")) {
@@ -208,7 +208,10 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         row.str("fixed_cost_id")?.let { fixedCost ->
             val occurrence = F.date(row.str("fixed_cost_occurrence_date"))
             val cost = store.get(Table.FIXED_COSTS, fixedCost.lowercase())
-            if (cost != null && occurrence != null) {
+            // Eine von Hand gebuchte Zahlung wird wieder fällig (so gewollt); nur bei Automatik
+            // darf sie nicht beim nächsten Start neu entstehen.
+            val stays = row.bool("fixed_cost_booking_automatic") == true || cost?.bool("automatic_booking") == true
+            if (cost != null && occurrence != null && stays) {
                 store.put(Table.FIXED_COSTS, cost + ("skipped_occurrences" to F.s(Skipped.adding(cost.str("skipped_occurrences").orEmpty(), occurrence))))
             }
         }
@@ -275,9 +278,16 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
             existing.frequency != frequency || existing.schedule != schedule ||
                 existing.anchorDate != anchor || existing.dayOfMonth != anchor.dayOfMonth
             )
+        // Auch Pause und Erinnerung gehören dazu (wie in der iOS-App): Wer die Pause beendet,
+        // bucht die Zeit davor nicht nach, sondern macht ab heute weiter.
+        val newReminder = reminder ?: old?.bool("reminder_enabled") ?: true
+        val newPaused = paused ?: old?.bool("is_paused") ?: false
+        val newPauseUntil = if (paused != null) pauseUntil.takeIf { paused } else F.date(old?.str("pause_until"))
         val configurationChanged = existing != null && (
             ruleChanged || existing.amount.compareTo(amount) != 0 ||
-                existing.budgetId != budgetId || existing.automatic != automatic
+                existing.budgetId != budgetId || existing.automatic != automatic ||
+                existing.reminderEnabled != newReminder || existing.isPaused != newPaused ||
+                existing.pauseUntil != newPauseUntil || existing.householdId != household
             )
         // Offene, vergangene Termine bleiben bei einer reinen Änderung fällig.
         val firstOpenPast = existing?.takeIf { !ruleChanged }?.let { old ->
