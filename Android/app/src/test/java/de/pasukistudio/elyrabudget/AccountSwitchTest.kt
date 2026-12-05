@@ -121,6 +121,23 @@ class AccountSwitchTest {
     }
 
     @Test
+    fun theFreshBackupSurvivesEvenWithAnEarlierName() {
+        val dir = java.nio.file.Files.createTempDirectory("sicherung").toFile().resolve("Sicherungen")
+        repeat(5) { AccountSwitch.writeBackup(dir, LocalDateTime.of(2026, 12, 4, 9, 30, it), "{}".toByteArray()) }
+        // Uhr oder Zeitzone zurück: der neue Name sortiert vor allen alten.
+        val fresh = AccountSwitch.writeBackup(dir, LocalDateTime.of(2026, 12, 3, 8, 0, 0), "{}".toByteArray())
+        assertTrue("Die gerade geschriebene Sicherung bleibt", fresh.exists())
+        assertEquals(5, dir.list()!!.size)
+        assertEquals(fresh, AccountSwitch.latestBackup(dir))
+    }
+
+    @Test
+    fun latestBackupIsNullWithoutAny() {
+        val dir = java.nio.file.Files.createTempDirectory("leer").toFile()
+        assertEquals(null, AccountSwitch.latestBackup(dir))
+    }
+
+    @Test
     fun failingBackupThrows() {
         val blocker = java.nio.file.Files.createTempFile("datei", "").toFile()
         val result = runCatching { AccountSwitch.writeBackup(blocker.resolve("x"), LocalDateTime.now(), "{}".toByteArray()) }
