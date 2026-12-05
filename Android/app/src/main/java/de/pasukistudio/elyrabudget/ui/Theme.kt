@@ -12,7 +12,7 @@ import de.pasukistudio.elyrabudget.AppSettings
 /** Farbvorlagen wie `ColorPreset` in der iOS-App. */
 object Presets {
     val all = listOf(
-        "red" to "#FF3B30", "orange" to "#FF9500", "green" to "#34C759", "teal" to "#30B0C7",
+        "red" to "#FF3B30", "orange" to "#FF9500", "green" to "#34C759", "teal" to "#00C7BE",
         "cyan" to "#32ADE6", "blue" to "#007AFF", "indigo" to "#5856D6", "purple" to "#AF52DE",
         "pink" to "#FF2D55", "gray" to "#8E8E93",
     )

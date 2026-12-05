@@ -433,15 +433,21 @@ fun TransactionsScreen(
                                     val dismiss = androidx.compose.material3.rememberSwipeToDismissBoxState(
                                         confirmValueChange = { value ->
                                             if (value == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) deleting = current
+                                            // Von links nach rechts: Bearbeiten (iOS zeigt beide Knöpfe am rechten Rand).
+                                            if (value == androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd) onEdit(Editor.Transaction(current, null))
                                             false
                                         },
                                     )
                                     androidx.compose.material3.SwipeToDismissBox(
-                                        state = dismiss, enableDismissFromStartToEnd = false,
+                                        state = dismiss,
                                         backgroundContent = {
                                             val swiping = dismiss.dismissDirection != androidx.compose.material3.SwipeToDismissBoxValue.Settled
-                                            Row(Modifier.fillMaxWidth().background(if (swiping) Ios.red() else Color.Transparent).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                                                if (swiping) Icon(Icons.Filled.Delete, "Löschen", tint = Color.White)
+                                            val editing = dismiss.dismissDirection == androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd
+                                            Row(
+                                                Modifier.fillMaxWidth().background(if (!swiping) Color.Transparent else if (editing) Ios.orange() else Ios.red()).padding(horizontal = 20.dp),
+                                                horizontalArrangement = if (editing) Arrangement.Start else Arrangement.End, verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                if (swiping) Icon(if (editing) Icons.Filled.Edit else Icons.Filled.Delete, if (editing) "Bearbeiten" else "Löschen", tint = Color.White)
                                             }
                                         },
                                     ) {
