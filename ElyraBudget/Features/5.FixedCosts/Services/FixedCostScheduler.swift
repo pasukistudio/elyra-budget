@@ -67,7 +67,7 @@ enum FixedCostScheduler {
                       !SkippedOccurrences.contains(dueDate, in: fixedCost.skippedOccurrences, calendar: calendar)
                 else { continue }
 
-                try createBooking(
+                createBooking(
                     for: fixedCost,
                     dueDate: dueDate,
                     savingsGoals: savingsGoals,
@@ -107,7 +107,7 @@ enum FixedCostScheduler {
             return
         }
 
-        try createBooking(
+        createBooking(
             for: fixedCost,
             dueDate: dueDate,
             savingsGoals: savingsGoals,
@@ -123,8 +123,8 @@ enum FixedCostScheduler {
         }
     }
 
-    /// Creates the booking of one occurrence. Like every new booking it is
-    /// rounded up when its area rounds up; older bookings stay as they are.
+    /// Creates the booking of one occurrence. It is never rounded up: round-up
+    /// is for expenses a person enters by hand.
     private static func createBooking(
         for fixedCost: FixedCost,
         dueDate: Date,
@@ -132,7 +132,7 @@ enum FixedCostScheduler {
         automatic: Bool,
         modelContext: ModelContext,
         calendar: Calendar
-    ) throws {
+    ) {
         let occurrenceKey = marker(for: fixedCost.id, date: dueDate, calendar: calendar)
         let linkedGoal = savingsGoals.first {
             !$0.isArchived && $0.type == .goal && $0.fixedCost === fixedCost
@@ -176,16 +176,6 @@ enum FixedCostScheduler {
             redemption.transactionID = transaction.id
         }
         modelContext.insert(transaction)
-        // Fetched anew: an earlier booking in the same run may have created
-        // the reserve, which the passed list does not know yet.
-        try TransactionRoundUpService.applyIfNeeded(
-            to: transaction,
-            group: transaction.effectiveGroup,
-            savingsGoals: try modelContext.fetch(FetchDescriptor<SavingsGoal>()),
-            contributions: try modelContext.fetch(FetchDescriptor<SavingsContribution>()),
-            modelContext: modelContext,
-            persistImmediately: false
-        )
     }
 
     static func pendingManualBookings(
