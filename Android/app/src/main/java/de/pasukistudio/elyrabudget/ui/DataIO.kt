@@ -87,7 +87,7 @@ import java.time.ZoneId
 // MARK: - Dateien weitergeben
 
 /** Legt die Datei im Zwischenspeicher ab und öffnet das Teilen-Fenster. */
-private fun shareFile(context: Context, name: String, bytes: ByteArray, mime: String) {
+internal fun shareFile(context: Context, name: String, bytes: ByteArray, mime: String) {
     val directory = File(context.cacheDir, "exports").also { it.mkdirs() }
     val file = File(directory, name)
     file.writeBytes(bytes)
