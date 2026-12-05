@@ -257,4 +257,57 @@ class RoundUpTest {
         val reserve = store.get(Table.SAVINGS_GOALS, deposit.str("savings_goal_id")!!.lowercase())!!
         assertEquals(second, reserve.str("household_id"))
     }
+
+    @Test
+    fun deletingTheReserveRestoresTheOriginalAmountsAndTheRoundUpDoesNotComeBack() {
+        val (store, repo, household) = setup()
+        repo.saveAreaOptions(household, 70, 100, true)
+        repo.book(household, "Kaffee", "4.30")
+        repo.book(household, "Brot", "2.00")
+        assertAmount("5", store.tx("Kaffee").dec("amount"))
+        val reserve = store.all(Table.SAVINGS_GOALS).single { it.str("type") == "reserve" }
+
+        repo.deleteGoal(reserve["id"].toString().trim('"'))
+
+        val coffee = store.tx("Kaffee")
+        assertAmount("4.3", coffee.dec("amount"))
+        assertNull(coffee.str("round_up_original_amount"))
+        assertNull(coffee.str("round_up_contribution_id"))
+        assertAmount("2", store.tx("Brot").dec("amount"))
+        // Der nächste Lauf baut weder Rücklage noch Einzahlung neu auf.
+        assertEquals(0, repo.applyRoundUps())
+        assertAmount("4.3", store.tx("Kaffee").dec("amount"))
+        assertEquals(0, store.all(Table.CONTRIBUTIONS).count { it.str("deleted_at") == null })
+    }
+
+    @Test
+    fun changingTheTypeWithTheSameAmountDropsTheDifferenceWhenRoundingIsOff() {
+        val (store, repo, household) = setup()
+        repo.saveAreaOptions(household, 70, 100, true)
+        repo.book(household, "Kaffee", "4.30")
+        repo.saveAreaOptions(household, 70, 100, false)
+        val existing = de.pasukistudio.elyrabudget.data.Tx.of(store.tx("Kaffee"))
+        assertAmount("5", existing.amount)
+        repo.saveTransaction(existing, household, null, "Kaffee", BigDecimal("5"), day, "", TransactionType.INCOME)
+        val tx = store.tx("Kaffee")
+        assertAmount("5", tx.dec("amount"))
+        assertNull(tx.str("round_up_original_amount"))
+        assertNull(tx.str("round_up_contribution_id"))
+        assertEquals(0, store.all(Table.CONTRIBUTIONS).count { it.str("deleted_at") == null })
+    }
+
+    @Test
+    fun movingARoundedExpenseToAnAreaWithoutRoundingLeavesNoDepositBehind() {
+        val (store, repo, first) = setup()
+        val second = repo.saveHousehold(null, "Zweiter", "house", "#112233", BigDecimal.ZERO)
+        repo.saveAreaOptions(first, 70, 100, true)
+        repo.book(first, "Kaffee", "4.30")
+        val tx = repo.snapshot().transactions.first { it.title == "Kaffee" }
+        repo.saveTransaction(tx, second, null, "Kaffee", BigDecimal("5"), day, "", TransactionType.EXPENSE)
+        val moved = store.tx("Kaffee")
+        assertEquals(second, moved.str("household_id"))
+        assertNull(moved.str("round_up_original_amount"))
+        assertNull(moved.str("round_up_contribution_id"))
+        assertEquals(0, store.all(Table.CONTRIBUTIONS).count { it.str("deleted_at") == null })
+    }
 }

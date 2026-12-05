@@ -150,7 +150,10 @@ private class RoundUpRun(val repo: Repository, val householdId: String) {
  * ausgeschaltetem Aufrunden fällt eine alte Differenz weg, wenn der Betrag geändert wurde.
  * Wurde der gerundete Betrag unverändert übernommen, bleibt der Originalbetrag die Grundlage.
  */
-internal fun Repository.roundUpSavedTransaction(id: String, previousAmount: BigDecimal?, previousOriginal: BigDecimal?) {
+internal fun Repository.roundUpSavedTransaction(
+    id: String, previousAmount: BigDecimal?, previousOriginal: BigDecimal?,
+    previousType: String? = null, previousHousehold: String? = null,
+) {
     val tx = store.get(Table.TRANSACTIONS, id) ?: return
     if (tx.str("fixed_cost_id") != null) return
     val householdId = tx.str("household_id") ?: return
@@ -159,7 +162,9 @@ internal fun Repository.roundUpSavedTransaction(id: String, previousAmount: BigD
     val unchanged = previousAmount != null && previousAmount.compareTo(amount) == 0
     if (household.bool("round_up_enabled") == true) {
         RoundUpRun(this, householdId).apply(tx, if (unchanged) previousOriginal else amount)
-    } else if (tx.wasRoundedUp() && !unchanged) {
+    } else if (tx.wasRoundedUp() && (!unchanged || tx.str("type") != (previousType ?: tx.str("type")) ||
+            !householdId.equals(previousHousehold ?: householdId, ignoreCase = true) || tx.str("type") != "expense")) {
+        // Auch ohne neuen Betrag: Art- oder Bereichswechsel in einen Bereich ohne Aufrunden lässt die alte Differenz nicht stehen.
         val run = RoundUpRun(this, householdId)
         run.removeContribution(tx)
         store.get(Table.TRANSACTIONS, id)?.let { store.put(Table.TRANSACTIONS, it + ("round_up_original_amount" to F.nul)) }
