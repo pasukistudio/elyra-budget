@@ -9,17 +9,27 @@ package de.pasukistudio.elyrabudget.sync
  * `supabase/design/delete-account.md`). Ein Fehler dort ist nur ein Protokoll-
  * eintrag: Das Konto ist ohnehin weg, und der Server behält einen Merkzettel.
  *
+ * Läuft die Anfrage nach dem Löschen in eine Zeitüberschreitung, sieht ein zweiter Versuch die
+ * Bereiche nicht mehr (die Mitgliedschaften sind weg). Darum merkt sich [remember] die Bereiche
+ * vor dem ersten Versuch, bis das Konto sicher weg ist; [remembered] liefert sie beim Wiederholen.
+ *
  * Gibt zurück, ob alle Dateien entfernt und der Merkzettel abgeschlossen ist.
  */
 suspend fun deleteAccountWithFiles(
     households: suspend () -> List<String>,
+    remembered: () -> List<String> = { emptyList() },
+    remember: (List<String>) -> Unit = {},
     deleteAccount: suspend () -> Unit,
     deleteFiles: suspend (String) -> Unit,
     finish: suspend () -> Unit,
     log: (String) -> Unit = {},
 ): Boolean {
-    val own = households()
+    val own = remembered().toMutableList()
+    for (household in households()) if (household !in own) own += household
+    remember(own)
     deleteAccount()
+    // Mit dem Konto ist die Liste erledigt; nur ein unklares Ende braucht sie.
+    remember(emptyList())
     var complete = true
     for (household in own) {
         try {

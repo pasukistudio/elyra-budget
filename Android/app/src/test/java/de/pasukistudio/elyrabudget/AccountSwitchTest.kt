@@ -21,6 +21,20 @@ class AccountSwitchTest {
     }
 
     @Test
+    fun otherAccountWithLocalDataAsksEvenWhenEverythingIsUploaded() {
+        val decision = AccountSwitch.decide("anna", "ben", 0, hasLocalData = true, knowsAccount = false)
+        assertEquals(Verdict.ASK, decision.verdict)
+        assertTrue(decision.needsBackup)
+    }
+
+    @Test
+    fun aKnownAccountWithItsOwnAreasDoesNotAsk() {
+        assertEquals(Verdict.CLEAR, AccountSwitch.decide("anna", "ben", 0, hasLocalData = true, knowsAccount = true, foreignAreas = false).verdict)
+        assertEquals(Verdict.ASK, AccountSwitch.decide("anna", "ben", 0, hasLocalData = true, knowsAccount = true, foreignAreas = true).verdict)
+        assertEquals(Verdict.CLEAR, AccountSwitch.decide("anna", "ben", 0, hasLocalData = false, knowsAccount = false).verdict)
+    }
+
+    @Test
     fun sameAccountDoesNothing() {
         assertEquals(Verdict.NOT_A_SWITCH, AccountSwitch.decide("anna", "anna", 5).verdict)
     }

@@ -254,7 +254,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val owner = settings.dataOwner
         if (owner != null && owner != user) {
             val unsent = AccountSwitch.unsentRows(store, loadState(owner))
-            val decision = AccountSwitch.decide(owner, user, unsent)
+            val local = store.all(Table.HOUSEHOLDS).map { it.str("id").orEmpty() }.toSet()
+            val decision = AccountSwitch.decide(
+                owner, user, unsent,
+                hasLocalData = AccountSwitch.hasLocalData(store),
+                knowsAccount = stateFile(user).exists(),
+                foreignAreas = AccountSwitch.foreignAreas(local, loadState(owner).households.keys, loadState(user).households.keys).isNotEmpty(),
+            )
             if (decision.holdsSync) {
                 switchQuestion.value = AccountSwitch.Question(user, decision.unsent)
                 return false
@@ -263,7 +269,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         } else if (owner == null && repo.isPristine() && backend.householdIds().isNotEmpty()) {
             repo.removePristineHousehold()
         } else if (owner == null) {
-            de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount(repo, backend)
+            de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount(repo, backend, receipts)
         }
         switchQuestion.value = null
         settings.dataOwner = user
@@ -320,8 +326,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         )
                         val outcome = de.pasukistudio.elyrabudget.sync.AccountTakeover.copy(store, receipts, user, plan)
                         // Ein alter Stand dieses Kontos kennt Bereiche, die hier nicht liegen, und der Abgleich
-                        // holte sie nie: von vorn beginnen.
-                        stateFile(user).delete()
+                        // holte sie nie: Nur diese vergessen (wie iOS), der Rest des Stands bleibt.
+                        if (stateFile(user).exists()) {
+                            val local = store.all(Table.HOUSEHOLDS).map { it.str("id").orEmpty() }.toSet()
+                            saveState(user, de.pasukistudio.elyrabudget.sync.AccountTakeover.forgetting(loadState(user), local))
+                        } else {
+                            // Erster Kontakt mit diesem Konto: Ein „Persönlich“ des Kontos und eins hier werden eins.
+                            runCatching { de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount(repo, backend, receipts) }
+                        }
                         settings.dataOwner = user
                         switchQuestion.value = null
                         outcome
@@ -449,6 +461,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Bereiche, die beim Löschen des Kontos gefunden wurden, solange nicht klar ist, ob das Konto weg ist. */
+    private val pendingDeletionFile get() = File(getApplication<Application>().filesDir, "account-deletion-pending.txt")
+
     fun deleteAccount(done: (Result<Unit>) -> Unit) {
         viewModelScope.launch {
             val result = runCatching {
@@ -457,6 +472,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         // Erst das Konto (nichts davor ist unumkehrbar), danach die Dateien.
                         deleteAccountWithFiles(
                             households = backend::soleMemberHouseholds,
+                            remembered = { runCatching { pendingDeletionFile.readLines().filter { it.isNotBlank() } }.getOrDefault(emptyList()) },
+                            remember = { list ->
+                                if (list.isEmpty()) pendingDeletionFile.delete() else pendingDeletionFile.writeText(list.joinToString("\n"))
+                            },
                             deleteAccount = backend::deleteAccount,
                             deleteFiles = backend::deleteReceiptsOf,
                             finish = backend::finishAccountDeletion,

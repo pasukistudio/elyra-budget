@@ -1,5 +1,7 @@
 package de.pasukistudio.elyrabudget.sync
 
+import de.pasukistudio.elyrabudget.data.DeterministicId
+import de.pasukistudio.elyrabudget.data.F
 import de.pasukistudio.elyrabudget.data.Household
 import de.pasukistudio.elyrabudget.data.Repository
 import de.pasukistudio.elyrabudget.data.Table
@@ -14,12 +16,13 @@ import kotlinx.serialization.json.JsonPrimitive
  * Kontos um und der leere lokale Bereich entfällt. Es geht nichts verloren.
  *
  * Das passiert nicht, wenn es nicht eindeutig ist: mehrere „Persönlich“ im Konto,
- * mehrere lokal, oder Belege am lokalen Bereich (ihr Pfad nennt den Bereich).
- * Dann bleibt alles wie es ist und die Nutzerin kann die Bereiche selbst ordnen.
+ * mehrere lokal, oder ein Beleg, dessen Datei hier fehlt (der Pfad nennt den Bereich,
+ * die Datei zieht also mit um). Dann bleibt alles wie es ist und die Nutzerin kann
+ * die Bereiche selbst ordnen. Die Monatsbudgets bekommen ihre feste ID im neuen Bereich.
  *
  * Gibt zurück, ob umgezogen wurde.
  */
-suspend fun mergeLocalPersonalIntoAccount(repo: Repository, backend: SyncBackend): Boolean {
+suspend fun mergeLocalPersonalIntoAccount(repo: Repository, backend: SyncBackend, files: AccountTakeover.ReceiptWriter? = null): Boolean {
     val store = repo.store
     val local = store.all(Table.HOUSEHOLDS).map(Household::of).filter { it.isPersonal && !it.isArchived }
     if (local.size != 1) return false
@@ -32,13 +35,31 @@ suspend fun mergeLocalPersonalIntoAccount(repo: Repository, backend: SyncBackend
     if (remote.size != 1 || backend.householdIds().contains(mine.id)) return false
     val target = remote.single().id
 
-    if (store.all(Table.TRANSACTIONS, mine.id).any { it.str("receipt_path") != null }) return false
+    // Der Pfad eines Belegs nennt den Bereich: Die Datei zieht unter dem neuen Pfad mit um.
+    val receiptMoves = mutableMapOf<String, Pair<String, ByteArray>>()
+    for (row in store.all(Table.TRANSACTIONS, mine.id)) {
+        val path = row.str("receipt_path") ?: continue
+        val data = files?.read(path) ?: return false
+        receiptMoves[row.id()] = ReceiptPath.make(target, row.id(), ReceiptPath.filename(path) ?: "beleg.jpg") to data
+    }
+    for ((_, move) in receiptMoves) files?.write(move.first, move.second)
 
     store.transaction {
         for (table in Table.entries) {
             if (table == Table.HOUSEHOLDS) continue
             for (row in store.all(table, mine.id)) {
-                store.put(table, row + ("household_id" to JsonPrimitive(target)))
+                var moved = row + ("household_id" to JsonPrimitive(target))
+                if (table == Table.TRANSACTIONS) receiptMoves[row.id()]?.let { moved = moved + ("receipt_path" to F.s(it.first)) }
+                if (table == Table.ALLOCATIONS) {
+                    // Die ID des Monatsbudgets hängt vom Bereich ab (wie auf iOS).
+                    val month = F.date(row.str("month"))
+                    if (month != null) {
+                        store.delete(table, row.id())
+                        store.put(table, moved + ("id" to F.s(DeterministicId.allocation(target, month))))
+                        continue
+                    }
+                }
+                store.put(table, moved)
             }
         }
         store.delete(Table.HOUSEHOLDS, mine.id)
