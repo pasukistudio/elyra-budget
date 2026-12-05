@@ -296,6 +296,16 @@ class SupabaseBackend(private val auth: AuthService) : SyncBackend {
         }
         return code
     }
+
+    /** Macht alle noch nicht benutzten Codes des Bereichs ungültig; nur der Besitzer darf das. */
+    suspend fun revokeInvitations(household: String) {
+        call {
+            Request.Builder().url(url("/rest/v1/household_invitations") {
+                addQueryParameter("household_id", "eq.$household")
+                addQueryParameter("accepted_at", "is.null")
+            }).header("Prefer", "return=minimal").delete().build()
+        }
+    }
 }
 
 /** Einladungscodes wie `HouseholdInvitation` in der iOS-App; nur der Hash erreicht die Datenbank. */
