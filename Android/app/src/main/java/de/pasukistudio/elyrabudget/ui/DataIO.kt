@@ -476,6 +476,7 @@ fun DataTransferSection(vm: AppViewModel) {
             text = {
                 Text(
                     "Die Daten auf diesem Gerät werden durch die Sicherung ersetzt. " +
+                        "Auch Name, Darstellung, Währung und Mitteilungen werden aus der Sicherung übernommen. " +
                         "Ist ein Konto angemeldet, gleicht die App den neuen Stand beim nächsten Abgleich auch mit dem Server ab.",
                 )
             },

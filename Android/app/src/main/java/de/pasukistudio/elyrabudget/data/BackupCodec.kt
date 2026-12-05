@@ -35,7 +35,59 @@ data class BackupProfile(
     val customHex: String = "#007AFF",
     /** `null`, wenn die Sicherung keine bekannte Währung enthält. */
     val currency: String? = null,
+    /** Die Schalter der Mitteilungen; ohne Angabe in der Sicherung bleibt jedes Feld `null`. */
+    val notifications: BackupNotifications = BackupNotifications(),
 )
+
+/** Mitteilungs-Einstellungen aus `profiles`; `null` heißt: die Sicherung kennt das Feld nicht (ältere Sicherung). */
+data class BackupNotifications(
+    val budget: Boolean? = null,
+    val savingsContribution: Boolean? = null,
+    val syncError: Boolean? = null,
+    val goalCompletion: Boolean? = null,
+    val bookingFailure: Boolean? = null,
+    val monthlySummary: Boolean? = null,
+    val forecastRisk: Boolean? = null,
+    val overdueFixedCost: Boolean? = null,
+    val syncRecovery: Boolean? = null,
+    val unusualExpense: Boolean? = null,
+    val dailyDigest: Boolean? = null,
+    val quietEnabled: Boolean? = null,
+    val quietStart: Int? = null,
+    val quietEnd: Int? = null,
+) {
+    /**
+     * Die Mitteilungen nach dem Einspielen: fehlende Felder gelten als Standard der iOS-App.
+     * Die Abgleich-Meldungen bleiben wie sie sind, wenn die Sicherung sie nicht nennt.
+     */
+    fun applyTo(current: de.pasukistudio.elyrabudget.notify.NotifyConfig): de.pasukistudio.elyrabudget.notify.NotifyConfig {
+        val d = de.pasukistudio.elyrabudget.notify.NotifyConfig()
+        return current.copy(
+            budget = budget ?: d.budget,
+            savingsContribution = savingsContribution ?: d.savingsContribution,
+            syncError = syncError ?: current.syncError,
+            goalCompletion = goalCompletion ?: d.goalCompletion,
+            bookingFailure = bookingFailure ?: d.bookingFailure,
+            monthlySummary = monthlySummary ?: d.monthlySummary,
+            forecastRisk = forecastRisk ?: d.forecastRisk,
+            overdueFixedCost = overdueFixedCost ?: d.overdueFixedCost,
+            syncRecovery = syncRecovery ?: current.syncRecovery,
+            unusualExpense = unusualExpense ?: d.unusualExpense,
+            dailyDigest = dailyDigest ?: d.dailyDigest,
+            quietEnabled = quietEnabled ?: d.quietEnabled,
+            quietStart = (quietStart ?: d.quietStart).coerceIn(0, 23),
+            quietEnd = (quietEnd ?: d.quietEnd).coerceIn(0, 23),
+        )
+    }
+
+    companion object {
+        fun of(c: de.pasukistudio.elyrabudget.notify.NotifyConfig) = BackupNotifications(
+            c.budget, c.savingsContribution, c.syncError, c.goalCompletion, c.bookingFailure, c.monthlySummary,
+            c.forecastRisk, c.overdueFixedCost, c.syncRecovery, c.unusualExpense, c.dailyDigest,
+            c.quietEnabled, c.quietStart, c.quietEnd,
+        )
+    }
+}
 
 /** Das Ergebnis des Lesens: fertige Zeilen, Belege nach Serverpfad und die Einstellungen. */
 class BackupPlan(
@@ -89,22 +141,22 @@ object BackupCodec {
                         "currencyRawValue" to JsonPrimitive(Currencies.valid(profile.currency) ?: Currencies.DEFAULT),
                         "greenBudgetThreshold" to JsonPrimitive(70),
                         "orangeBudgetThreshold" to JsonPrimitive(100),
-                        "budgetNotificationsEnabled" to JsonPrimitive(true),
-                        "savingsContributionNotificationsEnabled" to JsonPrimitive(false),
-                        "syncErrorNotificationsEnabled" to JsonPrimitive(true),
-                        "savingsGoalCompletionNotificationsEnabled" to JsonPrimitive(true),
-                        "automaticBookingFailureNotificationsEnabled" to JsonPrimitive(true),
-                        "monthlySummaryNotificationsEnabled" to JsonPrimitive(false),
-                        "forecastRiskNotificationsEnabled" to JsonPrimitive(false),
-                        "overdueFixedCostNotificationsEnabled" to JsonPrimitive(true),
-                        "syncRecoveryNotificationsEnabled" to JsonPrimitive(false),
+                        "budgetNotificationsEnabled" to JsonPrimitive(profile.notifications.budget ?: true),
+                        "savingsContributionNotificationsEnabled" to JsonPrimitive(profile.notifications.savingsContribution ?: false),
+                        "syncErrorNotificationsEnabled" to JsonPrimitive(profile.notifications.syncError ?: true),
+                        "savingsGoalCompletionNotificationsEnabled" to JsonPrimitive(profile.notifications.goalCompletion ?: true),
+                        "automaticBookingFailureNotificationsEnabled" to JsonPrimitive(profile.notifications.bookingFailure ?: true),
+                        "monthlySummaryNotificationsEnabled" to JsonPrimitive(profile.notifications.monthlySummary ?: false),
+                        "forecastRiskNotificationsEnabled" to JsonPrimitive(profile.notifications.forecastRisk ?: false),
+                        "overdueFixedCostNotificationsEnabled" to JsonPrimitive(profile.notifications.overdueFixedCost ?: true),
+                        "syncRecoveryNotificationsEnabled" to JsonPrimitive(profile.notifications.syncRecovery ?: false),
                         "feedbackStatusNotificationsEnabled" to JsonPrimitive(false),
-                        "unusualExpenseNotificationsEnabled" to JsonPrimitive(false),
-                        "dailyDigestNotificationsEnabled" to JsonPrimitive(false),
+                        "unusualExpenseNotificationsEnabled" to JsonPrimitive(profile.notifications.unusualExpense ?: false),
+                        "dailyDigestNotificationsEnabled" to JsonPrimitive(profile.notifications.dailyDigest ?: false),
                         "appLockEnabled" to JsonPrimitive(false),
-                        "notificationQuietHoursEnabled" to JsonPrimitive(true),
-                        "notificationQuietHoursStart" to JsonPrimitive(22),
-                        "notificationQuietHoursEnd" to JsonPrimitive(7),
+                        "notificationQuietHoursEnabled" to JsonPrimitive(profile.notifications.quietEnabled ?: true),
+                        "notificationQuietHoursStart" to JsonPrimitive(profile.notifications.quietStart ?: 22),
+                        "notificationQuietHoursEnd" to JsonPrimitive(profile.notifications.quietEnd ?: 7),
                         "createdAt" to exported,
                         "updatedAt" to exported,
                     ),
@@ -498,6 +550,22 @@ object BackupCodec {
                 customHex = it.text("customAccentHex")?.takeIf(String::isNotEmpty) ?: "#007AFF",
                 // Eine unbekannte Währung der Sicherung gilt nicht; die Einstellung bleibt dann.
                 currency = Currencies.valid(it.text("currencyRawValue")),
+                notifications = BackupNotifications(
+                    budget = it.flag("budgetNotificationsEnabled"),
+                    savingsContribution = it.flag("savingsContributionNotificationsEnabled"),
+                    syncError = it.flag("syncErrorNotificationsEnabled"),
+                    goalCompletion = it.flag("savingsGoalCompletionNotificationsEnabled"),
+                    bookingFailure = it.flag("automaticBookingFailureNotificationsEnabled"),
+                    monthlySummary = it.flag("monthlySummaryNotificationsEnabled"),
+                    forecastRisk = it.flag("forecastRiskNotificationsEnabled"),
+                    overdueFixedCost = it.flag("overdueFixedCostNotificationsEnabled"),
+                    syncRecovery = it.flag("syncRecoveryNotificationsEnabled"),
+                    unusualExpense = it.flag("unusualExpenseNotificationsEnabled"),
+                    dailyDigest = it.flag("dailyDigestNotificationsEnabled"),
+                    quietEnabled = it.flag("notificationQuietHoursEnabled"),
+                    quietStart = it.integer("notificationQuietHoursStart"),
+                    quietEnd = it.integer("notificationQuietHoursEnd"),
+                ),
             )
         }
         return BackupPlan(out, receipts, profile)
