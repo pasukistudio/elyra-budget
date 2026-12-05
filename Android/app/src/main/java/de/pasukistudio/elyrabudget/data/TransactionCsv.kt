@@ -206,7 +206,10 @@ object TransactionCsv {
             val value = amount.abs().let { if (it.signum() == 0) "0" else it.stripTrailingZeros().toPlainString() }
             return "${bookedAt.atZone(zone).toLocalDate()}|${normalize(title)}|$value|${type.raw}"
         }
-        val known = existing.map { key(it.bookedAt, it.title, it.amount, it.type) }.toSet()
+        // Eine aufgerundete Buchung ist auch unter dem Betrag bekannt, der eingetippt wurde (wie iOS).
+        val known = existing.flatMap { tx ->
+            listOfNotNull(key(tx.bookedAt, tx.title, tx.amount, tx.type), tx.roundUpOriginal?.let { key(tx.bookedAt, tx.title, it, tx.type) })
+        }.toSet()
         return rows.indices.filter { key(rows[it].bookedAt, rows[it].title, rows[it].amount, rows[it].type) in known }.toSet()
     }
 

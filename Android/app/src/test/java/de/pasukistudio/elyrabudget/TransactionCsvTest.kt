@@ -6,6 +6,7 @@ import de.pasukistudio.elyrabudget.data.Snapshot
 import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.TransactionCsv
 import de.pasukistudio.elyrabudget.data.TransactionType
+import de.pasukistudio.elyrabudget.data.saveAreaOptions
 import de.pasukistudio.elyrabudget.data.Household
 import de.pasukistudio.elyrabudget.data.Budget
 import de.pasukistudio.elyrabudget.data.id
@@ -160,6 +161,25 @@ class TransactionCsvTest {
             zone,
         )
         assertEquals(setOf(0), TransactionCsv.likelyDuplicates(rows, existing, zone))
+    }
+
+    @Test
+    fun aRoundedUpBookingIsAlsoKnownByTheAmountThatWasTyped() {
+        val d = Device(FakeServer(), "me")
+        d.repo.ensureDefaultHousehold()
+        val household = d.repo.snapshot().households.first().id
+        d.repo.saveAreaOptions(household, 70, 100, true)
+        d.repo.saveTransaction(null, household, null, "Kaffee", BigDecimal("4.30"), LocalDate.of(2026, 12, 2), "", TransactionType.EXPENSE)
+        val existing = d.repo.snapshot().transactions
+        assertEquals(0, existing.single().amount.compareTo(BigDecimal("5")))
+        val rows = TransactionCsv.parse(
+            ("Datum;Titel;Betrag;Typ\n" +
+                "02.12.2026;Kaffee;4,30;Ausgabe\n" +
+                "02.12.2026;Kaffee;5,00;Ausgabe\n" +
+                "02.12.2026;Kaffee;4,40;Ausgabe\n").toByteArray(),
+            zone,
+        )
+        assertEquals(setOf(0, 1), TransactionCsv.likelyDuplicates(rows, existing, zone))
     }
 
     @Test
