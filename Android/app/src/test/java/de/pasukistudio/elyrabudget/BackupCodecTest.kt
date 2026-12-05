@@ -102,6 +102,43 @@ class BackupCodecTest {
     }
 
     @Test
+    fun notificationSettingsRoundTripAndApplyToDeviceConfig() {
+        val custom = de.pasukistudio.elyrabudget.data.BackupNotifications(
+            budget = false, savingsContribution = true, syncError = false, goalCompletion = false, bookingFailure = false,
+            monthlySummary = true, forecastRisk = true, overdueFixedCost = false, syncRecovery = true,
+            unusualExpense = true, dailyDigest = true, quietEnabled = false, quietStart = 20, quietEnd = 6,
+        )
+        val d = filled()
+        val bytes = BackupCodec.export(d.store, { null }, profile.copy(notifications = custom), zone, now)
+        val read = BackupCodec.parse(bytes, zone).profile!!
+        assertEquals(custom, read.notifications)
+        val applied = read.notifications.applyTo(de.pasukistudio.elyrabudget.notify.NotifyConfig())
+        assertEquals(false, applied.budget)
+        assertEquals(true, applied.dailyDigest)
+        assertEquals(20, applied.quietStart)
+        assertEquals(6, applied.quietEnd)
+        assertEquals(false, applied.quietEnabled)
+    }
+
+    @Test
+    fun olderBackupWithoutNotificationFieldsUsesDefaultsButKeepsSyncSwitches() {
+        val d = filled()
+        val json = String(BackupCodec.export(d.store, { null }, profile, zone, now), Charsets.UTF_8)
+        val stripped = json.lines().filterNot { l ->
+            listOf("NotificationsEnabled", "notificationQuietHours").any { it in l }
+        }.joinToString("\n")
+        val read = BackupCodec.parse(stripped.toByteArray(), zone).profile!!
+        assertEquals(de.pasukistudio.elyrabudget.data.BackupNotifications(), read.notifications)
+        val current = de.pasukistudio.elyrabudget.notify.NotifyConfig(budget = false, syncError = false, syncRecovery = true, dailyDigest = true)
+        val applied = read.notifications.applyTo(current)
+        val defaults = de.pasukistudio.elyrabudget.notify.NotifyConfig()
+        assertEquals(defaults.budget, applied.budget)
+        assertEquals(defaults.dailyDigest, applied.dailyDigest)
+        assertEquals(false, applied.syncError)
+        assertEquals(true, applied.syncRecovery)
+    }
+
+    @Test
     fun roundTripKeepsAllRowsAndReceipts() {
         val d = filled()
         val tx = d.store.all(Table.TRANSACTIONS).first()
