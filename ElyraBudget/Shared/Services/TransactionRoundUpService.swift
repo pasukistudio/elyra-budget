@@ -30,6 +30,13 @@ enum TransactionRoundUpService {
         group.updatedAt = .now
     }
 
+    /// Round-up is for expenses a person enters by hand. A booking that comes
+    /// from a fixed cost or a savings goal is left alone entirely, also one
+    /// that was rounded earlier: neither rounded again nor taken back.
+    static func isExcluded(_ transaction: Transaction) -> Bool {
+        transaction.fixedCostID != nil || transaction.savingsGoalID != nil
+    }
+
     /// Whether a booking was rounded before, so a repair may touch it.
     /// Bookings from before round-up was switched on carry neither mark.
     static func wasRoundedUp(_ transaction: Transaction) -> Bool {
@@ -47,6 +54,7 @@ enum TransactionRoundUpService {
     ) throws {
         guard let group,
               group.roundUpTransactionsEnabled,
+              !isExcluded(transaction),
               transaction.effectiveGroup === group else {
             return
         }
@@ -85,7 +93,7 @@ enum TransactionRoundUpService {
 
         // Only bookings that were rounded before are kept in line. New
         // bookings are rounded when they are saved; older ones stay untouched.
-        for transaction in transactions where wasRoundedUp(transaction) {
+        for transaction in transactions where wasRoundedUp(transaction) && !isExcluded(transaction) {
             let group = transaction.effectiveGroup
             guard let group,
                   group.roundUpTransactionsEnabled,

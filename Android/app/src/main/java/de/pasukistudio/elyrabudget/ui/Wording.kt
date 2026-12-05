@@ -40,3 +40,16 @@ internal fun budgetDeletionText(name: String): String =
 /** Zeile unter einer aufgerundeten Buchung: „Original 12,30 € · 0,70 € gespart“. */
 internal fun roundUpLine(original: java.math.BigDecimal, amount: java.math.BigDecimal, format: (java.math.BigDecimal) -> String): String =
     "Original ${format(original)} · ${format(amount - original)} gespart"
+
+/** Dialoge zu Abmelden und Konto löschen im Wortlaut der iOS-App (`AccountView`). */
+internal object AccountDialogs {
+    const val SIGN_OUT_TITLE = "Abmelden?"
+    const val SIGN_OUT_CONFIRM = "Abmelden"
+    const val SIGN_OUT_MESSAGE = "Deine Daten bleiben auf diesem Gerät. Bis du dich wieder anmeldest, wird nichts abgeglichen."
+
+    const val DELETE_TITLE = "Konto wirklich löschen?"
+    const val DELETE_CONFIRM = "Konto löschen"
+    /** Ohne den Satz zu Apple (hier gibt es keine Anmeldung mit Apple); die Daten auf dem Gerät werden hier mit entfernt. */
+    const val DELETE_MESSAGE = "Dein Konto und deine Daten auf dem Server werden gelöscht, auch die Belege. Das lässt sich nicht rückgängig machen. Die Daten auf diesem Gerät werden ebenfalls entfernt."
+    const val DELETE_FOOTER = "Geteilte Bereiche gehen an ein anderes Mitglied. Die Daten auf diesem Gerät werden entfernt."
+}

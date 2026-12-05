@@ -144,7 +144,7 @@ struct BudgetGroupEditorView: View {
                         }
                     ))
 
-                    Text("Neue Ausgaben werden auf ganze Beträge aufgerundet, zum Beispiel 4,30 auf 5,00. Die Differenz wird automatisch als freie Rücklage gespeichert. Bestehende Buchungen bleiben unverändert, auch beim Ausschalten.")
+                    Text("Neue Ausgaben werden auf ganze Beträge aufgerundet, zum Beispiel 4,30 auf 5,00. Die Differenz wird automatisch als freie Rücklage gespeichert. Gilt für Ausgaben, die du selbst einträgst. Fixkosten, Sparen und Import bleiben unverändert, ebenso bestehende Buchungen, auch beim Ausschalten.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -199,7 +199,7 @@ struct BudgetGroupEditorView: View {
                 }
                 Button("Abbrechen", role: .cancel) { }
             } message: {
-                Text("Ab jetzt werden neue Ausgaben in diesem Bereich auf ganze Beträge aufgerundet. Die jeweilige Differenz wird automatisch in einer freien Rücklage gesammelt. Bestehende Buchungen bleiben unverändert.")
+                Text("Ab jetzt werden neue Ausgaben, die du selbst einträgst, in diesem Bereich auf ganze Beträge aufgerundet. Die jeweilige Differenz wird automatisch in einer freien Rücklage gesammelt. Fixkosten, Sparen, Import und bestehende Buchungen bleiben unverändert.")
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
