@@ -923,6 +923,13 @@ fun SavingsScreen(
     }
 }
 
+/**
+ * Termine ohne Doppelte, neueste zuerst. Bewusst über `toList()`: `SortedSet.reversed()` gibt es erst ab Android 15,
+ * die App läuft ab Android 8.
+ */
+internal fun historyDates(booked: Collection<LocalDate>, scheduled: Collection<LocalDate>): List<LocalDate> =
+    (booked + scheduled).toSortedSet().toList().reversed()
+
 /** Alle gebuchten und geplanten Termine einer Fixkost, neueste zuerst. */
 @Composable
 private fun FixedCostHistoryDialog(snapshot: Snapshot, cost: de.pasukistudio.elyrabudget.data.FixedCost, onDismiss: () -> Unit) {
@@ -930,7 +937,7 @@ private fun FixedCostHistoryDialog(snapshot: Snapshot, cost: de.pasukistudio.ely
     val booked = snapshot.transactions.filter { it.fixedCostId == cost.id && it.fixedCostOccurrence != null }
         .associateBy { it.fixedCostOccurrence!! }
     val scheduled = cost.occurrences(cost.nextDue(today.plusDays(1), booked.keys) ?: today)
-    val dates = (booked.keys + scheduled).toSortedSet().reversed()
+    val dates = historyDates(booked.keys, scheduled)
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(cost.title) },

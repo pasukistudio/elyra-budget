@@ -158,7 +158,7 @@ object TransactionCsv {
 
     fun parseResult(data: ByteArray, zone: ZoneId = ZoneId.systemDefault()): CsvImportResult {
         // Eine Markierung am Dateianfang (BOM) gehört nicht zur ersten Spalte.
-        val text = decode(data).removePrefix("﻿")
+        val text = decode(data).removePrefix("\uFEFF")
         val lines = parseCsv(text)
         val header = lines.firstOrNull() ?: throw CsvImportException.missingHeader()
         val names = header.map(::normalize)
