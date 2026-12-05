@@ -87,6 +87,7 @@ fun ElyraApp(vm: AppViewModel) {
     var tab by rememberSaveable { mutableStateOf(0) }
     var showAccount by rememberSaveable { mutableStateOf(false) }
     var editor by remember { mutableStateOf<Editor?>(null) }
+    var showAreas by rememberSaveable { mutableStateOf(false) }
     var pickerOpen by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var sub by remember { mutableStateOf<String?>(null) }
@@ -174,7 +175,7 @@ fun ElyraApp(vm: AppViewModel) {
                                 DropdownMenuItem(text = { Text("„${area.name}“ bearbeiten") }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { pickerOpen = false; editor = Editor.Area(area) })
                             }
                             DropdownMenuItem(text = { Text("Neuen Bereich hinzufügen") }, leadingIcon = { Icon(Icons.Filled.Add, null) }, onClick = { pickerOpen = false; editor = Editor.Area(null) })
-                            DropdownMenuItem(text = { Text("Bereiche verwalten") }, leadingIcon = { Icon(Icons.Filled.Tune, null) }, onClick = { pickerOpen = false; showAccount = true })
+                            DropdownMenuItem(text = { Text("Bereiche verwalten") }, leadingIcon = { Icon(Icons.Filled.Tune, null) }, onClick = { pickerOpen = false; showAreas = true })
                             DropdownMenuItem(text = { Text("Einstellungen") }, leadingIcon = { Icon(Icons.Filled.Settings, null) }, onClick = { pickerOpen = false; showAccount = true })
                         }
                     }
@@ -267,6 +268,7 @@ fun ElyraApp(vm: AppViewModel) {
     }
 
     ProUpgradeSheet(vm)
+    if (showAreas) AreaManagementSheet(vm, snapshot, onEdit = { editor = Editor.Area(it) }, onClose = { showAreas = false })
 
     val close = { editor = null }
     when (val e = editor) {
@@ -274,7 +276,7 @@ fun ElyraApp(vm: AppViewModel) {
         is Editor.BudgetItem -> BudgetEditor(e, snapshot, vm.repo, close)
         is Editor.Fixed -> FixedCostEditor(e, snapshot, vm.repo, close)
         is Editor.Saving -> GoalEditor(e, snapshot, vm.repo, close)
-        is Editor.Area -> AreaEditor(e, snapshot, vm.repo, close)
+        is Editor.Area -> AreaEditor(e, snapshot, vm, close)
         is Editor.Contribution -> ContributionEditor(e, snapshot, vm.repo, close)
         is Editor.MonthlyBudget -> MonthlyBudgetEditor(e, snapshot, vm.repo, close)
         null -> Unit
