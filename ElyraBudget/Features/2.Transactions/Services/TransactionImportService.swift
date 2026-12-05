@@ -61,7 +61,7 @@ enum TransactionImportService {
 
         for values in lines.dropFirst() where !values.allSatisfy({ $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
             guard let date = date(at: dateIndex, values: values),
-                  let title = value(at: titleIndex, values: values), !title.isEmpty,
+                  let title = value(at: titleIndex, values: values).map(unprotectFromFormulaInjection), !title.isEmpty,
                   let amount = amount(at: amountIndex, values: values) else {
                 invalidRowCount += 1
                 continue
@@ -72,9 +72,9 @@ enum TransactionImportService {
                 title: title,
                 type: transactionType(at: typeIndex, values: values, amount: amount),
                 amount: abs(amount),
-                budgetName: optionalValue(at: budgetIndex, values: values),
-                groupName: optionalValue(at: groupIndex, values: values),
-                note: optionalValue(at: noteIndex, values: values) ?? ""
+                budgetName: optionalValue(at: budgetIndex, values: values).map(unprotectFromFormulaInjection),
+                groupName: optionalValue(at: groupIndex, values: values).map(unprotectFromFormulaInjection),
+                note: unprotectFromFormulaInjection(optionalValue(at: noteIndex, values: values) ?? "")
             ))
         }
 
@@ -82,6 +82,15 @@ enum TransactionImportService {
             throw invalidRowCount > 0 ? TransactionImportError.invalidRows(invalidRowCount) : TransactionImportError.missingHeader
         }
         return CSVImportResult(rows: rows, skippedCount: invalidRowCount)
+    }
+
+    /// Umkehrung von `TransactionExportService.protectFromFormulaInjection`:
+    /// das Apostroph, das der Export vor Formelzeichen setzt, fällt wieder weg.
+    nonisolated static func unprotectFromFormulaInjection(_ value: String) -> String {
+        guard value.first == "'", let second = value.dropFirst().first, "=+-@\t\r".contains(second) else {
+            return value
+        }
+        return String(value.dropFirst())
     }
 
     /// Zeilen, die einer vorhandenen Buchung gleichen: gleicher Tag, gleicher
@@ -98,7 +107,13 @@ enum TransactionImportService {
                 .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
             return "\(day.year ?? 0)-\(day.month ?? 0)-\(day.day ?? 0)|\(name)|\(abs(amount))|\(type.rawValue)"
         }
-        let known = Set(existing.map { key($0.date, $0.title, $0.amount, $0.type) })
+        // A rounded-up booking is also known by the amount that was typed in.
+        var known = Set(existing.map { key($0.date, $0.title, $0.amount, $0.type) })
+        for transaction in existing {
+            if let original = transaction.roundUpOriginalAmount {
+                known.insert(key(transaction.date, transaction.title, original, transaction.type))
+            }
+        }
         return Set(rows.filter { known.contains(key($0.date, $0.title, $0.amount, $0.type)) }.map(\.id))
     }
 
