@@ -275,7 +275,7 @@ fun ElyraApp(vm: AppViewModel) {
         is Editor.Fixed -> FixedCostEditor(e, snapshot, vm.repo, close)
         is Editor.Saving -> GoalEditor(e, snapshot, vm.repo, close)
         is Editor.Area -> AreaEditor(e, snapshot, vm.repo, close)
-        is Editor.Contribution -> ContributionEditor(e, vm.repo, close)
+        is Editor.Contribution -> ContributionEditor(e, snapshot, vm.repo, close)
         is Editor.MonthlyBudget -> MonthlyBudgetEditor(e, snapshot, vm.repo, close)
         null -> Unit
     }
