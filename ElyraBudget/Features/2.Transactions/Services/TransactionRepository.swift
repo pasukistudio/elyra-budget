@@ -55,7 +55,8 @@ struct SwiftDataTransactionRepository: TransactionRepository {
 
     func importTransactions(_ drafts: [TransactionDraft], roundUp: RoundUpContext) throws {
         for draft in drafts {
-            try insert(draft, roundUp: roundUp)
+            // Imported bookings are not rounded up.
+            try insert(draft, roundUp: roundUp, roundsUp: false)
         }
         try saveOrRollback()
     }
@@ -146,7 +147,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         // fits the old difference, so its saving leaves the reserve. With
         // round-up on, applying it below takes care of this instead.
         if amountChanged || draft.type != .expense,
-           draft.group?.roundUpTransactionsEnabled != true,
+           draft.group?.roundUpTransactionsEnabled != true || TransactionRoundUpService.isExcluded(transaction),
            let contributionID = transaction.roundUpSavingsContributionID {
             if let contribution = roundUp.contributions.first(where: { $0.id == contributionID }) {
                 modelContext.delete(contribution)
@@ -336,7 +337,12 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         }
     }
 
-    private func insert(_ draft: TransactionDraft, roundUp: RoundUpContext, createdAt: Date? = nil) throws {
+    private func insert(
+        _ draft: TransactionDraft,
+        roundUp: RoundUpContext,
+        createdAt: Date? = nil,
+        roundsUp: Bool = true
+    ) throws {
         let transaction = Transaction(
             title: draft.title,
             amount: draft.amount,
@@ -351,7 +357,9 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         transaction.receiptRecordName = receiptRecordName(for: transaction.id, draft: draft)
         if let createdAt { transaction.createdAt = createdAt }
         modelContext.insert(transaction)
-        try applyRoundUp(to: transaction, group: draft.group, roundUp: roundUp, persistImmediately: false)
+        if roundsUp {
+            try applyRoundUp(to: transaction, group: draft.group, roundUp: roundUp, persistImmediately: false)
+        }
     }
 
     private func applyRoundUp(
