@@ -165,6 +165,31 @@ extension ElyraBudgetTests {
         #expect(cost.configurationEffectiveDate == today)
     }
 
+    @Test func switchingToAutomaticBookingDoesNotBookOldOpenDates() throws {
+        let container = try befunde2Container()
+        let context = container.mainContext
+        let calendar = Calendar.autoupdatingCurrent
+        let repository = SwiftDataFixedCostRepository(modelContext: context)
+        let today = calendar.startOfDay(for: .now)
+        let anchor = calendar.date(byAdding: .month, value: -3, to: today)!
+        let draft = FixedCostDraft(
+            title: "Abo", amount: 10, frequency: .monthly, schedule: .fixedDay,
+            anchorDate: anchor, automaticBooking: false, reminderEnabled: false,
+            isPaused: false, pauseUntil: anchor, note: "", budget: nil, group: nil
+        )
+        let cost = try repository.save(draft, to: nil)
+        #expect(try repository.allTransactions().isEmpty)
+
+        var automatic = draft
+        automatic.automaticBooking = true
+        try repository.save(automatic, to: cost)
+        try repository.processAutomaticBookings(for: cost, savingsGoals: [], transactions: [])
+
+        let past = try repository.allTransactions().filter { $0.date < today }
+        #expect(past.isEmpty)
+        #expect(cost.configurationEffectiveDate == today)
+    }
+
     // MARK: F4 Sparziel-Editor
 
     @Test func savingsRepositoryRoundsAmountsToCents() throws {
