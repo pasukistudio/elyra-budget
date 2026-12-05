@@ -391,8 +391,10 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
     var reminder by remember { mutableStateOf(existing?.reminderEnabled ?: true) }
     var paused by remember { mutableStateOf(existing?.isPaused ?: false) }
     var pauseUntil by remember { mutableStateOf(existing?.pauseUntil ?: LocalDate.now()) }
+    var goalEditor by remember { mutableStateOf<Editor.Saving?>(null) }
     val value = parseAmount(amount)
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    goalEditor?.let { GoalEditor(it, snapshot, repo) { goalEditor = null } }
     EditorPage(
         title = "Fixkosten",
         onClose = onClose,
@@ -403,12 +405,12 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
         },
         onDelete = existing?.let { { repo.deleteFixedCost(it.id); onClose() } },
         deleteTitle = "Fixkosten löschen",
-        deleteText = "Die Fixkosten werden gelöscht. Bereits gebuchte Zahlungen bleiben.",
+        deleteText = fixedCostDeletionText(existing?.title.orEmpty()),
     ) {
         FormSection("Grunddaten") {
             FormTextField(title, { title = it }, "Bezeichnung")
             FormDivider()
-            AmountFormRow("Betrag", amount, { amount = it })
+            BigAmount(amount) { amount = it }
         }
         FormSection("Budgetbereich", footer = if (existing != null && activeHouseholds(snapshot).size > 1) "Der Bereich lässt sich nur beim Anlegen wählen." else null) {
             Box(Modifier.padding(horizontal = 13.dp, vertical = 14.dp)) {
@@ -439,6 +441,14 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
             }
             FormDivider()
             FormTextField(note, { note = it }, "Notiz (optional)", singleLine = false)
+        }
+        if (existing != null) {
+            val linked = snapshot.goals.firstOrNull { it.fixedCostId == existing.id && !it.isArchived }
+            FormSection("Sparen", footer = if (linked == null) "Aus dieser Fixkostenposition wird ein vorausgefülltes Sparziel erstellt." else null) {
+                FormRow(if (linked != null) "Sparziel bearbeiten" else "Sparziel anlegen", onClick = {
+                    goalEditor = Editor.Saving(linked, existing.householdId, fromFixed = if (linked == null) existing else null)
+                }) { Icon(Icons2.of("banknote"), null, tint = MaterialTheme.colorScheme.primary) }
+            }
         }
         FormSection("Pause") {
             FormRow("Fixkosten pausieren") { Switch(checked = paused, onCheckedChange = { paused = it }) }
