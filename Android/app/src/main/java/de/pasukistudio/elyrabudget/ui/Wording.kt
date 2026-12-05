@@ -21,9 +21,9 @@ internal fun goalDeletionText(name: String, reserve: Boolean): String =
 internal fun firstContributionText(reserve: Boolean): String =
     "Füge die erste Einzahlung für ${if (reserve) "diese Rücklage" else "dieses Sparziel"} hinzu."
 
-/** Was beim Löschen einer Fixkosten-Buchung passiert: Automatik bucht nicht neu, von Hand wird sie wieder fällig. */
+/** Was beim Löschen einer Fixkosten-Buchung mit dem Termin passiert: Automatik bucht nicht neu, von Hand wird er wieder fällig. */
 internal fun fixedCostBookingDeletionText(automatic: Boolean): String =
-    if (automatic) "Diese Fixkosten-Buchung wird nicht erneut gebucht." else "Diese Buchung wird gelöscht; die Fixkosten werden wieder fällig."
+    if (automatic) "Der Termin wird nicht erneut gebucht." else "Die Fixkosten werden wieder fällig."
 
 /** Löschhinweis für eine Buchung; nennt, was mit ihr geht (iOS `DeletionMessage.transaction`). */
 internal fun transactionDeletionText(title: String, hasReceipt: Boolean, hasLinkedContribution: Boolean): String {
