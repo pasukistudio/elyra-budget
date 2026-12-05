@@ -82,6 +82,7 @@ private fun AccountDetailScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (E
     var sharingArea by remember { mutableStateOf<String?>(null) }
     var joining by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var confirmSignOut by remember { mutableStateOf(false) }
     val authError by vm.authError.collectAsState()
 
     SettingsPage("Konto", onBack) {
@@ -172,9 +173,9 @@ private fun AccountDetailScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (E
                     SettingsAction(Icons.Filled.GroupAdd, "Bereich beitreten") { joining = true }
                 }
                 FormCard {
-                    SettingsAction(Icons.AutoMirrored.Filled.Logout, "Abmelden") { vm.signOut() }
+                    SettingsAction(Icons.AutoMirrored.Filled.Logout, "Abmelden") { confirmSignOut = true }
                 }
-                FormSection(null, footer = "Geteilte Bereiche gehen an ein anderes Mitglied. Die Daten auf diesem Gerät bleiben.") {
+                FormSection(null, footer = AccountDialogs.DELETE_FOOTER) {
                     SettingsAction(Icons.Filled.Delete, "Konto löschen", tint = MaterialTheme.colorScheme.error) { confirmDelete = true }
                 }
                 info?.let { Text(it, modifier = Modifier.padding(horizontal = 17.dp)) }
@@ -200,16 +201,27 @@ private fun AccountDetailScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (E
     snapshot.household(sharingArea)?.let { SharingSheet(vm, it, onClose = { sharingArea = null }, onLeft = { vm.selectedHousehold.value = null }) }
     if (joining) JoinSheet(vm) { joining = false }
 
+    if (confirmSignOut) {
+        AlertDialog(
+            onDismissRequest = { confirmSignOut = false },
+            title = { Text(AccountDialogs.SIGN_OUT_TITLE) },
+            text = { Text(AccountDialogs.SIGN_OUT_MESSAGE) },
+            confirmButton = {
+                TextButton(onClick = { confirmSignOut = false; vm.signOut() }) { Text(AccountDialogs.SIGN_OUT_CONFIRM, color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("Abbrechen") } },
+        )
+    }
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Konto löschen?") },
-            text = { Text("Dein Konto und alle Bereiche, die nur dir gehören, werden auf dem Server unwiderruflich gelöscht. Geteilte Bereiche gehen an das dienstälteste Mitglied. Die Daten auf diesem Gerät werden ebenfalls entfernt. Wer sich mit Apple angemeldet hat, beendet die Verbindung zusätzlich in den Apple-ID-Einstellungen.") },
+            title = { Text(AccountDialogs.DELETE_TITLE) },
+            text = { Text(AccountDialogs.DELETE_MESSAGE) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     vm.deleteAccount { result -> result.onFailure { error = it.message } }
-                }) { Text("Endgültig löschen", color = MaterialTheme.colorScheme.error) }
+                }) { Text(AccountDialogs.DELETE_CONFIRM, color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") } },
         )
