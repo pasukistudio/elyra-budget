@@ -127,7 +127,7 @@ fun ElyraApp(vm: AppViewModel) {
             subId == "stats" -> StatisticsScreen(vm, snapshot, selected, month) { sub = null }
             subId == "archive" || subId == "archive-budgets" -> ArchiveScreen(snapshot, vm.repo, { sub = null }, budgetsOnly = subId == "archive-budgets")
             subId.startsWith("goal:") -> GoalDetailScreen(vm, snapshot, subId.removePrefix("goal:"), { editor = it }, { sub = null })
-            openBudget != null -> BudgetDetailScreen(snapshot, openBudget, month, { vm.month.value = it }, { editor = it }, { sub = null })
+            openBudget != null -> BudgetDetailScreen(snapshot, openBudget, month, { vm.month.value = it }, { editor = it }, { sub = null }, onDelete = { vm.deleteTransaction(it) })
             else -> sub = null
         }
     } else if (showAccount) {
@@ -225,7 +225,7 @@ fun ElyraApp(vm: AppViewModel) {
                 var drag by remember { mutableStateOf(0f) }
                 Box(
                     Modifier.weight(1f).fillMaxWidth().pointerInput(tab, month) {
-                        if (tab <= 2) detectHorizontalDragGestures(
+                        if (tab == 0) detectHorizontalDragGestures(
                             onDragStart = { drag = 0f },
                             onDragEnd = {
                                 if (drag > 160f) vm.month.value = month.minusMonths(1)

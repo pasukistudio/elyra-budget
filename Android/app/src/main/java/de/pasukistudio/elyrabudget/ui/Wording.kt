@@ -125,3 +125,16 @@ internal data class RoundUpSavings(val month: java.math.BigDecimal, val total: j
         }
     }
 }
+
+/** Texte und Zahlen der Übersicht und des Budget-Details wie in iOS. */
+internal object OverviewTexts {
+    /** So viele letzte Buchungen zeigt die Übersicht (iOS `prefix(4)`). */
+    const val RECENT_COUNT = 4
+    const val BUDGET_EXPENSES = "Ausgaben"
+    const val BUDGET_BOOKINGS = "Buchungen"
+    const val BUDGET_NO_BOOKINGS = "Keine Buchungen in diesem Monat"
+
+    /** Ohne Monatslimit zeigt die Karte, was ausgegeben wurde, nicht einen negativen Rest. */
+    fun headline(limit: java.math.BigDecimal, available: java.math.BigDecimal, used: java.math.BigDecimal): Pair<java.math.BigDecimal, String> =
+        if (limit.signum() > 0) available to "verfügbar in diesem Monat" else used to "ausgegeben in diesem Monat"
+}
