@@ -78,6 +78,7 @@ import de.pasukistudio.elyrabudget.data.TransactionPdf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import de.pasukistudio.elyrabudget.sync.AccountSwitch
 import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
@@ -457,6 +458,12 @@ fun DataTransferSection(vm: AppViewModel) {
         SettingsAction(Icons.Filled.FileUpload, "Backup exportieren") { saver.launch(BackupCodec.DEFAULT_FILENAME) }
         FormDivider()
         SettingsAction(Icons.Filled.FileDownload, "Backup importieren") { opener.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) }
+        // Die Sicherung vor dem Zurücksetzen (Kontowechsel) bleibt auf dem Gerät und lässt sich hier noch einmal ablegen.
+        val latest = remember { AccountSwitch.latestBackup(File(context.filesDir, "Sicherungen")) }
+        if (latest != null) {
+            FormDivider()
+            SettingsAction(Icons.Filled.FileUpload, "Letzte Sicherung teilen") { shareBackup(context, latest) }
+        }
     }
 
     pending?.let { plan ->
