@@ -21,7 +21,7 @@ import de.pasukistudio.elyrabudget.data.str
 object AccountTakeover {
     /** Wohin die Belegdateien beim Umbenennen gehen. */
     interface ReceiptWriter : ReceiptFiles {
-        fun write(path: String, data: ByteArray)
+        override fun write(path: String, data: ByteArray)
     }
 
     /**

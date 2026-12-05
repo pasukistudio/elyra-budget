@@ -43,3 +43,49 @@ class AreaManagementTest {
         assertEquals(false, repo.snapshot().households.single().isArchived)
     }
 }
+
+class AreaDeletionOrderTest {
+    private fun run(
+        notedSupported: Boolean, allowed: Boolean = true, filesFail: Boolean = false, log: MutableList<String>,
+    ) = kotlinx.coroutines.runBlocking {
+        de.pasukistudio.elyrabudget.sync.AreaDeletionOrder.run(
+            deleteNoted = { log += "noted"; notedSupported },
+            mayDelete = { log += "may"; allowed },
+            deleteFiles = { log += "files"; if (filesFail) throw java.io.IOException("offline") },
+            deleteArea = { log += "area" },
+            finish = { log += "finish" },
+        )
+    }
+
+    @org.junit.Test
+    fun theAreaGoesFirstWhenTheServerNotesTheFiles() {
+        val log = mutableListOf<String>()
+        run(notedSupported = true, log = log)
+        org.junit.Assert.assertEquals(listOf("noted", "files", "finish"), log)
+    }
+
+    @org.junit.Test
+    fun aFailingFileDeletionLeavesTheAreaDeleted() {
+        val log = mutableListOf<String>()
+        run(notedSupported = true, filesFail = true, log = log)
+        org.junit.Assert.assertEquals(listOf("noted", "files"), log)
+    }
+
+    @org.junit.Test
+    fun anOlderServerRemovesTheFilesBeforeTheArea() {
+        val log = mutableListOf<String>()
+        run(notedSupported = false, log = log)
+        org.junit.Assert.assertEquals(listOf("noted", "may", "files", "area"), log)
+    }
+
+    @org.junit.Test
+    fun anOlderServerAsksForPermissionFirst() {
+        val log = mutableListOf<String>()
+        try {
+            run(notedSupported = false, allowed = false, log = log)
+            org.junit.Assert.fail()
+        } catch (_: de.pasukistudio.elyrabudget.sync.AreaOwnershipError) {
+        }
+        org.junit.Assert.assertEquals(listOf("noted", "may"), log)
+    }
+}

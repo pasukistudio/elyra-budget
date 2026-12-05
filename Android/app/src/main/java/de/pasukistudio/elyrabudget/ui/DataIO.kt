@@ -438,6 +438,8 @@ fun DataTransferSection(vm: AppViewModel) {
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
+                    // Belege, die nur auf dem Server liegen, kommen vorher aufs Gerät.
+                    kotlinx.coroutines.runBlocking { vm.ensureReceiptsLocal() }
                     val data = service.export()
                     (context.contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("Datei nicht schreibbar")).use { it.write(data) }
                 }

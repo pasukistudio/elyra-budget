@@ -69,6 +69,17 @@ class SharedCasesTest {
         else assertEquals(label, 0, BigDecimal(want).compareTo(actual ?: BigDecimal("-999")))
     }
 
+    // MARK: Rücklagen-IDs
+
+    @Test
+    fun roundUpContributionIds() {
+        for (case in load("roundup-ids")) {
+            val want = case.expected.jsonObject.text("contributionID")!!
+            val got = DeterministicId.roundUpContribution(case.input.text("transactionID")!!).uppercase()
+            assertEquals(case.name, want, got)
+        }
+    }
+
     // MARK: Aufrunden
 
     @Test

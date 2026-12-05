@@ -55,4 +55,31 @@ extension ElyraBudgetTests {
         #expect(result.rows.count == 2)
         #expect(result.skippedCount == 1)
     }
+
+    @Test func csvImportReadsWindowsLineEndings() throws {
+        let result = try importCSV("Datum;Titel;Betrag\r\n05.01.2026;Miete;-850,00\r\n06.01.2026;Gehalt;2000,00\r\n")
+        #expect(result.rows.count == 2)
+        #expect(result.skippedCount == 0)
+        #expect(result.rows[0].title == "Miete")
+        #expect(result.rows[1].amount == 2000)
+    }
+
+    @Test func csvImportReadsMixedAndOldMacLineEndings() throws {
+        let mixed = try importCSV("Datum;Titel;Betrag\r\n05.01.2026;Miete;-850\n06.01.2026;Gehalt;2000\r\n07.01.2026;Kino;-12")
+        #expect(mixed.rows.map(\.title) == ["Miete", "Gehalt", "Kino"])
+        let oldMac = try importCSV("Datum;Titel;Betrag\r05.01.2026;Miete;-850\r06.01.2026;Gehalt;2000\r")
+        #expect(oldMac.rows.map(\.title) == ["Miete", "Gehalt"])
+    }
+
+    @Test func csvImportKeepsLineBreakInsideQuotedFieldWithWindowsLineEndings() throws {
+        let result = try importCSV("Datum;Titel;Betrag;Notiz\r\n05.01.2026;Miete;-850;\"Zeile 1\r\nZeile 2\"\r\n06.01.2026;Kino;-12;\r\n")
+        #expect(result.rows.count == 2)
+        #expect(result.rows[0].note == "Zeile 1\nZeile 2")
+        #expect(result.rows[1].title == "Kino")
+    }
+
+    @Test func csvSeparatorDetectionWorksWithWindowsLineEndings() {
+        #expect(TransactionImportService.detectSeparator(in: "Datum\r\n1;2;3\r\n4;5;6\r\n") == ";")
+        #expect(TransactionImportService.detectSeparator(in: "Datum,Titel\r\n1;2;3\r\n") == ",")
+    }
 }

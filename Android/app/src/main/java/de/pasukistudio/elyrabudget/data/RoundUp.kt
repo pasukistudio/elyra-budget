@@ -111,9 +111,14 @@ private class RoundUpRun(val repo: Repository, val householdId: String) {
         }
         val reserveKey = reserve()
         val note = "Aufrundung für ${tx.str("title").orEmpty()}"
+        // Dieselbe Buchung bekommt auf jedem Gerät dieselbe ID (wie iOS), so entstehen nie zwei Einzahlungen.
+        val fixedKey = DeterministicId.roundUpContribution(tx.id())
         val contributionKey = tx.str("round_up_contribution_id")?.lowercase()
-        val existing = contributionKey?.let { store.get(Table.CONTRIBUTIONS, it) }
+        val existing = contributionKey?.let { store.get(Table.CONTRIBUTIONS, it) } ?: store.get(Table.CONTRIBUTIONS, fixedKey)
         if (existing != null) {
+            if (contributionKey == null || store.get(Table.CONTRIBUTIONS, contributionKey) == null) {
+                store.get(Table.TRANSACTIONS, tx.id())?.let { store.put(Table.TRANSACTIONS, it + ("round_up_contribution_id" to F.s(existing.id()))) }
+            }
             val same = (existing.dec("amount") ?: BigDecimal.ZERO).compareTo(difference) == 0 &&
                 existing.str("booked_at") == tx.str("booked_at") && existing.str("note") == note &&
                 existing.str("savings_goal_id")?.lowercase() == reserveKey &&
@@ -129,7 +134,7 @@ private class RoundUpRun(val repo: Repository, val householdId: String) {
                 changed++
             }
         } else {
-            val id = F.key(UUID.randomUUID())
+            val id = fixedKey
             store.put(
                 Table.CONTRIBUTIONS,
                 Table.CONTRIBUTIONS.complete(

@@ -85,6 +85,8 @@ class ReceiptRefused : Exception("Der Beleg wurde nicht angenommen.")
 /** Belegdateien auf dem Gerät. */
 interface ReceiptFiles {
     fun read(path: String): ByteArray?
+    /** Legt eine vom Server geholte Datei ab; Quellen, die nur lesen, ignorieren sie. */
+    fun write(path: String, data: ByteArray) {}
 }
 
 object ReceiptPath {

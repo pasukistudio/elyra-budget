@@ -323,4 +323,15 @@ class RoundUpTest {
         repo.saveTransaction(tx, second, null, "Kaffee", BigDecimal("7"), day, "", TransactionType.EXPENSE)
         assertAmount("7", store.tx("Kaffee").dec("amount"))
     }
+
+    @Test
+    fun theDepositOfARoundedBookingHasTheSameIdOnEveryDevice() {
+        val (store, repo, household) = setup()
+        repo.saveAreaOptions(household, 70, 100, true)
+        repo.book(household, "Kaffee", "4.30")
+        val tx = store.tx("Kaffee")
+        val deposit = store.all(Table.CONTRIBUTIONS).single()
+        assertEquals(de.pasukistudio.elyrabudget.data.DeterministicId.roundUpContribution(tx["id"].toString().trim('"')), deposit["id"].toString().trim('"'))
+        assertEquals(deposit["id"].toString().trim('"'), tx.str("round_up_contribution_id")?.lowercase())
+    }
 }

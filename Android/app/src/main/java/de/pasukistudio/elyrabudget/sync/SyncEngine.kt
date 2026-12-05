@@ -77,6 +77,8 @@ class SyncEngine(
                     push(id, true, report)
                 }
                 pull(id, report)
+                // Wie in iOS kommen die Belege mit dem Abgleich aufs Gerät, nicht erst beim Öffnen.
+                fetchMissingReceipts(store, backend, files, id)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: TooManyDeletions) {
@@ -431,6 +433,30 @@ class SyncEngine(
 
     companion object {
         private val json = Json
+
+        /**
+         * Holt die Belege der Buchungen, die auf dem Gerät fehlen (alle Bereiche, wenn [household]
+         * null ist). Eine Datei, die der Server nicht mehr hat, wird übergangen. Bricht eine Anfrage
+         * ab (keine Verbindung), hört das Holen auf. Gibt die Zahl der Belege zurück, die nicht
+         * geholt werden konnten, weil der Server nicht antwortete.
+         */
+        suspend fun fetchMissingReceipts(
+            store: RowStore, backend: SyncBackend, files: ReceiptFiles, household: String? = null,
+        ): Int {
+            val wanted = store.all(Table.TRANSACTIONS, household).filter { !it.isDeleted() }.mapNotNull { row ->
+                row.str(ReceiptPath.COLUMN)?.takeIf { ReceiptPath.belongs(it, row.str("household_id").orEmpty(), row.id()) && files.read(it) == null }
+            }
+            for ((index, path) in wanted.withIndex()) {
+                try {
+                    backend.downloadReceipt(path)?.let { files.write(path, it) }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    return wanted.size - index
+                }
+            }
+            return 0
+        }
 
         /** Zeilen je Anfrage beim Hochladen und beim Löschen (die IDs stehen in der Anfrage). */
         const val UPLOAD_PORTION = 500

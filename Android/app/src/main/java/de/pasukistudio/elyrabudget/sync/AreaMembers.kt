@@ -151,25 +151,60 @@ class SharingApi(private val backend: SupabaseBackend) {
         }
     }
 
-    /** Löscht den Bereich im Konto: erst die Belegdateien, dann die Zeilen. */
+    /**
+     * Löscht den Bereich im Konto in der Reihenfolge von [AreaDeletionOrder]; die Belegdateien
+     * gehen über denselben Weg wie beim Löschen des Kontos (mit Fortschrittsprüfung).
+     */
     suspend fun deleteInAccount(household: String) {
         val params = buildJsonObject { put("household", JsonPrimitive(household)) }
-        val allowed = backend.call {
-            Request.Builder().url(backend.url("/rest/v1/rpc/can_delete_household")).post(backend.body(params)).build()
-        }.trim() == "true"
-        if (!allowed) throw AreaOwnershipError()
-        // Dateien verschwinden nicht mit den Zeilen, und nur Mitglieder dürfen sie löschen: also zuerst.
-        while (true) {
-            val paths = mutableListOf<String>()
-            for (folder in backend.listStorage(household)) {
-                for (file in backend.listStorage("$household/$folder")) paths += "$household/$folder/$file"
+        suspend fun rpc(name: String) = backend.call {
+            Request.Builder().url(backend.url("/rest/v1/rpc/$name")).post(backend.body(params)).build()
+        }
+        AreaDeletionOrder.run(
+            deleteNoted = {
+                try {
+                    rpc("delete_household_noted"); true
+                } catch (error: HttpFailure) {
+                    // Der Server kennt die Funktion noch nicht.
+                    if (error.code == "PGRST202") false else throw error
+                }
+            },
+            mayDelete = { rpc("can_delete_household").trim() == "true" },
+            deleteFiles = { backend.deleteReceiptsOf(household) },
+            deleteArea = { rpc("delete_household") },
+            finish = { rpc("finish_household_deletion") },
+        )
+    }
+}
+
+/**
+ * In welcher Reihenfolge ein Bereich und seine Belegdateien gehen (wie `AreaDeletionOrder` in iOS).
+ * Mit `delete_household_noted` verschwindet zuerst der Bereich, der Server merkt sich die Dateien;
+ * ein Fehler danach lässt den Bereich trotzdem gelöscht. Ein älterer Server kennt das nicht: dann
+ * zuerst die Dateien, dann der Bereich.
+ */
+object AreaDeletionOrder {
+    suspend fun run(
+        deleteNoted: suspend () -> Boolean,
+        mayDelete: suspend () -> Boolean,
+        deleteFiles: suspend () -> Unit,
+        deleteArea: suspend () -> Unit,
+        finish: suspend () -> Unit,
+    ) {
+        if (deleteNoted()) {
+            try {
+                deleteFiles()
+                finish()
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                // Der Bereich ist ohnehin weg; der Merkzettel des Servers nennt die übrigen Dateien.
             }
-            if (paths.isEmpty()) break
-            backend.deleteReceipts(paths)
+            return
         }
-        backend.call {
-            Request.Builder().url(backend.url("/rest/v1/rpc/delete_household")).post(backend.body(params)).build()
-        }
+        if (!mayDelete()) throw AreaOwnershipError()
+        deleteFiles()
+        deleteArea()
     }
 }
 
