@@ -178,18 +178,19 @@ enum AccountTakeover {
     static let backupsKept = 5
     private static let backupPrefixes = ["ElyraBudget-vor-Zuruecksetzen-", "ElyraBudget-vor-Umstellung-"]
 
-    /// Deletes the oldest of these backups beyond `count`. Only files with the
-    /// app's own names are touched. The names carry the time, so the order of
-    /// the names is the order in time.
+    /// Deletes the oldest backups beyond `count`, separately for each kind, so
+    /// resets never push out the backup made before the switch. Only files
+    /// with the app's own names are touched. The names carry the time, so the
+    /// order of the names is the order in time.
     static func pruneBackups(in directory: URL, keeping count: Int) {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
-        let backups = names
-            .filter { name in
-                name.hasSuffix(".json") && backupPrefixes.contains { name.hasPrefix($0) }
+        for prefix in backupPrefixes {
+            let backups = names
+                .filter { $0.hasSuffix(".json") && $0.hasPrefix(prefix) }
+                .sorted { stamp($0) > stamp($1) }
+            for name in backups.dropFirst(max(count, 1)) {
+                try? FileManager.default.removeItem(at: directory.appending(path: name))
             }
-            .sorted { stamp($0) > stamp($1) }
-        for name in backups.dropFirst(max(count, 1)) {
-            try? FileManager.default.removeItem(at: directory.appending(path: name))
         }
     }
 
