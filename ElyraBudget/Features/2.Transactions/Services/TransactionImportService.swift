@@ -120,6 +120,7 @@ enum TransactionImportService {
     /// Erkennt das Trennzeichen an der Kopfzeile; hat sie keines, entscheiden
     /// die ersten Zeilen mehrheitlich. Zeichen in Anführungszeichen zählen nicht.
     nonisolated static func detectSeparator(in text: String) -> Character {
+        let text = normalizingLineEndings(text)
         let candidates: [Character] = [";", ",", "\t"]
         var lineCounts: [[Character: Int]] = [[:]]
         var quoted = false
@@ -147,7 +148,26 @@ enum TransactionImportService {
         return best(total) ?? ","
     }
 
+    /// Macht aus CRLF und einzelnem CR ein LF. Swift zählt "\r\n" als *ein*
+    /// Zeichen, das weder "\n" noch "\r" ist; ohne diesen Schritt bliebe eine
+    /// Windows-Datei eine einzige Zeile.
+    nonisolated static func normalizingLineEndings(_ text: String) -> String {
+        var result = String.UnicodeScalarView()
+        var previousWasCR = false
+        for scalar in text.unicodeScalars {
+            if scalar == "\r" {
+                result.append("\n")
+                previousWasCR = true
+            } else {
+                if !(scalar == "\n" && previousWasCR) { result.append(scalar) }
+                previousWasCR = false
+            }
+        }
+        return String(result)
+    }
+
     private nonisolated static func parseCSV(_ text: String) -> [[String]] {
+        let text = normalizingLineEndings(text)
         let separator = detectSeparator(in: text)
         var rows: [[String]] = []
         var row: [String] = []
