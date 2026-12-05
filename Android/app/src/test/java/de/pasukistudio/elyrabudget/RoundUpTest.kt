@@ -175,7 +175,7 @@ class RoundUpTest {
     }
 
     @Test
-    fun importedExpensesAreRoundedInRoundUpAreas() {
+    fun importedExpensesAreNotRounded() {
         val (store, repo, household) = setup()
         repo.saveAreaOptions(household, 70, 100, true)
         repo.importTransactions(
@@ -189,10 +189,56 @@ class RoundUpTest {
             ),
         )
         val expense = store.tx("Bäcker")
-        assertAmount("5", expense.dec("amount"))
-        assertAmount("4.3", expense.dec("round_up_original_amount"))
-        assertEquals(1, store.all(Table.CONTRIBUTIONS).size)
+        // Aufrunden gilt nur für selbst eingetragene Ausgaben, nicht für den Import.
+        assertAmount("4.3", expense.dec("amount"))
+        assertNull(expense.str("round_up_original_amount"))
+        assertEquals(0, store.all(Table.CONTRIBUTIONS).size)
         assertAmount("100.3", store.tx("Gehalt").dec("amount"))
+    }
+
+    private fun fixedCost(repo: Repository, household: String, automatic: Boolean, amount: String = "12.30") {
+        repo.saveFixedCost(null, household, null, "Fixkost", BigDecimal(amount), de.pasukistudio.elyrabudget.data.Frequency.MONTHLY, de.pasukistudio.elyrabudget.data.Schedule.FIXED_DAY, day, automatic, "")
+    }
+
+    @Test
+    fun fixedCostBookingsAreNotRounded() {
+        val (store, repo, household) = setup()
+        repo.saveAreaOptions(household, 70, 100, true)
+        fixedCost(repo, household, automatic = true)
+        repo.processAutomaticBookings(day)
+        assertAmount("12.3", store.tx("Fixkost").dec("amount"))
+        assertNull(store.tx("Fixkost").str("round_up_original_amount"))
+        assertEquals(0, store.all(Table.CONTRIBUTIONS).size)
+
+        val manual = Pair(Repository(MemoryStore()) { java.time.ZoneId.of("Europe/Berlin") }, "")
+        manual.first.ensureDefaultHousehold()
+        val h2 = manual.first.snapshot().households.single().id
+        manual.first.saveAreaOptions(h2, 70, 100, true)
+        fixedCost(manual.first, h2, automatic = false)
+        val cost = manual.first.snapshot().fixedCosts.single()
+        manual.first.bookFixedCostNow(cost, day)
+        val booked = manual.first.snapshot().transactions.single()
+        assertAmount("12.3", booked.amount)
+    }
+
+    @Test
+    fun existingRoundedFixedCostBookingsStayUntouched() {
+        val (store, repo, household) = setup()
+        fixedCost(repo, household, automatic = true)
+        repo.processAutomaticBookings(day)
+        // Bestand aus früheren Versionen: gerundet, mit Rücklage.
+        val booking = store.tx("Fixkost")
+        store.put(
+            Table.TRANSACTIONS,
+            booking + ("amount" to de.pasukistudio.elyrabudget.data.F.n(BigDecimal("13"))) +
+                ("round_up_original_amount" to de.pasukistudio.elyrabudget.data.F.n(BigDecimal("12.3"))),
+        )
+        repo.saveAreaOptions(household, 70, 100, true)
+        val before = store.all(Table.TRANSACTIONS).map { it.toString() } to store.all(Table.CONTRIBUTIONS).size
+        assertEquals(0, repo.applyRoundUps())
+        assertEquals(before, store.all(Table.TRANSACTIONS).map { it.toString() } to store.all(Table.CONTRIBUTIONS).size)
+        assertAmount("13", store.tx("Fixkost").dec("amount"))
+        assertAmount("12.3", store.tx("Fixkost").dec("round_up_original_amount"))
     }
 
     @Test
