@@ -123,6 +123,46 @@ class SharedCasesTest {
                         if (automatic) repo.processAutomaticBookings(booked)
                         else repo.bookFixedCostNow(FixedCost.of(store.all(Table.FIXED_COSTS).single()), booked)
                     }
+                    "import" -> repo.importTransactions(
+                        listOf(
+                            de.pasukistudio.elyrabudget.data.ImportedTransaction(
+                                household, null, "Import", BigDecimal(s.text("amount")!!), booked.atStartOfDay(ZoneId.of("Europe/Berlin")).toInstant(), "", TransactionType.EXPENSE,
+                            ),
+                        ),
+                    )
+                    "legacyRoundedFixedCost" -> {
+                        // Bestand aus früheren Versionen: Fixkosten-Buchung gerundet, mit Einzahlung in die Rücklage.
+                        repo.saveFixedCost(
+                            null, household, null, "Fixkost", BigDecimal(s.text("amount")!!), Frequency.MONTHLY, Schedule.FIXED_DAY,
+                            booked, false, "",
+                        )
+                        repo.bookFixedCostNow(FixedCost.of(store.all(Table.FIXED_COSTS).single()), booked)
+                        // Das Einschalten legt die Rücklage meist schon an; sonst hier.
+                        if (store.all(Table.SAVINGS_GOALS).none { it.str("type") == "reserve" }) {
+                            repo.saveGoal(
+                                null, household, "Aufrundungs-Rücklage", true, null, null, BigDecimal.ZERO, "banknote", "#34C759",
+                                false, booked, Frequency.MONTHLY, Schedule.FIXED_DAY,
+                            )
+                        }
+                        val reserve = store.all(Table.SAVINGS_GOALS).first { it.str("type") == "reserve" }.id()
+                        val booking = store.all(Table.TRANSACTIONS).first { it.str("title") == "Fixkost" }
+                        val contribution = "00000000-0000-4000-8000-000000000001"
+                        val original = BigDecimal(s.text("amount")!!)
+                        store.put(
+                            Table.CONTRIBUTIONS,
+                            Table.CONTRIBUTIONS.columns.associateWith<String, kotlinx.serialization.json.JsonElement> { F.nul } + mapOf(
+                                "id" to F.s(contribution), "household_id" to F.s(household), "savings_goal_id" to F.s(reserve),
+                                "amount" to F.n(original.setScale(0, java.math.RoundingMode.UP) - original),
+                                "booked_at" to (booking["booked_at"] ?: F.nul), "note" to F.s("Aufrundung für Fixkost"),
+                                "automatic" to F.b(true), "transaction_id" to F.s(booking.id()),
+                            ),
+                        )
+                        store.put(
+                            Table.TRANSACTIONS,
+                            booking + ("amount" to F.n(original.setScale(0, java.math.RoundingMode.UP))) +
+                                ("round_up_original_amount" to F.n(original)) + ("round_up_contribution_id" to F.s(contribution)),
+                        )
+                    }
                     "startup" -> repo.runAutomations()
                     else -> error("Unbekannter Schritt ${s.text("action")}")
                 }
