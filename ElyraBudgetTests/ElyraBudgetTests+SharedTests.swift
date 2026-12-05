@@ -213,6 +213,14 @@ extension ElyraBudgetTests {
         }
     }
 
+    @Test func sharedRoundUpIDCases() throws {
+        try runShared("roundup-ids") { input in
+            let transaction = Transaction(title: "ID", amount: 1, type: .expense)
+            transaction.id = UUID(uuidString: input["transactionID"] as! String)!
+            return ["contributionID": TransactionRoundUpService.contributionID(for: transaction).uuidString]
+        }
+    }
+
     @Test func sharedFixedCostCases() throws {
         try runShared("fixed-costs") { input in
             let zone = sharedCalendar(input["zone"] as? String ?? "UTC")
