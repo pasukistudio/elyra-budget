@@ -128,6 +128,9 @@ class AccountSwitchTest {
         val fresh = AccountSwitch.writeBackup(dir, LocalDateTime.of(2026, 12, 3, 8, 0, 0), "{}".toByteArray())
         assertTrue("Die gerade geschriebene Sicherung bleibt", fresh.exists())
         assertEquals(5, dir.list()!!.size)
+        // Änderungszeiten setzen: Dateisysteme stempeln oft nur sekundengenau, dann wäre der Vergleich zufällig.
+        dir.listFiles()!!.forEach { it.setLastModified(1_000_000_000_000L) }
+        fresh.setLastModified(1_000_000_060_000L)
         assertEquals(fresh, AccountSwitch.latestBackup(dir))
     }
 
