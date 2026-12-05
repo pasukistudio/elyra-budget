@@ -75,22 +75,11 @@ fun NotificationSettingsRow(vm: AppViewModel, onClick: () -> Unit) {
     }
 }
 
-/** Die Seite mit Titelleiste, erreichbar über `NotificationSettingsRow`. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Die Seite mit rundem Zurück-Knopf und zentriertem Titel wie die übrigen Einstellungen, erreichbar über `NotificationSettingsRow`. */
 @Composable
 fun NotificationSettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Benachrichtigungen") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") } },
-            )
-        },
-    ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-            NotificationSettingsSection(vm)
-        }
+    de.pasukistudio.elyrabudget.ui.SettingsPage("Benachrichtigungen", onBack) {
+        NotificationSettingsSection(vm)
     }
 }
 
