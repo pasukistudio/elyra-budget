@@ -1,111 +1,193 @@
 {
-  "cases": [
+  "cases" : [
     {
-      "description": "Alte Ausgabe bleibt 4,30; die neue Fixkost-Buchung wird auf 13 gerundet",
-      "expected": [
+      "description" : "Fixkosten-Buchungen werden nicht gerundet; die alte Ausgabe bleibt 4,30",
+      "expected" : [
         {
-          "amount": "4.3",
-          "contribution": null,
-          "original": null,
-          "title": "Einkauf"
+          "amount" : "4.3",
+          "contribution" : null,
+          "original" : null,
+          "title" : "Einkauf"
         },
         {
-          "amount": "13",
-          "contribution": "0.7",
-          "original": "12.3",
-          "title": "Fixkost"
+          "amount" : "12.3",
+          "contribution" : null,
+          "original" : null,
+          "title" : "Fixkost"
         }
       ],
-      "input": {
-        "steps": [
+      "input" : {
+        "steps" : [
           {
-            "action": "create",
-            "amount": "4.30"
+            "action" : "create",
+            "amount" : "4.30"
           },
           {
-            "action": "enableRoundUp"
+            "action" : "enableRoundUp"
           },
           {
-            "action": "bookFixedCost",
-            "amount": "12.30",
-            "automatic": false
+            "action" : "bookFixedCost",
+            "amount" : "12.30",
+            "automatic" : false
           }
         ]
       },
-      "name": "Manuelle Fixkost-Buchung"
+      "name" : "Manuelle Fixkost-Buchung"
     },
     {
-      "description": "Gilt auch für automatisch gebuchte Fixkosten",
-      "expected": [
+      "description" : "Auch automatisch gebuchte Fixkosten bleiben ungerundet",
+      "expected" : [
         {
-          "amount": "4.3",
-          "contribution": null,
-          "original": null,
-          "title": "Einkauf"
+          "amount" : "4.3",
+          "contribution" : null,
+          "original" : null,
+          "title" : "Einkauf"
         },
         {
-          "amount": "13",
-          "contribution": "0.7",
-          "original": "12.3",
-          "title": "Fixkost"
+          "amount" : "12.3",
+          "contribution" : null,
+          "original" : null,
+          "title" : "Fixkost"
         }
       ],
-      "input": {
-        "steps": [
+      "input" : {
+        "steps" : [
           {
-            "action": "create",
-            "amount": "4.30"
+            "action" : "create",
+            "amount" : "4.30"
           },
           {
-            "action": "enableRoundUp"
+            "action" : "enableRoundUp"
           },
           {
-            "action": "bookFixedCost",
-            "amount": "12.30",
-            "automatic": true
+            "action" : "bookFixedCost",
+            "amount" : "12.30",
+            "automatic" : true
           }
         ]
       },
-      "name": "Automatische Fixkost-Buchung"
+      "name" : "Automatische Fixkost-Buchung"
     },
     {
-      "description": "Der Start-Lauf (alle Buchungen durchgehen) rundet alte Buchungen nicht",
-      "expected": [
+      "description" : "Der Start-Lauf rundet weder alte noch Fixkosten-Buchungen",
+      "expected" : [
         {
-          "amount": "4.3",
-          "contribution": null,
-          "original": null,
-          "title": "Einkauf"
+          "amount" : "4.3",
+          "contribution" : null,
+          "original" : null,
+          "title" : "Einkauf"
         },
         {
-          "amount": "13",
-          "contribution": "0.7",
-          "original": "12.3",
-          "title": "Fixkost"
+          "amount" : "12.3",
+          "contribution" : null,
+          "original" : null,
+          "title" : "Fixkost"
         }
       ],
-      "input": {
-        "steps": [
+      "input" : {
+        "steps" : [
           {
-            "action": "create",
-            "amount": "4.30"
+            "action" : "create",
+            "amount" : "4.30"
           },
           {
-            "action": "enableRoundUp"
+            "action" : "enableRoundUp"
           },
           {
-            "action": "bookFixedCost",
-            "amount": "12.30",
-            "automatic": false
+            "action" : "bookFixedCost",
+            "amount" : "12.30",
+            "automatic" : false
           },
           {
-            "action": "startup"
+            "action" : "startup"
           }
         ]
       },
-      "name": "Start nach dem Einschalten"
+      "name" : "Start nach dem Einschalten"
+    },
+    {
+      "description" : "Eine im Buchungseditor gespeicherte Ausgabe wird weiter gerundet",
+      "expected" : [
+        {
+          "amount" : "5",
+          "contribution" : "0.7",
+          "original" : "4.3",
+          "title" : "Einkauf"
+        }
+      ],
+      "input" : {
+        "steps" : [
+          {
+            "action" : "enableRoundUp"
+          },
+          {
+            "action" : "create",
+            "amount" : "4.30"
+          }
+        ]
+      },
+      "name" : "Manuelle Ausgabe wird gerundet"
+    },
+    {
+      "description" : "Aus dem CSV-Import kommende Ausgaben bleiben ungerundet, auch bei eingeschaltetem Aufrunden",
+      "expected" : [
+        {
+          "amount" : "4.3",
+          "contribution" : null,
+          "original" : null,
+          "title" : "Einkauf"
+        },
+        {
+          "amount" : "4.3",
+          "contribution" : null,
+          "original" : null,
+          "title" : "Import"
+        }
+      ],
+      "input" : {
+        "steps" : [
+          {
+            "action" : "create",
+            "amount" : "4.30"
+          },
+          {
+            "action" : "enableRoundUp"
+          },
+          {
+            "action" : "import",
+            "amount" : "4.30"
+          }
+        ]
+      },
+      "name" : "Import wird nicht gerundet"
+    },
+    {
+      "description" : "Eine früher gerundete Fixkosten-Buchung (13, Original 12,30, Rücklage 0,70) wird vom Start-Lauf weder zurückgeholt noch gelöscht",
+      "expected" : [
+        {
+          "amount" : "13",
+          "contribution" : "0.7",
+          "original" : "12.3",
+          "title" : "Fixkost"
+        }
+      ],
+      "input" : {
+        "steps" : [
+          {
+            "action" : "enableRoundUp"
+          },
+          {
+            "action" : "legacyRoundedFixedCost",
+            "amount" : "12.30"
+          },
+          {
+            "action" : "startup"
+          }
+        ]
+      },
+      "name" : "Gerundete Fixkosten-Buchung aus dem Bestand bleibt"
     }
   ],
-  "description": "Aufrunden, wenn es nach alten Buchungen eingeschaltet wird und Fixkosten buchen. Neue Buchungen werden gerundet, alte bleiben unberührt. Ausgabe: alle Buchungen nach Titel sortiert.",
-  "version": 1
+  "description" : "Aufrunden gilt nur für Ausgaben, die jemand selbst im Buchungseditor einträgt. Fixkosten-Buchungen (manuell und automatisch), Import und Sparbuchungen bleiben ungerundet; Bestand wird nie angefasst, auch nicht vom Start-Lauf. Ausgabe: alle Buchungen nach Titel sortiert. Schritte: create (manuell, Titel Einkauf), enableRoundUp, bookFixedCost, import (Titel Import), legacyRoundedFixedCost (schon gerundete Fixkosten-Buchung aus dem Bestand: Betrag gerundet, Original, Rücklage), startup.",
+  "version" : 1
 }
