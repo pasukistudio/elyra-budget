@@ -216,7 +216,9 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
         onSave = { if (moved) confirmingMove = true else save() },
         onDelete = existing?.let { { vm.deleteTransaction(it.id); onClose() } },
         deleteTitle = "Buchung löschen",
-        deleteText = if (existing?.fixedCostId != null) "Diese Fixkosten-Buchung wird nicht erneut gebucht." else "Diese Buchung wird gelöscht.",
+        deleteText = if (existing?.fixedCostId != null) {
+            fixedCostBookingDeletionText(existing.fixedCostAutomatic == true || snapshot.fixedCost(existing.fixedCostId)?.automatic == true)
+        } else "Diese Buchung wird gelöscht.",
     ) {
         FormCard(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(27.dp))) {
             Box(Modifier.padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 15.dp)) {
