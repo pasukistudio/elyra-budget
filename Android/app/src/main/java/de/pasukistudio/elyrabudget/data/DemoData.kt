@@ -72,7 +72,7 @@ object DemoData {
             )
             val created = repo.snapshot().goals.first { it.householdId == home && it.name == name }
             saved.forEachIndexed { index, amount ->
-                repo.addContribution(created, BigDecimal(amount), date(2, (saved.size - 1 - index).toLong()), "")
+                repo.addContribution(created, BigDecimal(amount), date(2, (saved.size - 1 - index).toLong()), "", booking = false)
             }
         }
         goal("Sommerurlaub", 2400, 200, listOf(400, 200, 250, 200))

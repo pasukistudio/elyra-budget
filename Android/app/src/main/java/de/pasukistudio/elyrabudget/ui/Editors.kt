@@ -567,7 +567,7 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
         },
         onDelete = existing?.let { { repo.deleteGoal(it.id); onClose() } },
         deleteTitle = if (reserve) "Rücklage löschen" else "Sparziel löschen",
-        deleteText = "Das Sparziel wird samt allen Einzahlungen gelöscht.",
+        deleteText = goalDeletionText(existing?.name.orEmpty(), reserve),
     ) {
         FormSection("Vorschau") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -675,27 +675,36 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
 }
 
 @Composable
-fun ContributionEditor(editor: Editor.Contribution, repo: Repository, onClose: () -> Unit) {
+fun ContributionEditor(editor: Editor.Contribution, snapshot: Snapshot, repo: Repository, onClose: () -> Unit) {
     var amount by remember { mutableStateOf("") }
     val withdraw = editor.withdrawal
     var date by remember { mutableStateOf(LocalDate.now()) }
     var note by remember { mutableStateOf("") }
+    val goal = editor.goal
+    val budgets = snapshot.budgets.filter { it.householdId == goal.householdId && !it.isArchived }
+    var budgetId by remember { mutableStateOf(goal.budgetId?.takeIf { id -> budgets.any { it.id == id } }) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val chosen = budgets.firstOrNull { it.id == budgetId }
     val value = parseAmount(amount)
     EditorPage(
         title = if (withdraw) "Auszahlung" else "Einzahlung",
         onClose = onClose,
         saveEnabled = value != null && value.signum() > 0,
         onSave = {
-            repo.addContribution(editor.goal, if (withdraw) value!!.negate() else value!!, date, note)
-            onClose()
+            if (withdraw && !repo.withdrawalAllowed(goal, value!!)) {
+                error = "Die Auszahlung darf den aktuellen Sparstand nicht überschreiten."
+            } else {
+                repo.addContribution(goal, if (withdraw) value!!.negate() else value!!, date, note, budgetId)
+                onClose()
+            }
         },
     ) {
         FormSection("Sparziel") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                SquareBadge(editor.goal.iconName, editor.goal.colorHex, 44)
+                SquareBadge(goal.iconName, goal.colorHex, 44)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(editor.goal.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Text("Bisher gespart: ${money(editor.goal.saved)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(goal.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text("Bisher gespart: ${money(goal.saved)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             FormDivider()
@@ -705,6 +714,33 @@ fun ContributionEditor(editor: Editor.Contribution, repo: Repository, onClose: (
             FormDivider()
             FormTextField(note, { note = it }, "Notiz (optional)", singleLine = false)
         }
+        FormSection(
+            null,
+            footer = if (withdraw) "Die Auszahlung wird dem ausgewählten Budget gutgeschrieben." else "Die Einzahlung wird als Ausgabe vom ausgewählten Budget erfasst.",
+        ) {
+            FormRow(if (withdraw) "Dem Budget gutschreiben" else "Vom Budget abziehen") {
+                MenuValue(
+                    listOf<Triple<String?, String, @Composable (() -> Unit)?>>(Triple(null, "Kein Budget", null)) +
+                        budgets.map { b -> Triple<String?, String, @Composable (() -> Unit)?>(b.id, b.name) { Icon(Icons2.of(b.iconName), null, tint = hex(b.colorHex), modifier = Modifier.size(20.dp)) } },
+                    budgetId,
+                    valueContent = {
+                        if (chosen != null) {
+                            Icon(Icons2.of(chosen.iconName), null, tint = hex(chosen.colorHex), modifier = Modifier.size(18.dp))
+                            Text(chosen.name, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        } else Text("Kein Budget", color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                    },
+                    onSelect = { budgetId = it },
+                )
+            }
+        }
+    }
+    error?.let { message ->
+        AlertDialog(
+            onDismissRequest = { error = null },
+            title = { Text("Nicht möglich") },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } },
+        )
     }
 }
 

@@ -407,15 +407,37 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
     }
 
     fun deleteGoal(id: String) = store.transaction {
+        val contributionIds = mutableSetOf<String>()
         for (row in store.all(Table.CONTRIBUTIONS)) {
-            if (row.str("savings_goal_id") == id) store.delete(Table.CONTRIBUTIONS, row.id())
+            if (row.str("savings_goal_id") == id) {
+                contributionIds += row.id().lowercase()
+                store.delete(Table.CONTRIBUTIONS, row.id())
+            }
+        }
+        // Die Buchungen bleiben im Verlauf, verlieren aber die Verknüpfung zum gelöschten Sparziel.
+        for (tx in store.all(Table.TRANSACTIONS)) {
+            val linked = tx.str("savings_goal_id")?.lowercase() == id.lowercase() ||
+                tx.str("savings_contribution_id")?.lowercase() in contributionIds
+            if (!linked) continue
+            store.put(
+                Table.TRANSACTIONS,
+                tx + ("savings_goal_id" to F.nul) + ("savings_goal_occurrence_date" to F.nul) + ("savings_contribution_id" to F.nul),
+            )
         }
         store.delete(Table.SAVINGS_GOALS, id)
     }
 
-    /** Eine Ein- oder Auszahlung von Hand (Auszahlung negativ). */
-    fun addContribution(goal: Goal, amount: BigDecimal, date: LocalDate, note: String) {
+    /**
+     * Eine Ein- oder Auszahlung von Hand (Auszahlung negativ). Wie in der iOS-App entsteht dazu
+     * eine verknüpfte Buchung: die Einzahlung als Ausgabe, die Auszahlung als Rückerstattung im
+     * gewählten Budget (ohne Budget bleibt sie ohne Zuordnung).
+     */
+    fun addContribution(
+        goal: Goal, amount: BigDecimal, date: LocalDate, note: String,
+        budgetId: String? = null, booking: Boolean = true,
+    ) = store.transaction {
         val id = newId()
+        val bookingId = if (booking) newId() else null
         store.put(
             Table.CONTRIBUTIONS,
             row(
@@ -428,10 +450,25 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "note" to F.s(note.trim()),
                 "automatic" to F.b(false),
                 "occurrence_date" to F.nul,
-                "transaction_id" to F.nul,
+                "transaction_id" to F.s(bookingId),
             ),
         )
+        if (bookingId != null) {
+            store.put(
+                Table.TRANSACTIONS,
+                transactionRow(
+                    bookingId, goal.householdId, budgetId?.takeIf { budgetBelongs(it, goal.householdId) }, goal.name,
+                    amount.abs(), startOfDay(date), note.trim().ifEmpty { goal.note },
+                    "type" to F.s(if (amount.signum() >= 0) "expense" else "refund"),
+                    "savings_goal_id" to F.s(goal.id),
+                    "savings_contribution_id" to F.s(id),
+                ),
+            )
+        }
     }
+
+    /** Eine Auszahlung darf den Sparstand nicht unter null bringen. */
+    fun withdrawalAllowed(goal: Goal, amount: BigDecimal): Boolean = goal.saved - amount.abs() >= BigDecimal.ZERO
 
     fun deleteContribution(id: String) = store.delete(Table.CONTRIBUTIONS, id)
 
