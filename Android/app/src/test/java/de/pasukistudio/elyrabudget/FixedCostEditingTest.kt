@@ -45,6 +45,16 @@ class FixedCostEditingTest {
     }
 
     @Test
+    fun switchingToAutomaticDoesNotBookOldOpenDates() {
+        val (repo, household, cost) = setup(automatic = false)
+        assertTrue(repo.pendingManualBookings().size >= 3)
+        repo.saveFixedCost(cost, household, cost.budgetId, cost.title, cost.amount, cost.frequency, cost.schedule, cost.anchorDate, true, cost.note, bookDue = true)
+        // Wie in iOS: Alte offene Termine werden nicht auf einmal nachgebucht, es geht ab heute weiter.
+        assertEquals(0, repo.snapshot().transactions.count { it.fixedCostId == cost.id })
+        assertTrue(repo.snapshot().fixedCosts.single().effectiveDate!! >= today)
+    }
+
+    @Test
     fun changingTheRuleCountsFromToday() {
         val (repo, household, cost) = setup(automatic = false)
         edit(repo, household, cost, "800", frequency = Frequency.YEARLY, anchor = anchor)

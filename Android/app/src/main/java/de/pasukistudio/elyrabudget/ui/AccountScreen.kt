@@ -186,7 +186,8 @@ private fun AccountDetailScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (E
             }
 
             // MARK: Bereiche
-            Group("Bereiche", trailing = { TextButton(onClick = { onEdit(Editor.Area(null)) }) { Text("Neu") } }) {
+            // Wie iOS erst mit Konto: Ohne Anmeldung zeigt die Seite nur die Anmeldung (Bereiche gibt es im Menü oben links).
+            if (current != null) Group("Bereiche", trailing = { TextButton(onClick = { onEdit(Editor.Area(null)) }) { Text("Neu") } }) {
                 for (household in snapshot.households) {
                     ListRow(
                         household.iconName, household.colorHex, household.name,

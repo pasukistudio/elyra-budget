@@ -76,7 +76,8 @@ fun setCurrency(code: String) {
 
 fun money(value: BigDecimal): String = Currencies.format(value, currencyCode)
 
-private val dayFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.GERMANY)
+// Wie iOS (mittleres Datumsformat, de_DE): „1. Sept. 2027“, nicht „01.09.2027“.
+private val dayFormat = DateTimeFormatter.ofPattern("d. MMM yyyy", Locale.GERMANY)
 fun day(date: LocalDate): String = dayFormat.format(date)
 
 private val monthFormat = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.GERMANY)
