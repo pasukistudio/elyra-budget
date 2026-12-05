@@ -18,6 +18,7 @@ import de.pasukistudio.elyrabudget.sync.SyncEngine
 import de.pasukistudio.elyrabudget.sync.SyncReport
 import de.pasukistudio.elyrabudget.sync.SyncState
 import de.pasukistudio.elyrabudget.sync.deleteAccountWithFiles
+import de.pasukistudio.elyrabudget.sync.leaveDeletedAccount
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -464,12 +465,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
                 val user = auth.session?.userId
-                auth.signOut()
-                user?.let { stateFile(it).delete() }
-                settings.dataOwner = null
-                store.clear()
-                receipts.clear()
-                repo.ensureDefaultHousehold()
+                // Die Daten auf dem Gerät bleiben (wie iOS); nur das Konto und sein Abgleichstand gehen.
+                leaveDeletedAccount(
+                    forgetSyncState = { user?.let { stateFile(it).delete() } },
+                    signOut = { auth.signOut() },
+                    forgetDataOwner = { settings.dataOwner = null },
+                )
                 session.value = null
                 status.value = SyncStatus()
             }.mapFailure()
