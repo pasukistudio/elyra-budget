@@ -381,7 +381,7 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
         }
         FormSection("Über Elyra Budget") {
             val appContext = androidx.compose.ui.platform.LocalContext.current
-            val build = remember { runCatching { appContext.packageManager.getPackageInfo(appContext.packageName, 0).longVersionCode }.getOrDefault(0L) }
+            val build = remember { runCatching { appContext.packageManager.getPackageInfo(appContext.packageName, 0).let { if (android.os.Build.VERSION.SDK_INT >= 28) it.longVersionCode else @Suppress("DEPRECATION") it.versionCode.toLong() } }.getOrDefault(0L) }
             FormRow("Version") { Text(ScreenTexts.versionLine(de.pasukistudio.elyrabudget.BuildConfigInfo.VERSION, build), color = grey) }
             FormDivider()
             SettingsAction(Icons.Filled.AutoAwesome, "Was ist neu") { showWhatsNew = true }
