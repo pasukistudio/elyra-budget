@@ -176,7 +176,7 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
     }
     var household by remember { mutableStateOf(existing?.householdId ?: editor.household ?: activeHouseholds(snapshot).first().id) }
     var title by remember { mutableStateOf(existing?.title.orEmpty()) }
-    var amount by remember { mutableStateOf(existing?.amount?.let(::plain).orEmpty()) }
+    var amount by remember { mutableStateOf(existing?.amount?.let(::amountText).orEmpty()) }
     var type by remember { mutableStateOf(existing?.type ?: TransactionType.EXPENSE) }
     var date by remember { mutableStateOf(existing?.date ?: LocalDate.now()) }
     var budgetId by remember { mutableStateOf(existing?.budgetId ?: editor.budgetId) }
@@ -296,7 +296,7 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
     val existing = editor.existing
     var household by remember { mutableStateOf(existing?.householdId ?: editor.household ?: activeHouseholds(snapshot).first().id) }
     var name by remember { mutableStateOf(existing?.name.orEmpty()) }
-    var limit by remember { mutableStateOf(existing?.limit?.takeIf { it.signum() > 0 }?.let(::plain).orEmpty()) }
+    var limit by remember { mutableStateOf(existing?.limit?.takeIf { it.signum() > 0 }?.let(::amountText).orEmpty()) }
     var icon by remember { mutableStateOf(existing?.iconName ?: "cart.fill") }
     var color by remember { mutableStateOf(existing?.colorHex ?: "#FF9500") }
     var includes by remember { mutableStateOf(existing?.includesFixedCosts ?: true) }
@@ -334,7 +334,7 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
             FormDivider()
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                    FormTextField(limit, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) limit = t }, "Kein Limit", keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
+                    FormTextField(limit, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) limit = normalizeAmountInput(t) }, "Kein Limit", keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
                 }
                 Text(Currencies.symbol(LocalCurrency.current), Modifier.padding(end = 17.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -381,7 +381,7 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
     val existing = editor.existing
     var household by remember { mutableStateOf(existing?.householdId ?: editor.household ?: activeHouseholds(snapshot).first().id) }
     var title by remember { mutableStateOf(existing?.title.orEmpty()) }
-    var amount by remember { mutableStateOf(existing?.amount?.let(::plain).orEmpty()) }
+    var amount by remember { mutableStateOf(existing?.amount?.let(::amountText).orEmpty()) }
     var frequency by remember { mutableStateOf(existing?.frequency ?: Frequency.MONTHLY) }
     var schedule by remember { mutableStateOf(existing?.schedule ?: Schedule.FIXED_DAY) }
     var anchor by remember { mutableStateOf(existing?.anchorDate ?: LocalDate.now()) }
@@ -464,7 +464,7 @@ private fun AmountFormRow(label: String, value: String, onChange: (String) -> Un
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f).padding(start = 17.dp))
         Box(Modifier.width(90.dp)) {
-            FormTextField(value, { t -> if (isAmountInput(t)) onChange(t) }, placeholder, keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
+            FormTextField(value, { t -> if (isAmountInput(t)) onChange(normalizeAmountInput(t)) }, placeholder, keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
         }
         Text(Currencies.symbol(LocalCurrency.current), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -520,10 +520,10 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
     var household by remember { mutableStateOf(existing?.householdId ?: fixed?.householdId ?: editor.household ?: activeHouseholds(snapshot).first().id) }
     var name by remember { mutableStateOf(existing?.name ?: fixed?.title.orEmpty()) }
     val reserve = existing?.isReserve ?: editor.asReserve
-    var target by remember { mutableStateOf(existing?.targetAmount?.let(::plain) ?: fixed?.amount?.let(::plain).orEmpty()) }
+    var target by remember { mutableStateOf(existing?.targetAmount?.let(::amountText) ?: fixed?.amount?.let(::amountText).orEmpty()) }
     var hasDate by remember { mutableStateOf(existing?.targetDate != null) }
     var targetDate by remember { mutableStateOf(existing?.targetDate ?: LocalDate.now().plusYears(1)) }
-    var contribution by remember { mutableStateOf(existing?.contributionAmount?.takeIf { it.signum() > 0 }?.let(::plain) ?: fixed?.let { recommendedContribution(it) }?.let(::plain).orEmpty()) }
+    var contribution by remember { mutableStateOf(existing?.contributionAmount?.takeIf { it.signum() > 0 }?.let(::amountText) ?: fixed?.let { recommendedContribution(it) }?.let(::amountText).orEmpty()) }
     var icon by remember { mutableStateOf(existing?.iconName ?: "banknote") }
     var color by remember { mutableStateOf(existing?.colorHex ?: "#34C759") }
     var automatic by remember { mutableStateOf(existing?.automatic ?: (fixed != null)) }
@@ -665,7 +665,7 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
                 text = { Text("Zielbetrag, Monatsbetrag und automatische Buchung werden aus „${cost.title}“ übernommen.") },
                 confirmButton = {
                     TextButton(onClick = {
-                        name = cost.title; target = plain(cost.amount); contribution = plain(recommendedContribution(cost))
+                        name = cost.title; target = amountText(cost.amount); contribution = amountText(recommendedContribution(cost))
                         automatic = true; frequency = Frequency.MONTHLY; schedule = Schedule.FIXED_DAY; anchor = LocalDate.now()
                         prefillFrom = null
                     }) { Text("Daten übernehmen") }
@@ -754,8 +754,8 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, repo: Repository, onClos
     val month = editor.month ?: java.time.YearMonth.now()
     val currentOverride = existing?.let { snapshot.allocations[it.id to month] }
     var name by remember { mutableStateOf(existing?.name.orEmpty()) }
-    var budget by remember { mutableStateOf(existing?.standardMonthlyBudget?.takeIf { it.signum() > 0 }?.let(::plain).orEmpty()) }
-    var override by remember { mutableStateOf(currentOverride?.let(::plain).orEmpty()) }
+    var budget by remember { mutableStateOf(existing?.standardMonthlyBudget?.takeIf { it.signum() > 0 }?.let(::amountText).orEmpty()) }
+    var override by remember { mutableStateOf(currentOverride?.let(::amountText).orEmpty()) }
     var icon by remember { mutableStateOf(existing?.iconName ?: "person.2.fill") }
     var color by remember { mutableStateOf(existing?.colorHex ?: Repository.BRAND_HEX) }
     var green by remember { mutableStateOf(existing?.greenThreshold ?: 70) }
@@ -784,7 +784,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, repo: Repository, onClos
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 17.dp, end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Jeden Monat automatisch", Modifier.weight(1f))
                 Box(Modifier.width(160.dp)) {
-                    FormTextField(budget, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) budget = t }, "Kein Kontingent", keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
+                    FormTextField(budget, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) budget = normalizeAmountInput(t) }, "Kein Kontingent", keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
                 }
                 Text("€", color = grey)
             }
@@ -794,7 +794,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, repo: Repository, onClos
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 17.dp, end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Individueller Betrag für ${monthTitle(month)}", Modifier.weight(1f))
                     Box(Modifier.width(130.dp)) {
-                        FormTextField(override, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) override = t }, "Standard", keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
+                        FormTextField(override, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) override = normalizeAmountInput(t) }, "Standard", keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
                     }
                     Text("€", color = grey)
                 }
@@ -850,7 +850,7 @@ private fun StepperRow(label: String, value: String, tint: androidx.compose.ui.g
 @Composable
 fun MonthlyBudgetEditor(editor: Editor.MonthlyBudget, snapshot: Snapshot, repo: Repository, onClose: () -> Unit) {
     val current = snapshot.allocations[editor.household.id to editor.month]
-    var amount by remember { mutableStateOf(current?.let(::plain).orEmpty()) }
+    var amount by remember { mutableStateOf(current?.let(::amountText).orEmpty()) }
     EditorScaffold(
         title = "Budget für ${monthTitle(editor.month)}",
         onClose = onClose,

@@ -116,9 +116,12 @@ class RecurringAndPdfTest {
         assertEquals("Elyra Budget – Buchungen", lines[0].text)
         assertEquals(20f, lines[0].size)
         assertEquals("Dezember 2026", lines[1].text)
-        assertEquals("Einnahmen: 100,00 EUR    Ausgaben: 3,50 EUR", lines[2].text)
-        assertEquals("01.12.2026   Gehalt   Einnahme   100,00 EUR", lines[3].text)
+        assertEquals("Einnahmen: 100,00\u00a0€    Ausgaben: 3,50\u00a0€", lines[2].text)
+        assertEquals("01.12.2026   Gehalt   Einnahme   100,00\u00a0€", lines[3].text)
         assertEquals(6, lines.size)
+
+        val large = TransactionPdf.layout(listOf(tx("Auto", "1234.5", LocalDate.of(2026, 12, 2))), "Dezember 2026", zone)[0]
+        assertEquals("02.12.2026   Auto   Ausgabe   1.234,50\u00a0€", large[3].text)
 
         val many = (1..120).map { tx("B$it", "1", LocalDate.of(2026, 12, 1)) }
         val paged = TransactionPdf.layout(many, "Dezember 2026", zone)

@@ -86,6 +86,19 @@ fun parseAmount(text: String): BigDecimal? =
 
 fun plain(value: BigDecimal): String = value.stripTrailingZeros().toPlainString().replace('.', ',')
 
+/** Ein Betrag zum Bearbeiten: immer zwei Nachkommastellen mit Komma („48,60“), wie in der iOS-App. */
+fun amountText(value: BigDecimal): String = value.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString().replace('.', ',')
+
+/** Beim Tippen zählt der Punkt als Komma, damit das Feld nur ein Dezimalzeichen zeigt. */
+fun normalizeAmountInput(text: String): String = text.replace('.', ',')
+
+/** Anteil in ganzen Prozent, gerundet statt abgeschnitten. */
+fun percentOf(part: Double, total: Double): Int = if (total <= 0.0) 0 else Math.round(part / total * 100).toInt()
+
+/** „% verwendet“ einer Budgetkarte: von 0 bis 100, auch bei Überziehung oder Rückerstattung. */
+fun usedPercent(usage: BigDecimal, limit: BigDecimal): Int =
+    if (limit.signum() <= 0) 0 else percentOf(usage.toDouble(), limit.toDouble()).coerceIn(0, 100)
+
 // MARK: - Symbole
 
 /** SF-Symbol-Namen aus der iOS-App, soweit sie hier eine Entsprechung haben. */
@@ -247,7 +260,7 @@ fun StatusBar(progress: Double, orangeFrom: Double, redFrom: Double, modifier: M
 fun AmountField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
     OutlinedTextField(
         value = value,
-        onValueChange = { text -> if (text.all { it.isDigit() || it == ',' || it == '.' }) onChange(text) },
+        onValueChange = { text -> if (text.all { it.isDigit() || it == ',' || it == '.' }) onChange(normalizeAmountInput(text)) },
         label = { Text(label) },
         singleLine = true,
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),

@@ -193,7 +193,7 @@ fun BigAmount(text: String, onChange: (String) -> Unit) {
         Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.padding(end = 4.dp)) {
             if (text.isEmpty()) Text("0,00", style = style, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
             BasicTextField(
-                text, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) onChange(t) }, textStyle = style, singleLine = true,
+                text, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) onChange(normalizeAmountInput(t)) }, textStyle = style, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 modifier = Modifier.width((maxOf(text.length, 1) * size.value * 0.58f + 18f).coerceIn(82f, 300f).dp),
             )
