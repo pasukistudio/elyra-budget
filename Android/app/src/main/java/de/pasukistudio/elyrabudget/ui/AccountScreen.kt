@@ -379,7 +379,9 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
             LinkRow(Icons.Filled.Description, "Nutzungsbedingungen", "https://play.google.com/about/play-terms/")
         }
         FormSection("Über Elyra Budget") {
-            FormRow("Version") { Text(de.pasukistudio.elyrabudget.BuildConfigInfo.VERSION, color = grey) }
+            val appContext = androidx.compose.ui.platform.LocalContext.current
+            val build = remember { runCatching { appContext.packageManager.getPackageInfo(appContext.packageName, 0).longVersionCode }.getOrDefault(0L) }
+            FormRow("Version") { Text(ScreenTexts.versionLine(de.pasukistudio.elyrabudget.BuildConfigInfo.VERSION, build), color = grey) }
             FormDivider()
             SettingsAction(Icons.Filled.AutoAwesome, "Was ist neu") { showWhatsNew = true }
             FormDivider()

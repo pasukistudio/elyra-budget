@@ -231,7 +231,7 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
                 Segmented(TransactionType.entries.map { it to it.title }, type, { type = it })
             }
             FormDivider()
-            BigAmount(amount) { amount = it }
+            BigAmount(amount, autoFocus = existing == null) { amount = it }
         }
         if (missing.isNotEmpty()) {
             Text(
@@ -564,7 +564,7 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
     EditorPage(
-        title = if (existing == null) (if (reserve) "Neue freie Rücklage" else "Neues Sparziel") else (if (reserve) "Rücklage bearbeiten" else "Sparziel bearbeiten"),
+        title = ScreenTexts.goalEditorTitle(reserve),
         onClose = onClose,
         saveEnabled = name.isNotBlank() && (reserve || (targetValue != null && targetValue.signum() > 0)),
         onSave = {
@@ -584,6 +584,7 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
             }
         },
         onDelete = existing?.let { { repo.deleteGoal(it.id); onClose() } },
+        busy = saving,
         deleteTitle = if (reserve) "Rücklage löschen" else "Sparziel löschen",
         deleteText = goalDeletionText(existing?.name.orEmpty(), reserve),
     ) {
@@ -603,7 +604,7 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
                 }
             }
         }
-        FormSection(if (reserve) "Freie Rücklage" else "Sparziel", footer = if (reserve) "Eine freie Rücklage hat keinen festen Zielbetrag." else if (targetValue == null || targetValue.signum() <= 0) "Ein Sparziel benötigt einen Zielbetrag." else null) {
+        FormSection(if (reserve) "Freie Rücklage" else "Sparziel", footer = ScreenTexts.goalFootnote(reserve)) {
             FormTextField(name, { name = it }, "Bezeichnung")
             if (!reserve) {
                 FormDivider()
@@ -828,7 +829,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
                 else Text("Aktuell wird das Standardbudget verwendet.", Modifier.padding(17.dp), style = MaterialTheme.typography.bodySmall, color = grey)
             }
         }
-        FormSection("Budgetstatus", footer = "Die Farben der Budgetkarte zeigen, wie viel dieses Bereichs bereits verwendet wurde.") {
+        FormSection("Budgetstatus", footer = ScreenTexts.budgetStatusFootnote(green, orange)) {
             StepperRow("Grün bis", "$green %", Ios.green(), { green = (green - 1).coerceAtLeast(1) }, { green = (green + 1).coerceAtMost(orange - 1) })
             FormDivider()
             StepperRow("Orange bis", "$orange %", Ios.orange(), { orange = (orange - 1).coerceAtLeast(green + 1) }, { orange += 1 })
@@ -837,7 +838,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
         }
         FormSection("Automatisches Sparen") {
             FormRow("Buchungen aufrunden") { Switch(checked = roundUp, onCheckedChange = { if (it) confirmRoundUp = true else roundUp = false }) }
-            Text("Neue Ausgaben werden auf den nächsten vollen Betrag aufgerundet. Bestehende Buchungen bleiben unverändert. Die Differenz wird automatisch als freie Rücklage gespeichert. Gilt für Ausgaben, die du selbst einträgst. Fixkosten, Sparen und Import bleiben unverändert.", Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
+            Text(ScreenTexts.ROUND_UP_FOOTNOTE, Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
         }
         FormSection("Darstellung") {
             Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

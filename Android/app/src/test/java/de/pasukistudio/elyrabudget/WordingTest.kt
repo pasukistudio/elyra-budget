@@ -73,3 +73,30 @@ class AccountDialogsTest {
         org.junit.Assert.assertFalse(de.pasukistudio.elyrabudget.ui.AccountDialogs.DELETE_MESSAGE.contains("entfernt"))
     }
 }
+
+class ScreenTextsTest {
+    private val texts = de.pasukistudio.elyrabudget.ui.ScreenTexts
+
+    @org.junit.Test
+    fun wordsMatchTheIosApp() {
+        org.junit.Assert.assertEquals("Export nicht möglich", texts.EXPORT_ERROR_TITLE)
+        org.junit.Assert.assertEquals("CSV-Import nicht möglich", texts.IMPORT_ERROR_TITLE)
+        org.junit.Assert.assertEquals("1.6.2 (Build 2)", texts.versionLine("1.6.2", 2))
+        org.junit.Assert.assertEquals("Die Budgetkarte ist bis 70 % des Budgets grün, bis 100 % orange und darüber rot.", texts.budgetStatusFootnote(70, 100))
+        org.junit.Assert.assertTrue(texts.ROUND_UP_FOOTNOTE.startsWith("Neue Ausgaben werden auf ganze Beträge aufgerundet, zum Beispiel 4,30 auf 5,00."))
+        org.junit.Assert.assertTrue(texts.ROUND_UP_FOOTNOTE.endsWith("auch beim Ausschalten."))
+    }
+
+    @org.junit.Test
+    fun savingsEditorUsesTheSameShortTitleAndAlwaysShowsItsFootnote() {
+        org.junit.Assert.assertEquals("Sparziel", texts.goalEditorTitle(false))
+        org.junit.Assert.assertEquals("Rücklage", texts.goalEditorTitle(true))
+        org.junit.Assert.assertEquals("Ein Sparziel benötigt einen Zielbetrag.", texts.goalFootnote(false))
+        org.junit.Assert.assertEquals("Eine freie Rücklage hat keinen festen Zielbetrag.", texts.goalFootnote(true))
+    }
+
+    @org.junit.Test
+    fun tealIsTheIosBrandColour() {
+        org.junit.Assert.assertEquals("#00C7BE", de.pasukistudio.elyrabudget.ui.Presets.all.toMap()["teal"])
+    }
+}

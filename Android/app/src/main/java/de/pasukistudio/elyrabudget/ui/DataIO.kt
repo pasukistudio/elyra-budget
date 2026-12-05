@@ -151,7 +151,7 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
         scope.launch {
             val result = withContext(Dispatchers.IO) { runCatching { TransactionCsv.parseResult(readBytes(context, uri)) } }
             result.onSuccess { importResult = it }.onFailure {
-                failure = "CSV importieren" to (if (it is CsvImportException) it.message.orEmpty() else "Die CSV-Datei konnte nicht gelesen werden.")
+                failure = ScreenTexts.IMPORT_ERROR_TITLE to (if (it is CsvImportException) it.message.orEmpty() else "Die CSV-Datei konnte nicht gelesen werden.")
             }
         }
     }
@@ -176,8 +176,8 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
                             context, TransactionCsv.fileName(month, if (pdf) "pdf" else "csv"), it,
                             if (pdf) "application/pdf" else "text/csv",
                         )
-                    }.onFailure { failure = "Export" to "Die Exportdatei konnte nicht erstellt werden." }
-                }.onFailure { failure = "Export" to "Die Exportdatei konnte nicht erstellt werden." }
+                    }.onFailure { failure = ScreenTexts.EXPORT_ERROR_TITLE to "Die Exportdatei konnte nicht erstellt werden." }
+                }.onFailure { failure = ScreenTexts.EXPORT_ERROR_TITLE to "Die Exportdatei konnte nicht erstellt werden." }
             }
         }
     }
@@ -220,11 +220,11 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
                 val household = selected ?: snapshot.households.firstOrNull { !it.isArchived }?.id
                 if (household == null) {
                     importResult = null
-                    failure = "CSV importieren" to "Lege zuerst einen Bereich an."
+                    failure = ScreenTexts.IMPORT_ERROR_TITLE to "Lege zuerst einen Bereich an."
                 } else {
                     val result = runCatching { vm.repo.importTransactions(TransactionCsv.drafts(rows, snapshot, household)) }
                     importResult = null
-                    result.onFailure { failure = "CSV importieren" to "Die Buchungen konnten nicht gespeichert werden." }
+                    result.onFailure { failure = ScreenTexts.IMPORT_ERROR_TITLE to "Die Buchungen konnten nicht gespeichert werden." }
                 }
             },
         )

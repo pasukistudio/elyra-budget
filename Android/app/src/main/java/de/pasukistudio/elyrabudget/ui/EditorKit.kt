@@ -1,5 +1,6 @@
 package de.pasukistudio.elyrabudget.ui
 
+import androidx.compose.ui.focus.focusRequester
 import de.pasukistudio.elyrabudget.data.Currencies
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -71,6 +72,7 @@ fun EditorPage(
     onDelete: (() -> Unit)? = null,
     deleteTitle: String = "Löschen",
     deleteText: String = "Wirklich löschen?",
+    busy: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     var confirm by remember { mutableStateOf(false) }
@@ -85,7 +87,7 @@ fun EditorPage(
                 Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                     BarPill("Abbrechen", true, onClose, Modifier.align(Alignment.CenterStart))
                     Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    BarPill("Speichern", saveEnabled, onSave, Modifier.align(Alignment.CenterEnd))
+                    BarPill(if (busy) "Speichert …" else "Speichern", saveEnabled && !busy, onSave, Modifier.align(Alignment.CenterEnd))
                 }
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
@@ -186,7 +188,9 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
 
 /** Betrag in der Mitte, groß, mit Währungszeichen. */
 @Composable
-fun BigAmount(text: String, onChange: (String) -> Unit) {
+fun BigAmount(text: String, autoFocus: Boolean = false, onChange: (String) -> Unit) {
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    if (autoFocus) androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val size = (36 - (maxOf(0, text.count { it.isDigit() } - 5)) * 4).coerceIn(22, 36).sp
     val style = TextStyle(fontSize = size, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.SansSerif, textAlign = TextAlign.End, color = MaterialTheme.colorScheme.onSurface)
     Row(Modifier.fillMaxWidth().heightIn(min = 84.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
@@ -195,7 +199,7 @@ fun BigAmount(text: String, onChange: (String) -> Unit) {
             BasicTextField(
                 text, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) onChange(normalizeAmountInput(t)) }, textStyle = style, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                modifier = Modifier.width((maxOf(text.length, 1) * size.value * 0.58f + 18f).coerceIn(82f, 300f).dp),
+                modifier = Modifier.width((maxOf(text.length, 1) * size.value * 0.58f + 18f).coerceIn(82f, 300f).dp).focusRequester(focus),
             )
         }
         Text(Currencies.symbol(LocalCurrency.current), fontSize = size, fontWeight = FontWeight.SemiBold, color = if (text.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f) else MaterialTheme.colorScheme.onSurface)

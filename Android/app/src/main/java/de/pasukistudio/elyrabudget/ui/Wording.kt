@@ -125,3 +125,18 @@ internal data class RoundUpSavings(val month: java.math.BigDecimal, val total: j
         }
     }
 }
+
+/** Kleine Wortlaute, wie sie die iOS-App zeigt. */
+internal object ScreenTexts {
+    const val ROUND_UP_FOOTNOTE = "Neue Ausgaben werden auf ganze Beträge aufgerundet, zum Beispiel 4,30 auf 5,00. Die Differenz wird automatisch als freie Rücklage gespeichert. Gilt für Ausgaben, die du selbst einträgst. Fixkosten, Sparen und Import bleiben unverändert, ebenso bestehende Buchungen, auch beim Ausschalten."
+    fun budgetStatusFootnote(green: Int, orange: Int) =
+        "Die Budgetkarte ist bis $green % des Budgets grün, bis $orange % orange und darüber rot."
+    const val EXPORT_ERROR_TITLE = "Export nicht möglich"
+    const val IMPORT_ERROR_TITLE = "CSV-Import nicht möglich"
+    fun versionLine(version: String, build: Long) = "$version (Build $build)"
+    /** Titel des Sparziel-Editors: iOS nennt Neu und Bearbeiten gleich. */
+    fun goalEditorTitle(reserve: Boolean) = if (reserve) "Rücklage" else "Sparziel"
+    /** Die Fußnote steht immer da, nicht erst bei fehlendem Betrag. */
+    fun goalFootnote(reserve: Boolean) =
+        if (reserve) "Eine freie Rücklage hat keinen festen Zielbetrag." else "Ein Sparziel benötigt einen Zielbetrag."
+}
