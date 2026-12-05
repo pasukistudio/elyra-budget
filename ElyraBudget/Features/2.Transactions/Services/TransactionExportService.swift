@@ -120,10 +120,6 @@ enum TransactionExportService {
         }
 
         context.beginPDFPage([kCGPDFContextMediaBox as String: pageRect] as CFDictionary)
-        defer {
-            context.endPDFPage()
-            context.closePDF()
-        }
 
         var y: CGFloat = 800
 
@@ -164,6 +160,11 @@ enum TransactionExportService {
             draw(line)
         }
 
+        // The file is only complete after the last page is ended and the PDF is
+        // closed. This has to happen before the data is returned: a `defer`
+        // would run after the (still unfinished) data was copied.
+        context.endPDFPage()
+        context.closePDF()
         return data as Data
     }
 
