@@ -106,7 +106,7 @@ fun EditorPage(
     if (confirm && onDelete != null) {
         AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text(deleteTitle) },
+            title = { Text("$deleteTitle?") },
             text = { Text(deleteText) },
             confirmButton = { TextButton(onClick = { confirm = false; onDelete() }) { Text("Löschen", color = Ios.red()) } },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("Abbrechen") } },

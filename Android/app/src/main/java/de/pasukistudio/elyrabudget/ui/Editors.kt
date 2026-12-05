@@ -852,14 +852,8 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
             FormRow("Buchungen aufrunden") { Switch(checked = roundUp, onCheckedChange = { if (it) confirmRoundUp = true else roundUp = false }) }
             Text(ScreenTexts.ROUND_UP_FOOTNOTE, Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
         }
-        FormSection("Darstellung") {
-            Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Icon", style = MaterialTheme.typography.bodyMedium, color = grey)
-                IconPicker(icon, color) { icon = it }
-            }
-            FormDivider()
-            Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { EditorColorPicker(color) { color = it } }
-        }
+        // Wie iOS: dieselbe Auswahl wie bei Budgets, erst die häufigen Symbole, dann „Weitere Icons“.
+        AppearanceSection(icon, color, { icon = it }, { color = it })
         if (existing != null) {
             val isLast = !existing.isArchived && snapshot.households.count { !it.isArchived } <= 1
             val permanent = vm.areas.isPermanent(existing.id)
