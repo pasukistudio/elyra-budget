@@ -82,6 +82,8 @@ private class RoundUpRun(val repo: Repository, val householdId: String) {
     /** Rundet eine Buchung auf `base` (den ursprünglichen Betrag) und pflegt die Einzahlung. Schreibt nur bei Änderung. */
     fun apply(tx: Row, base: BigDecimal? = null) {
         if (tx.isDeleted()) return
+        // Aufrunden gilt nur für Ausgaben, die man selbst einträgt: Buchungen aus Fixkosten bleiben, wie sie sind.
+        if (tx.str("fixed_cost_id") != null) return
         if (tx.str("type") != "expense" || tx.str("savings_goal_id") != null) {
             // Was keine gerundete Ausgabe mehr ist, verliert auch den Originalbetrag (wie in iOS).
             removeContribution(tx)
@@ -150,6 +152,7 @@ private class RoundUpRun(val repo: Repository, val householdId: String) {
  */
 internal fun Repository.roundUpSavedTransaction(id: String, previousAmount: BigDecimal?, previousOriginal: BigDecimal?) {
     val tx = store.get(Table.TRANSACTIONS, id) ?: return
+    if (tx.str("fixed_cost_id") != null) return
     val householdId = tx.str("household_id") ?: return
     val household = store.get(Table.HOUSEHOLDS, householdId) ?: return
     val amount = tx.dec("amount") ?: return
