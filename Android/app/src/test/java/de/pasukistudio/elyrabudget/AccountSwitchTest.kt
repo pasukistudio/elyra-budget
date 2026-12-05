@@ -127,3 +127,35 @@ class AccountSwitchTest {
         assertTrue(result.isFailure)
     }
 }
+
+class AccountSwitchBackAndForthTest {
+    /** Konto A abgleichen, auf B wechseln und zurück auf A: Die Bereiche von A müssen wieder kommen. */
+    @Test
+    fun returningToTheFirstAccountRestoresItsAreas() = runTest {
+        val server = FakeServer()
+        val device = Device(server, "anna")
+        device.repo.ensureDefaultHousehold()
+        val household = device.repo.snapshot().households.first().id
+        device.repo.saveTransaction(
+            null, household, null, "Miete", BigDecimal("3.50"),
+            LocalDate.of(2026, 12, 1), "", de.pasukistudio.elyrabudget.data.TransactionType.EXPENSE,
+        )
+        device.sync()
+
+        // Abmelden, mit B anmelden (leert), B abmelden, wieder mit A anmelden (leert noch einmal).
+        repeat(2) {
+            AccountSwitch.clearDevice(
+                clearStore = { device.store.clearAll() },
+                clearReceipts = { device.files.clear() },
+                forgetSyncStates = { device.state = de.pasukistudio.elyrabudget.sync.SyncState() },
+            )
+        }
+        device.sync()
+        device.repo.ensureDefaultHousehold()
+
+        val areas = device.repo.snapshot().households
+        assertTrue("Der Bereich von Anna kommt zurück", areas.any { it.id == household })
+        assertEquals("Nur ein Bereich, kein zweites „Persönlich“", 1, areas.size)
+        assertEquals(1, device.repo.snapshot().transactions.count { it.title == "Miete" })
+    }
+}

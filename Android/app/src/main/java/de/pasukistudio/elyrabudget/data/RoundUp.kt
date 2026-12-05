@@ -114,12 +114,15 @@ private class RoundUpRun(val repo: Repository, val householdId: String) {
         if (existing != null) {
             val same = (existing.dec("amount") ?: BigDecimal.ZERO).compareTo(difference) == 0 &&
                 existing.str("booked_at") == tx.str("booked_at") && existing.str("note") == note &&
-                existing.str("savings_goal_id")?.lowercase() == reserveKey
+                existing.str("savings_goal_id")?.lowercase() == reserveKey &&
+                existing.str("household_id")?.lowercase() == householdId.lowercase()
             if (!same) {
                 store.put(
                     Table.CONTRIBUTIONS,
                     existing + ("amount" to F.n(difference)) + ("booked_at" to (tx["booked_at"] ?: F.nul)) +
-                        ("note" to F.s(note)) + ("savings_goal_id" to F.s(reserveKey)),
+                        ("note" to F.s(note)) + ("savings_goal_id" to F.s(reserveKey)) +
+                        // Zieht die Buchung in einen anderen Bereich um, geht die Einzahlung mit.
+                        ("household_id" to F.s(householdId)),
                 )
                 changed++
             }

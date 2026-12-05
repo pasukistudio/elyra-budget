@@ -315,8 +315,8 @@ object NotificationPlanner {
         val threshold = (average * BigDecimal(2)).max(percentile)
         val recent = now.minusDays(3).atZone(ZoneId.systemDefault()).toInstant()
         return snapshot.transactions
-            // Ohne Anlegedatum (lokal angelegt, noch nicht abgeglichen) ist die Buchung neu.
-            .filter { regular(it) && YearMonth.from(it.date) == month && (it.createdAt ?: Instant.MAX) >= recent && absolute(it) > threshold && !isDone("unusual-expense.${it.id}") }
+            // Der Abgleich bringt kein Anlegedatum mit: Dann gilt der Buchungstag, sonst löst jede Altbuchung aus.
+            .filter { regular(it) && YearMonth.from(it.date) == month && (it.createdAt ?: it.bookedAt) >= recent && absolute(it) > threshold && !isDone("unusual-expense.${it.id}") }
             .map { t ->
                 immediate(
                     "unusual-expense-${t.id}", Channel.TRANSACTIONS, "Ungewöhnlich hohe Ausgabe",

@@ -22,6 +22,7 @@ class MemoryStore : RowStore {
     override fun put(table: Table, row: Row) { rows[table to row.id()] = row }
     override fun delete(table: Table, id: String) { rows.remove(table to id) }
     override fun <T> transaction(block: () -> T): T = block()
+    fun clearAll() = rows.clear()
 }
 
 /** Ein Server im Speicher mit Änderungszähler je Haushalt, wie `sync.sql`. */
