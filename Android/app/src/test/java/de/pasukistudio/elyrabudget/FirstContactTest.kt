@@ -1,6 +1,7 @@
 package de.pasukistudio.elyrabudget
 
 import de.pasukistudio.elyrabudget.data.Table
+import de.pasukistudio.elyrabudget.data.id
 import de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -41,6 +42,30 @@ class FirstContactTest {
         assertEquals(listOf("Essen"), snapshot.budgets.map { it.name })
         assertEquals(serverId, snapshot.budgets.single().householdId)
         assertEquals(listOf("Brot"), snapshot.transactions.map { it.title })
+        assertEquals(1, server.tables.getValue(Table.HOUSEHOLDS).size)
+    }
+
+    @Test
+    fun backupFromAnotherAccountJoinsPersonalInsteadOfDoublingIt() = runTest {
+        val server = FakeServer()
+        val phone = Device(server, "anna")
+        phone.repo.ensureDefaultHousehold()
+        val serverId = phone.repo.snapshot().households.single().id
+        phone.repo.saveTransaction(null, serverId, null, "Brot", BigDecimal("3.50"), LocalDate.of(2026, 12, 1), "", de.pasukistudio.elyrabudget.data.TransactionType.EXPENSE)
+        phone.sync()
+
+        // „Backup importieren“ aus einem anderen Konto: eigenes „Persönlich“ mit anderer Kennung.
+        phone.store.clearAll()
+        phone.repo.ensureDefaultHousehold()
+        val backupId = phone.repo.snapshot().households.single().id
+        phone.repo.saveTransaction(null, backupId, null, "Kaffee", BigDecimal("2"), LocalDate.of(2026, 12, 2), "", de.pasukistudio.elyrabudget.data.TransactionType.EXPENSE)
+
+        phone.state = de.pasukistudio.elyrabudget.sync.AccountTakeover.forgetting(phone.state, phone.store.all(Table.HOUSEHOLDS).map { it.id() }.toSet())
+        assertTrue(mergeLocalPersonalIntoAccount(phone.repo, server.backend("anna"), phone.receiptFiles))
+        phone.sync()
+
+        assertEquals(listOf(serverId), phone.repo.snapshot().households.map { it.id })
+        assertEquals(setOf("Brot", "Kaffee"), phone.repo.snapshot().transactions.map { it.title }.toSet())
         assertEquals(1, server.tables.getValue(Table.HOUSEHOLDS).size)
     }
 
