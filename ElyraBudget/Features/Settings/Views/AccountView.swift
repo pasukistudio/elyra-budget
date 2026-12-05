@@ -406,7 +406,7 @@ struct AccountToolsView: View {
                     ForEach(check.areas, id: \.name) { area in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(area.name).font(.headline)
-                            Text("\(area.transactions) Buchungen (Summe \(area.transactionSum.formatted())), \(area.budgets) Budgets, \(area.fixedCosts) Fixkosten, \(area.savingsGoals) Sparziele, \(area.contributions) Beiträge (Summe \(area.contributionSum.formatted()))")
+                            Text("\(ContentsCount.noun(area.transactions, "Buchung", "Buchungen")) (Summe \(area.transactionSum.formatted())), \(ContentsCount.noun(area.budgets, "Budget", "Budgets")), \(area.fixedCosts) Fixkosten, \(ContentsCount.noun(area.savingsGoals, "Sparziel", "Sparziele")), \(ContentsCount.noun(area.contributions, "Beitrag", "Beiträge")) (Summe \(area.contributionSum.formatted()))")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }

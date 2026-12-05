@@ -6,8 +6,26 @@ import SwiftUI
 extension BudgetGroup {
     /// What goes with the area, for texts that ask before removing it.
     var contentsSummary: String {
-        "\(transactions?.count ?? 0) Buchungen, \(budgets?.count ?? 0) Budgets, "
-            + "\(fixedCosts?.count ?? 0) Fixkosten, \(savingsGoals?.count ?? 0) Sparziele"
+        ContentsCount.summary(
+            transactions: transactions?.count ?? 0, budgets: budgets?.count ?? 0,
+            fixedCosts: fixedCosts?.count ?? 0, savingsGoals: savingsGoals?.count ?? 0
+        )
+    }
+}
+
+/// Counts with the right singular, for texts that list what an area holds.
+enum ContentsCount {
+    static func noun(_ count: Int, _ one: String, _ many: String) -> String {
+        "\(count) \(count == 1 ? one : many)"
+    }
+
+    static func summary(transactions: Int, budgets: Int, fixedCosts: Int, savingsGoals: Int) -> String {
+        [
+            noun(transactions, "Buchung", "Buchungen"),
+            noun(budgets, "Budget", "Budgets"),
+            "\(fixedCosts) Fixkosten",
+            noun(savingsGoals, "Sparziel", "Sparziele")
+        ].joined(separator: ", ")
     }
 }
 

@@ -349,6 +349,67 @@ extension ElyraBudgetTests {
         #expect(defaults.bool(forKey: SwitchStage.completedKey))
     }
 
+    @Test func anInstallWithDataButNoICloudAccountStartsWithTheAccountOnly() throws {
+        let name = "NoICloud-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let marker = SwitchMarker(isSet: { false }, set: {})
+
+        // An iCloud account keeps the transition for whoever has data.
+        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker, hasICloudAccount: { true })
+        #expect(!SwitchStage.isICloudEnded(defaults))
+
+        // No clear reply: nothing changes.
+        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker, hasICloudAccount: { nil })
+        #expect(!SwitchStage.isICloudEnded(defaults))
+
+        // No iCloud account: nothing to bring over, so no transition page.
+        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker, hasICloudAccount: { false })
+        #expect(SwitchStage.isAccountOnly(defaults))
+        #expect(defaults.bool(forKey: SyncCoordinator.automaticKey))
+        #expect(SwitchStage.transition.page(
+            completed: false, introSeen: false, reminderSeen: false, deadline: nil,
+            accountOnly: SwitchStage.isAccountOnly(defaults)
+        ) == nil)
+
+        // Someone who has switched is not asked at all.
+        let other = "Switched-\(UUID().uuidString)"
+        let done = try #require(UserDefaults(suiteName: other))
+        defer { done.removePersistentDomain(forName: other) }
+        done.set(true, forKey: SwitchStage.completedKey)
+        var asked = false
+        SwitchMemory.prepare(storeExists: true, defaults: done, marker: marker, hasICloudAccount: { asked = true; return false })
+        #expect(!asked && !SwitchStage.isAccountOnly(done))
+    }
+
+    @Test func localDataOfADeviceWithoutICloudGoesIntoTheAccountAndNothingIsRemoved() async throws {
+        let server = FakeSyncServer()
+        let device = try FakeDevice(server: server)
+        try device.fill()
+        let counts = (try device.all(Transaction.self).count, try device.all(BudgetGroup.self).count)
+        #expect(counts.0 > 0)
+
+        // First sync of an account-only device that already holds data.
+        let report = try await device.sync()
+        #expect(report.problems.isEmpty)
+        #expect(server.tables[.transactions]?.count == counts.0)
+        #expect(try device.all(Transaction.self).count == counts.0)
+        #expect(try device.all(BudgetGroup.self).count == counts.1)
+
+        // A second run changes nothing, neither here nor on the server.
+        let again = try await device.sync()
+        #expect(again.problems.isEmpty)
+        #expect(server.tables[.transactions]?.count == counts.0)
+        #expect(try device.all(Transaction.self).count == counts.0)
+    }
+
+    @Test func areaContentsUseTheRightSingular() {
+        #expect(ContentsCount.summary(transactions: 1, budgets: 0, fixedCosts: 0, savingsGoals: 1)
+            == "1 Buchung, 0 Budgets, 0 Fixkosten, 1 Sparziel")
+        #expect(ContentsCount.summary(transactions: 2, budgets: 1, fixedCosts: 3, savingsGoals: 2)
+            == "2 Buchungen, 1 Budget, 3 Fixkosten, 2 Sparziele")
+    }
+
     @Test func anUnclearICloudAnswerIsNotRemembered() throws {
         let name = "NoAnswer-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
