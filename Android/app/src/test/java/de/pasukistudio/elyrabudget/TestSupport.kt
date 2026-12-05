@@ -32,6 +32,9 @@ class FakeServer {
     val members = mutableMapOf<String, MutableSet<String>>() // Haushalt -> Konten
     val account = mutableMapOf<String, MutableMap<String, String>>()
     val storage = mutableMapOf<String, ByteArray>()
+    /** `user_area_prefs`: Konto zu Bereich zu Zeile; ohne Tabelle (false) wie ein Server ohne die Migration. */
+    val areaPrefs = mutableMapOf<String, MutableMap<String, Row>>()
+    var hasAreaPrefsTable = true
     var storageFull = false
     /** Die Uhr des Servers; `updated_at` jeder geschriebenen Zeile. */
     var clock: java.time.Instant = java.time.Instant.parse("2026-12-01T08:00:00Z")
@@ -82,6 +85,13 @@ class FakeServer {
         override suspend fun deleteReceipts(paths: List<String>) { paths.forEach { storage.remove(it) } }
         override suspend fun versions(ids: List<String>, table: Table) =
             ids.mapNotNull { id -> tables.getValue(table)[id]?.get("updated_at")?.let { id to (it as JsonPrimitive).content } }.toMap()
+        override suspend fun areaPrefs(): List<Row>? =
+            if (!hasAreaPrefsTable) null else areaPrefs[user]?.values?.toList().orEmpty()
+        override suspend fun saveAreaPrefs(rows: List<Row>): Boolean {
+            if (!hasAreaPrefsTable) return false
+            for (row in rows) areaPrefs.getOrPut(user) { mutableMapOf() }[row.str("household_id")!!] = row
+            return true
+        }
         override suspend fun accountRow(table: AccountTable): Row? =
             account["$user/${table.raw}"]?.mapValues { JsonPrimitive(it.value) }
         override suspend fun saveAccountRow(values: Map<String, String>, table: AccountTable) {

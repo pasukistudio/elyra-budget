@@ -181,6 +181,32 @@ class SupabaseBackend(private val auth: AuthService) : SyncBackend {
         }
     }
 
+    // MARK: - Reihenfolge und Archiv je Person
+
+    private fun lacksAreaPrefs(error: HttpFailure) = error.code == "42P01" || error.code == "PGRST205"
+
+    override suspend fun areaPrefs(): List<Row>? = try {
+        // Die Zugriffsregeln lassen nur die eigenen Zeilen übrig.
+        parseRows(call { Request.Builder().url(url("/rest/v1/user_area_prefs") { addQueryParameter("select", "*") }).get().build() })
+    } catch (error: HttpFailure) {
+        if (lacksAreaPrefs(error)) null else throw error
+    }
+
+    override suspend fun saveAreaPrefs(rows: List<Row>): Boolean {
+        val user = auth.session?.userId ?: throw SyncException("Nicht angemeldet.")
+        val full = rows.map { row -> JsonObject(row + ("user_id" to JsonPrimitive(user))) }
+        return try {
+            call {
+                Request.Builder().url(url("/rest/v1/user_area_prefs"))
+                    .header("Prefer", "resolution=merge-duplicates,return=minimal")
+                    .post(body(JsonArray(full))).build()
+            }
+            true
+        } catch (error: HttpFailure) {
+            if (lacksAreaPrefs(error)) false else throw error
+        }
+    }
+
     // MARK: - Belege
 
     override suspend fun uploadReceipt(data: ByteArray, path: String) {
