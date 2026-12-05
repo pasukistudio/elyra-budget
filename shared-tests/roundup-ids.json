@@ -1,0 +1,24 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "contributionID" : "5DEC55BF-6F99-5378-951B-D338957402CE"
+      },
+      "input" : {
+        "transactionID" : "11111111-2222-3333-4444-555555555555"
+      },
+      "name" : "Buchung 1"
+    },
+    {
+      "expected" : {
+        "contributionID" : "C16CE27F-AC86-5B47-8CB5-2448B3A07EAD"
+      },
+      "input" : {
+        "transactionID" : "0F8B2C7A-3D41-4E9B-9C55-1A2B3C4D5E6F"
+      },
+      "name" : "Buchung 2"
+    }
+  ],
+  "description" : "ID der Rücklagen-Buchung einer aufgerundeten Buchung: aus der Buchungs-ID abgeleitet, damit zwei Geräte dieselbe ID erzeugen. Name der Ableitung: 'roundup-contribution|' + Buchungs-ID in Großbuchstaben mit Bindestrichen, dann dieselbe Ableitung wie bei den anderen Kennungen (SHA-256, erste 16 Bytes, Version 5, Variante RFC 4122).",
+  "version" : 1
+}

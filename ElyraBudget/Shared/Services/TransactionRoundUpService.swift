@@ -189,9 +189,16 @@ enum TransactionRoundUpService {
             )
         }
 
-        if let contributionID = transaction.roundUpSavingsContributionID,
-           let existing = contributions.first(where: { $0.id == contributionID }) {
-            let note = "Aufrundung für \(transaction.title)"
+        let note = "Aufrundung für \(transaction.title)"
+        // The same booking gets the same ID on every device, so two devices
+        // that round it up (for example an automatic fixed-cost booking made
+        // offline on both) do not leave two contributions in the reserve.
+        let contributionID = contributionID(for: transaction)
+        let existing = transaction.roundUpSavingsContributionID
+            .flatMap { id in contributions.first(where: { $0.id == id }) }
+            ?? contributions.first(where: { $0.id == contributionID })
+        if let existing {
+            transaction.roundUpSavingsContributionID = existing.id
             if existing.amount != difference
                 || existing.date != transaction.date
                 || existing.note != note
@@ -206,17 +213,23 @@ enum TransactionRoundUpService {
             let contribution = SavingsContribution(
                 amount: difference,
                 date: transaction.date,
-                note: "Aufrundung für \(transaction.title)",
+                note: note,
                 automatic: true,
                 occurrenceDate: transaction.date,
                 goal: reserve
             )
+            contribution.id = contributionID
             contribution.transactionID = transaction.id
             transaction.roundUpSavingsContributionID = contribution.id
             modelContext.insert(contribution)
         }
 
         return nil
+    }
+
+    /// The ID of the reserve contribution of a rounded booking.
+    static func contributionID(for transaction: Transaction) -> UUID {
+        DeterministicID.uuid(for: "roundup-contribution|" + transaction.id.uuidString)
     }
 
     private static func removeExistingContribution(
