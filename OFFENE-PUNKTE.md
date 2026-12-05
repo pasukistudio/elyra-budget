@@ -56,6 +56,17 @@ Stand unklar, nicht geraten.
 - [ ] **Pro auf dem Server prüfen**, damit "Pause nach 7 Tagen" beim Teilen
       wirkt (`SharingAccess`); Entwurf `supabase/design/pro-pruefung.md`,
       Pro bleibt ohne Zwang.
+      Umsetzung siehe den nächsten Punkt (RevenueCat, Mischform).
+- [ ] **Pro-Abwicklung im Januar 2027 auf Mischform mit RevenueCat umstellen**
+      (Beschluss 05.12.2026): RevenueCat liefert nur den Kaufstatus (SDK
+      iOS/Android, Webhook nach Supabase), die Durchsetzung bleibt in der
+      eigenen Datenbank (`supabase/design/pro-pruefung.md`). Nicht in 1.6.2,
+      kein Zahlungsweg-Wechsel vor dem Konto-Übergang am 31.12.2026. Vorher:
+      Datenschutzerklärung, App-Store-Datenschutzangaben und Play-
+      Datensicherheit anpassen, Auftragsverarbeitungsvertrag lesen und
+      ablegen; Pascal richtet Konten und Schlüssel selbst ein. Offene Frage:
+      SDK-Start erst nach Anmeldung (Nutzer ohne Konto). Plan:
+      `Vergleich-RevenueCat-Eigenbau-2026-12-05.md`.
 - [ ] Supabase auf **Pro** wechseln (ab 25 $ im Monat) spätestens, wenn Fremde
       ein Konto anlegen oder die ersten Abos kommen (Entscheidung 02.12.2026).
       Risiko bis dahin: Pause nach einer Woche ohne Zugriff, keine Sicherung,
