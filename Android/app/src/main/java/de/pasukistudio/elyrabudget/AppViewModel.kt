@@ -227,6 +227,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         syncNow()
     }
 
+    /** Leert Zeilen, Belege und den Abgleichstand des bisherigen und des neuen Kontos (Rückkehr zu einem Konto beginnt von vorn). */
+    private fun clearDevice(owner: String?, user: String) {
+        AccountSwitch.clearDevice(
+            clearStore = { store.clear() },
+            clearReceipts = { receipts.clear() },
+            forgetSyncStates = {
+                owner?.let { stateFile(it).delete() }
+                stateFile(user).delete()
+            },
+        )
+    }
+
     /** Offene Frage nach einem Kontowechsel mit ungesendeten Daten; der Abgleich wartet darauf. */
     val switchQuestion = MutableStateFlow<de.pasukistudio.elyrabudget.sync.AccountSwitch.Question?>(null)
 
@@ -246,8 +258,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 switchQuestion.value = AccountSwitch.Question(user, decision.unsent)
                 return false
             }
-            store.clear()
-            receipts.clear()
+            clearDevice(owner, user)
         } else if (owner == null && repo.isPristine() && backend.householdIds().isNotEmpty()) {
             repo.removePristineHousehold()
         } else if (owner == null) {
@@ -273,8 +284,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                             File(getApplication<Application>().filesDir, "Sicherungen"),
                             java.time.LocalDateTime.now(), data,
                         )
-                        store.clear()
-                        receipts.clear()
+                        clearDevice(settings.dataOwner, user)
                         settings.dataOwner = user
                         switchQuestion.value = null
                         file.absolutePath
@@ -308,6 +318,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                             accountAreas = backend.householdIds().toSet(),
                         )
                         val outcome = de.pasukistudio.elyrabudget.sync.AccountTakeover.copy(store, receipts, user, plan)
+                        // Ein alter Stand dieses Kontos kennt Bereiche, die hier nicht liegen, und der Abgleich
+                        // holte sie nie: von vorn beginnen.
+                        stateFile(user).delete()
                         settings.dataOwner = user
                         switchQuestion.value = null
                         outcome

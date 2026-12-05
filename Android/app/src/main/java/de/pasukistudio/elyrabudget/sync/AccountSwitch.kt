@@ -73,6 +73,17 @@ object AccountSwitch {
         return count
     }
 
+    /**
+     * Leert das Gerät für ein anderes Konto: Zeilen, Belege und (in [forgetSyncStates]) der Abgleichstand
+     * der beteiligten Konten. Bleibt der Stand stehen, hält der Abgleich Bereiche für „schon bekannt, lokal
+     * bewusst gelöscht“, sobald die Person zu diesem Konto zurückkehrt, und holt sie nie wieder.
+     */
+    fun clearDevice(clearStore: () -> Unit, clearReceipts: () -> Unit, forgetSyncStates: () -> Unit) {
+        clearStore()
+        clearReceipts()
+        forgetSyncStates()
+    }
+
     /** Name der Sicherungsdatei vor dem Zurücksetzen. */
     fun backupName(now: LocalDateTime): String =
         "ElyraBudget-vor-Zuruecksetzen-" + now.format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".json"
