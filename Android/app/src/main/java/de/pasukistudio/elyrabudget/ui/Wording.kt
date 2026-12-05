@@ -41,6 +41,17 @@ internal fun budgetDeletionText(name: String): String =
 internal fun roundUpLine(original: java.math.BigDecimal, amount: java.math.BigDecimal, format: (java.math.BigDecimal) -> String): String =
     "Original ${format(original)} · ${format(amount - original)} gespart"
 
+/** Texte rund um den Beleg wie in der iOS-App (`TransactionEditorView`). */
+internal object ReceiptTexts {
+    const val PRO_FEATURE = "Belege an Buchungen"
+
+    fun buttonTitle(hasReceipt: Boolean, pro: Boolean): String = when {
+        hasReceipt -> "Entfernen"
+        pro -> "Foto oder PDF hinzufügen"
+        else -> "Foto oder PDF hinzufügen · PRO"
+    }
+}
+
 /** Texte der Statistik und des Teasers wie in der iOS-App (`ProAnalyticsView`). */
 internal object StatisticsTexts {
     const val TEASER_TITLE = "Dein Monat in Zahlen"

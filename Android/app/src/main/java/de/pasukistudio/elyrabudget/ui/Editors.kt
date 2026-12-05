@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.EventRepeat
 import androidx.compose.material3.AlertDialog
@@ -49,6 +50,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -941,6 +943,10 @@ fun ReceiptSection(vm: de.pasukistudio.elyrabudget.AppViewModel, household: Stri
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
         uri?.let { take(context.contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() }) }
     }
+    val gallery = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        uri?.let { take(context.contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() }) }
+    }
+    val pro by vm.isPro.collectAsState()
     var cameraFile by remember { mutableStateOf<java.io.File?>(null) }
     val camera = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.TakePicture()) { ok ->
         val file = cameraFile
@@ -965,9 +971,12 @@ fun ReceiptSection(vm: de.pasukistudio.elyrabudget.AppViewModel, household: Stri
         val tone = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
             containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), contentColor = MaterialTheme.colorScheme.primary,
         )
-        androidx.compose.material3.FilledTonalButton(onClick = { if (path != null) onChange(null) else menu = true }, colors = tone, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)) {
-            Icon(if (path != null) Icons.Filled.Delete else Icons2.of("paperclip"), null, modifier = Modifier.size(18.dp))
-            Text(if (path != null) "Entfernen" else "Foto oder PDF hinzufügen", Modifier.weight(1f).padding(start = 8.dp), maxLines = 1)
+        androidx.compose.material3.FilledTonalButton(
+            onClick = { if (path != null) onChange(null) else if (pro) menu = true else vm.paywallFeature.value = ReceiptTexts.PRO_FEATURE },
+            colors = tone, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+        ) {
+            Icon(if (path != null) Icons.Filled.Delete else if (pro) Icons2.of("paperclip") else Icons.Filled.Lock, null, modifier = Modifier.size(18.dp))
+            Text(ReceiptTexts.buttonTitle(path != null, pro), Modifier.weight(1f).padding(start = 8.dp), maxLines = 1)
         }
         androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             androidx.compose.material3.DropdownMenuItem(text = { Text("Kamera") }, leadingIcon = { Icon(Icons2.of("camera"), null, tint = MaterialTheme.colorScheme.primary) }, onClick = {
@@ -975,6 +984,10 @@ fun ReceiptSection(vm: de.pasukistudio.elyrabudget.AppViewModel, household: Stri
                 val file = java.io.File(context.cacheDir, "camera").apply { mkdirs() }.let { java.io.File(it, "${java.util.UUID.randomUUID()}.jpg") }
                 cameraFile = file
                 camera.launch(androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file))
+            })
+            androidx.compose.material3.DropdownMenuItem(text = { Text("Galerie") }, leadingIcon = { Icon(Icons2.of("photo.on.rectangle"), null, tint = MaterialTheme.colorScheme.primary) }, onClick = {
+                menu = false
+                gallery.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
             })
             androidx.compose.material3.DropdownMenuItem(text = { Text("Dateien") }, leadingIcon = { Icon(Icons2.of("folder"), null, tint = MaterialTheme.colorScheme.primary) }, onClick = { menu = false; picker.launch("*/*") })
         }

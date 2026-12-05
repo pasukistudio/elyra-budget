@@ -174,6 +174,7 @@ object Icons2 {
         "paperclip" to Icons.Filled.AttachFile,
         "camera" to Icons.Filled.PhotoCamera,
         "folder" to Icons.Filled.Folder,
+        "photo.on.rectangle" to Icons.Filled.PhotoLibrary,
         // Namen aus dem Symbolvorrat der iPhone-App, die Android sonst nicht kennt.
         "banknote.fill" to Icons.Filled.Payments,
         "eurosign.circle.fill" to Icons.Filled.EuroSymbol,
