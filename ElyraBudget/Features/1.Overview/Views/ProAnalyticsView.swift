@@ -30,6 +30,10 @@ struct ProAnalyticsView: View {
         AnalyticsSummary(transactions: visibleTransactions)
     }
 
+    private var roundedUp: RoundUpSavings {
+        RoundUpSavings(transactions: transactions, month: selectedDate, group: selectedGroup)
+    }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -86,9 +90,20 @@ struct ProAnalyticsView: View {
                     AnalyticsMetric(title: "Einnahmen", value: summary.income, color: .green, currencyCode: currencyCode)
                     AnalyticsMetric(title: "Rückerstattungen", value: summary.refunds, color: .teal, currencyCode: currencyCode)
                     AnalyticsMetric(title: "Buchungen", value: Decimal(visibleTransactions.count), color: .orange, currencyCode: nil)
+                    if roundedUp.hasRoundedUp {
+                        AnalyticsMetric(
+                            title: "Aufgerundet",
+                            value: roundedUp.month,
+                            color: .mint,
+                            currencyCode: currencyCode,
+                            detail: String(
+                                localized: "Seit Beginn: \(roundedUp.total.formatted(.currency(code: currencyCode)))"
+                            )
+                        )
+                    }
                 }
 
-                Text("Ausgaben wie in der Übersicht: nach Abzug von Rückerstattungen und Anteilen aus Sparzielen, Fixkosten nur, wo das Budget sie anrechnet.")
+                Text("Ausgaben wie in der Übersicht: nach Abzug von Rückerstattungen und Anteilen aus Sparzielen, Fixkosten nur, wo das Budget sie anrechnet.\(roundedUp.hasRoundedUp ? " Aufgerundet: Summe der Rundungsdifferenzen deiner Buchungen, nicht der Stand der Rücklage." : "")")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
 
@@ -178,11 +193,44 @@ struct AnalyticsSummary {
     }
 }
 
+/// What round-up has collected: the differences between the rounded and the
+/// original amounts of the bookings, not the balance of the reserve (payouts
+/// and deletions would falsify that). Counted in the chosen area, or in all
+/// areas when none is chosen, like the other figures.
+struct RoundUpSavings: Equatable {
+    /// The differences of the bookings in the chosen month.
+    let month: Decimal
+    /// The differences of all months.
+    let total: Decimal
+    /// Whether any booking in the area was ever rounded; the tile is hidden
+    /// otherwise.
+    let hasRoundedUp: Bool
+
+    init(transactions: [Transaction], month date: Date, group: BudgetGroup?) {
+        var month = Decimal.zero
+        var total = Decimal.zero
+        var any = false
+        for transaction in transactions {
+            guard group == nil || transaction.effectiveGroup === group,
+                  let original = transaction.roundUpOriginalAmount else { continue }
+            let difference = transaction.amount - original
+            guard difference > 0 else { continue }
+            any = true
+            total += difference
+            if transaction.date.isInSameMonth(as: date) { month += difference }
+        }
+        self.month = month
+        self.total = total
+        hasRoundedUp = any
+    }
+}
+
 private struct AnalyticsMetric: View {
     let title: String
     let value: Decimal
     let color: Color
     let currencyCode: String?
+    var detail: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -192,6 +240,9 @@ private struct AnalyticsMetric: View {
             } else {
                 Text(NSDecimalNumber(decimal: value).intValue, format: .number)
                     .font(.headline)
+            }
+            if let detail {
+                Text(detail).font(.caption2).foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
