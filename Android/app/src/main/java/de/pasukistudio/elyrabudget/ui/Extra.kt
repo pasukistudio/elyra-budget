@@ -1,5 +1,6 @@
 package de.pasukistudio.elyrabudget.ui
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.foundation.layout.Spacer
@@ -296,13 +297,24 @@ private fun Tile(title: String, value: String, modifier: Modifier, tint: android
 @Composable
 fun BudgetDetailScreen(
     snapshot: Snapshot, budget: Budget, month: YearMonth, onMonth: (YearMonth) -> Unit,
-    onEdit: (Editor) -> Unit, onBack: () -> Unit,
+    onEdit: (Editor) -> Unit, onBack: () -> Unit, onDelete: (String) -> Unit = {},
 ) {
     androidx.activity.compose.BackHandler(onBack = onBack)
+    var menuFor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    var deleting by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Tx?>(null) }
     val current = snapshot.budget(budget.id) ?: budget
     val accent = hex(current.colorHex)
     val rows = snapshot.transactions.filter { it.budgetId == current.id && YearMonth.from(it.date) == month }
         .sortedWith(compareByDescending<Tx> { it.date }.thenByDescending { it.bookedAt })
+    deleting?.let { tx ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Buchung löschen?") },
+            text = { Text(transactionDeletionText(tx.title, tx.hasReceipt, tx.hasLinkedContribution)) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { deleting = null; onDelete(tx.id) }) { Text("Löschen", color = Ios.red()) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { deleting = null }) { Text("Abbrechen") } },
+        )
+    }
     val figures = BudgetMonthFigures.of(current, rows)
     val expense = figures.countedExpenses
     val refund = figures.refunds
@@ -343,7 +355,7 @@ fun BudgetDetailScreen(
                                 }
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                SummaryValue("Variable Ausgaben", money(expense), Alignment.Start, Color.Unspecified)
+                                SummaryValue(OverviewTexts.BUDGET_EXPENSES, money(expense), Alignment.Start, Color.Unspecified)
                                 SummaryValue("Rückerstattungen", money(refund), Alignment.End, if (refund.signum() > 0) Ios.green() else Color.Unspecified)
                             }
                             if (figures.notCounted.signum() > 0) {
@@ -369,19 +381,22 @@ fun BudgetDetailScreen(
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Variable Buchungen", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(OverviewTexts.BUDGET_BOOKINGS, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Icon(Icons.Filled.Add, "Buchung hinzufügen", tint = accent, modifier = Modifier.size(24.dp).clickable { newTransaction() })
                         }
                         FormCard {
-                            if (rows.isEmpty()) Text("Keine variablen Buchungen in diesem Monat", Modifier.padding(horizontal = 17.dp, vertical = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (rows.isEmpty()) Text(OverviewTexts.BUDGET_NO_BOOKINGS, Modifier.padding(horizontal = 17.dp, vertical = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             rows.forEachIndexed { i, t ->
                                 val tone = when (t.type) {
                                     TransactionType.EXPENSE -> Color.Unspecified
                                     TransactionType.INCOME -> Ios.green()
                                     TransactionType.REFUND -> if (LocalDark.current) Color(0xFF0A84FF) else Color(0xFF007AFF)
                                 }
+                                Box {
                                 Row(
-                                    Modifier.fillMaxWidth().heightIn(min = 76.dp).clickable { onEdit(Editor.Transaction(t, null)) }.padding(horizontal = 17.dp),
+                                    Modifier.fillMaxWidth().heightIn(min = 76.dp)
+                                        .combinedClickable(onLongClick = { menuFor = t.id }, onClick = { onEdit(Editor.Transaction(t, null)) })
+                                        .padding(horizontal = 17.dp),
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp),
                                 ) {
                                     Box(Modifier.size(46.dp).clip(androidx.compose.foundation.shape.CircleShape).background(accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
@@ -395,6 +410,11 @@ fun BudgetDetailScreen(
                                         Text(money(t.signed), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = tone, maxLines = 1)
                                         Text(java.time.format.DateTimeFormatter.ofPattern("d. MMMM yyyy", java.util.Locale.GERMANY).format(t.date), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
+                                }
+                                androidx.compose.material3.DropdownMenu(expanded = menuFor == t.id, onDismissRequest = { menuFor = null }) {
+                                    androidx.compose.material3.DropdownMenuItem(text = { Text("Bearbeiten") }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { menuFor = null; onEdit(Editor.Transaction(t, null)) })
+                                    androidx.compose.material3.DropdownMenuItem(text = { Text("Löschen", color = Ios.red()) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Ios.red()) }, onClick = { menuFor = null; deleting = t })
+                                }
                                 }
                                 if (i < rows.lastIndex) HorizontalDivider(Modifier.padding(start = 72.dp, end = 17.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                             }
