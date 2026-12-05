@@ -19,6 +19,16 @@ struct SignInSections: View {
     var body: some View {
         appleSection
         emailSection
+            .onChange(of: account.isSignedIn) { _, signedIn in
+                if !signedIn { reset() }
+            }
+    }
+
+    /// Nothing typed for an earlier sign-in stays in the form.
+    private func reset() {
+        email = ""
+        code = ""
+        codeSent = false
     }
 
     private var appleSection: some View {

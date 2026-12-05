@@ -268,14 +268,10 @@ struct AccountJoinView: View {
                             #if os(iOS)
                             .textInputAutocapitalization(.characters)
                             #endif
-                        Button(account.isWorking ? "Tritt bei …" : "Beitreten") {
-                            Task {
-                                if await account.join(code: code, context: modelContext) {
-                                    dismiss()
-                                }
-                            }
-                        }
-                        .disabled(HouseholdInvitation.normalize(code).count != 12)
+                            .submitLabel(.join)
+                            .onSubmit { if HouseholdInvitation.normalize(code).count == 12 { join() } }
+                        Button(account.isWorking ? "Tritt bei …" : "Beitreten", action: join)
+                            .disabled(HouseholdInvitation.normalize(code).count != 12)
                     } footer: {
                         Text("Den Code bekommst du von der Person, die den Bereich verwaltet. Alle im Bereich sehen deinen Namen aus den Einstellungen.")
                     }
@@ -294,6 +290,17 @@ struct AccountJoinView: View {
                 }
             }
             .task { await account.observeSession() }
+            #if os(iOS)
+            .scrollDismissesKeyboard(.never)
+            #endif
+        }
+    }
+
+    private func join() {
+        Task {
+            if await account.join(code: code, context: modelContext) {
+                dismiss()
+            }
         }
     }
 }

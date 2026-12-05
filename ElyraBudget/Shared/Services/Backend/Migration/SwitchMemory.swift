@@ -62,7 +62,8 @@ enum SwitchMemory {
         storeExists: Bool,
         defaults: UserDefaults,
         marker: SwitchMarker,
-        iCloudAnswer: () -> ICloudAnswer = { .unknown }
+        iCloudAnswer: () -> ICloudAnswer = { .unknown },
+        hasICloudAccount: () -> Bool? = { nil }
     ) {
         if SwitchStage.isSwitchedFromICloud(defaults) {
             defaults.set(false, forKey: iCloudCheckPendingKey)
@@ -73,6 +74,10 @@ enum SwitchMemory {
             defaults.set(true, forKey: restorePendingKey)
         } else if SwitchStage.isAccountOnly(defaults) {
             defaults.set(false, forKey: iCloudCheckPendingKey)
+        } else if storeExists, !defaults.bool(forKey: iCloudCheckPendingKey), hasICloudAccount() == false {
+            // An install that already has its data but no iCloud account never
+            // had iCloud data to bring over: no transition page for it.
+            SwitchStage.startAccountOnly(defaults)
         } else if !storeExists || defaults.bool(forKey: iCloudCheckPendingKey) {
             switch iCloudAnswer() {
             case .none:
@@ -94,7 +99,8 @@ enum SwitchMemory {
             storeExists: FileManager.default.fileExists(atPath: store.path),
             defaults: defaults,
             marker: .keychain,
-            iCloudAnswer: { ICloudData.check() }
+            iCloudAnswer: { ICloudData.check() },
+            hasICloudAccount: { ICloudData.hasAccount() }
         )
     }
 }
@@ -117,6 +123,31 @@ enum ICloudData {
         private var value = ICloudAnswer.unknown
         func set(_ newValue: ICloudAnswer) { lock.lock(); value = newValue; lock.unlock() }
         func get() -> ICloudAnswer { lock.lock(); defer { lock.unlock() }; return value }
+    }
+
+    /// Whether an iCloud account is signed in on this device. Nil without a
+    /// clear reply in time, which keeps everything as it is.
+    static func hasAccount(timeout: TimeInterval = 2) -> Bool? {
+        let answer = Atomic()
+        let done = DispatchSemaphore(value: 0)
+        Task.detached {
+            defer { done.signal() }
+            let status = try? await CKContainer(identifier: "iCloud.de.pasukistudio.elyrabudget").accountStatus()
+            switch status {
+            case .noAccount: answer.set(false)
+            case .available: answer.set(true)
+            default: break
+            }
+        }
+        guard done.wait(timeout: .now() + timeout) == .success else { return nil }
+        return answer.get()
+    }
+
+    private final class Atomic: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value: Bool?
+        func set(_ newValue: Bool) { lock.lock(); value = newValue; lock.unlock() }
+        func get() -> Bool? { lock.lock(); defer { lock.unlock() }; return value }
     }
 
     /// The store is configured at launch, so the answer is needed before the
