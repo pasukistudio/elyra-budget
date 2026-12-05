@@ -271,6 +271,7 @@ fun ElyraApp(vm: AppViewModel) {
     if (showAreas) AreaManagementSheet(vm, snapshot, onEdit = { editor = Editor.Area(it) }, onClose = { showAreas = false })
 
     val close = { editor = null }
+    androidx.compose.runtime.CompositionLocalProvider(LocalAppVm provides vm) {
     when (val e = editor) {
         is Editor.Transaction -> TransactionEditor(e, snapshot, vm, close)
         is Editor.BudgetItem -> BudgetEditor(e, snapshot, vm.repo, close)
@@ -280,5 +281,6 @@ fun ElyraApp(vm: AppViewModel) {
         is Editor.Contribution -> ContributionEditor(e, snapshot, vm.repo, close)
         is Editor.MonthlyBudget -> MonthlyBudgetEditor(e, snapshot, vm.repo, close)
         null -> Unit
+    }
     }
 }
