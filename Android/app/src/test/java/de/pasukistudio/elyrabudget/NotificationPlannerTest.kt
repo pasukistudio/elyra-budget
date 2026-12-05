@@ -347,6 +347,15 @@ class NotificationPlannerTest {
         assertTrue(plan(s, now, done = setOf(item.onceKey!!)).titled("Ungewöhnlich hohe Ausgabe").isEmpty())
     }
 
+    @Test fun unusualExpenseWithoutCreatedAtOnlyCountsWhenBookedRecently() {
+        // Nach dem Abgleich kennt eine Buchung kein Anlegedatum: Dann entscheidet der Buchungstag.
+        val now = at(2026, 12, 20)
+        val old = tx("old", 500, LocalDate.of(2026, 12, 2), title = "Alt")
+        val recent = tx("new", 500, now.toLocalDate(), title = "Neu")
+        val s = Snapshot(households = listOf(area), transactions = history(30) + old + recent)
+        assertEquals(listOf("unusual-expense-new"), plan(s, now).titled("Ungewöhnlich hohe Ausgabe").map { it.id })
+    }
+
     @Test fun unusualExpenseNeedsTenEarlierExpenses() {
         val now = at(2026, 12, 10)
         val today = now.toLocalDate()
