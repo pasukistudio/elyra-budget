@@ -372,7 +372,7 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
                 }
             }
             FormDivider()
-            Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { ColorPicker(color) { color = it } }
+            Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { EditorColorPicker(color) { color = it } }
         }
         FormSection(null, footer = "Ist diese Option aktiviert, werden später auch Fixkosten berücksichtigt, die diesem Budget zugeordnet sind.") {
             FormRow("Fixkosten anrechnen") { Switch(checked = includes, onCheckedChange = { includes = it }) }
@@ -523,7 +523,7 @@ private fun AppearanceSection(icon: String, color: String, onIcon: (String) -> U
             }
         }
         FormDivider()
-        Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { ColorPicker(color, onColor) }
+        Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { EditorColorPicker(color, onColor) }
     }
 }
 
@@ -845,7 +845,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
                 IconPicker(icon, color) { icon = it }
             }
             FormDivider()
-            Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { ColorPicker(color) { color = it } }
+            Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { EditorColorPicker(color) { color = it } }
         }
         if (existing != null) {
             val isLast = !existing.isArchived && snapshot.households.count { !it.isArchived } <= 1
