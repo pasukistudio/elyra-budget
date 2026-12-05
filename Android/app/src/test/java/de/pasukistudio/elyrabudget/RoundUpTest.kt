@@ -306,8 +306,21 @@ class RoundUpTest {
         repo.saveTransaction(tx, second, null, "Kaffee", BigDecimal("5"), day, "", TransactionType.EXPENSE)
         val moved = store.tx("Kaffee")
         assertEquals(second, moved.str("household_id"))
+        // Wie in iOS: Der echte Betrag kommt zurück, die Rundung bleibt nicht im neuen Bereich stehen.
+        assertAmount("4.3", moved.dec("amount"))
         assertNull(moved.str("round_up_original_amount"))
         assertNull(moved.str("round_up_contribution_id"))
         assertEquals(0, store.all(Table.CONTRIBUTIONS).count { it.str("deleted_at") == null })
+    }
+
+    @Test
+    fun movingARoundedExpenseWithANewAmountKeepsTheNewAmount() {
+        val (store, repo, first) = setup()
+        val second = repo.saveHousehold(null, "Zweiter", "house", "#112233", BigDecimal.ZERO)
+        repo.saveAreaOptions(first, 70, 100, true)
+        repo.book(first, "Kaffee", "4.30")
+        val tx = repo.snapshot().transactions.first { it.title == "Kaffee" }
+        repo.saveTransaction(tx, second, null, "Kaffee", BigDecimal("7"), day, "", TransactionType.EXPENSE)
+        assertAmount("7", store.tx("Kaffee").dec("amount"))
     }
 }

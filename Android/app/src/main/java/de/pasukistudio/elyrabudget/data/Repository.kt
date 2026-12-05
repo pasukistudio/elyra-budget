@@ -167,6 +167,11 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         val id = existing?.id ?: id ?: newId()
         val old = store.get(Table.TRANSACTIONS, id)
         // Die Uhrzeit einer bestehenden Buchung bleibt, wenn der Tag gleich ist.
+        // Zieht die Buchung in einen anderen Bereich um und bleibt der Betrag der gerundete, gilt
+        // wieder der echte Betrag (wie iOS `move`); der neue Bereich rundet nach seinen Regeln neu.
+        val movedArea = old != null && !old.str("household_id").orEmpty().equals(household, ignoreCase = true)
+        val storedAmount = old?.dec("round_up_original_amount")
+            ?.takeIf { movedArea && old.dec("amount")?.compareTo(amount.abs()) == 0 } ?: amount.abs()
         val bookedAt = if (existing != null && existing.date == date) existing.bookedAt else
             date.atTime(java.time.LocalTime.now(zone())).atZone(zone()).toInstant().takeIf { date == LocalDate.now(zone()) }
                 ?: date.atTime(12, 0).atZone(zone()).toInstant()
@@ -180,7 +185,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "household_id" to F.s(household),
                 "budget_id" to F.s(budgetId?.takeIf { store.get(Table.BUDGETS, it)?.str("household_id") == household }),
                 "title" to F.s(title.trim()),
-                "amount" to F.n(amount.abs()),
+                "amount" to F.n(storedAmount),
                 "booked_at" to F.timestamp(bookedAt),
                 "note" to F.s(note.trim()),
                 "type" to F.s(type.raw),
@@ -358,7 +363,9 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 existing.pauseUntil != newPauseUntil || existing.householdId != household
             )
         // Offene, vergangene Termine bleiben bei einer reinen Änderung fällig.
-        val firstOpenPast = existing?.takeIf { !ruleChanged }?.let { old ->
+        // Der Wechsel von manuell auf automatisch bucht alte offene Termine nicht auf einmal nach (wie iOS).
+        val switchedToAutomatic = existing != null && !existing.automatic && automatic
+        val firstOpenPast = existing?.takeIf { !ruleChanged && !switchedToAutomatic }?.let { old ->
             val booked = store.all(Table.TRANSACTIONS).map(Tx::of)
                 .filter { it.fixedCostId == old.id }.mapNotNull { it.fixedCostOccurrence }.toSet()
             old.nextOpenDue(booked)?.takeIf { it < today }
