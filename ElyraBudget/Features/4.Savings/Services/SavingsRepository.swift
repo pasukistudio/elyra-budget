@@ -65,8 +65,16 @@ struct SwiftDataSavingsRepository: SavingsRepository {
         value.targetAmount = isGoal ? Self.cents(abs(draft.targetAmount ?? 0)) : nil
         value.targetDate = isGoal ? draft.targetDate.map { calendar.startOfDay(for: $0) } : nil
         value.contributionAmount = Self.cents(abs(draft.contributionAmount ?? 0))
-        let newAnchor = calendar.startOfDay(for: draft.anchorDate)
-        let newDayOfMonth = min(max(calendar.component(.day, from: draft.anchorDate), 1), 31)
+        // The anchor is compared as a day, so saving after a trip to another
+        // zone changes nothing and keeps the stored instant (see `OccurrenceDay`).
+        let draftAnchor = OccurrenceDay.start(of: draft.anchorDate, calendar: calendar)
+        let newAnchor: Date = {
+            guard existing != nil else { return draftAnchor }
+            let current = OccurrenceDay.components(for: value.anchorDate, calendar: calendar)
+            let wanted = OccurrenceDay.components(for: draftAnchor, calendar: calendar)
+            return current == wanted ? value.anchorDate : draftAnchor
+        }()
+        let newDayOfMonth = min(max(OccurrenceDay.components(for: draft.anchorDate, calendar: calendar).day, 1), 31)
         // Changing the rhythm of an existing plan must not book the past
         // again: continue from today instead.
         let rhythmChanged = existing != nil && (

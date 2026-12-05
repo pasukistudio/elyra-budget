@@ -43,11 +43,11 @@ struct FixedCostEditorView: View {
         _amount = State(initialValue: fixedCost?.amount)
         _frequency = State(initialValue: fixedCost?.frequency ?? .monthly)
         _schedule = State(initialValue: fixedCost?.schedule ?? .fixedDay)
-        _anchorDate = State(initialValue: fixedCost?.anchorDate ?? .now)
+        _anchorDate = State(initialValue: fixedCost.map { OccurrenceDay.start(of: $0.anchorDate, calendar: .autoupdatingCurrent) } ?? .now)
         _automaticBooking = State(initialValue: fixedCost?.automaticBooking ?? true)
         _reminderEnabled = State(initialValue: fixedCost?.reminderEnabled ?? true)
         _isPaused = State(initialValue: fixedCost?.isPaused ?? false)
-        _pauseUntil = State(initialValue: fixedCost?.pauseUntil ?? .now)
+        _pauseUntil = State(initialValue: fixedCost?.pauseUntil.map { OccurrenceDay.start(of: $0, calendar: .autoupdatingCurrent) } ?? .now)
         _note = State(initialValue: fixedCost?.note ?? "")
         _selectedBudget = State(initialValue: fixedCost?.budget)
     }

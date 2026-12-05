@@ -85,7 +85,7 @@ struct SavingsGoalEditorView: View {
         )
         _frequency = State(initialValue: goal?.frequency ?? (prefill == nil ? .monthly : .monthly))
         _schedule = State(initialValue: goal?.schedule ?? .fixedDay)
-        _anchorDate = State(initialValue: goal?.anchorDate ?? .now)
+        _anchorDate = State(initialValue: goal.map { OccurrenceDay.start(of: $0.anchorDate, calendar: .autoupdatingCurrent) } ?? .now)
         _automaticBooking = State(initialValue: goal?.automaticBooking ?? (prefill != nil))
         _note = State(initialValue: goal?.note ?? "")
         _selectedBudget = State(initialValue: goal?.budget)

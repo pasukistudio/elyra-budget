@@ -103,11 +103,12 @@ enum SyncFormat {
             ?? (try? Date.ISO8601FormatStyle().parse(text))
     }
 
-    /// A calendar day in the device's time zone, not an instant.
+    /// A calendar day, not an instant. A date stored in another zone keeps its
+    /// day (see `OccurrenceDay`), so a trip does not move it by one day.
     static func day(_ date: Date?, calendar: Calendar = .current) -> SyncValue {
         guard let date else { return .null }
-        let parts = calendar.dateComponents([.year, .month, .day], from: date)
-        return .string(String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0))
+        let parts = OccurrenceDay.components(for: date, calendar: calendar)
+        return .string(String(format: "%04d-%02d-%02d", parts.year, parts.month, parts.day))
     }
 
     static func date(fromDay text: String?, calendar: Calendar = .current) -> Date? {
