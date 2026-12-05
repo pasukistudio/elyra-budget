@@ -49,3 +49,14 @@ class StatisticsTextsTest {
         org.junit.Assert.assertEquals(0f, de.pasukistudio.elyrabudget.ui.barFraction(5.0, 0.0), 0.0001f)
     }
 }
+
+class AccountDialogsTest {
+    @org.junit.Test
+    fun dialogsUseTheWordingOfTheIosApp() {
+        org.junit.Assert.assertEquals("Abmelden?", de.pasukistudio.elyrabudget.ui.AccountDialogs.SIGN_OUT_TITLE)
+        org.junit.Assert.assertTrue(de.pasukistudio.elyrabudget.ui.AccountDialogs.SIGN_OUT_MESSAGE.startsWith("Deine Daten bleiben auf diesem Gerät."))
+        org.junit.Assert.assertEquals("Konto wirklich löschen?", de.pasukistudio.elyrabudget.ui.AccountDialogs.DELETE_TITLE)
+        org.junit.Assert.assertEquals("Konto löschen", de.pasukistudio.elyrabudget.ui.AccountDialogs.DELETE_CONFIRM)
+        org.junit.Assert.assertTrue(de.pasukistudio.elyrabudget.ui.AccountDialogs.DELETE_MESSAGE.contains("auch die Belege. Das lässt sich nicht rückgängig machen."))
+    }
+}

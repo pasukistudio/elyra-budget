@@ -31,6 +31,10 @@ class AreaActions(private val vm: AppViewModel) {
         Invitation.afterUpload(household, sync = { vm.syncNow() }, households = { vm.backend.householdIds() }, create = vm.backend::createInvitation)
     }
 
+    suspend fun revokeInvitations(household: String) = withContext(Dispatchers.IO) {
+        vm.backend.revokeInvitations(household)
+    }
+
     suspend fun remove(member: AreaMember, household: String) = withContext(Dispatchers.IO) {
         api.remove(member.id, household)
     }

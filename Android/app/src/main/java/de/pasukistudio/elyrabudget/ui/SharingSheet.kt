@@ -74,7 +74,7 @@ private val orange = Color(0xFFFF9500)
 /** Ein Vollbild-Fenster mit Titelleiste, wie ein Sheet in der iOS-App. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FullScreenSheet(title: String, close: String, closeIsAction: Boolean, onClose: () -> Unit, content: @Composable () -> Unit) {
+internal fun FullScreenSheet(title: String, close: String, closeIsAction: Boolean, onClose: () -> Unit, content: @Composable () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(
@@ -201,7 +201,11 @@ fun SharingSheet(vm: AppViewModel, household: Household, onClose: () -> Unit, on
                             Icon(Icons.Filled.Share, null, Modifier.size(18.dp))
                             Text("  Einladung verschicken")
                         }
-                        Footer("Der Code gilt sieben Tage und für eine Person.")
+                        OutlinedButton(
+                            onClick = { work { vm.areas.revokeInvitations(household.id); code = null } },
+                            enabled = !working, modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Code zurückziehen", color = MaterialTheme.colorScheme.error) }
+                        Footer("Der Code gilt sieben Tage und für eine Person. Zurückziehen macht alle noch nicht benutzten Codes dieses Bereichs ungültig.")
                     } else {
                         Text("Wer mit deinem Code beitritt, sieht alles in „${household.name}“ – Buchungen, Notizen und Belege – und kann es ändern. Alle im Bereich sehen deinen Namen aus den Einstellungen.")
                         Button(
