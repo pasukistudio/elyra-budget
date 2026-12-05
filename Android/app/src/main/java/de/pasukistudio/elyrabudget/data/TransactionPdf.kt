@@ -27,10 +27,10 @@ object TransactionPdf {
         val entries = mutableListOf(
             Triple("Elyra Budget – Buchungen", true, 20f),
             Triple(monthTitle, false, 10f),
-            Triple("Einnahmen: ${amount(income)} $currency    Ausgaben: ${amount(expenses)} $currency", true, 10f),
+            Triple("Einnahmen: ${amount(income, currency)}    Ausgaben: ${amount(expenses, currency)}", true, 10f),
         )
         for (t in transactions.sortedBy { it.bookedAt }) {
-            entries += Triple("${day.format(t.bookedAt.atZone(zone))}   ${t.title}   ${t.type.title}   ${amount(t.amount)} $currency", false, 10f)
+            entries += Triple("${day.format(t.bookedAt.atZone(zone))}   ${t.title}   ${t.type.title}   ${amount(t.amount, currency)}", false, 10f)
         }
         val pages = mutableListOf<MutableList<PdfLine>>(mutableListOf())
         var y = TOP + 10f
@@ -47,7 +47,8 @@ object TransactionPdf {
         return pages
     }
 
-    private fun amount(value: BigDecimal): String = value.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString().replace('.', ',')
+    /** Betrag mit Währung und Tausenderpunkt, z. B. „1.234,50 €“ (iOS `formatAmount`). */
+    private fun amount(value: BigDecimal, currency: String): String = Currencies.format(value, currency)
 
     fun render(transactions: List<Tx>, monthTitle: String, zone: ZoneId = ZoneId.systemDefault(), currency: String = "EUR"): ByteArray {
         val document = PdfDocument()

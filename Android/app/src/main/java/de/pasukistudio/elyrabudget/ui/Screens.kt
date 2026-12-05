@@ -629,7 +629,7 @@ fun BudgetsScreen(
                                         style = MaterialTheme.typography.bodyLarge, color = if (rest.signum() >= 0) MaterialTheme.colorScheme.onSurfaceVariant else Ios.red(),
                                     )
                                     Text(
-                                        "${(usage.toDouble() / budget.limit.toDouble() * 100).let { Math.round(it) }} % verwendet",
+                                        "${usedPercent(usage, budget.limit)} % verwendet",
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }

@@ -230,7 +230,7 @@ private fun StatisticsContent(snapshot: Snapshot, selected: String?, month: Year
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box(Modifier.size(10.dp).clip(CircleShape).background(slice.color))
                                 Text(slice.label, Modifier.weight(1f))
-                                Text("${(slice.value / total * 100).toInt()} %", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("${percentOf(slice.value, total)} %", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(money(BigDecimal(slice.value).setScale(2, RoundingMode.HALF_UP)), fontWeight = FontWeight.SemiBold)
                             }
                         }
