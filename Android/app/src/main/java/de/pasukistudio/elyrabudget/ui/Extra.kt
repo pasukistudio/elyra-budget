@@ -203,6 +203,7 @@ private fun StatisticsContent(vm: AppViewModel, snapshot: Snapshot, selected: St
     val ids = households.map { it.id }.toSet()
     val inMonth = snapshot.transactions.filter { it.householdId in ids && YearMonth.from(it.date) == month }
     val summary = AnalyticsSummary.of(snapshot, inMonth)
+    val roundedUp = RoundUpSavings.of(snapshot.transactions, month, selected)
     val largest = summary.categories.maxOfOrNull { it.amount.toDouble() } ?: 0.0
 
     Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -216,8 +217,18 @@ private fun StatisticsContent(vm: AppViewModel, snapshot: Snapshot, selected: St
                 Tile("Rückerstattungen", money(summary.refunds), Modifier.weight(1f), androidx.compose.ui.graphics.Color(0xFF30B0C7))
                 Tile("Buchungen", inMonth.size.toString(), Modifier.weight(1f), Ios.orange())
             }
+            if (roundedUp.hasRoundedUp) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Tile(
+                        StatisticsTexts.ROUND_UP_TITLE, money(roundedUp.month), Modifier.weight(1f),
+                        androidx.compose.ui.graphics.Color(0xFF00C7BE),
+                        detail = StatisticsTexts.roundUpSince(money(roundedUp.total)),
+                    )
+                    androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                }
+            }
         }
-        Text(StatisticsTexts.FOOTNOTE, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(StatisticsTexts.footnote(roundedUp.hasRoundedUp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (summary.categories.isNotEmpty()) {
             androidx.compose.foundation.layout.Column(
                 Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp),
@@ -269,13 +280,14 @@ private fun StatisticsContent(vm: AppViewModel, snapshot: Snapshot, selected: St
 
 /** Kachel mit der Farbe der Kennzahl als zartem Hintergrund (`AnalyticsMetric`). */
 @Composable
-private fun Tile(title: String, value: String, modifier: Modifier, tint: androidx.compose.ui.graphics.Color) {
+private fun Tile(title: String, value: String, modifier: Modifier, tint: androidx.compose.ui.graphics.Color, detail: String? = null) {
     Column(
         modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(tint.copy(alpha = 0.12f)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Text(title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        if (detail != null) Text(detail, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
