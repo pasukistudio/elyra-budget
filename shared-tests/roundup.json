@@ -270,6 +270,37 @@
         ]
       },
       "name" : "Art ändern"
+    },
+    {
+      "description" : "Ausgabe 4,30 (gerundet 5), dann nur die Art auf Einnahme geändert, der angezeigte Betrag 5 bleibt: Rücklage und Originalbetrag fallen weg, der Betrag bleibt 5",
+      "expected" : [
+        {
+          "amount" : "5",
+          "contribution" : "0.7",
+          "original" : "4.3"
+        },
+        {
+          "amount" : "5",
+          "contribution" : null,
+          "original" : null
+        }
+      ],
+      "input" : {
+        "roundUpEnabled" : true,
+        "steps" : [
+          {
+            "action" : "create",
+            "amount" : "4.30",
+            "type" : "expense"
+          },
+          {
+            "action" : "update",
+            "amount" : "5",
+            "type" : "income"
+          }
+        ]
+      },
+      "name" : "Art ändern ohne Betrag"
     }
   ],
   "description" : "Aufrunden einer Buchung auf die nächste ganze Einheit; Originalbetrag und Rücklagen-Buchung (Differenz). Jeder Schritt nennt den Zustand danach. Beträge als Text mit Punkt. Die Aufrundung kennt keine Währung und rundet immer auf die nächste ganze Einheit.",
