@@ -462,9 +462,9 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
         if (existing != null) {
             val linked = snapshot.goals.firstOrNull { it.fixedCostId == existing.id && !it.isArchived }
             FormSection("Sparen", footer = if (linked == null) "Aus dieser Fixkostenposition wird ein vorausgefülltes Sparziel erstellt." else null) {
-                FormRow(if (linked != null) "Sparziel bearbeiten" else "Sparziel anlegen", onClick = {
+                SettingsAction(Icons2.of("banknote"), if (linked != null) "Sparziel bearbeiten" else "Sparziel anlegen") {
                     goalEditor = Editor.Saving(linked, existing.householdId, fromFixed = if (linked == null) existing else null)
-                }) { Icon(Icons2.of("banknote"), null, tint = MaterialTheme.colorScheme.primary) }
+                }
             }
         }
         FormSection("Pause") {
@@ -502,7 +502,8 @@ private fun AmountFormRow(label: String, value: String, onChange: (String) -> Un
 private fun <T> MenuFormValue(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     MenuValue(
         options.map { Triple<T, String, @Composable (() -> Unit)?>(it.first, it.second, null) }, selected,
-        valueContent = { Text(options.firstOrNull { it.first == selected }?.second ?: "", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) },
+        // Wie iOS: Der gewählte Wert steht in der Akzentfarbe.
+        valueContent = { Text(options.firstOrNull { it.first == selected }?.second ?: "", color = MaterialTheme.colorScheme.primary, maxLines = 1) },
         onSelect = onSelect,
     )
 }
@@ -852,14 +853,8 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
             FormRow("Buchungen aufrunden") { Switch(checked = roundUp, onCheckedChange = { if (it) confirmRoundUp = true else roundUp = false }) }
             Text(ScreenTexts.ROUND_UP_FOOTNOTE, Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
         }
-        FormSection("Darstellung") {
-            Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Icon", style = MaterialTheme.typography.bodyMedium, color = grey)
-                IconPicker(icon, color) { icon = it }
-            }
-            FormDivider()
-            Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { EditorColorPicker(color) { color = it } }
-        }
+        // Wie iOS: dieselbe Auswahl wie bei Budgets, erst die häufigen Symbole, dann „Weitere Icons“.
+        AppearanceSection(icon, color, { icon = it }, { color = it })
         if (existing != null) {
             val isLast = !existing.isArchived && snapshot.households.count { !it.isArchived } <= 1
             val permanent = vm.areas.isPermanent(existing.id)
