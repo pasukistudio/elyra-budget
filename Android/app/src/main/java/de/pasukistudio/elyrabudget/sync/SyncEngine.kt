@@ -191,6 +191,8 @@ class SyncEngine(
             val changed = pending - superseded.toSet()
             if (changed.isEmpty()) continue
             val outgoing = changed.mapValues { it.value.toMutableMap() }.toMutableMap()
+            // created_at geht nur mit, wenn es einen Wert gibt: null verletzte die Spalte des Servers (not null, Vorgabe now()).
+            outgoing.values.forEach { row -> if (row.containsKey("created_at") && row.str("created_at") == null) row.remove("created_at") }
             val obsoleteFiles = mutableListOf<String>()
             if (table == Table.TRANSACTIONS) {
                 uploadReceipts(outgoing, known, report)

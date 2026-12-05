@@ -154,6 +154,8 @@ data class FixedCost(
     val note: String,
     val skipped: String,
     val reminderEnabled: Boolean = true,
+    /** Wann die Fixkosten angelegt wurden; null bei älteren Einträgen ohne Angabe. */
+    val createdAt: Instant? = null,
 ) {
     /** Auf einen Monat umgerechnet, wie `FixedCost.monthlyEquivalent`. */
     val monthlyEquivalent: BigDecimal
@@ -220,6 +222,7 @@ data class FixedCost(
             note = row.str("note").orEmpty(),
             skipped = row.str("skipped_occurrences").orEmpty(),
             reminderEnabled = row.bool("reminder_enabled") ?: true,
+            createdAt = F.instant(row.str("created_at")),
         )
     }
 }

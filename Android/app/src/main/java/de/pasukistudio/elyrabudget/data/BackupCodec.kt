@@ -177,7 +177,7 @@ object BackupCodec {
                         "note" to JsonPrimitive(r.str("note").orEmpty()),
                         "budgetID" to r.str("budget_id")?.let(::uuid),
                         "groupID" to r.str("household_id")?.let(::uuid),
-                        "createdAt" to exported,
+                        "createdAt" to (stamp(r.str("created_at")) ?: exported),
                         "updatedAt" to exported,
                         "skippedOccurrences" to JsonPrimitive(r.str("skipped_occurrences").orEmpty()),
                     )
@@ -253,7 +253,7 @@ object BackupCodec {
                         "savingsGoalOccurrenceDate" to dayValue(r.str("savings_goal_occurrence_date")),
                         "roundUpOriginalAmount" to r.dec("round_up_original_amount")?.let(::number),
                         "roundUpSavingsContributionID" to r.str("round_up_contribution_id")?.let(::uuid),
-                        "createdAt" to booked,
+                        "createdAt" to (stamp(r.str("created_at")) ?: booked),
                         "updatedAt" to booked,
                     )
                 },
@@ -402,6 +402,7 @@ object BackupCodec {
                 "pause_until" to F.day(item.timestamp("pauseUntil")?.atZone(zone)?.toLocalDate()),
                 "note" to F.s(item.text("note").orEmpty()),
                 "skipped_occurrences" to F.s(item.text("skippedOccurrences").orEmpty()),
+                "created_at" to F.s(item.timestamp("createdAt")?.toString()),
             )
         }
 
@@ -487,6 +488,7 @@ object BackupCodec {
                 "round_up_original_amount" to F.n(item.decimal("roundUpOriginalAmount")),
                 "round_up_contribution_id" to F.s(item.uuid("roundUpSavingsContributionID")),
                 "receipt_path" to F.s(path),
+                "created_at" to F.s(item.timestamp("createdAt")?.toString()),
             )
         }
 
