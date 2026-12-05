@@ -15,8 +15,59 @@ enum AccountTakeover {
     /// that synced with another account and still holds data. A first sign-in
     /// (also of a new user), a restore on an empty device and signing in again
     /// with the same account never ask.
-    static func isNeeded(switched: Bool, otherAccountSynced: Bool, hasSyncMemory: Bool, hasLocalData: Bool) -> Bool {
-        switched && otherAccountSynced && !hasSyncMemory && hasLocalData
+    ///
+    /// Also needed for an account this device knows when the areas here are
+    /// those of another account (`hasForeignAreas`): after "Daten übernehmen"
+    /// into account B the areas carry B's IDs, so coming back to A would write
+    /// them into the wrong account and never fetch A's own.
+    static func isNeeded(
+        switched: Bool,
+        otherAccountSynced: Bool,
+        hasSyncMemory: Bool,
+        hasLocalData: Bool,
+        hasForeignAreas: Bool = false
+    ) -> Bool {
+        switched && otherAccountSynced && hasLocalData && (!hasSyncMemory || hasForeignAreas)
+    }
+
+    /// Areas on this device that an earlier account synced and this one does
+    /// not know.
+    static func foreignAreas(local: Set<UUID>, others: Set<UUID>, own: Set<UUID>) -> Set<UUID> {
+        local.intersection(others).subtracting(own)
+    }
+
+    static func localAreaIDs(_ context: ModelContext) -> Set<UUID> {
+        Set(((try? context.fetch(FetchDescriptor<BudgetGroup>())) ?? []).map(\.id))
+    }
+
+    /// The sync memory of an account without the areas that are no longer on
+    /// this device. Such an area is fetched again from the account; without
+    /// this the sync takes its absence for a deliberate removal.
+    static func forgetting(_ state: SyncState, missingFrom local: Set<UUID>) -> SyncState {
+        var result = state
+        for key in state.households.keys where !local.contains(UUID(uuidString: key) ?? UUID()) {
+            result.households[key] = nil
+        }
+        return result
+    }
+
+    /// Writes the memory of `user` without the areas that are not on this device.
+    static func forgetMissingAreas(of user: UUID, in context: ModelContext) throws {
+        let store = SyncStateStore(user: user)
+        guard FileManager.default.fileExists(atPath: store.url.path) else { return }
+        let state = store.load()
+        let trimmed = forgetting(state, missingFrom: localAreaIDs(context))
+        if trimmed.households.count != state.households.count { try store.save(trimmed) }
+    }
+
+    /// Whether the areas here belong to another account than `user`.
+    static func hasForeignAreas(besides user: UUID, context: ModelContext) -> Bool {
+        let own = Set(SyncStateStore(user: user).load().households.keys.compactMap(UUID.init(uuidString:)))
+        return !foreignAreas(
+            local: localAreaIDs(context),
+            others: otherAccountsHouseholds(besides: user),
+            own: own
+        ).isEmpty
     }
 
     /// Whether the memory of a sync with some account other than `user` is here.
@@ -43,7 +94,8 @@ enum AccountTakeover {
         context: ModelContext,
         defaults: UserDefaults = .standard,
         hasSyncMemory: Bool? = nil,
-        otherAccountSynced: Bool? = nil
+        otherAccountSynced: Bool? = nil,
+        hasForeignAreas: Bool? = nil
     ) -> Bool {
         let key = SyncFormat.key(user)
         if defaults.string(forKey: pendingKey) == key { return true }
@@ -53,7 +105,8 @@ enum AccountTakeover {
             switched: defaults.bool(forKey: SwitchStage.completedKey),
             otherAccountSynced: otherAccountSynced ?? Self.otherAccountSynced(besides: user),
             hasSyncMemory: remembered,
-            hasLocalData: hasLocalData(context)
+            hasLocalData: hasLocalData(context),
+            hasForeignAreas: hasForeignAreas ?? Self.hasForeignAreas(besides: user, context: context)
         ) else { return false }
         defaults.set(key, forKey: pendingKey)
         return true
@@ -80,6 +133,9 @@ enum AccountTakeover {
     ) throws {
         try AccountCopy.renew(foreign, for: user, in: context, defaults: defaults)
         try rememberAccount()
+        // An account the device knew: its own areas are not here any more (they
+        // were copied away earlier) and come back with the next sync.
+        try forgetMissingAreas(of: user, in: context)
         defaults.removeObject(forKey: pendingKey)
     }
 
@@ -149,10 +205,13 @@ enum AccountTakeover {
     static func resetDevice(
         _ context: ModelContext,
         backupDirectory: URL,
+        user: UUID? = nil,
         defaults: UserDefaults = .standard
     ) throws {
         try backUp(context, to: backupDirectory)
         try resetDevice(context, defaults: defaults)
+        // Whatever this account synced before is fetched again.
+        if let user { try forgetMissingAreas(of: user, in: context) }
     }
 
     /// The device starts empty and takes what the account holds.
