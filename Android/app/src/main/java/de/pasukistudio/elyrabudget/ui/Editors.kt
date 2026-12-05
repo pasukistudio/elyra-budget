@@ -793,11 +793,12 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
     var roundUp by remember { mutableStateOf(existing?.roundUpEnabled ?: false) }
     var confirmRoundUp by remember { mutableStateOf(false) }
     var allIcons by remember { mutableStateOf(false) }
-    val keepsName = existing?.isPersonal == true
+    val keepsName = Household.keepsName(existing, snapshot.households)
+    val nameTaken = Household.isNameTaken(name, existing, snapshot.households)
     EditorPage(
         title = existing?.name ?: "Neuer Bereich",
         onClose = onClose,
-        saveEnabled = name.isNotBlank(),
+        saveEnabled = name.isNotBlank() && !nameTaken,
         onSave = {
             val id = repo.saveHousehold(existing, name, icon, color, parseAmount(budget) ?: BigDecimal.ZERO)
             repo.saveAreaOptions(id, green, orange.coerceAtLeast(green + 1), roundUp)
@@ -806,7 +807,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
         },
     ) {
         val grey = MaterialTheme.colorScheme.onSurfaceVariant
-        FormSection("Budgetbereich", footer = if (keepsName) "„Persönlich“ behält seinen Namen." else null) {
+        FormSection("Budgetbereich", footer = if (keepsName) "„Persönlich“ behält seinen Namen." else if (nameTaken) "Es gibt schon einen Bereich „Persönlich“." else null) {
             if (keepsName) FormRow("Bezeichnung") { Text(name, color = grey) }
             else FormTextField(name, { name = it }, "Bezeichnung")
         }
@@ -1009,7 +1010,7 @@ fun ReceiptSection(vm: de.pasukistudio.elyrabudget.AppViewModel, household: Stri
 
 /** Monatsbetrag, der die Fixkosten bis zum nächsten Termin ansammelt, wie in der iOS-App. */
 fun recommendedContribution(cost: FixedCost, today: LocalDate = LocalDate.now()): BigDecimal {
-    val due = cost.nextDue(today) ?: return cost.amount
+    val due = cost.nextDueDate(today) ?: return cost.amount
     val months = java.time.temporal.ChronoUnit.MONTHS.between(
         java.time.YearMonth.from(today), java.time.YearMonth.from(due),
     ).toInt().coerceAtLeast(1)

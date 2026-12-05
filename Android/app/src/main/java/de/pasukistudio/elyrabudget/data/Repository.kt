@@ -54,7 +54,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         val id = existing?.id ?: newId()
         val old = store.get(Table.HOUSEHOLDS, id)
         // "Persönlich" behält seinen Namen.
-        val finalName = if (existing?.isPersonal == true) existing.name else name.trim()
+        val finalName = if (Household.keepsName(existing, store.all(Table.HOUSEHOLDS).map(Household::of))) existing!!.name else name.trim()
         store.put(
             Table.HOUSEHOLDS,
             row(
@@ -399,11 +399,6 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         )
         // Wie in iOS aus dem Editor: Automatisch gebuchte Fixkosten buchen fällige Termine beim Speichern, nicht erst beim nächsten Start.
         if (bookDue && automatic) processAutomaticBookings()
-    }
-
-    fun setFixedCostPaused(id: String, paused: Boolean) {
-        val old = store.get(Table.FIXED_COSTS, id) ?: return
-        store.put(Table.FIXED_COSTS, old + ("is_paused" to F.b(paused)) + ("pause_until" to F.nul))
     }
 
     fun deleteFixedCost(id: String) = store.transaction {
