@@ -24,3 +24,14 @@ internal fun firstContributionText(reserve: Boolean): String =
 /** Was beim Löschen einer Fixkosten-Buchung passiert: Automatik bucht nicht neu, von Hand wird sie wieder fällig. */
 internal fun fixedCostBookingDeletionText(automatic: Boolean): String =
     if (automatic) "Diese Fixkosten-Buchung wird nicht erneut gebucht." else "Diese Buchung wird gelöscht; die Fixkosten werden wieder fällig."
+
+/** Texte rund um den Beleg wie in der iOS-App (`TransactionEditorView`). */
+internal object ReceiptTexts {
+    const val PRO_FEATURE = "Belege an Buchungen"
+
+    fun buttonTitle(hasReceipt: Boolean, pro: Boolean): String = when {
+        hasReceipt -> "Entfernen"
+        pro -> "Foto oder PDF hinzufügen"
+        else -> "Foto oder PDF hinzufügen · PRO"
+    }
+}

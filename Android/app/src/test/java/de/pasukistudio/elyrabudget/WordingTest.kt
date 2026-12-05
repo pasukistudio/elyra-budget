@@ -32,3 +32,14 @@ class WordingTest {
         assertEquals("Füge die erste Einzahlung für dieses Sparziel hinzu.", firstContributionText(false))
     }
 }
+
+class ReceiptTextsTest {
+    @org.junit.Test
+    fun receiptButtonShowsProLockOnlyWithoutPro() {
+        val t = de.pasukistudio.elyrabudget.ui.ReceiptTexts
+        org.junit.Assert.assertEquals("Foto oder PDF hinzufügen", t.buttonTitle(hasReceipt = false, pro = true))
+        org.junit.Assert.assertEquals("Foto oder PDF hinzufügen · PRO", t.buttonTitle(hasReceipt = false, pro = false))
+        org.junit.Assert.assertEquals("Entfernen", t.buttonTitle(hasReceipt = true, pro = false))
+        org.junit.Assert.assertEquals("Belege an Buchungen", t.PRO_FEATURE)
+    }
+}
