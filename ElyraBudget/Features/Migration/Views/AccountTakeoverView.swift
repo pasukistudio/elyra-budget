@@ -71,13 +71,15 @@ private struct AccountTakeoverModifier: ViewModifier {
     }
 
     private func resetDevice() {
+        let user = user
         Task {
             do {
                 // No sync may write back while the data goes.
                 try await SyncCoordinator.shared.exclusively {
                     try AccountTakeover.resetDevice(
                         modelContext,
-                        backupDirectory: URL.documentsDirectory.appending(path: "Sicherungen")
+                        backupDirectory: URL.documentsDirectory.appending(path: "Sicherungen"),
+                        user: user
                     )
                 }
                 await SyncCoordinator.shared.sync(modelContext)
