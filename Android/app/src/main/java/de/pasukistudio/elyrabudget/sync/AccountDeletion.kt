@@ -39,3 +39,22 @@ suspend fun deleteAccountWithFiles(
         false
     }
 }
+
+/**
+ * Was auf dem Gerät nach dem Löschen des Kontos geschieht (wie iOS): Die Daten
+ * bleiben, nur der Abgleichstand des Kontos geht, die Anmeldung endet und das
+ * Gerät gehört keinem Konto mehr. Die Sitzung ist mit dem Konto schon
+ * erloschen; scheitert das lokale Abmelden, ist das kein Fehler.
+ */
+suspend fun leaveDeletedAccount(
+    forgetSyncState: () -> Unit,
+    signOut: suspend () -> Unit,
+    forgetDataOwner: () -> Unit,
+) {
+    forgetSyncState()
+    try {
+        signOut()
+    } catch (_: Exception) {
+    }
+    forgetDataOwner()
+}

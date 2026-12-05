@@ -92,7 +92,7 @@ internal object AccountDialogs {
 
     const val DELETE_TITLE = "Konto wirklich löschen?"
     const val DELETE_CONFIRM = "Konto löschen"
-    /** Ohne den Satz zu Apple (hier gibt es keine Anmeldung mit Apple); die Daten auf dem Gerät werden hier mit entfernt. */
-    const val DELETE_MESSAGE = "Dein Konto und deine Daten auf dem Server werden gelöscht, auch die Belege. Das lässt sich nicht rückgängig machen. Die Daten auf diesem Gerät werden ebenfalls entfernt."
-    const val DELETE_FOOTER = "Geteilte Bereiche gehen an ein anderes Mitglied. Die Daten auf diesem Gerät werden entfernt."
+    /** Wie iOS, ohne den Satz zu Apple (hier gibt es keine Anmeldung mit Apple). */
+    const val DELETE_MESSAGE = "Dein Konto und deine Daten auf dem Server werden gelöscht, auch die Belege. Das lässt sich nicht rückgängig machen."
+    const val DELETE_FOOTER = "Geteilte Bereiche gehen an ein anderes Mitglied. Die Daten auf diesem Gerät bleiben."
 }

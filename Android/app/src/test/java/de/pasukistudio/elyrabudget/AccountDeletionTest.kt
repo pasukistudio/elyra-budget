@@ -1,6 +1,7 @@
 package de.pasukistudio.elyrabudget
 
 import de.pasukistudio.elyrabudget.sync.deleteAccountWithFiles
+import de.pasukistudio.elyrabudget.sync.leaveDeletedAccount
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,5 +55,27 @@ class AccountDeletionTest {
         assertFalse(finished)
         assertEquals(listOf("a", "b"), attempted)
         assertEquals(1, logged.size)
+    }
+
+    @Test
+    fun afterTheDeletionOnlyTheAccountStateGoes() = runTest {
+        val steps = mutableListOf<String>()
+        leaveDeletedAccount(
+            forgetSyncState = { steps += "sync state" },
+            signOut = { steps += "sign out" },
+            forgetDataOwner = { steps += "owner" },
+        )
+        assertEquals(listOf("sync state", "sign out", "owner"), steps)
+    }
+
+    @Test
+    fun aFailedLocalSignOutDoesNotKeepTheDeviceTiedToTheDeletedAccount() = runTest {
+        val steps = mutableListOf<String>()
+        leaveDeletedAccount(
+            forgetSyncState = { steps += "sync state" },
+            signOut = { throw IllegalStateException("session already gone") },
+            forgetDataOwner = { steps += "owner" },
+        )
+        assertEquals(listOf("sync state", "owner"), steps)
     }
 }
