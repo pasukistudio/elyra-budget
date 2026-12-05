@@ -20,7 +20,7 @@ android {
         applicationId = "de.pasukistudio.elyrabudget"
         minSdk = 26
         targetSdk = 36
-        // Muss bei jedem Upload zu Google Play steigen. 1 ist für den ersten Upload richtig (siehe README).
+        // Muss bei jedem Upload zu Google Play steigen (1.6.2 = 2).
         versionCode = 2
         versionName = "1.6.2"
         // Eigene Schemata für die Anmeldung per Browser.

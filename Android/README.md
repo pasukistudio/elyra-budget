@@ -18,15 +18,31 @@ cd Android
 
 ### Release-Build für Google Play
 
+Google Play nimmt ein App-Bundle (AAB) an, keine APK:
+
 ```bash
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 export ANDROID_HOME="$HOME/Library/Android/sdk"   # falls keine local.properties existiert
-./gradlew :app:assembleRelease      # APK unter app/build/outputs/apk/release
+cd Android
+./gradlew :app:testDebugUnitTest
+./gradlew :app:lintRelease          # muss ohne Fehler laufen
+./gradlew :app:bundleRelease        # app/build/outputs/bundle/release/app-release.aab
 ```
+
+Prüfen: `jarsigner -verify app-release.aab` (muss „JAR verifiziert“ nennen), `keytool -printcert -jarfile app-release.aab`
+(Fingerabdruck des Upload-Schlüssels). Für einen Test auf dem Gerät reicht `./gradlew :app:assembleRelease` (APK unter
+`app/build/outputs/apk/release`).
+
+**Upload-Schlüssel:** Der Keystore und `signing.properties` liegen außerhalb des Repos (Standard
+`~/Documents/Schluessel/Android`, sonst Pfad in `ELYRA_SIGNING_PROPERTIES`) und kommen nie ins Repo; `*.jks` und
+`signing.properties` stehen deshalb in der `.gitignore`. Ohne die Datei baut Gradle unsigniert. Passwörter in den
+Passwortmanager und den Keystore an einem zweiten Ort sichern. In der Play Console ist Play App Signing an: Google hält
+den App-Schlüssel, dieser Keystore ist nur der Upload-Schlüssel.
 
 Die Release-Variante läuft mit R8 (Code und Ressourcen verkleinert, Regeln in `app/proguard-rules.pro`).
 **Nach jedem Upload die `app/build/outputs/mapping/release/mapping.txt` in der Play Console hochladen**
 (App-Bundle-Explorer > Version > Downloads > Dateien zur Entschlüsselung), sonst sind Absturzberichte unlesbar.
-`versionCode` muss bei jedem Upload zu Google Play steigen; `versionName` folgt der iOS-App.
+`versionCode` muss bei jedem Upload zu Google Play steigen (1.6.2 = 2); `versionName` folgt der iOS-App.
 
 ## Aufbau
 

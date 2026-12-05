@@ -52,3 +52,8 @@ playground.xcworkspace
 
 # Generated store screenshots
 AppStore/Screenshots/
+
+# Android: Schlüssel und Zugangsdaten gehören nie ins Repo
+*.jks
+*.keystore
+signing.properties
