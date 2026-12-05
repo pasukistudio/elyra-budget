@@ -59,6 +59,10 @@ internal object StatisticsTexts {
     const val TEASER_FEATURE = "Statistiken und Monatsberichte"
     const val FORECAST_FEATURE = "Detaillierte Sparprognosen"
     const val FOOTNOTE = "Ausgaben wie in der Übersicht: nach Abzug von Rückerstattungen und Anteilen aus Sparzielen, Fixkosten nur, wo das Budget sie anrechnet."
+    const val ROUND_UP_FOOTNOTE = " Aufgerundet: Summe der Rundungsdifferenzen deiner Buchungen, nicht der Stand der Rücklage."
+    const val ROUND_UP_TITLE = "Aufgerundet"
+    fun roundUpSince(total: String) = "Seit Beginn: $total"
+    fun footnote(withRoundUp: Boolean) = FOOTNOTE + if (withRoundUp) ROUND_UP_FOOTNOTE else ""
     const val REPORT_BUTTON = "Monatsbericht als PDF teilen"
     const val REPORT_ERROR_TITLE = "Bericht nicht möglich"
     const val REPORT_ERROR = "Der Bericht konnte nicht erstellt werden."
@@ -95,4 +99,29 @@ internal object AccountDialogs {
     /** Ohne den Satz zu Apple (hier gibt es keine Anmeldung mit Apple); die Daten auf dem Gerät werden hier mit entfernt. */
     const val DELETE_MESSAGE = "Dein Konto und deine Daten auf dem Server werden gelöscht, auch die Belege. Das lässt sich nicht rückgängig machen. Die Daten auf diesem Gerät werden ebenfalls entfernt."
     const val DELETE_FOOTER = "Geteilte Bereiche gehen an ein anderes Mitglied. Die Daten auf diesem Gerät werden entfernt."
+}
+
+/**
+ * Was das Aufrunden gesammelt hat: die Differenz zwischen gerundetem und
+ * ursprünglichem Betrag der Buchungen, nicht der Stand der Rücklage (iOS
+ * `RoundUpSavings`). Gezählt im gewählten Bereich, ohne Auswahl in allen.
+ */
+internal data class RoundUpSavings(val month: java.math.BigDecimal, val total: java.math.BigDecimal, val hasRoundedUp: Boolean) {
+    companion object {
+        fun of(transactions: List<de.pasukistudio.elyrabudget.data.Tx>, month: java.time.YearMonth, householdId: String?): RoundUpSavings {
+            var inMonth = java.math.BigDecimal.ZERO
+            var total = java.math.BigDecimal.ZERO
+            var any = false
+            for (tx in transactions) {
+                if (householdId != null && tx.householdId != householdId) continue
+                val original = tx.roundUpOriginal ?: continue
+                val difference = tx.amount - original
+                if (difference.signum() <= 0) continue
+                any = true
+                total += difference
+                if (java.time.YearMonth.from(tx.date) == month) inMonth += difference
+            }
+            return RoundUpSavings(inMonth, total, any)
+        }
+    }
 }
