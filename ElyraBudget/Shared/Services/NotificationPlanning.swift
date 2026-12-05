@@ -185,11 +185,10 @@ enum NotificationPlanning {
             let spent = transactions
                 .filter { $0.budget === budget && $0.date.isInSameMonth(as: now, calendar: calendar) }
                 .reduce(Decimal.zero) { $0 + budget.budgetImpact(for: $1) }
-            let progress = NSDecimalNumber(decimal: spent / budget.limit).doubleValue * 100
 
             // Crossing two thresholds at once gives one warning, the higher one.
             var crossed: [(threshold: Int, key: String)] = []
-            for threshold in thresholds where progress >= Double(threshold) {
+            for threshold in thresholds where spent * 100 >= Decimal(threshold) * budget.limit {
                 let key = budgetWarningKey(budget: budget.id, threshold: threshold, now: now, calendar: calendar)
                 let sentBefore = defaults.bool(forKey: key)
                     || legacyKeys(name: budget.name, threshold: threshold, now: now, calendar: calendar)
