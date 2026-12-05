@@ -27,7 +27,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.EventRepeat
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -759,7 +761,9 @@ fun ContributionEditor(editor: Editor.Contribution, snapshot: Snapshot, repo: Re
 // MARK: - Bereich
 
 @Composable
-fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, repo: Repository, onClose: () -> Unit) {
+fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyrabudget.AppViewModel, onClose: () -> Unit) {
+    val repo = vm.repo
+    var sharing by remember { mutableStateOf(false) }
     val existing = editor.existing
     val month = editor.month ?: java.time.YearMonth.now()
     val currentOverride = existing?.let { snapshot.allocations[it.id to month] }
@@ -789,6 +793,13 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, repo: Repository, onClos
         FormSection("Budgetbereich", footer = if (keepsName) "„Persönlich“ behält seinen Namen." else null) {
             if (keepsName) FormRow("Bezeichnung") { Text(name, color = grey) }
             else FormTextField(name, { name = it }, "Bezeichnung")
+        }
+        if (existing != null) {
+            FormSection("Gemeinsam nutzen") {
+                FormRow("Teilen & Mitglieder", onClick = { sharing = true }) {
+                    Icon(Icons.Filled.Group, null, tint = MaterialTheme.colorScheme.primary)
+                }
+            }
         }
         FormSection("Standardbudget", footer = "Dieses Budget gilt automatisch für Monate ohne eigene Anpassung.") {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 17.dp, end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -832,6 +843,34 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, repo: Repository, onClos
             FormDivider()
             Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { ColorPicker(color) { color = it } }
         }
+        if (existing != null) {
+            val isLast = !existing.isArchived && snapshot.households.count { !it.isArchived } <= 1
+            val permanent = vm.areas.isPermanent(existing.id)
+            FormSection(null, footer = if (isLast && !permanent) "Der letzte aktive Bereich kann nicht archiviert oder gelöscht werden." else null) {
+                Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (!permanent && !existing.isArchived) {
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = {
+                                repo.archiveHousehold(existing.id, true)
+                                if (vm.selectedHousehold.value == existing.id) vm.selectedHousehold.value = null
+                                onClose()
+                            },
+                            enabled = !isLast, modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Filled.Archive, null, Modifier.size(18.dp))
+                            Text("  Archivieren")
+                        }
+                    }
+                    AreaRemovalSection(vm, existing, isLast = isLast, onRemoved = {
+                        if (vm.selectedHousehold.value == existing.id) vm.selectedHousehold.value = null
+                        onClose()
+                    })
+                }
+            }
+        }
+    }
+    if (sharing && existing != null) {
+        SharingSheet(vm, existing, onClose = { sharing = false }, onLeft = { vm.selectedHousehold.value = null; onClose() })
     }
     if (confirmRoundUp) {
         AlertDialog(

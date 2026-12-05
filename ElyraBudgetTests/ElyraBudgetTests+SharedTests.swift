@@ -187,6 +187,42 @@ extension ElyraBudgetTests {
                         let due = try #require(cost.occurrenceDates(through: .now).first)
                         try fixedCosts.book(FixedCostDueItem(fixedCost: cost, dueDate: due), savingsGoals: goals)
                     }
+                case "import":
+                    let draft = TransactionDraft(
+                        title: "Import", amount: sharedDecimal(step["amount"]) ?? 0,
+                        date: today, note: "", type: .expense, budget: nil, group: group
+                    )
+                    try transactions.importTransactions([draft], roundUp: RoundUpContext(
+                        savingsGoals: goals,
+                        contributions: try context.fetch(FetchDescriptor<SavingsContribution>())
+                    ))
+                case "legacyRoundedFixedCost":
+                    // A fixed-cost booking rounded earlier: rounded amount,
+                    // original and the reserve contribution.
+                    let original = sharedDecimal(step["amount"]) ?? 0
+                    var rounded = Decimal.zero
+                    var source = original
+                    NSDecimalRound(&rounded, &source, 0, .up)
+                    let reserve = TransactionRoundUpService.reserveName
+                    let goal = goals.first { $0.name == reserve } ?? SavingsGoal(name: reserve, type: .reserve, group: group)
+                    if goal.modelContext == nil { context.insert(goal) }
+                    group.roundUpReserveID = goal.id
+                    let booking = Transaction(
+                        title: "Fixkost", amount: rounded, date: today, note: "",
+                        type: .expense, budget: nil, group: group
+                    )
+                    booking.fixedCostID = UUID()
+                    booking.fixedCostOccurrenceDate = today
+                    booking.roundUpOriginalAmount = original
+                    let contribution = SavingsContribution(
+                        amount: rounded - original, date: today, note: "Aufrundung für Fixkost",
+                        automatic: true, occurrenceDate: today, goal: goal
+                    )
+                    contribution.transactionID = booking.id
+                    booking.roundUpSavingsContributionID = contribution.id
+                    context.insert(booking)
+                    context.insert(contribution)
+                    try context.save()
                 case "startup":
                     try TransactionRoundUpService.applyAllIfNeeded(
                         transactions: try context.fetch(FetchDescriptor<Transaction>()),
