@@ -25,7 +25,7 @@ object DemoData {
         for (back in 0L..3L) repo.setMonthlyBudget(home, month.minusMonths(back), BigDecimal(2600))
 
         fun budget(name: String, icon: String, color: String, limit: Int): String {
-            repo.saveBudget(null, home, name, icon, color, BigDecimal(limit), false)
+            repo.saveBudget(null, home, name, icon, color, BigDecimal(limit), true)
             return repo.snapshot().budgets.first { it.householdId == home && it.name == name }.id
         }
         val living = budget("Wohnen", "house.fill", "#0F8B8D", 1100)

@@ -352,6 +352,7 @@ fun EditorColorPicker(selected: String, onSelect: (String) -> Unit) {
     var dialog by remember { mutableStateOf(false) }
     val isPreset = Presets.all.any { it.second.equals(selected, true) } || selected.equals(Presets.BRAND_LIGHT, true)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Icon-Farbe", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ColorPicker(selected, onSelect)
         androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
         Row(

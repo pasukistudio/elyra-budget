@@ -281,7 +281,7 @@ fun AreaRow(areas: List<de.pasukistudio.elyrabudget.data.Household>, selected: S
 @Composable
 fun FormSection(title: String?, footer: String? = null, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (title != null) Text(title, Modifier.padding(horizontal = 17.dp), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (title != null) Text(title, Modifier.padding(horizontal = 17.dp), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FormCard { content() }
         if (footer != null) Text(footer, Modifier.padding(horizontal = 17.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

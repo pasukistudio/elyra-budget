@@ -465,7 +465,7 @@ fun GoalDetailScreen(vm: AppViewModel, snapshot: Snapshot, goalId: String, onEdi
             verticalArrangement = Arrangement.spacedBy(26.dp),
         ) {
             FormSection("Übersicht") {
-                FormRow("Gespart") { Text(money(goal.saved), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+                FormRow("Gespart") { Text(money(goal.saved), color = grey) }
                 if (hasTarget) {
                     val target = goal.targetAmount!!
                     FormDivider()
@@ -481,6 +481,7 @@ fun GoalDetailScreen(vm: AppViewModel, snapshot: Snapshot, goalId: String, onEdi
                         progress = { goal.progress.toFloat().coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 18.dp),
                         color = if (goal.progress >= 1) Ios.green() else MaterialTheme.colorScheme.primary,
+                        drawStopIndicator = {},
                     )
                 } else {
                     FormDivider()
