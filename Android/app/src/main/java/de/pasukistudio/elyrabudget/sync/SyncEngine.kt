@@ -6,6 +6,7 @@ import de.pasukistudio.elyrabudget.data.RowStore
 import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.bool
 import de.pasukistudio.elyrabudget.data.id
+import de.pasukistudio.elyrabudget.data.int
 import de.pasukistudio.elyrabudget.data.isDeleted
 import de.pasukistudio.elyrabudget.data.str
 import kotlinx.coroutines.CancellationException
@@ -89,6 +90,13 @@ class SyncEngine(
                 val name = store.get(Table.HOUSEHOLDS, id)?.str("name") ?: "Unbekannt"
                 report.problems += "„$name“: ${error.message ?: error.javaClass.simpleName}"
             }
+        }
+        try {
+            syncAreaPrefs(remote)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            report.problems += "Reihenfolge der Bereiche: ${error.message ?: error.javaClass.simpleName}"
         }
         try {
             syncSettings()
@@ -191,6 +199,8 @@ class SyncEngine(
             val changed = pending - superseded.toSet()
             if (changed.isEmpty()) continue
             val outgoing = changed.mapValues { it.value.toMutableMap() }.toMutableMap()
+            // Die Wahl der Person (Reihenfolge, Archiv) geht über user_area_prefs, nicht mit dem Bereich.
+            if (table == Table.HOUSEHOLDS) outgoing.values.forEach { row -> PERSONAL_AREA_COLUMNS.forEach(row::remove) }
             val obsoleteFiles = mutableListOf<String>()
             if (table == Table.TRANSACTIONS) {
                 uploadReceipts(outgoing, known, report)
@@ -340,6 +350,11 @@ class SyncEngine(
                 for (row in incoming.getValue(table)) {
                     if (row.isDeleted() || hasLocalChange(table, row)) continue
                     var clean = clean(table, row)
+                    if (table == Table.HOUSEHOLDS) {
+                        // Reihenfolge und Archiv bleiben, wie die Person sie hier gewählt hat; neu ist beides ungesetzt.
+                        val mine = before[table]?.get(row.id())
+                        clean = clean + ("sort_order" to (mine?.get("sort_order") ?: F.i(0))) + ("is_archived" to (mine?.get("is_archived") ?: F.b(false)))
+                    }
                     if (table == Table.TRANSACTIONS) {
                         // Nur eine Datei im Ordner dieser Buchung gilt; sonst läuft die Zeile ohne Beleg weiter.
                         val path = clean.str(ReceiptPath.COLUMN)
@@ -377,6 +392,66 @@ class SyncEngine(
     /** Nur die Spalten, die die App kennt; Server-Felder bleiben draußen. */
     private fun clean(table: Table, row: Row): Row =
         table.columns.associateWith { row[it] ?: JsonNull }
+
+    // MARK: - Reihenfolge und Archiv je Person
+
+    /**
+     * Wie `syncAreaPrefs` in iOS: Eine Änderung hier seit dem letzten Abgleich gewinnt, sonst gilt der Wert
+     * im Konto, auch beim ersten Kontakt. Standardwerte werden nie als Erstes hochgeladen, damit ein neues
+     * Gerät nicht die Wahl eines anderen ersetzt. Fehlt die Tabelle, bleibt alles auf dem Gerät.
+     */
+    private suspend fun syncAreaPrefs(remote: List<String>) {
+        state.areaPrefsRetry?.let { if (now().toEpochMilli() < it) return }
+        val rows = backend.areaPrefs()
+        if (rows == null) {
+            state.areaPrefsRetry = now().toEpochMilli() + AREA_PREFS_PAUSE
+            saveState(state)
+            return
+        }
+        state.areaPrefsRetry = null
+        val theirs = rows.mapNotNull { row ->
+            val household = row.str("household_id")?.lowercase() ?: return@mapNotNull null
+            val order = row.int("sort_order") ?: return@mapNotNull null
+            val archived = row.bool("is_archived") ?: return@mapNotNull null
+            household to AreaPref(order, archived)
+        }.toMap()
+
+        val known = state.areaPrefs ?: mutableMapOf()
+        val outgoing = mutableListOf<Pair<String, AreaPref>>()
+        for (household in store.all(Table.HOUSEHOLDS)) {
+            val key = household.id()
+            val synced = state.households[key]
+            if (key !in remote || synced == null || synced.detached) continue
+            val local = AreaPref(household.int("sort_order") ?: 0, household.bool("is_archived") ?: false)
+            val last = known[key]
+            val server = theirs[key]
+            if (last != null && local != last) {
+                outgoing += key to local
+            } else if (server != null && server != last) {
+                if (local != server) {
+                    store.put(Table.HOUSEHOLDS, household + ("sort_order" to F.i(server.sortOrder)) + ("is_archived" to F.b(server.isArchived)))
+                }
+                known[key] = server
+            } else if (server == null && last == null && local != AreaPref.UNSET) {
+                outgoing += key to local
+            }
+        }
+        if (outgoing.isNotEmpty()) {
+            val sent = outgoing.map { (key, pref) ->
+                mapOf<String, JsonElement>(
+                    "household_id" to F.s(key), "sort_order" to F.i(pref.sortOrder), "is_archived" to F.b(pref.isArchived),
+                )
+            }
+            if (!backend.saveAreaPrefs(sent)) {
+                state.areaPrefsRetry = now().toEpochMilli() + AREA_PREFS_PAUSE
+                saveState(state)
+                return
+            }
+            for ((key, pref) in outgoing) known[key] = pref
+        }
+        state.areaPrefs = known
+        saveState(state)
+    }
 
     // MARK: - Einstellungen
 
@@ -462,6 +537,9 @@ class SyncEngine(
         const val UPLOAD_PORTION = 500
         const val DELETION_PORTION = 100
 
+        /** Fehlt die Tabelle auf dem Server, so lange keine neue Anfrage (eine Stunde). */
+        const val AREA_PREFS_PAUSE = 3_600_000L
+
         fun holdsDeletions(count: Int, synced: Int, allowed: Int?): Boolean {
             if (!(count > 20 && count * 2 > synced)) return false
             return allowed == null || count > allowed
@@ -495,9 +573,16 @@ class SyncEngine(
             known.allowedDeletions = null
         }
 
+        /** Spalten einer Bereichszeile, die jede Person für sich wählt. */
+        val PERSONAL_AREA_COLUMNS = setOf("sort_order", "is_archived")
+
+        private fun isHouseholdRow(row: Row) = row.containsKey("green_budget_threshold")
+
         /** Fingerabdruck eines Standes; Schlüssel sortiert, damit er stabil ist. */
         fun fingerprint(row: Row): String {
-            val sorted = JsonObject(row.toSortedMap())
+            // Reihenfolge und Archiv eines Bereichs sind die Wahl der Person (user_area_prefs), nicht des Bereichs:
+            // Sie gehören nicht zum Stand der Bereichszeile und lösen keinen Upload aus.
+            val sorted = JsonObject((if (isHouseholdRow(row)) row - PERSONAL_AREA_COLUMNS else row).toSortedMap())
             val text = json.encodeToString(JsonObject.serializer(), sorted)
             return MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
                 .joinToString("") { "%02x".format(it) }

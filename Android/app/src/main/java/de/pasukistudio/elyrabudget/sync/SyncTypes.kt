@@ -22,6 +22,23 @@ interface SyncBackend {
     suspend fun versions(ids: List<String>, table: Table): Map<String, String>
     suspend fun accountRow(table: AccountTable): Row?
     suspend fun saveAccountRow(values: Map<String, String>, table: AccountTable)
+
+    /**
+     * Die Wahl der Person zu Reihenfolge und Archiv je Bereich (`user_area_prefs`, nur die eigenen Zeilen).
+     * Null, wenn es die Tabelle auf dem Server nicht gibt.
+     */
+    suspend fun areaPrefs(): List<Row>? = null
+
+    /** Schreibt die Wahl (je Zeile `household_id`, `sort_order`, `is_archived`); false, wenn es die Tabelle nicht gibt. */
+    suspend fun saveAreaPrefs(rows: List<Row>): Boolean = false
+}
+
+/** Wie eine Person einen Bereich sortiert und archiviert; wie `AreaPref` in iOS. */
+@Serializable
+data class AreaPref(val sortOrder: Int, val isArchived: Boolean) {
+    companion object {
+        val UNSET = AreaPref(0, false)
+    }
 }
 
 /** Einstellungen, die dem Konto folgen. Alles andere bleibt auf dem Gerät. */
@@ -40,6 +57,10 @@ data class SyncState(
     val households: MutableMap<String, HouseholdState> = mutableMapOf(),
     /** Einstellungen des Kontos beim letzten Abgleich, nach Tabelle und Spalte. */
     var account: MutableMap<String, Map<String, String>> = mutableMapOf(),
+    /** Reihenfolge und Archiv je Bereich beim letzten Abgleich. */
+    var areaPrefs: MutableMap<String, AreaPref>? = null,
+    /** Fehlt die Tabelle auf dem Server, fragt der Abgleich erst danach wieder (Millisekunden). */
+    var areaPrefsRetry: Long? = null,
 ) {
     @Serializable
     data class HouseholdState(
