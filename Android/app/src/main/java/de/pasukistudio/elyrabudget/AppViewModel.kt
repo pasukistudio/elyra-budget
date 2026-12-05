@@ -241,6 +241,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    /**
+     * Nach „Backup importieren“ bei angemeldetem Konto (der Aufrufer hält [syncLock]). Bereiche des Kontos, die
+     * die Sicherung nicht enthält, gelten sonst als „hier gelöscht“ und kämen nie zurück; sie kommen aus dem Konto
+     * neu (wie beim Übernehmen). Stammt die Sicherung aus einem anderen Konto, hat sie ein eigenes „Persönlich“,
+     * und das Konto hat schon eins: Beide werden eins, sonst läge danach ein zweites im Konto.
+     */
+    internal suspend fun settleAfterRestore() {
+        val user = auth.session?.userId ?: return
+        if (stateFile(user).exists()) {
+            val local = store.all(Table.HOUSEHOLDS).map { it.str("id").orEmpty() }.toSet()
+            saveState(user, de.pasukistudio.elyrabudget.sync.AccountTakeover.forgetting(loadState(user), local))
+        }
+        runCatching { de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount(repo, backend, receipts) }
+    }
+
     /** Offene Frage nach einem Kontowechsel mit ungesendeten Daten; der Abgleich wartet darauf. */
     val switchQuestion = MutableStateFlow<de.pasukistudio.elyrabudget.sync.AccountSwitch.Question?>(null)
 

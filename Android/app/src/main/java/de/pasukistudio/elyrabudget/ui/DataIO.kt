@@ -477,7 +477,7 @@ fun DataTransferSection(vm: AppViewModel) {
                 Text(
                     "Die Daten auf diesem Gerät werden durch die Sicherung ersetzt. " +
                         "Auch Name, Darstellung, Währung und Mitteilungen werden aus der Sicherung übernommen. " +
-                        "Ist ein Konto angemeldet, gleicht die App den neuen Stand beim nächsten Abgleich auch mit dem Server ab.",
+                        "Ist ein Konto angemeldet, gleicht die App den neuen Stand beim nächsten Abgleich auch mit dem Server ab. Bereiche deines Kontos, die in der Sicherung fehlen, kommen dann wieder aufs Gerät.",
                 )
             },
             confirmButton = {
@@ -490,6 +490,7 @@ fun DataTransferSection(vm: AppViewModel) {
                                 vm.syncLock.withLock {
                                     service.restore(plan)
                                     vm.repo.ensureDefaultHousehold()
+                                    vm.settleAfterRestore()
                                 }
                             }
                         }
