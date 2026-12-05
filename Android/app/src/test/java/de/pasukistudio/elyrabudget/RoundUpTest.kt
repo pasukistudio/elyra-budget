@@ -310,4 +310,15 @@ class RoundUpTest {
         assertNull(moved.str("round_up_contribution_id"))
         assertEquals(0, store.all(Table.CONTRIBUTIONS).count { it.str("deleted_at") == null })
     }
+
+    @Test
+    fun theDepositOfARoundedBookingHasTheSameIdOnEveryDevice() {
+        val (store, repo, household) = setup()
+        repo.saveAreaOptions(household, 70, 100, true)
+        repo.book(household, "Kaffee", "4.30")
+        val tx = store.tx("Kaffee")
+        val deposit = store.all(Table.CONTRIBUTIONS).single()
+        assertEquals(de.pasukistudio.elyrabudget.data.DeterministicId.roundUpContribution(tx["id"].toString().trim('"')), deposit["id"].toString().trim('"'))
+        assertEquals(deposit["id"].toString().trim('"'), tx.str("round_up_contribution_id")?.lowercase())
+    }
 }

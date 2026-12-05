@@ -141,6 +141,10 @@ object DeterministicId {
     fun allocation(household: String, month: LocalDate): String =
         uuid("allocation|${household.lowercase()}|${month.year}-${month.monthValue}").toString().lowercase()
 
+    /** ID der Rücklagen-Einzahlung einer aufgerundeten Buchung, wie `TransactionRoundUpService.contributionID`. */
+    fun roundUpContribution(transactionId: String): String =
+        uuid("roundup-contribution|${transactionId.uppercase()}").toString().lowercase()
+
     /** Name der Markierung einer Fixkosten-Buchung, wie `FixedCostScheduler.marker`. */
     fun marker(fixedCostId: String, date: LocalDate): String =
         "${fixedCostId.uppercase()}-${date.year}-${date.monthValue}-${date.dayOfMonth}"
