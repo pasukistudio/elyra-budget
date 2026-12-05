@@ -336,6 +336,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         paused: Boolean? = null,
         pauseUntil: LocalDate? = null,
         dayOfMonth: Int? = null,
+        bookDue: Boolean = false,
     ) {
         val id = existing?.id ?: newId()
         val old = store.get(Table.FIXED_COSTS, id)
@@ -389,6 +390,8 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "skipped_occurrences" to F.s(old?.str("skipped_occurrences").orEmpty()),
             ),
         )
+        // Wie in iOS aus dem Editor: Automatisch gebuchte Fixkosten buchen fällige Termine beim Speichern, nicht erst beim nächsten Start.
+        if (bookDue && automatic) processAutomaticBookings()
     }
 
     fun setFixedCostPaused(id: String, paused: Boolean) {
