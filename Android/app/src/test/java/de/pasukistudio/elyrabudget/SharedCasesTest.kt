@@ -101,6 +101,45 @@ class SharedCasesTest {
         }
     }
 
+    @Test
+    fun roundUpFixedCosts() {
+        for (case in load("roundup-fixed-costs")) {
+            val store = MemoryStore()
+            val repo = Repository(store) { ZoneId.of("Europe/Berlin") }
+            repo.ensureDefaultHousehold()
+            val household = store.all(Table.HOUSEHOLDS).single().id()
+            val booked = LocalDate.of(2026, 9, 21)
+            for (step in case.input.getValue("steps").jsonArray) {
+                val s = step.jsonObject
+                when (s.text("action")) {
+                    "create" -> repo.saveTransaction(null, household, null, "Einkauf", BigDecimal(s.text("amount")!!), booked, "", TransactionType.EXPENSE)
+                    "enableRoundUp" -> repo.saveAreaOptions(household, 70, 100, true)
+                    "bookFixedCost" -> {
+                        val automatic = s["automatic"]?.jsonPrimitive?.boolean == true
+                        repo.saveFixedCost(
+                            null, household, null, "Fixkost", BigDecimal(s.text("amount")!!), Frequency.MONTHLY, Schedule.FIXED_DAY,
+                            booked, automatic, "",
+                        )
+                        if (automatic) repo.processAutomaticBookings(booked)
+                        else repo.bookFixedCostNow(FixedCost.of(store.all(Table.FIXED_COSTS).single()), booked)
+                    }
+                    "startup" -> repo.runAutomations()
+                    else -> error("Unbekannter Schritt ${s.text("action")}")
+                }
+            }
+            val expected = case.expected.jsonArray
+            for (want in expected) {
+                val w = want.jsonObject
+                val row = store.all(Table.TRANSACTIONS).first { it.str("title") == w.text("title") }
+                val label = "${case.name} ${w.text("title")}"
+                assertAmount("$label Betrag", w["amount"], row.dec("amount"))
+                assertAmount("$label Original", w["original"], row.dec("round_up_original_amount"))
+                val contribution = row.str("round_up_contribution_id")?.let { store.get(Table.CONTRIBUTIONS, it) }
+                assertAmount("$label Rücklage", w["contribution"], contribution?.dec("amount"))
+            }
+        }
+    }
+
     // MARK: Fixkosten
 
     @Test

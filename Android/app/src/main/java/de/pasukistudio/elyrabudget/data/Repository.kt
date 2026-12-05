@@ -451,23 +451,6 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
             val costs = store.all(Table.FIXED_COSTS).map(FixedCost::of)
             val transactions = store.all(Table.TRANSACTIONS).map(Tx::of)
             val goals = store.all(Table.SAVINGS_GOALS)
-            val contributions = store.all(Table.CONTRIBUTIONS).map(Contribution::of)
-
-            val existing = transactions.mapNotNull { t ->
-                val cost = t.fixedCostId ?: return@mapNotNull null
-                val day = t.fixedCostOccurrence ?: return@mapNotNull null
-                DeterministicId.marker(cost, day)
-            }.toMutableSet()
-            for (cost in costs.filter { it.automatic }) {
-                if (!budgetBelongs(cost.budgetId, cost.householdId)) continue
-                for (due in cost.occurrences(through)) {
-                    val marker = DeterministicId.marker(cost.id, due)
-                    if (marker in existing) continue
-                    bookFixedCost(cost, due, automatic = true, goals = goals, contributions = contributions)
-                    existing += marker
-                    created++
-                }
-            }
 
             val goalMarkers = transactions.mapNotNull { t ->
                 val goal = store.get(Table.TRANSACTIONS, t.id)?.str("savings_goal_id") ?: return@mapNotNull null
@@ -526,6 +509,24 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                     created++
                 }
             }
+            // Wie in der iOS-App erst die Sparpläne, dann die Fixkosten: Deren Deckung sieht so
+            // schon die neuen Einzahlungen.
+            val existing = transactions.mapNotNull { t ->
+                val cost = t.fixedCostId ?: return@mapNotNull null
+                val day = t.fixedCostOccurrence ?: return@mapNotNull null
+                DeterministicId.marker(cost, day)
+            }.toMutableSet()
+            for (cost in costs.filter { it.automatic }) {
+                if (!budgetBelongs(cost.budgetId, cost.householdId)) continue
+                for (due in cost.occurrences(through)) {
+                    val marker = DeterministicId.marker(cost.id, due)
+                    if (marker in existing) continue
+                    bookFixedCost(cost, due, automatic = true)
+                    existing += marker
+                    created++
+                }
+            }
+
         }
         return created
     }
@@ -538,11 +539,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 DeterministicId.marker(it.fixedCostId, it.fixedCostOccurrence) == marker
         }
         if (!already) {
-            bookFixedCost(
-                cost, due, automatic = false,
-                goals = store.all(Table.SAVINGS_GOALS),
-                contributions = store.all(Table.CONTRIBUTIONS).map(Contribution::of),
-            )
+            bookFixedCost(cost, due, automatic = false)
         }
     }
 
@@ -566,10 +563,11 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         *extra,
     )
 
-    private fun bookFixedCost(
-        cost: FixedCost, due: LocalDate, automatic: Boolean, goals: List<Row>, contributions: List<Contribution>,
-    ) {
+    private fun bookFixedCost(cost: FixedCost, due: LocalDate, automatic: Boolean) {
         val key = DeterministicId.marker(cost.id, due)
+        // Frisch gelesen: Ein früherer Termin im selben Lauf hat den Sparstand schon verändert.
+        val goals = store.all(Table.SAVINGS_GOALS)
+        val contributions = store.all(Table.CONTRIBUTIONS).map(Contribution::of)
         // Ein verknüpftes Sparziel deckt einen Teil der Fixkosten.
         val linked = goals.firstOrNull {
             it.str("fixed_cost_id") == cost.id && it.bool("is_archived") != true && it.str("type") != "reserve"
@@ -608,6 +606,8 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "savings_contribution_id" to F.s(redemptionId),
             ),
         )
+        // Wie jede neue Buchung wird auch sie aufgerundet, wenn der Bereich aufrundet.
+        roundUpSavedTransaction(bookingId, null, null)
     }
 
     /** Fixkosten, die für ihren Termin noch nicht gebucht sind und bis heute fällig waren. */
