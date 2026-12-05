@@ -55,12 +55,12 @@ private val templates = listOf(
     Template("subs", "Abonnements", "repeat", "#34C759", 75),
 )
 private val savingsExamples = listOf(
-    Starter("notgroschen", "Notgroschen", "100 € monatlich für unerwartete Ausgaben", "shield.fill", "#34C759", 100),
-    Starter("urlaub", "Urlaub", "75 € monatlich für dein nächstes Reiseziel", "airplane.departure", "#007AFF", 75),
+    Starter("notgroschen", "Notgroschen", "monatlich für unerwartete Ausgaben", "shield.fill", "#34C759", 100),
+    Starter("urlaub", "Urlaub", "monatlich für dein nächstes Reiseziel", "airplane.departure", "#007AFF", 75),
 )
 private val fixedExamples = listOf(
-    Starter("miete", "Miete", "850 € monatlich am 1. des Monats", "house.fill", "#5856D6", 850),
-    Starter("streaming", "Streaming", "15 € monatlich für ein Abonnement", "play.tv.fill", "#FF2D55", 15),
+    Starter("miete", "Miete", "monatlich am 1. des Monats", "house.fill", "#5856D6", 850),
+    Starter("streaming", "Streaming", "monatlich für ein Abonnement", "play.tv.fill", "#FF2D55", 15),
 )
 
 private const val PAGES = 4
@@ -70,7 +70,7 @@ private const val PAGES = 4
 fun OnboardingScreen(vm: AppViewModel, onDone: () -> Unit) {
     var step by remember { mutableStateOf(0) }
     var name by remember { mutableStateOf(vm.settings.values.value.name) }
-    var monthly by remember { mutableStateOf("") }
+    var monthly by remember { mutableStateOf(OnboardingTexts.DEFAULT_MONTHLY) }
     var chosen by remember { mutableStateOf(setOf<String>()) }
     var exampleTx by remember { mutableStateOf(false) }
     var savings by remember { mutableStateOf(setOf<String>()) }
@@ -126,7 +126,7 @@ fun OnboardingScreen(vm: AppViewModel, onDone: () -> Unit) {
                 1 -> {
                     Header("square.grid.2x2.fill", "Dein Monatsrahmen", "Das Gesamtbudget ist dein monatlicher Rahmen. Budgets zeigen dir, wofür du ihn ausgibst.")
                     Text("Gesamtbudget pro Monat", style = MaterialTheme.typography.titleMedium)
-                    AmountField("Zum Beispiel 1.800", monthly, { monthly = it })
+                    AmountField(OnboardingTexts.placeholder(LocalCurrency.current), monthly, { monthly = it })
                     Hint("Du kannst den Betrag später für jeden Monat anpassen.")
                     Text("Budgets zum Start (freiwillig)", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     for (t in templates) {
@@ -141,10 +141,10 @@ fun OnboardingScreen(vm: AppViewModel, onDone: () -> Unit) {
                     Choice("cart.fill", "#FF9500", "Beispielbuchung", "Supermarkt · 48,60 €", exampleTx) { exampleTx = !exampleTx }
                     Text("Sparziele", style = MaterialTheme.typography.titleMedium)
                     Hint("Wofür du regelmäßig Geld zurücklegst.")
-                    for (e in savingsExamples) Choice(e.icon, e.color, e.title, e.text, e.id in savings) { savings = if (e.id in savings) savings - e.id else savings + e.id }
+                    for (e in savingsExamples) Choice(e.icon, e.color, e.title, OnboardingTexts.example(e.amount, e.text, LocalCurrency.current), e.id in savings) { savings = if (e.id in savings) savings - e.id else savings + e.id }
                     Text("Fixkosten", style = MaterialTheme.typography.titleMedium)
                     Hint("Was jeden Monat wiederkehrt.")
-                    for (e in fixedExamples) Choice(e.icon, e.color, e.title, e.text, e.id in fixed) { fixed = if (e.id in fixed) fixed - e.id else fixed + e.id }
+                    for (e in fixedExamples) Choice(e.icon, e.color, e.title, OnboardingTexts.example(e.amount, e.text, LocalCurrency.current), e.id in fixed) { fixed = if (e.id in fixed) fixed - e.id else fixed + e.id }
                 }
                 else -> {
                     Header("checkmark", "Alles bereit", "Drei Dinge, die dir den Start leichter machen.\n\nMehrere Geräte? Mit einem Konto (Einstellungen › Konto) gleichen sie sich ab, auch mit der iPhone-App. Ohne Konto bleibt alles auf diesem Gerät.")

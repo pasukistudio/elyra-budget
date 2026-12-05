@@ -131,4 +131,13 @@ class SavingsForecastTest {
         val skipped = SavingsForecast.calculate(g.copy(skipped = "2027-01-01,2027-02-01"), today)
         assertEquals(LocalDate.of(2027, 12, 1), skipped.estimatedCompletionDate)
     }
+
+    @Test fun anExactMultipleOfTheRateIsNotRoundedUpAMonthLate() {
+        // 100 € in 3 Monaten: Rate 33,333…; der Rest von 100 € dauert genau 3 Monate, nicht 4 (iOS rechnet über Double).
+        assertEquals(3, SavingsForecast.monthsFor(BigDecimal(100), BigDecimal(100).divide(BigDecimal(3), java.math.MathContext.DECIMAL128)))
+        assertEquals(4, SavingsForecast.monthsFor(BigDecimal(101), BigDecimal(100).divide(BigDecimal(3), java.math.MathContext.DECIMAL128)))
+        val deposits = listOf(contribution(50, LocalDate.of(2026, 10, 5)), contribution(25, LocalDate.of(2026, 11, 5)), contribution(25, today))
+        val f = SavingsForecast.calculate(goal(target = 200, contributions = deposits), today)
+        assertTrue("Fertig spätestens im März 2027, war: ${f.estimatedCompletionDate}", f.estimatedCompletionDate!! <= LocalDate.of(2027, 3, 1))
+    }
 }

@@ -65,7 +65,12 @@ data class SavingsForecast(
             return SavingsForecast(rate, required, completion, onTrack, explanation)
         }
 
-        private fun BigDecimal.over(divisor: Int): BigDecimal = divide(BigDecimal(divisor), scale, RoundingMode.HALF_UP)
+        /** Volle Genauigkeit wie `Decimal` in iOS; gerundet wird erst bei der Anzeige. */
+        private fun BigDecimal.over(divisor: Int): BigDecimal = divide(BigDecimal(divisor), java.math.MathContext.DECIMAL128)
+
+        /** Monate bis zum Rest, wie iOS über `Double` aufgerundet: 100 / 33,333… ist genau 3, nicht 4. */
+        internal fun monthsFor(remaining: BigDecimal, rate: BigDecimal): Int =
+            kotlin.math.ceil(remaining.divide(rate, java.math.MathContext.DECIMAL128).toDouble()).toInt()
 
         private fun monthlyRate(goal: Goal, asOf: LocalDate, zone: ZoneId): BigDecimal? {
             if (goal.automatic && goal.contributionAmount.signum() > 0) {
@@ -100,7 +105,7 @@ data class SavingsForecast(
             remaining: BigDecimal, rate: BigDecimal?, countsCurrentMonth: Boolean, asOf: LocalDate,
         ): LocalDate? {
             if (rate == null || rate.signum() <= 0) return null
-            val months = maxOf(remaining.divide(rate, 0, RoundingMode.CEILING).toInt(), 1)
+            val months = maxOf(monthsFor(remaining, rate), 1)
             return asOf.withDayOfMonth(1).plusMonths((if (countsCurrentMonth) months - 1 else months).toLong())
         }
 
@@ -109,7 +114,7 @@ data class SavingsForecast(
             goal: Goal, remaining: BigDecimal, asOf: LocalDate, booked: Set<LocalDate>,
         ): LocalDate? {
             if (!goal.automatic || goal.contributionAmount.signum() <= 0) return null
-            val needed = remaining.divide(goal.contributionAmount, 0, RoundingMode.CEILING).toInt()
+            val needed = monthsFor(remaining, goal.contributionAmount)
             if (needed <= 0 || needed >= 5000) return null
             val dates = Recurrence.dates(
                 goal.anchorDate, goal.frequency, goal.schedule, goal.dayOfMonth, asOf, asOf.plusYears(30),

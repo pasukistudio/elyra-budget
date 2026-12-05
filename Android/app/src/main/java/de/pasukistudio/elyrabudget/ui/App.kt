@@ -104,6 +104,17 @@ fun ElyraApp(vm: AppViewModel) {
     var onboarding by remember { mutableStateOf(!vm.settings.onboardingDone && vm.repo.isFresh()) }
     var whatsNew by remember { mutableStateOf(vm.settings.onboardingDone && vm.settings.whatsNewSeen != de.pasukistudio.elyrabudget.BuildConfigInfo.VERSION) }
     LaunchedEffect(Unit) { if (!vm.settings.onboardingDone && !vm.repo.isFresh()) { vm.settings.onboardingDone = true; vm.settings.whatsNewSeen = de.pasukistudio.elyrabudget.BuildConfigInfo.VERSION } }
+    // Zum Monatsanfang: Ist für den Bereich noch kein Budget festgelegt, fragt die App einmal danach (wie iOS).
+    LaunchedEffect(snapshot.households, selected, onboarding, whatsNew) {
+        if (onboarding || whatsNew || editor != null) return@LaunchedEffect
+        val area = snapshot.household(selected) ?: snapshot.households.firstOrNull { !it.isArchived } ?: return@LaunchedEffect
+        val thisMonth = java.time.YearMonth.now()
+        val key = MonthlyBudgetPrompt.key(area.id, thisMonth)
+        if (MonthlyBudgetPrompt.isDue(area, thisMonth, snapshot.allocations[area.id to thisMonth], vm.settings.monthlyPromptShown(key))) {
+            vm.settings.markMonthlyPrompt(key)
+            editor = Editor.MonthlyBudget(area, thisMonth)
+        }
+    }
     if (onboarding) { OnboardingScreen(vm) { onboarding = false }; return }
     val context = androidx.compose.ui.platform.LocalContext.current
     val transactionCount = snapshot.transactions.size

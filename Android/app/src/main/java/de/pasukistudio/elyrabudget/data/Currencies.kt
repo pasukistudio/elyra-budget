@@ -26,4 +26,12 @@ object Currencies {
         NumberFormat.getCurrencyInstance(Locale.GERMANY).apply {
             currency = Currency.getInstance(valid(code) ?: DEFAULT)
         }.format(value)
+
+    /** Ein ganzer Betrag ohne Nachkommastellen, für die Beispieltexte der Einführung (iOS `onboardingAmount`). */
+    fun formatWhole(value: BigDecimal, code: String?): String =
+        NumberFormat.getCurrencyInstance(Locale.GERMANY).apply {
+            currency = Currency.getInstance(valid(code) ?: DEFAULT)
+            maximumFractionDigits = 0
+            minimumFractionDigits = 0
+        }.format(value)
 }
