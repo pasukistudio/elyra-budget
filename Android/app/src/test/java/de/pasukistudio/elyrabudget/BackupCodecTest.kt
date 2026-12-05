@@ -119,6 +119,11 @@ class BackupCodecTest {
             assertEquals(table.raw, expected.keys, actual.keys)
             for ((key, row) in expected) {
                 for (column in table.columns) {
+                    // Die Sicherung speichert Zeitpunkte auf die Sekunde genau.
+                    if (column == "created_at") {
+                        assertEquals("${table.raw}.$column", row[column].norm()?.take(19), actual.getValue(key)[column].norm()?.take(19))
+                        continue
+                    }
                     assertEquals("${table.raw}.$column", row[column].norm(), actual.getValue(key)[column].norm())
                 }
             }

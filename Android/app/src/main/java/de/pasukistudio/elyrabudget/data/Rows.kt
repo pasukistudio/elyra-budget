@@ -42,6 +42,8 @@ enum class Table(val raw: String, val columns: List<String>) {
             "id", "household_id", "budget_id", "title", "amount", "frequency", "schedule",
             "anchor_date", "configuration_effective_date", "day_of_month", "automatic_booking",
             "reminder_enabled", "is_paused", "pause_until", "note", "skipped_occurrences",
+            // Wann die Fixkosten angelegt wurden (Server: timestamptz, Vorgabe now()); bestimmt die Reihenfolge der Liste.
+            "created_at",
         ),
     ),
     SAVINGS_GOALS(
@@ -61,6 +63,8 @@ enum class Table(val raw: String, val columns: List<String>) {
             "savings_goal_id", "savings_goal_covered_amount", "savings_goal_occurrence_date",
             "savings_contribution_id", "round_up_original_amount", "round_up_contribution_id",
             "receipt_path",
+            // Wann die Buchung angelegt wurde (Server: timestamptz, Vorgabe now()).
+            "created_at",
         ),
     ),
     CONTRIBUTIONS(

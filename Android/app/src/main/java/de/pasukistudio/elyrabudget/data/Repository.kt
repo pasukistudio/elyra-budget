@@ -22,7 +22,9 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         return Snapshot(
             households = store.all(Table.HOUSEHOLDS).map(Household::of).sortedWith(compareBy({ it.sortOrder }, { it.name })),
             budgets = store.all(Table.BUDGETS).map(Budget::of).sortedWith(compareBy({ it.sortOrder }, { it.name })),
-            fixedCosts = store.all(Table.FIXED_COSTS).map(FixedCost::of).sortedBy { it.title.lowercase() },
+            fixedCosts = store.all(Table.FIXED_COSTS).map(FixedCost::of)
+                // Wie iOS nach Anlegezeitpunkt; ältere Einträge ohne Angabe zuerst, dann nach Titel.
+                .sortedWith(compareBy({ it.createdAt ?: Instant.EPOCH }, { it.title.lowercase() })),
             goals = store.all(Table.SAVINGS_GOALS).map { Goal.of(it, contributions[it.id()].orEmpty()) }
                 .sortedWith(compareBy({ it.sortOrder }, { it.name })),
             transactions = store.all(Table.TRANSACTIONS).map(Tx::of).sortedByDescending { it.bookedAt },
@@ -199,6 +201,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "round_up_original_amount" to (old?.get("round_up_original_amount") ?: F.nul),
                 "round_up_contribution_id" to F.s(old?.str("round_up_contribution_id")),
                 "receipt_path" to F.s(receiptPath),
+                "created_at" to (old?.get("created_at")?.takeIf { it != F.nul } ?: F.timestamp(Instant.now())),
             ),
         )
         roundUpSavedTransaction(
@@ -395,6 +398,8 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "pause_until" to if (paused != null) F.day(pauseUntil.takeIf { paused }) else F.s(old?.str("pause_until")),
                 "note" to F.s(note.trim()),
                 "skipped_occurrences" to F.s(old?.str("skipped_occurrences").orEmpty()),
+                // Beim Anlegen gesetzt, danach nie überschrieben.
+                "created_at" to (old?.get("created_at")?.takeIf { it != F.nul } ?: F.timestamp(Instant.now())),
             ),
         )
         // Wie in iOS aus dem Editor: Automatisch gebuchte Fixkosten buchen fällige Termine beim Speichern, nicht erst beim nächsten Start.
