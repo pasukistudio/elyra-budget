@@ -90,8 +90,14 @@ data class Tx(
     val savingsGoalOccurrence: LocalDate? = null,
     /** Wann die Buchung angelegt wurde (`created_at` des Servers); null, solange sie nur lokal liegt. */
     val createdAt: Instant? = null,
+    val savingsContributionId: String? = null,
+    val roundUpContributionId: String? = null,
+    /** Betrag vor dem Aufrunden; null, wenn die Buchung nicht aufgerundet wurde. */
+    val roundUpOriginal: BigDecimal? = null,
 ) {
     val hasReceipt: Boolean get() = receiptPath != null
+    /** Hängt eine Einzahlung in ein Sparziel oder in die Aufrundungs-Rücklage an dieser Buchung? */
+    val hasLinkedContribution: Boolean get() = savingsContributionId != null || roundUpContributionId != null
     val date: LocalDate get() = bookedAt.localDate()
     private val absolute: BigDecimal get() = amount.abs()
 
@@ -124,6 +130,9 @@ data class Tx(
             savingsGoalId = row.str("savings_goal_id"),
             savingsGoalOccurrence = F.date(row.str("savings_goal_occurrence_date")),
             createdAt = F.instant(row.str("created_at")),
+            savingsContributionId = row.str("savings_contribution_id"),
+            roundUpContributionId = row.str("round_up_contribution_id"),
+            roundUpOriginal = row.dec("round_up_original_amount"),
         )
     }
 }
