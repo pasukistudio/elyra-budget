@@ -27,6 +27,22 @@ extension ElyraBudgetTests {
         #expect(TransactionExportService.protectFromFormulaInjection(input) == expected)
     }
 
+    @Test(arguments: ["=SUMME(A1)", "+49 170", "-Miete", "@home", "Miete", "'Quote", ""])
+    func importUndoesTheProtectionOfTheExport(text: String) {
+        let protected = TransactionExportService.protectFromFormulaInjection(text)
+        #expect(TransactionImportService.unprotectFromFormulaInjection(protected) == text)
+    }
+
+    @Test func aRoundedUpBookingIsFoundByItsTypedAmountToo() throws {
+        let date = Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 7, hour: 9))!
+        let existing = Transaction(title: "Kaffee", amount: Decimal(string: "5")!, date: date, type: .expense)
+        existing.roundUpOriginalAmount = Decimal(string: "4.30")
+        let csv = "Datum;Titel;Typ;Betrag\n07.03.2026;Kaffee;Ausgabe;4,30\n07.03.2026;Kaffee;Ausgabe;5,00\n07.03.2026;Kaffee;Ausgabe;6,00\n"
+        let rows = try TransactionImportService.parse(data: Data(csv.utf8)).rows
+        let duplicates = TransactionImportService.likelyDuplicates(rows, existing: [existing])
+        #expect(duplicates == [rows[0].id, rows[1].id])
+    }
+
     @Test func exportCSVKeepsNegativeAmountsAndProtectsTextFields() throws {
         let container = try ModelContainer(
             for: Schema([
