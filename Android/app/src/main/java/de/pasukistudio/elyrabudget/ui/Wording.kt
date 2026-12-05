@@ -25,6 +25,23 @@ internal fun firstContributionText(reserve: Boolean): String =
 internal fun fixedCostBookingDeletionText(automatic: Boolean): String =
     if (automatic) "Diese Fixkosten-Buchung wird nicht erneut gebucht." else "Diese Buchung wird gelöscht; die Fixkosten werden wieder fällig."
 
+/** Löschhinweis für Fixkosten (iOS `DeletionMessage.fixedCost`). */
+internal fun fixedCostDeletionText(title: String): String =
+    "„$title“ wird dauerhaft gelöscht. Bereits gebuchte Termine bleiben in den Buchungen."
+
+/** Fälligkeit in der Zeile: Tag und Monat, das Jahr nur außerhalb des laufenden (iOS `dueDateText`). */
+internal fun dueDateText(date: java.time.LocalDate, today: java.time.LocalDate = java.time.LocalDate.now()): String {
+    val pattern = if (date.year == today.year) "d. MMM" else "d. MMM yyyy"
+    return java.time.format.DateTimeFormatter.ofPattern(pattern, java.util.Locale.GERMANY).format(date)
+}
+
+/** Fälligkeit mit „· überfällig“, wenn der Termin vor heute lag. */
+internal fun dueLine(date: java.time.LocalDate, today: java.time.LocalDate = java.time.LocalDate.now()): Pair<String, Boolean> {
+    val overdue = date.isBefore(today)
+    val text = dueDateText(date, today)
+    return (if (overdue) "$text · überfällig" else text) to overdue
+}
+
 /** Dialoge zu Abmelden und Konto löschen im Wortlaut der iOS-App (`AccountView`). */
 internal object AccountDialogs {
     const val SIGN_OUT_TITLE = "Abmelden?"

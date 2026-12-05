@@ -588,6 +588,11 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         }
     }
 
+    /** Bucht alle übergebenen fälligen Termine, ganz oder gar nicht („Alle fälligen buchen“). */
+    fun bookFixedCostsNow(items: List<Pair<FixedCost, LocalDate>>) = store.transaction {
+        for ((cost, due) in items) bookFixedCostNow(cost, due)
+    }
+
     /** Einen Termin überspringen, ohne zu buchen. */
     fun skipFixedCost(cost: FixedCost, due: LocalDate) {
         val old = store.get(Table.FIXED_COSTS, cost.id) ?: return
