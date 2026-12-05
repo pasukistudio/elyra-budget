@@ -388,10 +388,7 @@ fun AreaRemovalSection(vm: AppViewModel, household: Household, isLast: Boolean =
         return
     }
     val text = AccountRemovalText.of(current, household.name, vm.areas.contents(household.id).summary) ?: return
-    OutlinedButton(onClick = { confirming = true }, enabled = !isLast && !deleting, modifier = Modifier.fillMaxWidth()) {
-        Icon(Icons.Filled.Delete, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error)
-        Text(if (deleting) "  Wird gelöscht …" else "  ${text.button}", color = MaterialTheme.colorScheme.error)
-    }
+    RemovalRow(Icons.Filled.Delete, if (deleting) "Wird gelöscht …" else text.button, enabled = !isLast && !deleting) { confirming = true }
     Problem(problem)
     if (confirming) {
         AlertDialog(

@@ -286,3 +286,16 @@ fun FormSection(title: String?, footer: String? = null, content: @Composable () 
         if (footer != null) Text(footer, Modifier.padding(horizontal = 17.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+/** Listenzeile mit Symbol links wie „Archivieren“ und „Bereich löschen“ in iOS. */
+@Composable
+fun RemovalRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 17.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(icon, null, tint = color)
+        Text(label, color = color, style = MaterialTheme.typography.bodyLarge)
+    }
+}
