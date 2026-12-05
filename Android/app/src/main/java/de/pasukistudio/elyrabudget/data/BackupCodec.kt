@@ -506,11 +506,19 @@ object BackupCodec {
     /** Ersetzt alles im Speicher durch den Inhalt der Sicherung, ganz oder gar nicht. */
     fun apply(plan: BackupPlan, store: RowStore) {
         store.transaction {
+            // Eine Sicherung ohne Beleg (der war beim Sichern nicht auf dem Gerät) löscht ihn nicht:
+            // Der Pfad der Buchung bleibt, sonst entfernte der nächste Abgleich die Datei vom Server.
+            val keptReceipts = store.all(Table.TRANSACTIONS).mapNotNull { row ->
+                row.str("receipt_path")?.let { row.id().lowercase() to it }
+            }.toMap()
             for (table in Table.entries.reversed()) {
                 for (existing in store.all(table)) store.delete(table, existing.id())
             }
             for (table in Table.entries) {
-                for (item in plan.rows.getValue(table)) store.put(table, item)
+                for (item in plan.rows.getValue(table)) {
+                    val kept = if (table == Table.TRANSACTIONS && item.str("receipt_path") == null) keptReceipts[item.id().lowercase()] else null
+                    store.put(table, if (kept != null) item + ("receipt_path" to F.s(kept)) else item)
+                }
             }
         }
     }

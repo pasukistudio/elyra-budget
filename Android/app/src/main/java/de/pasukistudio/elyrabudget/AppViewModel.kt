@@ -280,6 +280,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.IO) {
                     syncLock.withLock {
                         val user = auth.session?.userId ?: error("Nicht angemeldet.")
+                        // Die Sicherung muss alle Belege enthalten, bevor das Gerät geleert wird.
+                        if (ensureReceiptsLocal() > 0) error("Nicht alle Belege konnten geladen werden. Prüfe die Verbindung und versuche es erneut.")
                         val data = BackupService(store, receipts, settings).export()
                         val file = AccountSwitch.writeBackup(
                             File(getApplication<Application>().filesDir, "Sicherungen"),
@@ -313,6 +315,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     syncLock.withLock {
                         val user = auth.session?.userId ?: error("Nicht angemeldet.")
                         val owner = settings.dataOwner ?: error("Kein bisheriges Konto.")
+                        ensureReceiptsLocal()
                         val plan = de.pasukistudio.elyrabudget.sync.AccountTakeover.plan(
                             local = store.all(Table.HOUSEHOLDS).map { it.str("id").orEmpty() },
                             oldAccountAreas = loadState(owner).households.keys,
@@ -355,6 +358,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // Nur eine Datei im Ordner dieser Buchung, nie die einer fremden.
         if (!de.pasukistudio.elyrabudget.sync.ReceiptPath.belongs(path, household, transaction)) return@withContext null
         receipts.read(path) ?: runCatching { backend.downloadReceipt(path) }.getOrNull()?.also { receipts.write(path, it) }
+    }
+
+    /**
+     * Holt fehlende Belege aufs Gerät, damit Sicherung, Zurücksetzen und Übernehmen sie sehen.
+     * Gibt die Zahl der Belege zurück, die wegen fehlender Verbindung fehlen; ohne Konto ist es 0.
+     */
+    suspend fun ensureReceiptsLocal(): Int = withContext(Dispatchers.IO) {
+        if (auth.session == null) 0
+        else de.pasukistudio.elyrabudget.sync.SyncEngine.fetchMissingReceipts(store, backend, receipts)
     }
 
     /** Neue Belege, die noch in einem offenen Editor liegen und noch keine Buchung nennt. */
