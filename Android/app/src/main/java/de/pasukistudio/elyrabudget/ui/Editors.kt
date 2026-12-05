@@ -812,7 +812,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, repo: Repository, onClos
         }
         FormSection("Automatisches Sparen") {
             FormRow("Buchungen aufrunden") { Switch(checked = roundUp, onCheckedChange = { if (it) confirmRoundUp = true else roundUp = false }) }
-            Text("Neue Ausgaben werden auf den nächsten vollen Betrag aufgerundet. Bestehende Buchungen bleiben unverändert. Die Differenz wird automatisch als freie Rücklage gespeichert.", Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
+            Text("Neue Ausgaben werden auf den nächsten vollen Betrag aufgerundet. Bestehende Buchungen bleiben unverändert. Die Differenz wird automatisch als freie Rücklage gespeichert. Gilt für Ausgaben, die du selbst einträgst. Fixkosten, Sparen und Import bleiben unverändert.", Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
         }
         FormSection("Darstellung") {
             Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

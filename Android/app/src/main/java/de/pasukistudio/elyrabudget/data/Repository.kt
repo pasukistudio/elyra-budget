@@ -246,8 +246,6 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                     "type" to F.s(draft.type.raw),
                 ),
             )
-            // In Aufrundungs-Bereichen rundet auch der Import auf (wie in iOS).
-            roundUpSavedTransaction(id, null, null)
         }
         drafts.size
     }
@@ -653,8 +651,6 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "savings_contribution_id" to F.s(redemptionId),
             ),
         )
-        // Wie jede neue Buchung wird auch sie aufgerundet, wenn der Bereich aufrundet.
-        roundUpSavedTransaction(bookingId, null, null)
     }
 
     /** Fixkosten, die für ihren Termin noch nicht gebucht sind und bis heute fällig waren. */
