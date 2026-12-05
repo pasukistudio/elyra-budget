@@ -195,7 +195,10 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "receipt_path" to F.s(receiptPath),
             ),
         )
-        roundUpSavedTransaction(id, old?.dec("amount"), old?.dec("round_up_original_amount"))
+        roundUpSavedTransaction(
+            id, old?.dec("amount"), old?.dec("round_up_original_amount"),
+            previousType = old?.str("type"), previousHousehold = old?.str("household_id"),
+        )
         }
     }
 
@@ -426,11 +429,19 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         for (tx in store.all(Table.TRANSACTIONS)) {
             val linked = tx.str("savings_goal_id")?.lowercase() == id.lowercase() ||
                 tx.str("savings_contribution_id")?.lowercase() in contributionIds
-            if (!linked) continue
-            store.put(
-                Table.TRANSACTIONS,
-                tx + ("savings_goal_id" to F.nul) + ("savings_goal_occurrence_date" to F.nul) + ("savings_contribution_id" to F.nul),
-            )
+            val rounded = tx.str("round_up_contribution_id")?.lowercase() in contributionIds
+            if (!linked && !rounded) continue
+            var updated = tx
+            if (linked) {
+                updated = updated + ("savings_goal_id" to F.nul) + ("savings_goal_occurrence_date" to F.nul) + ("savings_contribution_id" to F.nul)
+            }
+            if (rounded) {
+                // Mit der Rücklage geht ihre Einzahlung: Der Kaufbetrag kommt zurück, damit Verlauf und Budget
+                // keine Aufrundung ohne Rücklage enthalten (iOS `SavingsGoalDeletionService`).
+                tx.dec("round_up_original_amount")?.let { updated = updated + ("amount" to F.n(it)) }
+                updated = updated + ("round_up_original_amount" to F.nul) + ("round_up_contribution_id" to F.nul)
+            }
+            store.put(Table.TRANSACTIONS, updated)
         }
         store.delete(Table.SAVINGS_GOALS, id)
     }
