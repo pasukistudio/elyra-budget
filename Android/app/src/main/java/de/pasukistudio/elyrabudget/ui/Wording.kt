@@ -40,6 +40,23 @@ internal object StatisticsTexts {
 /** Länge eines Balkens von 0 bis 1 im Verhältnis zum größten Betrag. */
 internal fun barFraction(amount: Double, largest: Double): Float =
     if (largest <= 0.0) 0f else (amount / largest).coerceIn(0.0, 1.0).toFloat()
+/** Löschhinweis für Fixkosten (iOS `DeletionMessage.fixedCost`). */
+internal fun fixedCostDeletionText(title: String): String =
+    "„$title“ wird dauerhaft gelöscht. Bereits gebuchte Termine bleiben in den Buchungen."
+
+/** Fälligkeit in der Zeile: Tag und Monat, das Jahr nur außerhalb des laufenden (iOS `dueDateText`). */
+internal fun dueDateText(date: java.time.LocalDate, today: java.time.LocalDate = java.time.LocalDate.now()): String {
+    val pattern = if (date.year == today.year) "d. MMM" else "d. MMM yyyy"
+    return java.time.format.DateTimeFormatter.ofPattern(pattern, java.util.Locale.GERMANY).format(date)
+}
+
+/** Fälligkeit mit „· überfällig“, wenn der Termin vor heute lag. */
+internal fun dueLine(date: java.time.LocalDate, today: java.time.LocalDate = java.time.LocalDate.now()): Pair<String, Boolean> {
+    val overdue = date.isBefore(today)
+    val text = dueDateText(date, today)
+    return (if (overdue) "$text · überfällig" else text) to overdue
+}
+
 /** Dialoge zu Abmelden und Konto löschen im Wortlaut der iOS-App (`AccountView`). */
 internal object AccountDialogs {
     const val SIGN_OUT_TITLE = "Abmelden?"

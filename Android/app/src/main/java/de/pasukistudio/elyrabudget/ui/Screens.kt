@@ -665,6 +665,15 @@ fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, on
     val pending = repo.pendingManualBookings().filter { (c, _) -> selected == null || c.householdId == selected }
     var menuFor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<de.pasukistudio.elyrabudget.data.FixedCost?>(null) }
     var historyFor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<de.pasukistudio.elyrabudget.data.FixedCost?>(null) }
+    var deleting by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<de.pasukistudio.elyrabudget.data.FixedCost?>(null) }
+    deleting?.let { cost ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { deleting = null }, title = { Text("Fixkosten löschen?") },
+            text = { Text(fixedCostDeletionText(cost.title)) },
+            confirmButton = { TextButton(onClick = { repo.deleteFixedCost(cost.id); deleting = null }) { Text("Löschen", color = Ios.red()) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Abbrechen") } },
+        )
+    }
     menuFor?.let { cost ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { menuFor = null },
@@ -685,7 +694,23 @@ fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, on
         val budget = snapshot.budget(cost.budgetId)
         val next = cost.nextOpenDue(bookedDates(snapshot, cost)) // wie iOS: auch ein überfälliger, ungebuchter Termin
         val tint = budget?.let { hex(it.colorHex) } ?: accentColor
-        Box {
+        val current by androidx.compose.runtime.rememberUpdatedState(cost)
+        val dismiss = androidx.compose.material3.rememberSwipeToDismissBoxState(
+            confirmValueChange = { value ->
+                if (value == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) deleting = current
+                false
+            },
+        )
+        androidx.compose.material3.SwipeToDismissBox(
+            state = dismiss, enableDismissFromStartToEnd = false,
+            backgroundContent = {
+                val swiping = dismiss.dismissDirection != androidx.compose.material3.SwipeToDismissBoxValue.Settled
+                Row(Modifier.fillMaxWidth().background(if (swiping) Ios.red() else Color.Transparent).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    if (swiping) Icon(Icons.Filled.Delete, "Löschen", tint = Color.White)
+                }
+            },
+        ) {
+            Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
             Row(
                 Modifier.fillMaxWidth().combinedClickable(onLongClick = { menuFor = cost }, onClick = { onEdit(Editor.Fixed(cost, null)) })
                     .padding(horizontal = 16.dp, vertical = 14.dp).let { if (cost.isCurrentlyPaused(LocalDate.now())) it.alpha(0.6f) else it },
@@ -699,8 +724,12 @@ fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, on
                 }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(money(cost.amount), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                    if (next != null) Text(java.time.format.DateTimeFormatter.ofPattern("d. MMM", java.util.Locale.GERMANY).format(next), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (next != null) {
+                        val (line, overdue) = dueLine(next)
+                        Text(line, style = MaterialTheme.typography.bodySmall, color = if (overdue) Ios.red() else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
+            }
             }
         }
     }
@@ -739,6 +768,14 @@ fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, on
         }
         if (pending.isNotEmpty()) item {
             FormSection("Fällig") {
+                if (pending.size > 1) {
+                    Text(
+                        "Alle fälligen buchen",
+                        Modifier.fillMaxWidth().clickable { repo.bookFixedCostsNow(pending) }.padding(horizontal = 17.dp, vertical = 16.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    FormDivider()
+                }
                 pending.forEachIndexed { index, (cost, due) ->
                     var skipMenu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
                     Box {
