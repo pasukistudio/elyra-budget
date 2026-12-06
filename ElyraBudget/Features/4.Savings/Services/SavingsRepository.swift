@@ -54,6 +54,24 @@ struct SwiftDataSavingsRepository: SavingsRepository {
     let modelContext: ModelContext
     var calendar: Calendar = .autoupdatingCurrent
 
+    /// The day of the month a plan books on. It follows the start date the
+    /// person picked. A plan on the 31st can have its start date moved to the
+    /// 28th of a short month; saving the plan unchanged must not turn that
+    /// into the day of the plan.
+    nonisolated static func dayOfMonth(
+        storedDay: Int?,
+        storedAnchor: Date?,
+        draftAnchor: Date,
+        calendar: Calendar
+    ) -> Int {
+        let wanted = OccurrenceDay.components(for: draftAnchor, calendar: calendar)
+        if let storedDay, let storedAnchor,
+           OccurrenceDay.components(for: storedAnchor, calendar: calendar) == wanted {
+            return storedDay
+        }
+        return min(max(wanted.day, 1), 31)
+    }
+
     @discardableResult
     func save(_ draft: SavingsGoalDraft, to existing: SavingsGoal?) throws -> SavingsGoal {
         let value = existing ?? SavingsGoal()
@@ -74,7 +92,12 @@ struct SwiftDataSavingsRepository: SavingsRepository {
             let wanted = OccurrenceDay.components(for: draftAnchor, calendar: calendar)
             return current == wanted ? value.anchorDate : draftAnchor
         }()
-        let newDayOfMonth = min(max(OccurrenceDay.components(for: draft.anchorDate, calendar: calendar).day, 1), 31)
+        let newDayOfMonth = Self.dayOfMonth(
+            storedDay: existing?.dayOfMonth,
+            storedAnchor: existing?.anchorDate,
+            draftAnchor: draft.anchorDate,
+            calendar: calendar
+        )
         // Changing the rhythm of an existing plan must not book the past
         // again: continue from today instead.
         let rhythmChanged = existing != nil && (
