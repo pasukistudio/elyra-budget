@@ -81,6 +81,11 @@ extension ElyraBudgetTests {
         )
     }
 
+    @Test func signOutTextsDoNotMentionICloud() {
+        #expect(!AccountView.signedOutHint.contains("iCloud"))
+        #expect(!AccountView.signOutAlertText.contains("iCloud"))
+    }
+
     @Test func switchedAndSignedOutIsSaidClearly() {
         func hint(
             _ stage: SwitchStage = .transition,

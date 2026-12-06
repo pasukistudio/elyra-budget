@@ -87,6 +87,9 @@ struct AccountView: View {
         SwitchStage.current().offersAssistant && !SwitchStage.isCompleted && !SwitchStage.isAccountOnly()
     }
 
+    static let signedOutHint = "Du bist abgemeldet. Deine Daten bleiben auf diesem Gerät, es wird aber nichts abgeglichen."
+    static let signOutAlertText = "Deine Daten bleiben auf diesem Gerät. Bis du dich wieder anmeldest, wird nichts abgeglichen."
+
     var body: some View {
         Form {
             switch state {
@@ -98,7 +101,7 @@ struct AccountView: View {
                     SignInSections(account: account)
                 }
             case .signedOutAfterSwitch:
-                introSection("Du bist abgemeldet. Deine Daten bleiben auf diesem Gerät, es wird aber nichts abgeglichen, auch nicht über iCloud.")
+                introSection(Self.signedOutHint)
                 SignInSections(account: account)
             case .notSwitched:
                 identitySection
@@ -232,9 +235,7 @@ struct AccountView: View {
                 }
                 Button("Abbrechen", role: .cancel) {}
             } message: {
-                Text(AppRuntimeConfiguration.isAccountSwitched
-                     ? "Deine Daten bleiben auf diesem Gerät. Bis du dich wieder anmeldest, wird nichts abgeglichen, auch nicht über iCloud."
-                     : "Deine Daten bleiben auf diesem Gerät.")
+                Text(AppRuntimeConfiguration.isAccountSwitched ? Self.signOutAlertText : "Deine Daten bleiben auf diesem Gerät.")
             }
         }
     }
