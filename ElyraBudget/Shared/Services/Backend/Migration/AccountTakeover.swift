@@ -210,17 +210,20 @@ enum AccountTakeover {
     }
 
     /// The device starts empty and takes what the account holds. A backup is
-    /// written first; without it nothing is removed.
+    /// written first; without it nothing is removed. Returns the backup file,
+    /// so the person can keep it somewhere of their own.
+    @discardableResult
     static func resetDevice(
         _ context: ModelContext,
         backupDirectory: URL,
         user: UUID? = nil,
         defaults: UserDefaults = .standard
-    ) throws {
-        try backUp(context, to: backupDirectory)
+    ) throws -> URL {
+        let backup = try backUp(context, to: backupDirectory)
         try resetDevice(context, defaults: defaults)
         // Whatever this account synced before is fetched again.
         if let user { try forgetMissingAreas(of: user, in: context) }
+        return backup
     }
 
     /// The device starts empty and takes what the account holds.

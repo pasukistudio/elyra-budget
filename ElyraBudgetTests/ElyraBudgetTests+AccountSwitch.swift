@@ -519,3 +519,25 @@ extension ElyraBudgetTests {
         #expect(AccountTakeover.hasLocalData(device.context))
     }
 }
+
+@MainActor
+extension ElyraBudgetTests {
+    /// The backup is the only copy of the old data. The person is offered it,
+    /// so the reset has to hand over exactly the file it wrote.
+    @Test func resettingTheDeviceReturnsTheBackupFile() throws {
+        let device = try FakeDevice(server: FakeSyncServer())
+        try device.fill()
+        let folder = URL.temporaryDirectory.appending(path: "Sicherungen-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try scratchDefaults()
+
+        let backup = try AccountTakeover.resetDevice(device.context, backupDirectory: folder, defaults: defaults)
+
+        #expect(FileManager.default.fileExists(atPath: backup.path))
+        #expect(backup.deletingLastPathComponent().standardizedFileURL == folder.standardizedFileURL)
+        #expect(backup.lastPathComponent.hasPrefix("ElyraBudget-vor-Zuruecksetzen-"))
+        let data = try Data(contentsOf: backup)
+        try ElyraBudgetBackupService.importData(data, into: device.context)
+        #expect(try device.all(Transaction.self).map(\.title) == ["Einkauf"])
+    }
+}
