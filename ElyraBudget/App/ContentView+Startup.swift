@@ -37,20 +37,19 @@ extension ContentView {
     }
 
     func restoreSelectedBudgetGroup() {
-        guard selectedBudgetGroup == nil else { return }
-        if !persistedSelectedBudgetGroupID.isEmpty {
-            if let restoredGroup = budgetGroups.first(where: {
-                $0.id.uuidString == persistedSelectedBudgetGroupID
-            }) {
-                selectedBudgetGroup = restoredGroup
-                return
-            }
-
-            // The saved group may have been deleted or archived on another device.
+        let chosen = AreaSelection.resolve(
+            selected: selectedBudgetGroup,
+            among: budgetGroups,
+            persistedID: persistedSelectedBudgetGroupID
+        )
+        // The saved group may have been deleted or archived on another device.
+        if !persistedSelectedBudgetGroupID.isEmpty,
+           !budgetGroups.contains(where: { $0.id.uuidString == persistedSelectedBudgetGroupID }) {
             persistedSelectedBudgetGroupID = ""
         }
-
-        selectedBudgetGroup = budgetGroups.first
+        if chosen?.persistentModelID != selectedBudgetGroup?.persistentModelID {
+            selectedBudgetGroup = chosen
+        }
     }
 
     func presentOnboardingIfNeeded() {
