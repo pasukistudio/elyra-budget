@@ -134,16 +134,6 @@
     "Aktuell wird das Standardbudget verwendet." : {
 
     },
-    "Akzentfarbe" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accentcolor"
-          }
-        }
-      }
-    },
     "Alle fälligen buchen" : {
 
     },
@@ -254,16 +244,6 @@
     },
     "Benachrichtigungen sind für Elyra Budget in den Systemeinstellungen ausgeschaltet. Die Schalter hier wirken erst, wenn du sie dort erlaubst." : {
 
-    },
-    "Benachrichtigungen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notifications"
-          }
-        }
-      }
     },
     "Benötigt bis zum Zieldatum" : {
 
@@ -457,16 +437,6 @@
     "Dein Monatsrahmen" : {
 
     },
-    "Dein Name" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your Name"
-          }
-        }
-      }
-    },
     "Deine Einnahmen und Ausgaben erscheinen hier." : {
 
     },
@@ -541,16 +511,6 @@
     },
     "Einnahmen und Ausgaben der letzten sechs Monate" : {
 
-    },
-    "Einstellungen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Settings"
-          }
-        }
-      }
     },
     "Einstellungen öffnen" : {
 
@@ -798,16 +758,6 @@
     "Ist diese Option aktiviert, werden später auch Fixkosten berücksichtigt, die diesem Budget zugeordnet sind." : {
 
     },
-    "Jahr" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Year"
-          }
-        }
-      }
-    },
     "Jeden Monat automatisch" : {
 
     },
@@ -898,16 +848,6 @@
     "Möchtest du die Einführung von Elyra Budget noch einmal ansehen?" : {
 
     },
-    "Monat" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Month"
-          }
-        }
-      }
-    },
     "Monat auswählen" : {
 
     },
@@ -940,16 +880,6 @@
     },
     "Nächste Fixkosten" : {
 
-    },
-    "Nächster Monat" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "next month"
-          }
-        }
-      }
     },
     "Name" : {
 
