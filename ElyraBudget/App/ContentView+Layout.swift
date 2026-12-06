@@ -746,8 +746,6 @@ extension ContentView {
             return
         }
 
-//        withAnimation {
-            selectedDate = newDate
-//        }
+        selectedDate = newDate
     }
 }

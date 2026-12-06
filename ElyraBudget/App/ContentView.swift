@@ -30,15 +30,6 @@ struct ContentView: View {
         ]
     )
     var budgetGroups: [BudgetGroup]
-    // Shared areas must continue syncing after they are archived. The active
-    // query above is intentionally kept for the visible app UI.
-    @Query(
-        sort: [
-            SortDescriptor<BudgetGroup>(\.sortOrder),
-            SortDescriptor<BudgetGroup>(\.createdAt)
-        ]
-    )
-    var allBudgetGroups: [BudgetGroup]
     @Query(sort: [SortDescriptor<Budget>(\.sortOrder)])
     var budgets: [Budget]
     @Query(sort: [SortDescriptor<FixedCost>(\.createdAt)])

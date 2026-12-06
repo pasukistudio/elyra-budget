@@ -94,12 +94,6 @@ struct BudgetGroupRemovalSection: View {
         activeGroups.count <= 1 && !group.isArchived
     }
 
-    private var removalTitle: String { "Bereich löschen" }
-
-    private var removalMessage: String {
-        "Der Bereich \(group.name) und alle darin enthaltenen Daten werden dauerhaft gelöscht."
-    }
-
     var body: some View {
         if BudgetGroup.isPermanent(group, among: allGroups) {
             Section {
