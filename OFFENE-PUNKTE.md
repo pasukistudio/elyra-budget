@@ -98,7 +98,7 @@ in Dokumente/Sicherungen/Speicher-vor-Umstellung angelegt. Entitlements
 bleiben iCloud-Fähigkeit und Container bewusst eingeschaltet (Rückweg).
 
 - [x] CloudKit-Teilen, Umstellungsstufen, Assistent, Monitor, Schalter `ACCOUNT`.
-- [ ] macOS-Zweige im Code entfernen (eigener PR), dazu
+- [x] macOS-Zweige im Code entfernen (#258), dazu
       `ProAccessManager.requiresMacPro`.
 - [ ] Nach dem Release prüfen: wie viele Nutzer hatten Daten nur in iCloud
       (Server lesend), ob Rückfragen kommen.
