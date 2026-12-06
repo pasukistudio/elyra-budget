@@ -78,6 +78,7 @@ struct ContentView: View {
     @State var editingBudgetGroup: BudgetGroup?
     @State var showingMonthlyBudgetPrompt = false
     @State var showingSettings = false
+    @State var areaRemovalProblem: String?
     @State var showingOnboarding = false
     @State var showingReturningUserOnboardingPrompt = false
     @State var hasCompletedInitialStartup = false
@@ -119,6 +120,20 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .elyraAreaWillBeRemoved)) { note in
             guard let id = note.object as? UUID, selectedBudgetGroup?.id == id else { return }
             selectedBudgetGroup = budgetGroups.first { $0.id != id && !$0.isArchived }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .elyraAreaRemovalFailed)) { note in
+            if let id = note.object as? UUID, let group = budgetGroups.first(where: { $0.id == id }) {
+                selectedBudgetGroup = group
+            }
+            areaRemovalProblem = (note.userInfo?["message"] as? String) ?? ServerMessage.fallback
+        }
+        .alert("Das hat nicht geklappt", isPresented: Binding(
+            get: { areaRemovalProblem != nil },
+            set: { if !$0 { areaRemovalProblem = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(areaRemovalProblem ?? "")
         }
         .sheet(isPresented: $showingNewBudgetGroupEditor) {
             BudgetGroupEditorView(group: nil) { createdGroup in
