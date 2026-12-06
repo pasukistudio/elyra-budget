@@ -133,9 +133,5 @@ struct ElyraBudgetApp: App {
                 StoreFailureView(error: error)
             }
         }
-        #if os(macOS)
-        .defaultSize(width: 1_260, height: 820)
-        .windowToolbarStyle(.unified)
-        #endif
     }
 }

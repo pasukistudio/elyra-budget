@@ -112,12 +112,6 @@ struct SavingsGoalEditorView: View {
                 assignmentSection
                 noteSection
             }
-            #if os(macOS)
-            .formStyle(.grouped)
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 24)
-            #endif
             .navigationTitle(goal == nil ? type.creationTitle : type.editTitle)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

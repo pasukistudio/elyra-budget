@@ -217,11 +217,6 @@ struct FixedCostEditorView: View {
                     .zIndex(2)
                 }
             }
-            #if os(macOS)
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 24)
-            #endif
             .navigationTitle("Fixkosten")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -249,11 +244,7 @@ struct FixedCostEditorView: View {
     }
 
     private var cardBackground: Color {
-        #if os(iOS)
         Color(uiColor: .secondarySystemGroupedBackground)
-        #else
-        Color.secondary.opacity(0.08)
-        #endif
     }
 
     private var linkedSavingsGoal: SavingsGoal? {

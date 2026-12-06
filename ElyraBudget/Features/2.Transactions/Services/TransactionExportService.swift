@@ -2,11 +2,7 @@ import Foundation
 import CoreGraphics
 import CoreText
 
-#if os(macOS)
-import AppKit
-#elseif os(iOS)
 import UIKit
-#endif
 
 enum TransactionExportFormat {
     case csv

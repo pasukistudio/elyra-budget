@@ -55,33 +55,6 @@ final class ProAccessManager {
     /// Gibt an, ob Elyra Budget Pro freigeschaltet ist.
     var hasPro: Bool
 
-    #if os(macOS)
-    private static let macTrialStartKey = "elyraBudget.macOSProTrialStartedAt"
-    private static let macTrialDuration: TimeInterval = 7 * 24 * 60 * 60
-
-    /// Der Testzeitraum gilt nur für die macOS-App. Der Startzeitpunkt wird
-    /// gespeichert, damit ein Neustart die Testphase nicht zurücksetzt.
-    private(set) var macTrialStartDate: Date?
-
-    var isMacTrialActive: Bool {
-        guard let macTrialStartDate else { return false }
-        return Date().timeIntervalSince(macTrialStartDate) < Self.macTrialDuration
-    }
-
-    var macTrialDaysRemaining: Int {
-        guard let macTrialStartDate else { return 0 }
-        let remaining = Self.macTrialDuration - Date().timeIntervalSince(macTrialStartDate)
-        guard remaining > 0 else { return 0 }
-        return max(1, Int(ceil(remaining / (24 * 60 * 60))))
-    }
-
-    /// Nach Ablauf der macOS-Testphase ist die gesamte App nur noch mit Pro
-    /// nutzbar. Auf iOS und iPadOS gibt es diese globale Sperre nicht.
-    var requiresMacPro: Bool {
-        !hasPro && !isMacTrialActive
-    }
-    #endif
-
     #if DEBUG
     private static let testingProKey = "elyraBudget.debug.proEnabled"
     /// Shows the app as a free user sees it, although debug builds have Pro.
@@ -105,15 +78,6 @@ final class ProAccessManager {
         #endif
         #endif
 
-        #if os(macOS)
-        if let storedDate = UserDefaults.standard.object(forKey: Self.macTrialStartKey) as? Date {
-            macTrialStartDate = storedDate
-        } else {
-            let startDate = Date()
-            macTrialStartDate = startDate
-            UserDefaults.standard.set(startDate, forKey: Self.macTrialStartKey)
-        }
-        #endif
     }
 
     static let productIDs = ProProductPlan.allCases.map(\.productID)

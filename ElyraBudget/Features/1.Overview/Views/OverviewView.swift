@@ -52,7 +52,6 @@ struct OverviewView: View {
         _selectedDate = selectedDate
     }
 
-
     @Query(
         sort: \UserSettings.updatedAt,
         order: .reverse
@@ -95,32 +94,13 @@ struct OverviewView: View {
             VStack(alignment: .leading, spacing: 24) {
                 greetingSection
                 monthReviewHint
-                #if os(macOS)
-                macDesktopDashboard
-                #else
                 dashboardCard
                 periodOverviewCards
-                #endif
             }
             .frame(maxWidth: overviewContentMaxWidth, alignment: .leading)
             .padding(.horizontal, overviewHorizontalPadding)
             .padding(.vertical, overviewVerticalPadding)
         }
-        #if os(macOS)
-        .toolbar {
-            ToolbarItem {
-                Button {
-                    if proAccess.hasPro {
-                        showingAnalytics = true
-                    } else {
-                        showingProUpgrade = true
-                    }
-                } label: {
-                    Label("Statistiken", systemImage: "chart.xyaxis.line")
-                }
-            }
-        }
-        #endif
         .sheet(isPresented: $showingAnalytics) {
             ProAnalyticsView(selectedDate: selectedDate, selectedGroup: selectedGroup)
         }

@@ -37,11 +37,7 @@ struct BudgetCardView: View {
     }
 
     private var cardBackground: Color {
-        #if os(iOS)
             Color(uiColor: .secondarySystemGroupedBackground)
-        #else
-            Color(nsColor: .controlBackgroundColor)
-        #endif
     }
 
     var body: some View {
@@ -109,11 +105,7 @@ struct BudgetCardView: View {
     }
 
     private var cardCornerRadius: CGFloat {
-        #if os(macOS)
-        return 12
-        #else
         return 18
-        #endif
     }
 
     @ViewBuilder

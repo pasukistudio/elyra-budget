@@ -5,7 +5,6 @@
 //  Created by Pascal Smigielski on 06.08.26.
 //
 
-
 //
 //  KeyboardDismissModifier.swift
 //  ElyraBudget
@@ -45,7 +44,6 @@ private struct KeyboardDismissModifier: ViewModifier {
     func body(
         content: Content
     ) -> some View {
-        #if os(iOS)
         content.background {
             KeyboardDismissGestureInstaller()
                 .frame(
@@ -53,9 +51,6 @@ private struct KeyboardDismissModifier: ViewModifier {
                     height: 0
                 )
         }
-        #else
-        content
-        #endif
     }
 }
 

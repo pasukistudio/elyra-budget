@@ -71,13 +71,7 @@ extension TransactionsView {
                 }
             }
         }
-        #if os(iOS)
         .listStyle(.insetGrouped)
-        #else
-        .listStyle(.inset)
-        .frame(maxWidth: 1_120)
-        .frame(maxWidth: .infinity)
-        #endif
     }
 
     // MARK: - Gruppierung

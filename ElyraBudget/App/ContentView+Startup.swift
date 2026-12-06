@@ -91,11 +91,7 @@ extension ContentView {
 
     var startupView: some View {
         ZStack {
-            #if os(iOS)
             Color(uiColor: .systemGroupedBackground)
-            #else
-            Color(nsColor: .windowBackgroundColor)
-            #endif
 
             ProgressView()
                 .controlSize(.regular)

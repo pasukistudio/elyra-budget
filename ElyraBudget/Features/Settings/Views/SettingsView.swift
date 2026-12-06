@@ -42,12 +42,6 @@ struct SettingsView: View {
                 developerSection
             #endif
         }
-        #if os(macOS)
-        .formStyle(.grouped)
-        .frame(maxWidth: 820)
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 24)
-        #endif
         .navigationTitle("Einstellungen")
 
         #if os(iOS)

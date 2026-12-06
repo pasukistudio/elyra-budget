@@ -114,14 +114,7 @@ struct BudgetGroupManagementView: View {
                     }
                 }
             }
-            #if os(iOS)
             .environment(\.editMode, .constant(isReordering ? .active : .inactive))
-            #else
-            .listStyle(.inset)
-            .frame(maxWidth: 820)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 24)
-            #endif
             .navigationTitle("Budgetbereiche")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

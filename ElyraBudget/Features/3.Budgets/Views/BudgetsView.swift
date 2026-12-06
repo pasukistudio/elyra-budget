@@ -137,13 +137,7 @@ struct BudgetsView: View {
                     }
                 }
             }
-            #if os(macOS)
-            .frame(maxWidth: 1_120, alignment: .leading)
-            .padding(.horizontal, 24)
-            .padding(.vertical, 20)
-            #else
             .padding()
-            #endif
         }
     }
 

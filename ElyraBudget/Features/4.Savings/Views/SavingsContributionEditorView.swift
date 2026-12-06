@@ -90,12 +90,6 @@ struct SavingsContributionEditorView: View {
                         : "Die Auszahlung wird dem ausgewählten Budget gutgeschrieben.")
                 }
             }
-            #if os(macOS)
-            .formStyle(.grouped)
-            .frame(maxWidth: 680)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 24)
-            #endif
             .navigationTitle(kind.title)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -145,11 +139,7 @@ struct SavingsContributionEditorView: View {
     }
 
     private var cardBackground: Color {
-        #if os(iOS)
         Color(uiColor: .secondarySystemGroupedBackground)
-        #else
-        Color.secondary.opacity(0.08)
-        #endif
     }
 
     private func save() {
