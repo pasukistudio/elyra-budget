@@ -7,6 +7,9 @@ extension Notification.Name {
     /// Sent with the area's ID before it is archived or removed, so nothing
     /// keeps showing it.
     static let elyraAreaWillBeRemoved = Notification.Name("elyraBudget.areaWillBeRemoved")
+    /// Sent with the area's ID when archiving or removing did not work. The
+    /// text for the person is in `userInfo["message"]`.
+    static let elyraAreaRemovalFailed = Notification.Name("elyraBudget.areaRemovalFailed")
 }
 
 enum AreaRemoval {
@@ -15,11 +18,15 @@ enum AreaRemoval {
     /// Left a shared area of the account; only the local copy goes.
     case leave
 
+    /// The area is hidden first. If the work fails, the person is told and the
+    /// area is shown again.
     @MainActor
-    func perform(on group: BudgetGroup, context: ModelContext) {
+    @discardableResult
+    func perform(on group: BudgetGroup, context: ModelContext) -> Task<Void, Never> {
         NotificationCenter.default.post(name: .elyraAreaWillBeRemoved, object: group.id)
         let repository = SwiftDataBudgetGroupRepository(modelContext: context)
-        Task {
+        let id = group.id
+        return Task {
             do {
                 switch self {
                 case .archive:
@@ -36,6 +43,11 @@ enum AreaRemoval {
                 }
             } catch {
                 AppLogger.persistence.error("Bereich konnte nicht entfernt werden: \(error.localizedDescription)")
+                NotificationCenter.default.post(
+                    name: .elyraAreaRemovalFailed,
+                    object: id,
+                    userInfo: ["message": ServerMessage.german(error)]
+                )
             }
         }
     }
