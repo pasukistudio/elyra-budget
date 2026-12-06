@@ -206,6 +206,7 @@ struct BudgetEditorView: View {
             #if os(iOS)
             .keyboardType(.decimalPad)
             #endif
+            .amountLimit($limit)
         } header: {
             Text("Budget")
         } footer: {

@@ -85,6 +85,7 @@ struct BudgetGroupEditorView: View {
                             .keyboardType(.decimalPad)
                             #endif
                             .accessibilityLabel("Jeden Monat automatisch")
+                            .amountLimit($standardMonthlyBudget)
                         Text(currencySymbol)
                             .foregroundStyle(.secondary)
                     }
@@ -110,6 +111,7 @@ struct BudgetGroupEditorView: View {
                         .keyboardType(.decimalPad)
                         #endif
                         .accessibilityLabel("Individueller Betrag für \(monthTitle)")
+                        .amountLimit(monthlyOverrideBinding)
                         Text(currencySymbol)
                             .foregroundStyle(.secondary)
                     }
