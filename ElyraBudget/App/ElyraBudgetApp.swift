@@ -34,15 +34,14 @@ struct ElyraBudgetApp: App {
 
         let configuration: ModelConfiguration
         if useCloudKit {
+            // The app does not use iCloud. The same file as before is opened
+            // without it, so the data stays; what iCloud holds stays there.
+            _ = AppRuntimeConfiguration.accountSwitchedAtLaunch
             configuration = ModelConfiguration(
                 "ElyraBudget",
                 schema: schema,
                 isStoredInMemoryOnly: false,
-                // Same file either way. After the switch to the account it
-                // is opened without iCloud; what iCloud holds stays there.
-                cloudKitDatabase: AppRuntimeConfiguration.accountSwitchedAtLaunch
-                    ? .none
-                    : .private("iCloud.de.pasukistudio.elyrabudget")
+                cloudKitDatabase: .none
             )
         } else {
             configuration = ModelConfiguration(

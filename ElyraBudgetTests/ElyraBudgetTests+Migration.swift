@@ -290,19 +290,23 @@ extension ElyraBudgetTests {
         var noted = false
         let marker = SwitchMarker(isSet: { noted }, set: { noted = true })
 
-        // Never switched: nothing happens.
+        // Never switched, no note: a new user, with the account only.
         SwitchMemory.prepare(storeExists: false, defaults: defaults, marker: marker)
-        #expect(!noted && !SwitchStage.isICloudEnded(defaults))
+        #expect(!noted && SwitchStage.isAccountOnly(defaults))
+        defaults.removePersistentDomain(forName: name)
 
         // A switched install leaves the note.
         defaults.set(true, forKey: SwitchStage.completedKey)
         SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker)
         #expect(noted)
 
-        // Another device with its own data keeps iCloud.
+        // Another device with its own data: no iCloud any more either, the
+        // data goes into the account with the first sign-in.
         defaults.removePersistentDomain(forName: name)
         SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker)
-        #expect(!SwitchStage.isICloudEnded(defaults))
+        #expect(SwitchStage.isAccountOnly(defaults) && !SwitchStage.isSwitchedFromICloud(defaults))
+        #expect(!defaults.bool(forKey: SwitchMemory.restorePendingKey))
+        defaults.removePersistentDomain(forName: name)
 
         // Reinstalled or new: no iCloud, data from the account.
         SwitchMemory.prepare(storeExists: false, defaults: defaults, marker: marker)
@@ -311,23 +315,16 @@ extension ElyraBudgetTests {
         #expect(!defaults.bool(forKey: SwitchStage.completedKey))
     }
 
-    @Test func aNewUserStartsWithTheAccountOnly() throws {
+    @Test func everyInstallStartsWithTheAccountOnlyAndKeepsItsData() throws {
         let name = "NewUser-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         var noted = false
         let marker = SwitchMarker(isSet: { noted }, set: { noted = true })
 
-        // Existing data in iCloud: the transition stays.
-        SwitchMemory.prepare(storeExists: false, defaults: defaults, marker: marker, iCloudAnswer: { .has })
-        #expect(!SwitchStage.isICloudEnded(defaults) && !SwitchStage.isAccountOnly(defaults))
-
-        // An install that already has its data is never new.
-        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker, iCloudAnswer: { .none })
-        #expect(!SwitchStage.isICloudEnded(defaults))
-
-        // Nothing in iCloud, nothing here: no iCloud, no transition, no note yet.
-        SwitchMemory.prepare(storeExists: false, defaults: defaults, marker: marker, iCloudAnswer: { .none })
+        // An install that already has its data: no iCloud, no transition page,
+        // no note yet, and the account syncs by itself once they sign in.
+        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker)
         #expect(SwitchStage.isAccountOnly(defaults) && SwitchStage.isICloudEnded(defaults))
         #expect(!SwitchStage.isSwitchedFromICloud(defaults) && !noted)
         #expect(defaults.bool(forKey: SyncCoordinator.automaticKey))
@@ -347,39 +344,6 @@ extension ElyraBudgetTests {
         // The first sign-in makes it like a switched install.
         SwitchStage.adoptAccountIfNew(defaults)
         #expect(defaults.bool(forKey: SwitchStage.completedKey))
-    }
-
-    @Test func anInstallWithDataButNoICloudAccountStartsWithTheAccountOnly() throws {
-        let name = "NoICloud-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
-        let marker = SwitchMarker(isSet: { false }, set: {})
-
-        // An iCloud account keeps the transition for whoever has data.
-        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker, hasICloudAccount: { true })
-        #expect(!SwitchStage.isICloudEnded(defaults))
-
-        // No clear reply: nothing changes.
-        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker, hasICloudAccount: { nil })
-        #expect(!SwitchStage.isICloudEnded(defaults))
-
-        // No iCloud account: nothing to bring over, so no transition page.
-        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker, hasICloudAccount: { false })
-        #expect(SwitchStage.isAccountOnly(defaults))
-        #expect(defaults.bool(forKey: SyncCoordinator.automaticKey))
-        #expect(SwitchStage.transition.page(
-            completed: false, introSeen: false, reminderSeen: false, deadline: nil,
-            accountOnly: SwitchStage.isAccountOnly(defaults)
-        ) == nil)
-
-        // Someone who has switched is not asked at all.
-        let other = "Switched-\(UUID().uuidString)"
-        let done = try #require(UserDefaults(suiteName: other))
-        defer { done.removePersistentDomain(forName: other) }
-        done.set(true, forKey: SwitchStage.completedKey)
-        var asked = false
-        SwitchMemory.prepare(storeExists: true, defaults: done, marker: marker, hasICloudAccount: { asked = true; return false })
-        #expect(!asked && !SwitchStage.isAccountOnly(done))
     }
 
     @Test func localDataOfADeviceWithoutICloudGoesIntoTheAccountAndNothingIsRemoved() async throws {
@@ -410,34 +374,37 @@ extension ElyraBudgetTests {
             == "2 Buchungen, 1 Budget, 3 Fixkosten, 2 Sparziele")
     }
 
-    @Test func anUnclearICloudAnswerIsNotRemembered() throws {
-        let name = "NoAnswer-\(UUID().uuidString)"
+    @Test func theStoreIsCopiedOnceBeforeTheFirstLaunchWithoutICloud() throws {
+        let folder = URL.temporaryDirectory.appending(path: "Speicher-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let store = folder.appending(path: "ElyraBudget.store")
+        try Data("eins".utf8).write(to: store)
+        try Data("wal".utf8).write(to: URL(fileURLWithPath: store.path + "-wal"))
+        let backup = folder.appending(path: "Sicherungen")
+        let name = "Snapshot-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
-        let marker = SwitchMarker(isSet: { false }, set: {})
 
-        // Timeout or error: not a new user, but asked again.
-        SwitchMemory.prepare(storeExists: false, defaults: defaults, marker: marker, iCloudAnswer: { .unknown })
-        #expect(!SwitchStage.isAccountOnly(defaults))
-        #expect(defaults.bool(forKey: SwitchMemory.iCloudCheckPendingKey))
+        #expect(StoreSnapshot.backUpOnce(store: store, to: backup, defaults: defaults))
+        let copy = backup.appending(path: StoreSnapshot.folderName)
+        #expect(try Data(contentsOf: copy.appending(path: "ElyraBudget.store")) == Data("eins".utf8))
+        #expect(try Data(contentsOf: copy.appending(path: "ElyraBudget.store-wal")) == Data("wal".utf8))
+        #expect(!FileManager.default.fileExists(atPath: copy.appending(path: "ElyraBudget.store-shm").path))
 
-        // Still no answer on the next launch: still open.
-        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker, iCloudAnswer: { .unknown })
-        #expect(!SwitchStage.isAccountOnly(defaults))
-        #expect(defaults.bool(forKey: SwitchMemory.iCloudCheckPendingKey))
+        // Only once: a later change of the store does not overwrite the copy.
+        try Data("zwei".utf8).write(to: store)
+        #expect(!StoreSnapshot.backUpOnce(store: store, to: backup, defaults: defaults))
+        #expect(try Data(contentsOf: copy.appending(path: "ElyraBudget.store")) == Data("eins".utf8))
+    }
 
-        // A clear answer later decides.
-        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker, iCloudAnswer: { .none })
-        #expect(SwitchStage.isAccountOnly(defaults))
-        #expect(!defaults.bool(forKey: SwitchMemory.iCloudCheckPendingKey))
-
-        // Data in iCloud ends the question without a new user.
-        let other = "HasData-\(UUID().uuidString)"
-        let more = try #require(UserDefaults(suiteName: other))
-        defer { more.removePersistentDomain(forName: other) }
-        SwitchMemory.prepare(storeExists: false, defaults: more, marker: marker, iCloudAnswer: { .unknown })
-        SwitchMemory.prepare(storeExists: true, defaults: more, marker: marker, iCloudAnswer: { .has })
-        #expect(!SwitchStage.isAccountOnly(more) && !more.bool(forKey: SwitchMemory.iCloudCheckPendingKey))
+    @Test func withoutAStoreThereIsNothingToCopy() throws {
+        let name = "SnapshotNone-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let missing = URL.temporaryDirectory.appending(path: "gibt-es-nicht-\(UUID().uuidString).store")
+        #expect(!StoreSnapshot.backUpOnce(store: missing, to: URL.temporaryDirectory, defaults: defaults))
+        #expect(defaults.bool(forKey: StoreSnapshot.doneKey))
     }
 
     @Test func restoreFillsAnEmptyDeviceFromTheAccount() async throws {
