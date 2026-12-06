@@ -63,22 +63,19 @@ enum TransactionRoundUpService {
             in: savingsGoals,
             modelContext: modelContext
         )
-        let deletedContributionID = try apply(
+        try apply(
             to: transaction,
             reserve: reserve,
             contributions: contributions,
             modelContext: modelContext
         )
         guard persistImmediately, modelContext.hasChanges else { return }
-        let deletedIDs = deletedContributionID.map { [$0] } ?? []
-        prepareDeletions(deletedIDs, groupID: group.id, modelContext: modelContext)
         do {
             try modelContext.save()
         } catch {
             modelContext.rollback()
             throw error
         }
-        finalizeDeletions(deletedIDs, groupID: group.id)
     }
 
     static func applyAllIfNeeded(
@@ -89,7 +86,6 @@ enum TransactionRoundUpService {
         modelContext: ModelContext
     ) throws {
         var reservesByGroupID: [UUID: SavingsGoal] = [:]
-        var deletedContributionIDsByGroupID: [UUID: [UUID]] = [:]
 
         // Only bookings that were rounded before are kept in line. New
         // bookings are rounded when they are saved; older ones stay untouched.
@@ -108,52 +104,23 @@ enum TransactionRoundUpService {
             )
             reservesByGroupID[group.id] = reserve
 
-            if let deletedContributionID = try apply(
+            try apply(
                 to: transaction,
                 reserve: reserve,
                 contributions: contributions,
                 modelContext: modelContext
-            ) {
-                deletedContributionIDsByGroupID[group.id, default: []]
-                    .append(deletedContributionID)
-            }
+            )
         }
         guard modelContext.hasChanges else { return }
-        for (groupID, ids) in deletedContributionIDsByGroupID {
-            prepareDeletions(ids, groupID: groupID, modelContext: modelContext)
-        }
         do {
             try modelContext.save()
         } catch {
             modelContext.rollback()
             throw error
         }
-        for (groupID, ids) in deletedContributionIDsByGroupID {
-            finalizeDeletions(ids, groupID: groupID)
-        }
     }
 
-    private static func prepareDeletions(_ ids: [UUID], groupID: UUID, modelContext: ModelContext) {
-        for id in ids {
-            CloudKitSharedAreaService.prepareDeletion(
-                key: id.uuidString,
-                kind: .contribution,
-                groupID: groupID,
-                modelContext: modelContext
-            )
-        }
-    }
-
-    private static func finalizeDeletions(_ ids: [UUID], groupID: UUID) {
-        for id in ids {
-            CloudKitSharedAreaService.finalizeDeletion(
-                key: id.uuidString,
-                kind: .contribution,
-                groupID: groupID
-            )
-        }
-    }
-
+    @discardableResult
     private static func apply(
         to transaction: Transaction,
         reserve: SavingsGoal,

@@ -5,11 +5,6 @@ import UserNotifications
 
 @main
 struct ElyraBudgetApp: App {
-    #if os(iOS)
-    @UIApplicationDelegateAdaptor(CloudKitShareAppDelegate.self)
-    private var cloudKitShareAppDelegate
-    #endif
-
     @State private var proAccess = ProAccessManager()
     @State private var cloudKitSyncMonitor = CloudKitSyncMonitor()
 

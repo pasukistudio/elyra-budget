@@ -5,6 +5,8 @@ import Observation
 import SwiftUI
 
 enum AppRuntimeConfiguration {
+    static let cloudKitContainerIdentifier = "iCloud.de.pasukistudio.elyrabudget"
+
     static func isRunningUnderXCTest(
         environment: [String: String] = ProcessInfo.processInfo.environment,
         arguments: [String] = ProcessInfo.processInfo.arguments
@@ -188,7 +190,7 @@ final class CloudKitSyncMonitor {
     private static func detailedErrorDescription(_ error: Error?) -> String {
         guard let error else { return "Unbekannter iCloud-Fehler." }
 
-        if let underlying = CloudKitSharedAreaService.underlyingCloudKitError(in: error),
+        if let underlying = underlyingCloudKitError(in: error),
            underlying.code == .quotaExceeded {
             return "Der iCloud-Speicher ist voll. Gib iCloud-Speicher frei oder erweitere deinen Speicherplan, damit die Synchronisierung wieder funktioniert."
         }
@@ -212,6 +214,24 @@ final class CloudKitSyncMonitor {
         }
 
         return details
+    }
+
+    /// Finds a `CKError` inside wrapped errors (Core Data / partial failures).
+    private static func underlyingCloudKitError(in error: Error) -> CKError? {
+        if let ckError = error as? CKError {
+            if ckError.code == .partialFailure,
+               let partial = ckError.partialErrorsByItemID?.values
+                .compactMap({ $0 as? CKError })
+                .first(where: { $0.code != .batchRequestFailed }) {
+                return partial
+            }
+            return ckError
+        }
+        let nsError = error as NSError
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? Error {
+            return underlyingCloudKitError(in: underlying)
+        }
+        return nil
     }
 
     func clearError() {

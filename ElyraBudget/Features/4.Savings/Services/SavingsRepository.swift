@@ -135,9 +135,6 @@ struct SwiftDataSavingsRepository: SavingsRepository {
     }
 
     func delete(_ goal: SavingsGoal) throws {
-        let groupID = goal.group?.id
-        let goalKey = goal.id.uuidString
-        let contributionKeys = (goal.contributions ?? []).map(\.id.uuidString)
         do {
             try SavingsGoalDeletionService.detachTransactions(for: goal, modelContext: modelContext)
         } catch {
@@ -145,23 +142,7 @@ struct SwiftDataSavingsRepository: SavingsRepository {
             throw error
         }
         modelContext.delete(goal)
-        if let groupID {
-            CloudKitSharedAreaService.prepareDeletion(
-                key: goalKey, kind: .savingsGoal, groupID: groupID, modelContext: modelContext
-            )
-            for key in contributionKeys {
-                CloudKitSharedAreaService.prepareDeletion(
-                    key: key, kind: .contribution, groupID: groupID, modelContext: modelContext
-                )
-            }
-        }
         try saveOrRollback()
-        if let groupID {
-            CloudKitSharedAreaService.finalizeDeletion(key: goalKey, kind: .savingsGoal, groupID: groupID)
-            for key in contributionKeys {
-                CloudKitSharedAreaService.finalizeDeletion(key: key, kind: .contribution, groupID: groupID)
-            }
-        }
     }
 
     func add(_ draft: SavingsContributionDraft, to goal: SavingsGoal) throws {

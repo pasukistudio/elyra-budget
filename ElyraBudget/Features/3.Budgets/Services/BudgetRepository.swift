@@ -70,19 +70,9 @@ struct SwiftDataBudgetRepository: BudgetRepository {
     }
 
     func delete(_ budget: Budget, remaining: [Budget] = []) throws {
-        let groupID = budget.group?.id
-        let key = budget.id.uuidString
         modelContext.delete(budget)
         renumber(remaining)
-        if let groupID {
-            CloudKitSharedAreaService.prepareDeletion(
-                key: key, kind: .budget, groupID: groupID, modelContext: modelContext
-            )
-        }
         try saveOrRollback()
-        if let groupID {
-            CloudKitSharedAreaService.finalizeDeletion(key: key, kind: .budget, groupID: groupID)
-        }
     }
 
     private func renumber(_ budgets: [Budget]) {

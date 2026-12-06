@@ -168,7 +168,7 @@ struct BudgetGroupManagementView: View {
                     set: { if !$0 { groupPendingDeletion = nil } }
                 )
             ) {
-                Button(removalActionTitle(for: groupPendingDeletion), role: .destructive) {
+                Button("Bereich löschen", role: .destructive) {
                     guard let group = groupPendingDeletion else { return }
                     delete(group)
                     groupPendingDeletion = nil
@@ -183,25 +183,10 @@ struct BudgetGroupManagementView: View {
         }
     }
 
-    private func isSharedAreaParticipant(_ group: BudgetGroup?) -> Bool {
-        guard let group else { return false }
-        return CloudKitSharedAreaService.isShared(groupID: group.id)
-            && !CloudKitSharedAreaService.isSharedAreaOwner(groupID: group.id)
-    }
-
-    private func removalActionTitle(for group: BudgetGroup?) -> String {
-        isSharedAreaParticipant(group) ? "Bereich verlassen" : "Bereich löschen"
-    }
-
-    private var removalAlertTitle: String {
-        isSharedAreaParticipant(groupPendingDeletion) ? "Bereich verlassen?" : "Bereich löschen?"
-    }
+    private var removalAlertTitle: String { "Bereich löschen?" }
 
     private var removalAlertMessage: String {
         guard let group = groupPendingDeletion else { return "" }
-        if isSharedAreaParticipant(group) {
-            return "Du verlässt \(group.name). Deine lokale Kopie wird entfernt; die Daten der anderen Teilnehmenden bleiben erhalten."
-        }
         return "Der Bereich \(group.name) und alle darin enthaltenen Daten werden dauerhaft gelöscht."
     }
 
