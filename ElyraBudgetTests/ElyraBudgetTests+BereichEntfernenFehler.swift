@@ -24,7 +24,9 @@ extension ElyraBudgetTests {
         let observer = NotificationCenter.default.addObserver(
             forName: .elyraAreaRemovalFailed, object: nil, queue: nil
         ) { note in
+            // Tests run side by side in one process: only this area counts.
             MainActor.assumeIsolated {
+                guard note.object as? UUID == group.id else { return }
                 reported = (note.object as? UUID, note.userInfo?["message"] as? String)
             }
         }
@@ -52,8 +54,9 @@ extension ElyraBudgetTests {
         var failed = false
         let observer = NotificationCenter.default.addObserver(
             forName: .elyraAreaRemovalFailed, object: nil, queue: nil
-        ) { _ in
-            MainActor.assumeIsolated { failed = true }
+        ) { note in
+            // Tests run side by side in one process: only this area counts.
+            MainActor.assumeIsolated { if note.object as? UUID == group.id { failed = true } }
         }
         defer { NotificationCenter.default.removeObserver(observer) }
 
