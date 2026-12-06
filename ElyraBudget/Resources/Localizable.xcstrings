@@ -19,9 +19,6 @@
     "1 Zeile wurde übersprungen, weil Datum, Titel oder Betrag nicht erkannt wurden." : {
 
     },
-    "Ab jetzt werden neue Ausgaben in diesem Bereich auf ganze Beträge aufgerundet. Die jeweilige Differenz wird automatisch in einer freien Rücklage gesammelt. Bestehende Buchungen bleiben unverändert." : {
-
-    },
     "Ausgaben wie in der Übersicht: nach Abzug von Rückerstattungen und Anteilen aus Sparzielen, Fixkosten nur, wo das Budget sie anrechnet." : {
 
     },
@@ -41,9 +38,6 @@
 
     },
     "Mögliche Doppelbuchung" : {
-
-    },
-    "Neue Ausgaben werden auf ganze Beträge aufgerundet, zum Beispiel 4,30 auf 5,00. Die Differenz wird automatisch als freie Rücklage gespeichert. Bestehende Buchungen bleiben unverändert, auch beim Ausschalten." : {
 
     },
     "Nicht angerechnet: %@ aus Fixkosten oder Sparzielen" : {
@@ -204,9 +198,6 @@
     "Ausgaben nach Budget" : {
 
     },
-    "Ausgaben: 0,00 %@" : {
-
-    },
     "Ausgabenverteilung" : {
 
     },
@@ -277,16 +268,10 @@
     "Benötigt bis zum Zieldatum" : {
 
     },
-    "Bereich konnte nicht geteilt werden" : {
-
-    },
     "Bereich löschen" : {
 
     },
     "Bereich löschen?" : {
-
-    },
-    "Bereich teilen" : {
 
     },
     "Bereiche verwalten" : {
@@ -500,9 +485,6 @@
     "Der Wert gilt für diesen Monat. Andere Monate verwenden weiterhin ihren Standardwert." : {
 
     },
-    "Die App wartet auf den sicheren Import deiner bestehenden Daten. Es wurde noch nichts überschrieben." : {
-
-    },
     "Die Auszahlung wird dem ausgewählten Budget gutgeschrieben." : {
 
     },
@@ -510,9 +492,6 @@
 
     },
     "Die Einzahlung wird als Ausgabe vom ausgewählten Budget erfasst." : {
-
-    },
-    "Die Farben der Budgetkarte zeigen, wie viel dieses Bereichs bereits verwendet wurde." : {
 
     },
     "Dieser Betrag gilt nur für %@. In allen anderen Monaten wird das Standardbudget verwendet." : {
@@ -555,9 +534,6 @@
 
     },
     "Einführung ansehen" : {
-
-    },
-    "Einladungslink teilen" : {
 
     },
     "Einnahmen" : {
@@ -627,12 +603,6 @@
     "Fehler auf GitHub melden" : {
 
     },
-    "Fehler ausblenden" : {
-
-    },
-    "Fehler für geteilte Bereiche ausblenden" : {
-
-    },
     "Fertig" : {
 
     },
@@ -693,15 +663,6 @@
     "Freie Rücklagen" : {
 
     },
-    "Freigabe konnte nicht vorbereitet werden" : {
-
-    },
-    "Freigabe vorbereiten" : {
-
-    },
-    "Freigabe wird vorbereitet …" : {
-
-    },
     "Füge die erste Einzahlung für diese Rücklage hinzu." : {
 
     },
@@ -733,12 +694,6 @@
 
     },
     "Gespart" : {
-
-    },
-    "Geteilte Bereiche aktualisiert" : {
-
-    },
-    "Geteilte Bereiche: %@" : {
 
     },
     "Geteilte Budgetbereiche" : {
@@ -1230,9 +1185,6 @@
     "Supermarkt" : {
 
     },
-    "Supermarkt · 48,60 €" : {
-
-    },
     "Support per E-Mail" : {
 
     },
@@ -1249,9 +1201,6 @@
 
     },
     "Teilen" : {
-
-    },
-    "Trotzdem fortfahren" : {
 
     },
     "Türkis" : {
@@ -1363,12 +1312,6 @@
 
     },
     "Zieldatum festlegen" : {
-
-    },
-    "Zuletzt aktualisiert" : {
-
-    },
-    "Zum Beispiel 1.800 €" : {
 
     },
     "Zuordnung" : {
