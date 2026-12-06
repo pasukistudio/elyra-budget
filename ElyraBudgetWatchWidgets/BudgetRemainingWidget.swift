@@ -59,9 +59,15 @@ struct BudgetComplicationView: View {
         }
     }
 
+    /// Für den Ring: ganze Euro ohne Tausenderpunkt, erst ab 10.000 verkürzt.
     private var compactAmount: String {
-        content.remainingDouble.formatted(
-            .currency(code: content.currencyCode).notation(.compactName).precision(.significantDigits(1...3))
+        if abs(content.remainingDouble) >= 10_000 {
+            return content.remainingDouble.formatted(
+                .currency(code: content.currencyCode).notation(.compactName).precision(.significantDigits(1...3))
+            )
+        }
+        return content.remainingDouble.formatted(
+            .currency(code: content.currencyCode).precision(.fractionLength(0)).grouping(.never)
         )
     }
 
