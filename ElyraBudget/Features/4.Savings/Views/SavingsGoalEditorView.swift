@@ -485,6 +485,7 @@ private struct SavingsAmountRow: View {
             .keyboardType(.decimalPad)
             #endif
             .accessibilityLabel(title)
+            .amountLimit($amount)
 
             Text(currencySymbol)
                 .foregroundStyle(.secondary)

@@ -150,6 +150,7 @@ struct MonthlyBudgetEditorView: View {
             .keyboardType(.decimalPad)
 #endif
             .frame(maxWidth: 120)
+            .amountLimit(amountBinding(for: group))
 
             Text(currencySymbol)
                 .foregroundStyle(.secondary)

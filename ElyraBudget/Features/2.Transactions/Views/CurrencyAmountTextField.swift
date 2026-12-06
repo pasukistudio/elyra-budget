@@ -145,6 +145,8 @@ struct CurrencyAmountTextField: UIViewRepresentable {
 
                 let updated = current.replacingCharacters(in: range, with: replacement)
                 let normalized = normalizedIntegerPart(of: updated)
+                let integerDigits = normalized.prefix { $0 != Character(decimalSeparator) }.count
+                guard integerDigits <= AmountLimit.maxIntegerDigits else { return false }
                 let cursor = normalized.firstIndex(of: Character(decimalSeparator)).map {
                     normalized.distance(from: normalized.startIndex, to: $0)
                 } ?? normalized.count

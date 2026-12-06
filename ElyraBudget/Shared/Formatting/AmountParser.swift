@@ -39,6 +39,8 @@ enum AmountParser {
                 normalized.append(character)
             }
         }
-        return Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX"))
+        guard let amount = Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX")),
+              AmountLimit.isWithin(amount) else { return nil }
+        return amount
     }
 }
