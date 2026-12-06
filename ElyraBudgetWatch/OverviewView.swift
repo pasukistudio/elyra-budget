@@ -1,0 +1,107 @@
+import SwiftUI
+
+/// Rest des Monatsbudgets: Gesamtrest oben, darunter die Budgets des Bereichs.
+struct OverviewView: View {
+    let snapshot: WatchSnapshot
+
+    private var money: FloatingPointFormatStyle<Double>.Currency {
+        .currency(code: snapshot.currencyCode)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                header
+                if !snapshot.budgets.isEmpty {
+                    ForEach(snapshot.budgets) { line in
+                        BudgetRow(line: line, currencyCode: snapshot.currencyCode)
+                    }
+                }
+                Text("Stand \(snapshot.generatedAt, style: .relative)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle(snapshot.areaName ?? "Elyra Budget")
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let name = snapshot.areaName {
+                Text(name)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            Text(snapshot.remaining.asDouble, format: money)
+                .font(.title2.bold())
+                .foregroundStyle(statusColor)
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+            Text(snapshot.status == .noLimit ? "Kein Monatslimit" : "übrig im Monat")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            if snapshot.limit > 0 {
+                ProgressView(value: min(max(snapshot.spent.asDouble / snapshot.limit.asDouble, 0), 1))
+                    .tint(statusColor)
+                Text("\(snapshot.spent.asDouble, format: money) von \(snapshot.limit.asDouble, format: money)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var statusColor: Color {
+        switch snapshot.status {
+        case .noLimit: .primary
+        case .green: .green
+        case .orange: .orange
+        case .warning, .exhausted, .exceeded: .red
+        }
+    }
+}
+
+private struct BudgetRow: View {
+    let line: WatchSnapshot.BudgetLine
+    let currencyCode: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Image(systemName: line.iconName)
+                    .foregroundStyle(Color(watchHex: line.colorHex))
+                    .frame(width: 18)
+                Text(line.name)
+                    .font(.footnote)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Text(
+                    (line.limit > 0 ? line.remaining : line.spent).asDouble,
+                    format: .currency(code: currencyCode).precision(.fractionLength(0))
+                )
+                .font(.footnote.monospacedDigit())
+                .foregroundStyle(line.limit > 0 && line.remaining < 0 ? .red : .primary)
+            }
+            if line.limit > 0 {
+                ProgressView(value: min(max(line.spent.asDouble / line.limit.asDouble, 0), 1))
+                    .tint(Color(watchHex: line.colorHex))
+            }
+        }
+    }
+}
+
+extension Decimal {
+    var asDouble: Double { NSDecimalNumber(decimal: self).doubleValue }
+}
+
+extension Color {
+    init(watchHex hex: String) {
+        let digits = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+        var value: UInt64 = 0
+        Scanner(string: digits).scanHexInt64(&value)
+        self.init(
+            red: Double((value >> 16) & 0xFF) / 255,
+            green: Double((value >> 8) & 0xFF) / 255,
+            blue: Double(value & 0xFF) / 255
+        )
+    }
+}
