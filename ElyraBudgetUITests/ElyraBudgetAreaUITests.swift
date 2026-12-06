@@ -30,14 +30,15 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         let later = app.navigationBars.buttons["Später"]
         if later.waitForExistence(timeout: 3) { later.tap() }
 
-        let hint = text(app, "Abgemeldet – nichts wird abgeglichen")
-        XCTAssertTrue(hint.waitForExistence(timeout: 8))
-        shot(app, "abgemeldet-uebersicht")
-        hint.tap()
+        // Signed out again: the settings say so, and the account page explains.
+        openAreaMenu(app, selected: "Haushalt")
+        tap(app.buttons["Einstellungen"].firstMatch, app, "Einstellungen")
+        let account = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Abgemeldet – kein Abgleich'")).firstMatch
+        XCTAssertTrue(account.waitForExistence(timeout: 8))
+        shot(app, "abgemeldet-einstellungen")
+        account.tap()
         XCTAssertTrue(text(app, "Du bist abgemeldet").waitForExistence(timeout: 8))
         shot(app, "abgemeldet-konto")
-        tap(app.navigationBars.buttons["Fertig"], app, "Fertig")
-        XCTAssertTrue(hint.waitForExistence(timeout: 8))
     }
 
     @MainActor
@@ -162,12 +163,13 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         for _ in 0..<4 { app.swipeUp() }
         tap(app.buttons["Archivieren"], app, "Archivieren")
         tap(app.buttons["Wiederherstellen"], app, "Wiederherstellen")
+        XCTAssertTrue(app.buttons["Wiederherstellen"].waitForNonExistence(timeout: 8), "Wiederherstellen wirkt nicht")
 
         // Delete it from its page.
         tap(app.cells.buttons["Ferien"].firstMatch, app, "Zeile Ferien erneut")
         for _ in 0..<4 { app.swipeUp() }
-        tap(app.buttons["Bereich löschen"], app, "Löschen")
-        tap(app.alerts.buttons["Bereich löschen"], app, "Löschen bestätigen")
+        tap(app.buttons["Von diesem Gerät löschen"], app, "Löschen")
+        tap(app.alerts.buttons["Löschen"], app, "Löschen bestätigen")
         XCTAssertTrue(app.cells.buttons["Ferien"].firstMatch.waitForNonExistence(timeout: 8))
         tap(app.navigationBars.buttons["Fertig"], app, "Fertig")
         XCTAssertTrue(app.buttons["Haushalt"].firstMatch.waitForExistence(timeout: 5))
@@ -181,8 +183,8 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         openAreaMenu(app, selected: "Ferien")
         tap(app.buttons["„Ferien“ bearbeiten"], app, "Bearbeiten")
         for _ in 0..<4 { app.swipeUp() }
-        tap(app.buttons["Bereich löschen"], app, "Löschen")
-        tap(app.alerts.buttons["Bereich löschen"], app, "Löschen bestätigen")
+        tap(app.buttons["Von diesem Gerät löschen"], app, "Löschen")
+        tap(app.alerts.buttons["Löschen"], app, "Löschen bestätigen")
         XCTAssertTrue(app.buttons["Haushalt"].firstMatch.waitForExistence(timeout: 8), "Kein Bereich ausgewählt")
         shot(app, "zurueck-auf-haushalt")
     }
