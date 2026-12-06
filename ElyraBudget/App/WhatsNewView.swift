@@ -20,6 +20,11 @@ enum WhatsNew {
             systemImage: "icloud.slash",
             title: "Abgleich über iCloud beendet",
             text: "Der Abgleich über iCloud ist beendet. Deine Daten bleiben auf diesem Gerät. Melde dich mit einem Konto an (Einstellungen › Konto), um sie zu sichern und auf anderen Geräten zu nutzen."
+        ),
+        Item(
+            systemImage: "applewatch",
+            title: "Elyra Budget auf der Apple Watch",
+            text: "Sieh den Rest deines Monatsbudgets und deine Budgets am Handgelenk und erfasse Ausgaben direkt von der Uhr. Die Uhr ist Teil von Elyra Budget Pro und braucht dein iPhone in der Nähe."
         )
     ]
 
