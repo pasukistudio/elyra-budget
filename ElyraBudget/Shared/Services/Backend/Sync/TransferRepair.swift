@@ -1,4 +1,3 @@
-#if ACCOUNT
 import Foundation
 import SwiftData
 import os
@@ -87,4 +86,3 @@ enum TransferRepair {
         return rounded == amount ? nil : rounded
     }
 }
-#endif

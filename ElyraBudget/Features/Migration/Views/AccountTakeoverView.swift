@@ -1,5 +1,3 @@
-// Account feature: built where ACCOUNT is set (see the project settings).
-#if ACCOUNT
 import Supabase
 import SwiftData
 import SwiftUI
@@ -34,10 +32,6 @@ private struct AccountTakeoverModifier: ViewModifier {
                 Button("Gerät zurücksetzen", role: .destructive) { resetDevice() }
             } message: {
                 Text("Du hast dich mit einem anderen Konto angemeldet. „Daten übernehmen“ kopiert die Daten dieses Geräts in das Konto; im bisherigen Konto bleibt alles, wie es ist. „Gerät zurücksetzen“ sichert die Daten dieses Geräts in einer Datei, entfernt sie vom Gerät und holt stattdessen, was im Konto liegt, oder startet leer, wenn dort nichts liegt.")
-            }
-            .onReceive(NotificationCenter.default.publisher(for: OldICloudInvitation.declined)) { _ in
-                errorTitle = "Einladung aus iCloud"
-                errorMessage = OldICloudInvitation.hint
             }
             .alert(
                 errorTitle,
@@ -95,4 +89,3 @@ private struct AccountTakeoverModifier: ViewModifier {
 extension View {
     func accountTakeover() -> some View { modifier(AccountTakeoverModifier()) }
 }
-#endif

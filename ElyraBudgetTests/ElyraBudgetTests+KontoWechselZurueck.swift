@@ -3,7 +3,6 @@ import SwiftData
 import Testing
 @testable import ElyraBudget
 
-#if ACCOUNT
 /// A → B → A on one device: after "Daten übernehmen" into B the areas on the
 /// device carry B's IDs. Coming back to A must ask again and must not write
 /// what is here into the wrong account.
@@ -176,4 +175,3 @@ extension ElyraBudgetTests {
         #expect(Set(result.households.keys) == [SyncFormat.key(here)])
     }
 }
-#endif

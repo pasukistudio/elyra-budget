@@ -1,4 +1,3 @@
-#if ACCOUNT
 import Foundation
 import Supabase
 import SwiftData
@@ -77,8 +76,8 @@ enum LiveSyncMode: Equatable {
 
     /// Signed out, nothing runs: no sync, no live channel of an account that
     /// is gone.
-    static func of(automatic: Bool, active: Bool, waitsForRestart: Bool, signedIn: Bool) -> LiveSyncMode {
-        guard active, signedIn, !waitsForRestart else { return .off }
+    static func of(automatic: Bool, active: Bool, signedIn: Bool) -> LiveSyncMode {
+        guard active, signedIn else { return .off }
         return automatic ? .live : .noteOnly
     }
 }
@@ -94,7 +93,6 @@ private struct BackendSyncModifier: ViewModifier {
         .of(
             automatic: automatic,
             active: scenePhase == .active,
-            waitsForRestart: SyncCoordinator.shared.waitsForRestart,
             signedIn: user != nil
         )
     }
@@ -134,4 +132,3 @@ private struct BackendSyncModifier: ViewModifier {
 extension View {
     func backendSync() -> some View { modifier(BackendSyncModifier()) }
 }
-#endif

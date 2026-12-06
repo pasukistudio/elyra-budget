@@ -135,11 +135,7 @@ extension OnboardingView {
     /// With the account the page also says
     /// what it takes to use several devices.
     private var readyDescription: LocalizedStringKey {
-        #if ACCOUNT
         "Drei Dinge, die dir den Start leichter machen.\n\nMehrere Geräte? Mit einem Konto (Einstellungen › Konto) gleichen sie sich ab. Ohne Konto bleibt alles auf diesem Gerät."
-        #else
-        "Drei Dinge, die dir den Start leichter machen."
-        #endif
     }
 
     var readyPage: some View {

@@ -1,4 +1,3 @@
-#if ACCOUNT
 import Foundation
 import Supabase
 import SwiftData
@@ -97,4 +96,3 @@ enum AreaMembers {
         }
     }
 }
-#endif

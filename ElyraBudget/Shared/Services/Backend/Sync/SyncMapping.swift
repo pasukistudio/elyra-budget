@@ -1,4 +1,3 @@
-#if ACCOUNT
 import Foundation
 import SwiftData
 
@@ -343,4 +342,3 @@ struct SyncMapping {
         }
     }
 }
-#endif

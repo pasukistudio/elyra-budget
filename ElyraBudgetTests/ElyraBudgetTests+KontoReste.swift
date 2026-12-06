@@ -3,7 +3,6 @@ import SwiftData
 import Testing
 @testable import ElyraBudget
 
-#if ACCOUNT
 @MainActor
 extension ElyraBudgetTests {
     @Test func aNewDeviceJoinsTheAccountsPersonalAreaEvenWithSpacesInTheName() async throws {
@@ -52,4 +51,3 @@ extension ElyraBudgetTests {
         #expect(!left.contains("ElyraBudget-vor-Zuruecksetzen-20261203T100000.json"))
     }
 }
-#endif

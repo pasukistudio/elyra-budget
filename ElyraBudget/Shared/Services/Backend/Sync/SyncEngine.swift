@@ -1,4 +1,3 @@
-#if ACCOUNT
 import CryptoKit
 import Foundation
 import SwiftData
@@ -142,7 +141,7 @@ enum SyncError: Error, LocalizedError, Equatable {
 }
 
 /// Compares the local data with what was last synced. This catches every
-/// write, including cascades and iCloud imports, without hooks in the app.
+/// write, including cascades and restores, without hooks in the app.
 @MainActor
 struct SyncEngine {
     let context: ModelContext
@@ -656,4 +655,3 @@ struct SyncEngine {
         return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 }
-#endif

@@ -1,5 +1,3 @@
-// Account feature: built where ACCOUNT is set (see the project settings).
-#if ACCOUNT
 import Supabase
 import SwiftData
 import SwiftUI
@@ -103,4 +101,3 @@ private struct AccountRestoreView: View {
         }
     }
 }
-#endif

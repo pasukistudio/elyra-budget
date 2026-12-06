@@ -5,7 +5,6 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Environment(ProAccessManager.self) private var proAccess
-    @Environment(CloudKitSyncMonitor.self) private var cloudKitSyncMonitor
     @Environment(\.modelContext) private var modelContext
 
     @State private var showingWhatsNew = false
@@ -27,22 +26,14 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            #if ACCOUNT
-                AccountSwitchSettingsSection()
-            #endif
             profileSection
-            #if ACCOUNT
                 AccountSettingsSection()
-            #endif
             appearanceSection
             currencySection
             notificationsSection
             accentColorSection
             proSection
             supportSection
-            if !AppRuntimeConfiguration.accountSwitchedAtLaunch {
-                cloudKitSyncSection
-            }
             dataTransferSection
             legalSection
             aboutSection
@@ -108,78 +99,16 @@ struct SettingsView: View {
                     pendingBackupData = nil
                 }
             } message: {
-                Text(BackupImportNote.text(switchedToAccount: AppRuntimeConfiguration.isAccountSwitched))
+                Text(BackupImportNote.text)
             }
     }
 
-    // MARK: - iCloud
+    // MARK: - Hilfe
 
     private var supportSection: some View {
         Section("Hilfe & Support") {
             Link(destination: URL(string: "mailto:support@pasukistudio.de?subject=Elyra%20Budget%20Support")!) {
                 Label("Support per E-Mail", systemImage: "envelope.fill")
-            }
-        }
-    }
-
-    private var cloudKitSyncSection: some View {
-        Section("iCloud-Synchronisierung") {
-            HStack(spacing: 12) {
-                Label(
-                    cloudKitSyncMonitor.status.title,
-                    systemImage: cloudKitSyncMonitor.status.systemImage
-                )
-                Spacer()
-                if cloudKitSyncMonitor.status == .syncing {
-                    ProgressView()
-                }
-            }
-
-            if let lastSyncDate = cloudKitSyncMonitor.lastSyncDate {
-                LabeledContent("Zuletzt aktualisiert") {
-                    Text(lastSyncDate, format: .dateTime.day().month().year().hour().minute())
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            if let errorMessage = cloudKitSyncMonitor.errorMessage {
-                Text(errorMessage)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-                Button("Fehler ausblenden") {
-                    cloudKitSyncMonitor.clearError()
-                }
-            }
-
-            if cloudKitSyncMonitor.sharedStatus != .idle {
-                Divider()
-
-                HStack(spacing: 12) {
-                    Label(
-                        "Geteilte Bereiche: \(cloudKitSyncMonitor.sharedStatus.title)",
-                        systemImage: cloudKitSyncMonitor.sharedStatus.systemImage
-                    )
-                    Spacer()
-                    if cloudKitSyncMonitor.sharedStatus == .syncing {
-                        ProgressView()
-                    }
-                }
-
-                if let sharedLastSyncDate = cloudKitSyncMonitor.sharedLastSyncDate {
-                    LabeledContent("Geteilte Bereiche aktualisiert") {
-                        Text(sharedLastSyncDate, format: .dateTime.day().month().year().hour().minute())
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                if let sharedErrorMessage = cloudKitSyncMonitor.sharedErrorMessage {
-                    Text(sharedErrorMessage)
-                        .font(.footnote)
-                        .foregroundStyle(.red)
-                    Button("Fehler für geteilte Bereiche ausblenden") {
-                        cloudKitSyncMonitor.clearSharedError()
-                    }
-                }
             }
         }
     }
@@ -462,8 +391,6 @@ struct SettingsView: View {
     #if DEBUG
         private var developerSection: some View {
             Section("Entwicklung") {
-                SwitchStagePicker()
-
                 Toggle("Free-Ansicht testen", isOn: Binding(
                     get: { UserDefaults.standard.bool(forKey: ProAccessManager.showFreeVersionKey) },
                     set: { value in
@@ -603,7 +530,6 @@ struct SettingsView: View {
         SettingsView()
     }
     .environment(ProAccessManager())
-    .environment(CloudKitSyncMonitor(environment: ["ELYRA_BUDGET_USE_CLOUDKIT": "NO"]))
     .modelContainer(
         for: [UserSettings.self, SharedBudgetAreaTombstoneRecord.self],
         inMemory: true
@@ -618,7 +544,6 @@ struct SettingsView: View {
         SettingsView()
     }
     .environment(proAccess)
-    .environment(CloudKitSyncMonitor(environment: ["ELYRA_BUDGET_USE_CLOUDKIT": "NO"]))
     .modelContainer(
         for: [UserSettings.self, SharedBudgetAreaTombstoneRecord.self],
         inMemory: true
@@ -627,10 +552,5 @@ struct SettingsView: View {
 
 /// What the person is told before a backup replaces the local data.
 enum BackupImportNote {
-    static func text(switchedToAccount: Bool) -> String {
-        if switchedToAccount {
-            return "Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Dein Konto wird beim nächsten Abgleich an diesen Stand angeglichen, das kann auch Einträge im Konto ändern oder entfernen. Wiederhergestellte geteilte Bereiche müssen anschließend bewusst neu geteilt werden."
-        }
-        return "Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Bestehende iCloud-Daten werden nicht gelöscht; wiederhergestellte geteilte Bereiche müssen anschließend bewusst neu geteilt werden."
-    }
+    static let text = "Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Dein Konto wird beim nächsten Abgleich an diesen Stand angeglichen, das kann auch Einträge im Konto ändern oder entfernen. Wiederhergestellte geteilte Bereiche müssen anschließend bewusst neu geteilt werden."
 }

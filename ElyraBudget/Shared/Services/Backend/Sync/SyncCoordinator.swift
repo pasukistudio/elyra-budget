@@ -1,4 +1,3 @@
-#if ACCOUNT
 import Foundation
 import Observation
 import Supabase
@@ -28,13 +27,6 @@ final class SyncCoordinator {
     private var runAgain = false
     /// The account the shown results belong to.
     private var resultsUser: UUID?
-
-    var waitsForRestart: Bool {
-        AppRuntimeConfiguration.waitsForRestart(
-            switched: AppRuntimeConfiguration.isAccountSwitched,
-            switchedAtLaunch: AppRuntimeConfiguration.accountSwitchedAtLaunch
-        )
-    }
 
     /// After the account is gone, nothing of its sync stays on screen.
     func forgetLastRun() {
@@ -88,8 +80,8 @@ final class SyncCoordinator {
 
     /// Dates local changes without a network call, see `SyncEngine.noteChanges`.
     func noteChanges(_ context: ModelContext) {
-        // Before the switch is done the assistant syncs on its own.
-        guard !isRunning, !waitsForRestart, SwitchStage.isCompleted,
+        // Only once the first sign-in is done.
+        guard !isRunning, AccountState.isCompleted,
               let user = BackendClient.shared.auth.currentSession?.user.id,
               !AccountTakeover.isPending(for: user) else { return }
         let store = SyncStateStore(user: user)
@@ -133,7 +125,6 @@ final class SyncCoordinator {
 
     func syncAutomatically(_ context: ModelContext) async {
         guard UserDefaults.standard.bool(forKey: Self.automaticKey),
-              !waitsForRestart,
               (try? await BackendClient.shared.auth.session) != nil else { return }
         #if os(iOS)
         // Leaving the app must not cut off the last upload. When iOS ends the
@@ -179,7 +170,7 @@ final class SyncCoordinator {
                 try context.save()
                 // Another account than before: the person decides first.
                 if AccountTakeover.holdsSync(user: user, context: context) { return }
-                // Left over from the time iCloud ran beside the account.
+                // Older versions could leave duplicate records behind.
                 try DuplicateRecordCleaner.run(in: context)
                 let report = try await SyncEngine(
                     context: context,
@@ -240,4 +231,3 @@ enum BackgroundTime {
         finish()
     }
 }
-#endif

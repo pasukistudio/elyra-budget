@@ -304,9 +304,6 @@
     "Beschreibung" : {
 
     },
-    "Bestehende Daten erscheinen erst, wenn iCloud sie liefert (zum Beispiel nach freiem iCloud-Speicher oder Internetverbindung). Was du jetzt neu anlegst, kann dann doppelt vorhanden sein. Es wird nichts gelöscht." : {
-
-    },
     "Bestehende Daten ersetzen" : {
 
     },
@@ -516,9 +513,6 @@
 
     },
     "Die Farben der Budgetkarte zeigen, wie viel dieses Bereichs bereits verwendet wurde." : {
-
-    },
-    "Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Bestehende iCloud-Daten werden nicht gelöscht; wiederhergestellte geteilte Bereiche müssen anschließend bewusst neu geteilt werden." : {
 
     },
     "Dieser Betrag gilt nur für %@. In allen anderen Monaten wird das Standardbudget verwendet." : {
@@ -807,15 +801,6 @@
     "Hinzugefügt" : {
 
     },
-    "iCloud" : {
-
-    },
-    "iCloud-Daten werden noch vorbereitet" : {
-
-    },
-    "iCloud-Synchronisierung" : {
-
-    },
     "Icon" : {
 
     },
@@ -1098,12 +1083,6 @@
     "Offene Fixkosten" : {
 
     },
-    "Ohne iCloud-Daten fortfahren" : {
-
-    },
-    "Ohne iCloud-Daten fortfahren?" : {
-
-    },
     "OK" : {
 
     },
@@ -1156,9 +1135,6 @@
 
     },
     "Projekt auf GitHub" : {
-
-    },
-    "Prüfe deine iCloud-Verbindung und versuche es erneut." : {
 
     },
     "Rechtliches" : {

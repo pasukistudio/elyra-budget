@@ -1,4 +1,3 @@
-#if ACCOUNT
 import CryptoKit
 import Foundation
 import Supabase
@@ -84,4 +83,3 @@ enum InvitationError: Error, LocalizedError, Equatable {
         "Der Bereich ist noch nicht in deinem Konto. Gleiche zuerst ab und versuche es danach erneut."
     }
 }
-#endif

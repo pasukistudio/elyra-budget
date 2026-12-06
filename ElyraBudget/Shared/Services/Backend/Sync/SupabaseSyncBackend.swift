@@ -1,4 +1,3 @@
-#if ACCOUNT
 import Foundation
 import Supabase
 
@@ -50,8 +49,8 @@ struct SupabaseSyncBackend: SyncBackend {
                 .insert(row, returning: .minimal)
                 .execute()
         } catch let error as PostgrestError where error.code == "23505" {
-            // Duplicate key: someone else, for example the person this area
-            // was shared with via iCloud, already created it.
+            // Duplicate key: someone else, for example another member of this
+            // area, already created it.
             throw SyncError.householdBelongsToSomeoneElse
         }
     }
@@ -234,4 +233,3 @@ struct SyncStateStore {
         try JSONEncoder().encode(state).write(to: url, options: .atomic)
     }
 }
-#endif

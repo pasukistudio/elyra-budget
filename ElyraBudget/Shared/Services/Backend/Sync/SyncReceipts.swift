@@ -1,4 +1,3 @@
-#if ACCOUNT
 import Foundation
 
 /// Where a receipt lies on the server: "household/transaction/name". The name
@@ -54,4 +53,3 @@ enum SyncReceipt {
         return "application/octet-stream"
     }
 }
-#endif

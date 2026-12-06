@@ -70,16 +70,14 @@ struct BudgetGroupManagementView: View {
                     }
                 }
 
-                if AppRuntimeConfiguration.isAccountSwitched {
-                    Section {
-                        Button {
-                            showingJoin = true
-                        } label: {
-                            Label("Bereich beitreten", systemImage: "person.crop.circle.badge.plus")
-                        }
-                    } footer: {
-                        Text("Mit einem Einladungscode von jemand anderem.")
+                Section {
+                    Button {
+                        showingJoin = true
+                    } label: {
+                        Label("Bereich beitreten", systemImage: "person.crop.circle.badge.plus")
                     }
+                } footer: {
+                    Text("Mit einem Einladungscode von jemand anderem.")
                 }
 
                 if !archivedGroups.isEmpty {
@@ -101,13 +99,9 @@ struct BudgetGroupManagementView: View {
                                 .foregroundStyle(.tint)
                                 if !BudgetGroup.isPermanent(group, among: groups + archivedGroups) {
                                     Button {
-                                        // After the switch the area's page
-                                        // knows what removing it means.
-                                        if AppRuntimeConfiguration.isAccountSwitched {
-                                            editingGroup = group
-                                        } else {
-                                            groupPendingDeletion = group
-                                        }
+                                        // The area's page knows what
+                                        // removing it means.
+                                        editingGroup = group
                                     } label: {
                                         Image(systemName: "trash")
                                     }
@@ -156,11 +150,9 @@ struct BudgetGroupManagementView: View {
             .sheet(item: $editingGroup) { group in
                 BudgetGroupEditorView(group: group)
             }
-            #if ACCOUNT
             .sheet(isPresented: $showingJoin) {
                 AccountJoinView()
             }
-            #endif
             .alert(
                 removalAlertTitle,
                 isPresented: Binding(

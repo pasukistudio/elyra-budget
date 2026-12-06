@@ -1,5 +1,3 @@
-// Account feature: built where ACCOUNT is set (see the project settings).
-#if ACCOUNT
 import SwiftData
 import SwiftUI
 
@@ -317,4 +315,3 @@ private struct AccountSharingProblem: View {
         }
     }
 }
-#endif

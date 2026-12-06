@@ -1,4 +1,3 @@
-#if ACCOUNT
 import Foundation
 import SwiftData
 
@@ -97,4 +96,3 @@ extension SyncEngine {
         }
     }
 }
-#endif

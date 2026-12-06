@@ -1,5 +1,3 @@
-// Account feature: built where ACCOUNT is set (see the project settings).
-#if ACCOUNT
 import Foundation
 import SwiftData
 
@@ -102,7 +100,7 @@ enum AccountTakeover {
         let remembered = hasSyncMemory
             ?? FileManager.default.fileExists(atPath: SyncStateStore(user: user).url.path)
         guard isNeeded(
-            switched: defaults.bool(forKey: SwitchStage.completedKey),
+            switched: defaults.bool(forKey: AccountState.completedKey),
             otherAccountSynced: otherAccountSynced ?? Self.otherAccountSynced(besides: user),
             hasSyncMemory: remembered,
             hasLocalData: hasLocalData(context),
@@ -245,14 +243,6 @@ enum AccountTakeover {
         try context.save()
         defaults.removeObject(forKey: pendingKey)
     }
-}
-
-/// An invitation link from the iCloud time, opened after the switch.
-enum OldICloudInvitation {
-    static let declined = Notification.Name("elyraBudget.oldICloudInvitationDeclined")
-    static let hint = "Diese Einladung stammt aus der Zeit mit iCloud. Du nutzt jetzt dein Konto, deshalb wird sie nicht angenommen. Bitte die andere Person um einen Einladungscode und tritt unter Konto > Bereich beitreten bei."
-
-    static func accepts(iCloudEnded: Bool) -> Bool { !iCloudEnded }
 }
 
 /// Which entries on this device are copies of which, per account: written when
@@ -471,4 +461,3 @@ enum AccountCopy {
         try context.save()
     }
 }
-#endif

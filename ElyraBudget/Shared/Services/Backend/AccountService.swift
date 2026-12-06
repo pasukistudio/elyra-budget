@@ -1,5 +1,3 @@
-// Account feature: built where ACCOUNT is set (see the project settings).
-#if ACCOUNT
 import AuthenticationServices
 import CryptoKit
 import Foundation
@@ -85,8 +83,7 @@ enum AccountDeletion {
     }
 }
 
-/// Sign-in against the backend. Signing in changes nothing about the local
-/// data or the iCloud sync yet.
+/// Sign-in against the backend.
 @MainActor
 @Observable
 final class AccountService {
@@ -104,7 +101,7 @@ final class AccountService {
             // The stored sign-in counts: offline is not signed out.
             let stored = session ?? client.auth.currentSession
             isSignedIn = client.auth.currentSession != nil
-            if isSignedIn { SwitchStage.adoptAccountIfNew() }
+            if isSignedIn { AccountState.adoptAccountIfNew() }
             email = stored?.user.email
         }
     }
@@ -153,8 +150,7 @@ final class AccountService {
 
     func signOut() async {
         let done = await perform {
-            // iCloud stays off after a switch. Until the next sign-in the data
-            // is only on this device.
+            // Until the next sign-in the data is only on this device.
             try await client.auth.signOut()
         }
         // What the last sync said belongs to this account, not the next one.
@@ -260,7 +256,7 @@ final class AccountService {
                     defaults.set(false, forKey: SyncCoordinator.automaticKey)
                     try await client.rpc("delete_account").execute()
                     SyncStateStore(user: user).remove()
-                    SwitchStage.forgetAccount()
+                    AccountState.forgetAccount()
                     SyncCoordinator.shared.forgetLastRun()
                 },
                 deleteFiles: backend.deleteReceipts(of:),
@@ -310,4 +306,3 @@ final class AccountService {
             .joined()
     }
 }
-#endif

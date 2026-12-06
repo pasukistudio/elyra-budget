@@ -6,7 +6,6 @@ import UserNotifications
 @main
 struct ElyraBudgetApp: App {
     @State private var proAccess = ProAccessManager()
-    @State private var cloudKitSyncMonitor = CloudKitSyncMonitor()
 
     private let containerResult: Result<ModelContainer, Error> = {
         let schema = Schema([
@@ -22,16 +21,17 @@ struct ElyraBudgetApp: App {
         ])
 
         let processInfo = ProcessInfo.processInfo
-        let useCloudKit = AppRuntimeConfiguration.isCloudKitEnabled(
+        let usesPersistentStore = AppRuntimeConfiguration.usesPersistentStore(
             environment: processInfo.environment,
             arguments: processInfo.arguments
         )
 
         let configuration: ModelConfiguration
-        if useCloudKit {
-            // The app does not use iCloud. The same file as before is opened
-            // without it, so the data stays; what iCloud holds stays there.
-            _ = AppRuntimeConfiguration.accountSwitchedAtLaunch
+        if usesPersistentStore {
+            // Before the store is opened: copies it once and sets up the
+            // account state of this install.
+            SwitchMemory.prepareForLaunch()
+            // The same file as in earlier versions, so the data stays.
             configuration = ModelConfiguration(
                 "ElyraBudget",
                 schema: schema,
@@ -53,12 +53,12 @@ struct ElyraBudgetApp: App {
             ))
         } catch {
             AppLogger.persistence.error(
-                "CloudKit-ModelContainer konnte nicht erstellt werden: \(error.localizedDescription)"
+                "ModelContainer konnte nicht erstellt werden: \(error.localizedDescription)"
             )
             // Never silently switch to a new local store here. That would
-            // make the app appear empty and any subsequent edits would stay
-            // outside CloudKit. Failing closed protects the existing store;
-            // the app shows a recovery screen instead of crashing at launch.
+            // make the app appear empty. Failing closed protects the existing
+            // store; the app shows a recovery screen instead of crashing at
+            // launch.
             return .failure(error)
         }
     }()
@@ -118,11 +118,7 @@ struct ElyraBudgetApp: App {
 
     @ViewBuilder
     private var rootView: some View {
-        #if ACCOUNT
         AccountRestoreGate { ContentView() }
-        #else
-        ContentView()
-        #endif
     }
 
     var body: some Scene {
@@ -132,7 +128,6 @@ struct ElyraBudgetApp: App {
                 rootView
                     .dismissKeyboardOnTap()
                     .environment(proAccess)
-                    .environment(cloudKitSyncMonitor)
                     .modelContainer(container)
             case .failure(let error):
                 StoreFailureView(error: error)

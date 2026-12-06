@@ -8,7 +8,6 @@ import SwiftUI
         .environment(
             ProAccessManager()
         )
-        .environment(CloudKitSyncMonitor(environment: ["ELYRA_BUDGET_USE_CLOUDKIT": "NO"]))
         .modelContainer(
             for: [
                 UserSettings.self,
@@ -31,7 +30,6 @@ import SwiftUI
 #Preview("Onboarding – ContentView") {
     ContentView(showsOnboardingPreview: true)
         .environment(ProAccessManager())
-        .environment(CloudKitSyncMonitor(environment: ["ELYRA_BUDGET_USE_CLOUDKIT": "NO"]))
         .modelContainer(
             for: [
                 UserSettings.self,
@@ -54,7 +52,6 @@ import SwiftUI
 
     return ContentView()
         .environment(proAccess)
-        .environment(CloudKitSyncMonitor(environment: ["ELYRA_BUDGET_USE_CLOUDKIT": "NO"]))
         .modelContainer(
             for: [
                 UserSettings.self,
@@ -79,7 +76,6 @@ import SwiftUI
         .environment(
             ProAccessManager()
         )
-        .environment(CloudKitSyncMonitor(environment: ["ELYRA_BUDGET_USE_CLOUDKIT": "NO"]))
         .modelContainer(
             for: [
                 UserSettings.self,
@@ -105,7 +101,6 @@ import SwiftUI
 
     return ContentView()
         .environment(proAccess)
-        .environment(CloudKitSyncMonitor(environment: ["ELYRA_BUDGET_USE_CLOUDKIT": "NO"]))
         .modelContainer(
             for: [
                 UserSettings.self,

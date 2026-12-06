@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import ElyraBudget
 
-#if ACCOUNT
 @MainActor
 extension ElyraBudgetTests {
     private func stamp(_ seconds: TimeInterval) -> String {
@@ -101,4 +100,3 @@ extension ElyraBudgetTests {
         #expect(server.tables[.budgets]?[SyncFormat.key(budget.id)]?.string("name") == "Neu")
     }
 }
-#endif

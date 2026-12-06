@@ -4,7 +4,7 @@ import SwiftUI
 enum WhatsNew {
     /// The version the list below describes. Change both together; builds
     /// without anything new to tell keep it, so the page does not come back.
-    static let version = "1.6.0"
+    static let version = "1.6.2"
     static let seenKey = "elyraBudget.whatsNew.seenVersion"
 
     struct Item: Identifiable {
@@ -17,24 +17,9 @@ enum WhatsNew {
 
     static let items = [
         Item(
-            systemImage: "person.crop.circle.fill",
-            title: "Konto statt iCloud",
-            text: "Mit einem Konto (Einstellungen › Konto) gleichen sich deine Geräte ab. Ohne Konto bleibt alles auf diesem Gerät."
-        ),
-        Item(
-            systemImage: "arrow.triangle.2.circlepath",
-            title: "Umstellen mit Sicherung",
-            text: "Wer bisher iCloud nutzt, stellt in wenigen Schritten um. Vorher legt die App automatisch eine Sicherung an."
-        ),
-        Item(
-            systemImage: "person.2.fill",
-            title: "Bereiche gemeinsam verwalten",
-            text: "Wer einen Bereich verwaltet, kann Mitglieder entfernen, die Verwaltung übergeben oder den Bereich für alle löschen."
-        ),
-        Item(
-            systemImage: "trash.fill",
-            title: "Konto löschen",
-            text: "In den Einstellungen kannst du dein Konto löschen. Die Daten auf deinem Gerät bleiben erhalten."
+            systemImage: "icloud.slash",
+            title: "Abgleich über iCloud beendet",
+            text: "Der Abgleich über iCloud ist beendet. Deine Daten bleiben auf diesem Gerät. Melde dich mit einem Konto an (Einstellungen › Konto), um sie zu sichern und auf anderen Geräten zu nutzen."
         )
     ]
 

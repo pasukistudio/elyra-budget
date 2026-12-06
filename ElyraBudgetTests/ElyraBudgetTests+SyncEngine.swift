@@ -3,7 +3,6 @@ import SwiftData
 import Testing
 @testable import ElyraBudget
 
-#if ACCOUNT
 /// Behaves like the database: a counter per household, soft deletion, and
 /// deleted rows stay deleted.
 @MainActor
@@ -653,4 +652,3 @@ extension ElyraBudgetTests {
         #expect(server.tables[.transactions]?.values.contains { $0.isDeleted } == false)
     }
 }
-#endif

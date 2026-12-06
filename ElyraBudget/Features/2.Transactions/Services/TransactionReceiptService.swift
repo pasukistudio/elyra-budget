@@ -75,11 +75,10 @@ enum TransactionReceiptService {
         return try? Data(contentsOf: url)
     }
 
-    /// Receipt bytes that travel through iCloud. Photos from the camera are
-    /// several MB each and count against the iCloud storage of the account
-    /// that owns a shared area (and again against the user's own storage via
-    /// the SwiftData mirror). Images are therefore downscaled; PDFs and
-    /// unreadable files are returned unchanged.
+    /// Receipt bytes that travel to the account. Photos from the camera are
+    /// several MB each and count against the storage of the account. Images
+    /// are therefore downscaled; PDFs and unreadable files are returned
+    /// unchanged.
     nonisolated static func syncableData(for filename: String) -> Data? {
         guard let data = data(for: filename) else { return nil }
         return reducedImageData(data) ?? data
