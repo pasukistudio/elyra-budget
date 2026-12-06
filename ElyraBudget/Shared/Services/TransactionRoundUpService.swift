@@ -153,7 +153,7 @@ enum TransactionRoundUpService {
 
         // Only write when something actually changes. This runs on every app
         // start and foreground; unconditional writes would bump `updatedAt`
-        // on every round-up transaction each time, trigger a CloudKit export
+        // on every round-up transaction each time, trigger an account sync
         // and let this device override the other participant's newer edits.
         let newOriginalAmount: Decimal? = difference > 0 ? originalAmount : nil
         if transaction.amount != roundedAmount

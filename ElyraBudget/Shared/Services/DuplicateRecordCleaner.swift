@@ -2,8 +2,8 @@ import Foundation
 import SwiftData
 import os
 
-/// CloudKit mirroring does not enforce unique IDs. When the same shared area
-/// is imported on a device before the mirrored copy arrives, two objects with
+/// SwiftData does not enforce unique IDs. When the same area is imported or
+/// synced on a device while a local copy already exists, two objects with
 /// the same UUID exist. Children of the discarded copy are moved to the kept
 /// one first, as is a receipt only the discarded copy has; then the copy with
 /// the older `updatedAt` is deleted.

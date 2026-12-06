@@ -19,8 +19,8 @@ final class Transaction {
     var date: Date = Date()
     var note: String = ""
     var receiptFilename: String?
-    /// Stable CloudKit asset reference, retained while the local asset is
-    /// temporarily unavailable.
+    /// Stable receipt reference (from the iCloud era), retained while the local
+    /// asset is temporarily unavailable.
     var receiptRecordName: String?
     @Attribute(.externalStorage) var receiptData: Data?
 
