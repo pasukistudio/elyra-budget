@@ -1,0 +1,63 @@
+import Foundation
+import OSLog
+import SwiftData
+
+/// Nimmt eine Ausgabe von der Uhr an und bucht sie wie eine eigene Buchung
+/// (gleiches Repository, gleiche Aufrundung). Die UUID von der Uhr wird zur
+/// ID der Buchung: kommt dieselbe Ausgabe zweimal, wird nichts doppelt angelegt.
+@MainActor
+enum WatchExpenseIntake {
+    static func book(_ request: WatchExpenseRequest, in context: ModelContext) -> WatchExpenseReply {
+        func reply(_ outcome: WatchExpenseReply.Outcome) -> WatchExpenseReply {
+            WatchExpenseReply(id: request.id, outcome: outcome)
+        }
+        guard request.isValid else { return reply(.rejected) }
+
+        let requestID = request.id
+        let existing = (try? context.fetchCount(
+            FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == requestID })
+        )) ?? 0
+        if existing > 0 { return reply(.duplicate) }
+
+        guard let areas = try? context.fetch(FetchDescriptor<BudgetGroup>(
+            predicate: #Predicate { !$0.isArchived }
+        )), let budgets = try? context.fetch(FetchDescriptor<Budget>()) else {
+            return reply(.rejected)
+        }
+
+        let area = request.areaID.flatMap { id in areas.first { $0.id == id } }
+        if request.areaID != nil, area == nil { return reply(.rejected) }
+
+        var budget: Budget?
+        if let budgetID = request.budgetID {
+            budget = budgets.first { $0.id == budgetID && !$0.isArchived }
+            guard let found = budget, area == nil || found.group === area else {
+                return reply(.rejected)
+            }
+        }
+
+        let title = request.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let draft = TransactionDraft(
+            title: title.isEmpty ? (budget?.name ?? "Ausgabe") : title,
+            amount: request.amount,
+            date: request.createdAt,
+            note: "",
+            type: .expense,
+            budget: budget,
+            group: budget?.group ?? area,
+            id: request.id
+        )
+        let goals = (try? context.fetch(FetchDescriptor<SavingsGoal>())) ?? []
+        let contributions = (try? context.fetch(FetchDescriptor<SavingsContribution>())) ?? []
+        let repository = SwiftDataTransactionRepository(modelContext: context)
+        do {
+            try repository.create(
+                draft, roundUp: RoundUpContext(savingsGoals: goals, contributions: contributions)
+            )
+            return reply(.booked)
+        } catch {
+            AppLogger.persistence.error("Ausgabe von der Uhr nicht gebucht: \(error.localizedDescription)")
+            return reply(.rejected)
+        }
+    }
+}

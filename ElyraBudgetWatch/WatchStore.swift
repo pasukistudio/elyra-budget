@@ -7,15 +7,99 @@ import WatchConnectivity
 @Observable
 final class WatchStore: NSObject, WCSessionDelegate {
     private static let storedKey = "watch.lastSnapshot"
+    private static let queueKey = "watch.expenseQueue"
 
     var snapshot: WatchSnapshot?
     /// Das Telefon schickt einen Stand, den diese Uhr-App noch nicht kennt.
     var needsAppUpdate = false
+    /// Ausgaben, die das Telefon noch nicht bestätigt hat.
+    private(set) var queue = WatchExpenseQueue()
+    /// Die zuletzt erfasste Ausgabe, solange „Rückgängig" möglich ist.
+    private(set) var lastBooked: WatchExpenseRequest?
+    /// Das Telefon konnte eine Ausgabe nicht buchen.
+    var showsRejection = false
 
     override init() {
         super.init()
         if let data = UserDefaults.standard.data(forKey: Self.storedKey) {
             snapshot = try? WatchMessage.snapshotFromStored(data)
+        }
+        if let data = UserDefaults.standard.data(forKey: Self.queueKey),
+           let stored = try? WatchExpenseQueue.decode(from: data) {
+            queue = stored
+        }
+    }
+
+    // MARK: - Ausgabe erfassen
+
+    /// Legt die Ausgabe in die Warteschlange. Gesendet wird erst nach dem
+    /// Rückgängig-Fenster (10 Sekunden).
+    func book(amount: Decimal, budget: WatchSnapshot.BudgetLine?) {
+        guard let snapshot, snapshot.hasPro else { return }
+        let request = WatchExpenseRequest(
+            amount: amount, budgetID: budget?.id, areaID: snapshot.areaID,
+            title: "", createdAt: Date()
+        )
+        guard request.isValid else { return }
+        queue.enqueue(request)
+        lastBooked = request
+        saveQueue()
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(WatchExpenseQueue.undoWindow + 0.5))
+            if lastBooked?.id == request.id { lastBooked = nil }
+            flush()
+        }
+    }
+
+    func undoLastBooking() {
+        guard let request = lastBooked else { return }
+        if queue.undo(request.id, now: Date()) {
+            lastBooked = nil
+            saveQueue()
+        }
+    }
+
+    /// Schickt alles, was das Rückgängig-Fenster hinter sich hat, ans Telefon.
+    /// Was länger ohne Antwort ist, geht noch einmal raus (das Telefon
+    /// erkennt die UUID).
+    func flush() {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        let now = Date()
+        let resend = queue.awaitingReply(olderThan: 300, now: now)
+        for request in queue.dueForSending(now: now) + resend {
+            guard let info = try? WatchMessage.userInfo(for: request) else { continue }
+            send(info)
+            queue.markSent(request.id, at: now)
+        }
+        saveQueue()
+    }
+
+    /// Direkt, wenn das Telefon erreichbar ist (mit sofortiger Antwort),
+    /// sonst als garantierte Übertragung im Hintergrund.
+    private func send(_ info: [String: Any]) {
+        let session = WCSession.default
+        guard session.isReachable else {
+            session.transferUserInfo(info)
+            return
+        }
+        session.sendMessage(info, replyHandler: { [weak self] answer in
+            guard let reply = WatchMessage.reply(from: answer) else { return }
+            Task { @MainActor in self?.handle(reply) }
+        }, errorHandler: { _ in
+            WCSession.default.transferUserInfo(info)
+        })
+    }
+
+    @MainActor
+    private func handle(_ reply: WatchExpenseReply) {
+        queue.apply(reply)
+        if reply.outcome == .rejected { showsRejection = true }
+        saveQueue()
+    }
+
+    private func saveQueue() {
+        if let data = try? queue.jsonData() {
+            UserDefaults.standard.set(data, forKey: Self.queueKey)
         }
     }
 
@@ -62,7 +146,13 @@ final class WatchStore: NSObject, WCSessionDelegate {
         Task { @MainActor in
             if let data { self.apply(data: data) }
             self.requestRefresh()
+            self.flush()
         }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        guard let reply = WatchMessage.reply(from: userInfo) else { return }
+        Task { @MainActor in self.handle(reply) }
     }
 
     nonisolated func session(

@@ -10,6 +10,8 @@ protocol WatchSessionTransport: AnyObject {
     /// Eine Uhr ist gekoppelt, die App darauf installiert und die Sitzung aktiv.
     var canSend: Bool { get }
     func send(context: [String: Any]) throws
+    /// Antwort auf eine Ausgabe der Uhr (garantierte Zustellung).
+    func send(reply: [String: Any])
 }
 
 /// Schickt den aktuellen Stand an die Uhr, aber nur, wenn er sich geändert
@@ -105,6 +107,9 @@ extension WatchSyncService {
 final class WCSessionTransport: NSObject, WatchSessionTransport, WCSessionDelegate {
     /// Wird gerufen, wenn die Sitzung bereit ist oder die Uhr nach dem Stand fragt.
     var onNeedsSnapshot: (() -> Void)?
+    /// Wird gerufen, wenn die Uhr eine Ausgabe schickt.
+    /// Das zweite Argument beantwortet eine Nachricht der Uhr direkt (wenn sie so kam).
+    var onExpense: ((WatchExpenseRequest, @escaping (WatchExpenseReply) -> Void) -> Void)?
 
     private var session: WCSession? {
         WCSession.isSupported() ? WCSession.default : nil
@@ -146,6 +151,15 @@ final class WCSessionTransport: NSObject, WatchSessionTransport, WCSessionDelega
         Task { @MainActor in self.onNeedsSnapshot?() }
     }
 
+    func send(reply: [String: Any]) {
+        session?.transferUserInfo(reply)
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        guard let request = WatchMessage.expense(from: userInfo) else { return }
+        Task { @MainActor in self.onExpense?(request) { _ in } }
+    }
+
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
 
     nonisolated func sessionDidDeactivate(_ session: WCSession) {
@@ -157,6 +171,15 @@ final class WCSessionTransport: NSObject, WatchSessionTransport, WCSessionDelega
         didReceiveMessage message: [String: Any],
         replyHandler: @escaping ([String: Any]) -> Void
     ) {
+        if let request = WatchMessage.expense(from: message) {
+            nonisolated(unsafe) let answer = replyHandler
+            Task { @MainActor in
+                self.onExpense?(request) { reply in
+                    answer((try? WatchMessage.userInfo(for: reply)) ?? [:])
+                }
+            }
+            return
+        }
         if message[WatchMessage.requestKey] as? String == WatchMessage.requestSnapshot {
             Task { @MainActor in self.onNeedsSnapshot?() }
         }

@@ -255,6 +255,7 @@ extension ElyraBudgetTests {
         var canSend = true
         var sent: [[String: Any]] = []
         func send(context: [String: Any]) throws { sent.append(context) }
+        func send(reply: [String: Any]) {}
     }
 
     private func sampleSnapshot(
@@ -340,5 +341,107 @@ extension ElyraBudgetTests {
             now: now, calendar: watchCalendar
         )
         #expect(locked.hasPro == false && locked.areaName == nil && locked.budgets.isEmpty)
+    }
+
+    // MARK: - Ausgaben von der Uhr
+
+    private func intakeSetup() throws -> (ModelContext, BudgetGroup, Budget) {
+        let context = ModelContext(try watchContainer())
+        let area = BudgetGroup(name: "Privat")
+        let food = Budget(name: "Essen", limit: 300, group: area)
+        context.insert(area)
+        context.insert(food)
+        try context.save()
+        return (context, area, food)
+    }
+
+    @Test func watchIntakeBooksExpenseWithWatchIDAndRejectsRepeat() throws {
+        let (context, area, food) = try intakeSetup()
+        let request = WatchExpenseRequest(
+            amount: Decimal(string: "4.20")!, budgetID: food.id, areaID: area.id,
+            createdAt: watchDate(2026, 12, 10)
+        )
+
+        let first = WatchExpenseIntake.book(request, in: context)
+        let second = WatchExpenseIntake.book(request, in: context)
+
+        #expect(first == WatchExpenseReply(id: request.id, outcome: .booked))
+        #expect(second == WatchExpenseReply(id: request.id, outcome: .duplicate))
+        let booked = try context.fetch(FetchDescriptor<Transaction>())
+        #expect(booked.count == 1)
+        #expect(booked[0].id == request.id)
+        #expect(booked[0].amount == Decimal(string: "4.20")!)
+        #expect(booked[0].type == .expense)
+        #expect(booked[0].budget === food)
+        #expect(booked[0].title == "Essen")
+    }
+
+    @Test func watchIntakeRejectsUnknownBudgetAreaAndBadAmount() throws {
+        let (context, area, food) = try intakeSetup()
+        let other = BudgetGroup(name: "Reise")
+        let foreignBudget = Budget(name: "Hotel", limit: 100, group: other)
+        context.insert(other)
+        context.insert(foreignBudget)
+
+        let outcomes = [
+            WatchExpenseRequest(amount: 5, budgetID: UUID(), areaID: area.id),
+            WatchExpenseRequest(amount: 5, budgetID: food.id, areaID: UUID()),
+            WatchExpenseRequest(amount: 5, budgetID: foreignBudget.id, areaID: area.id),
+            WatchExpenseRequest(amount: 0, budgetID: food.id, areaID: area.id)
+        ].map { WatchExpenseIntake.book($0, in: context).outcome }
+
+        #expect(outcomes == [.rejected, .rejected, .rejected, .rejected])
+        #expect(try context.fetch(FetchDescriptor<Transaction>()).isEmpty)
+    }
+
+    @Test func watchIntakeWithoutBudgetUsesAreaAndTitle() throws {
+        let (context, area, _) = try intakeSetup()
+        let request = WatchExpenseRequest(amount: 9, areaID: area.id, title: " Kaffee ")
+
+        #expect(WatchExpenseIntake.book(request, in: context).outcome == .booked)
+        let booked = try #require(try context.fetch(FetchDescriptor<Transaction>()).first)
+        #expect(booked.budget == nil)
+        #expect(booked.group === area)
+        #expect(booked.title == "Kaffee")
+    }
+
+    @Test func watchExpenseBookedOnPhoneChangesNextSnapshot() throws {
+        let (context, area, food) = try intakeSetup()
+        let now = Date()
+        let request = WatchExpenseRequest(amount: 25, budgetID: food.id, areaID: area.id, createdAt: now)
+        _ = WatchExpenseIntake.book(request, in: context)
+
+        let snapshot = try WatchSyncService.makeSnapshot(
+            context: context, hasPro: true, persistedAreaID: area.id.uuidString, now: now
+        )
+        #expect(snapshot.spent == 25)
+        #expect(snapshot.remaining == 275)
+    }
+
+    @Test func watchQueueSendsOnlyAfterUndoWindowAndResendsAfterSilence() {
+        var queue = WatchExpenseQueue()
+        let created = watchDate(2026, 12, 10)
+        let request = WatchExpenseRequest(amount: 5, createdAt: created)
+        queue.enqueue(request)
+
+        #expect(queue.dueForSending(now: created.addingTimeInterval(5)).isEmpty)
+        #expect(queue.dueForSending(now: created.addingTimeInterval(10)) == [request])
+
+        queue.markSent(request.id, at: created.addingTimeInterval(10))
+        #expect(queue.dueForSending(now: created.addingTimeInterval(60)).isEmpty)
+        #expect(queue.awaitingReply(olderThan: 300, now: created.addingTimeInterval(200)).isEmpty)
+        #expect(queue.awaitingReply(olderThan: 300, now: created.addingTimeInterval(400)) == [request])
+    }
+
+    @Test func watchExpenseUserInfoRoundTrip() throws {
+        let request = WatchExpenseRequest(
+            amount: Decimal(string: "7.05")!, budgetID: UUID(), areaID: UUID(),
+            title: "Bäcker", createdAt: watchDate(2026, 12, 10)
+        )
+        let reply = WatchExpenseReply(id: request.id, outcome: .duplicate)
+
+        #expect(WatchMessage.expense(from: try WatchMessage.userInfo(for: request)) == request)
+        #expect(WatchMessage.reply(from: try WatchMessage.userInfo(for: reply)) == reply)
+        #expect(WatchMessage.expense(from: [:]) == nil)
     }
 }
