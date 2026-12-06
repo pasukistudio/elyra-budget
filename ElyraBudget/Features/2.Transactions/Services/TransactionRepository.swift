@@ -71,7 +71,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
     func update(_ transaction: Transaction, with draft: TransactionDraft, roundUp: RoundUpContext) throws {
         let previousReceipt = transaction.receiptFilename
         if let old = transaction.effectiveGroup, let new = draft.group, old !== new {
-            try move(transaction, from: old, with: draft, roundUp: roundUp)
+            try move(transaction, with: draft, roundUp: roundUp)
             removeReceiptFileIfUnused(previousReceipt, keeping: draft.receiptFilename)
             return
         }
@@ -79,7 +79,6 @@ struct SwiftDataTransactionRepository: TransactionRepository {
             || transaction.receiptData != draft.receiptData
         let amountChanged = transaction.amount != draft.amount
         let dateChanged = transaction.date != draft.date
-        var deletedContributionIDs: [UUID] = []
         let previousOccurrences = Occurrences(transaction)
 
         transaction.title = draft.title
@@ -102,7 +101,6 @@ struct SwiftDataTransactionRepository: TransactionRepository {
            let contributionID = transaction.savingsContributionID {
             if let contribution = roundUp.contributions.first(where: { $0.id == contributionID }) {
                 modelContext.delete(contribution)
-                deletedContributionIDs.append(contributionID)
             }
             transaction.savingsContributionID = nil
             transaction.savingsGoalID = nil
@@ -151,7 +149,6 @@ struct SwiftDataTransactionRepository: TransactionRepository {
            let contributionID = transaction.roundUpSavingsContributionID {
             if let contribution = roundUp.contributions.first(where: { $0.id == contributionID }) {
                 modelContext.delete(contribution)
-                deletedContributionIDs.append(contributionID)
             }
             transaction.roundUpSavingsContributionID = nil
             transaction.roundUpOriginalAmount = nil
@@ -164,27 +161,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         transaction.updatedAt = .now
         try applyRoundUp(to: transaction, group: draft.group, roundUp: roundUp, persistImmediately: true)
 
-        let groupID = draft.group?.id
-        if let groupID {
-            for id in deletedContributionIDs {
-                CloudKitSharedAreaService.prepareDeletion(
-                    key: id.uuidString,
-                    kind: .contribution,
-                    groupID: groupID,
-                    modelContext: modelContext
-                )
-            }
-        }
         try saveOrRollback()
-        if let groupID {
-            for id in deletedContributionIDs {
-                CloudKitSharedAreaService.finalizeDeletion(
-                    key: id.uuidString,
-                    kind: .contribution,
-                    groupID: groupID
-                )
-            }
-        }
         removeReceiptFileIfUnused(previousReceipt, keeping: draft.receiptFilename)
     }
 
@@ -193,7 +170,6 @@ struct SwiftDataTransactionRepository: TransactionRepository {
     /// share that area would never learn that it left.
     private func move(
         _ transaction: Transaction,
-        from old: BudgetGroup,
         with draft: TransactionDraft,
         roundUp: RoundUpContext
     ) throws {
@@ -206,36 +182,18 @@ struct SwiftDataTransactionRepository: TransactionRepository {
             draft.amount = original
         }
         let createdAt = transaction.createdAt
-        let oldKey = transaction.id.uuidString
-        var contributionKeys: [String] = []
         if let contributionID = transaction.roundUpSavingsContributionID,
            let contribution = roundUp.contributions.first(where: { $0.id == contributionID }) {
-            contributionKeys.append(contribution.id.uuidString)
             modelContext.delete(contribution)
         }
         modelContext.delete(transaction)
-        for key in contributionKeys {
-            CloudKitSharedAreaService.prepareDeletion(
-                key: key, kind: .contribution, groupID: old.id, modelContext: modelContext
-            )
-        }
-        CloudKitSharedAreaService.prepareDeletion(
-            key: oldKey, kind: .transaction, groupID: old.id, modelContext: modelContext
-        )
 
         try insert(draft, roundUp: roundUp, createdAt: createdAt)
         try saveOrRollback()
-        for key in contributionKeys {
-            CloudKitSharedAreaService.finalizeDeletion(key: key, kind: .contribution, groupID: old.id)
-        }
-        CloudKitSharedAreaService.finalizeDeletion(key: oldKey, kind: .transaction, groupID: old.id)
     }
 
     func delete(_ transaction: Transaction) throws {
         let receipt = transaction.receiptFilename
-        let groupID = transaction.effectiveGroup?.id
-        let transactionKey = transaction.id.uuidString
-        var contributionKeys: [String] = []
         let linkedContributionIDs = [
             transaction.savingsContributionID,
             transaction.roundUpSavingsContributionID
@@ -248,7 +206,6 @@ struct SwiftDataTransactionRepository: TransactionRepository {
                     )
                 )
                 for contribution in contributions {
-                    contributionKeys.append(contribution.id.uuidString)
                     modelContext.delete(contribution)
                 }
             } catch {
@@ -259,23 +216,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         try skip(Occurrences(transaction), unlessStillCoveredBy: nil)
         modelContext.delete(transaction)
 
-        if let groupID {
-            for key in contributionKeys {
-                CloudKitSharedAreaService.prepareDeletion(
-                    key: key, kind: .contribution, groupID: groupID, modelContext: modelContext
-                )
-            }
-            CloudKitSharedAreaService.prepareDeletion(
-                key: transactionKey, kind: .transaction, groupID: groupID, modelContext: modelContext
-            )
-        }
         try saveOrRollback()
-        if let groupID {
-            for key in contributionKeys {
-                CloudKitSharedAreaService.finalizeDeletion(key: key, kind: .contribution, groupID: groupID)
-            }
-            CloudKitSharedAreaService.finalizeDeletion(key: transactionKey, kind: .transaction, groupID: groupID)
-        }
         removeReceiptFileIfUnused(receipt, keeping: nil)
     }
 

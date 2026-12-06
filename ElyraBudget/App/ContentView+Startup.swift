@@ -182,7 +182,7 @@ extension ContentView {
         .ignoresSafeArea()
         .task(id: initialCloudKitImportTimedOut) {
             guard initialCloudKitImportTimedOut, cloudKitSyncMonitor.isCloudKitEnabled else { return }
-            let status = try? await CKContainer(identifier: CloudKitSharedAreaService.containerIdentifier)
+            let status = try? await CKContainer(identifier: AppRuntimeConfiguration.cloudKitContainerIdentifier)
                 .accountStatus()
             hasNoICloudAccount = status == .noAccount
         }
@@ -230,7 +230,6 @@ extension ContentView {
         }
 
         await completeInitialCloudKitBootstrap()
-        await importPendingCloudKitShareIfNeeded()
         await runPostBootstrapStartupWork()
     }
 
@@ -253,7 +252,6 @@ extension ContentView {
         scheduleMonthlyBudgetPromptIfNeeded()
 
         await proAccess.refreshEntitlement()
-        await importPendingCloudKitShareIfNeeded()
         await runPostBootstrapStartupWork()
     }
 
@@ -267,10 +265,6 @@ extension ContentView {
             AppLogger.persistence.error("Farbe von Persönlich nicht übernommen: \(error)")
         }
         migrateLocalReceiptsToSyncableData()
-        if cloudKitSyncMonitor.isCloudKitEnabled {
-            await CloudKitSharedAreaService.shared.registerChangeSubscriptionsIfNeeded()
-        }
-        await pullSharedAreasIfNeeded()
         registerAppLaunchIfNeeded()
         applyQuieterNotificationDefaultsIfNeeded()
         processAutomaticSavingsGoals()

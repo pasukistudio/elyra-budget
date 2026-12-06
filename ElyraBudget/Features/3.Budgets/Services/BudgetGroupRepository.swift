@@ -35,13 +35,11 @@ extension BudgetGroup {
     }
 
     /// "Persönlich" stays for good. Only a surplus second one, or the copy of
-    /// someone else's iCloud area of that name, can go.
+    /// a copy of someone else's area of that name, can go.
     @MainActor
     static func isPermanent(_ group: BudgetGroup, among all: [BudgetGroup]) -> Bool {
         group.isPersonal
             && !all.contains { $0.id != group.id && $0.isPersonal && !$0.isArchived }
-            && !(CloudKitSharedAreaService.isShared(groupID: group.id)
-                 && !CloudKitSharedAreaService.isSharedAreaOwner(groupID: group.id))
     }
 }
 
@@ -88,7 +86,6 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
             modelContext.insert(value)
         }
 
-        var deletedAllocationKey: String?
         if let amount = draft.monthlyOverride {
             if let allocation = value.monthlyAllocation(for: draft.monthStart) {
                 allocation.amount = amount
@@ -97,7 +94,6 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
                 insertAllocation(month: draft.monthStart, amount: amount, group: value)
             }
         } else if let allocation = value.monthlyAllocation(for: draft.monthStart) {
-            deletedAllocationKey = CloudKitSharedAreaService.allocationKey(for: allocation.monthStart)
             modelContext.delete(allocation)
         }
 
@@ -111,18 +107,7 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
             TransactionRoundUpService.disable(for: value)
         }
 
-        if let deletedAllocationKey {
-            CloudKitSharedAreaService.prepareDeletion(
-                key: deletedAllocationKey, kind: .allocation,
-                groupID: value.id, modelContext: modelContext
-            )
-        }
         try saveOrRollback()
-        if let deletedAllocationKey {
-            CloudKitSharedAreaService.finalizeDeletion(
-                key: deletedAllocationKey, kind: .allocation, groupID: value.id
-            )
-        }
         return value
     }
 
@@ -130,8 +115,8 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
     /// as shared areas store it. Midnight in one time zone is still the
     /// previous month in another, so the value would move with the clock.
     static func storedMonthStart(for month: Date, calendar: Calendar = .current) -> Date {
-        CloudKitSharedAreaService.canonicalMonthStart(
-            for: CloudKitSharedAreaService.monthKey(for: month, calendar: calendar)
+        AllocationMonthKey.canonicalMonthStart(
+            for: AllocationMonthKey.monthKey(for: month, calendar: calendar)
         ) ?? month
     }
 
@@ -145,12 +130,10 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
     /// is not kept as a value of its own, so the month keeps following the
     /// standard when that changes later.
     func setMonthlyBudgets(_ amounts: [(group: BudgetGroup, amount: Decimal)], month: Date) throws {
-        var deleted: [(key: String, groupID: UUID)] = []
         for (group, amount) in amounts {
             let allocation = group.monthlyAllocation(for: month)
             if amount == group.standardMonthlyBudget {
                 guard let allocation else { continue }
-                deleted.append((CloudKitSharedAreaService.allocationKey(for: allocation.monthStart), group.id))
                 modelContext.delete(allocation)
             } else if let allocation {
                 guard allocation.amount != amount else { continue }
@@ -161,15 +144,7 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
             }
             group.updatedAt = .now
         }
-        for item in deleted {
-            CloudKitSharedAreaService.prepareDeletion(
-                key: item.key, kind: .allocation, groupID: item.groupID, modelContext: modelContext
-            )
-        }
         try saveOrRollback()
-        for item in deleted {
-            CloudKitSharedAreaService.finalizeDeletion(key: item.key, kind: .allocation, groupID: item.groupID)
-        }
     }
 
     func reorder(_ groups: [BudgetGroup]) throws {
@@ -196,23 +171,12 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
 
     func delete(_ group: BudgetGroup) throws {
         try keepPersonalArea(group)
-        let groupID = group.id
         let allocations = group.monthlyAllocations ?? []
         let budgets = group.budgets ?? []
         let fixedCosts = group.fixedCosts ?? []
         let savingsGoals = group.savingsGoals ?? []
         let contributions = savingsGoals.flatMap { $0.contributions ?? [] }
         let transactions = group.transactions ?? []
-
-        var records: [(String, SharedBudgetAreaRecordKind)] = []
-        records += allocations.map {
-            (CloudKitSharedAreaService.allocationKey(for: $0.monthStart), .allocation)
-        }
-        records += budgets.map { ($0.id.uuidString, .budget) }
-        records += fixedCosts.map { ($0.id.uuidString, .fixedCost) }
-        records += savingsGoals.map { ($0.id.uuidString, .savingsGoal) }
-        records += contributions.map { ($0.id.uuidString, .contribution) }
-        records += transactions.map { ($0.id.uuidString, .transaction) }
 
         allocations.forEach(modelContext.delete)
         contributions.forEach(modelContext.delete)
@@ -222,29 +186,7 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
         transactions.forEach(modelContext.delete)
         modelContext.delete(group)
 
-        for (key, kind) in records {
-            CloudKitSharedAreaService.prepareDeletion(
-                key: key, kind: kind, groupID: groupID, modelContext: modelContext
-            )
-        }
         try saveOrRollback()
-        for (key, kind) in records {
-            CloudKitSharedAreaService.finalizeDeletion(key: key, kind: kind, groupID: groupID)
-        }
-        // After the switch to the account, what iCloud holds stays there.
-        if !AppRuntimeConfiguration.isAccountSwitched,
-           CloudKitSharedAreaService.isShared(groupID: groupID) {
-            CloudKitSharedAreaService.suppressSharedArea(groupID: groupID)
-            Task {
-                do {
-                    try await CloudKitSharedAreaService.deleteSharedArea(groupID: groupID)
-                } catch {
-                    AppLogger.persistence.error(
-                        "Geteilter Budgetbereich konnte nicht aus CloudKit gelöscht werden: \(error.localizedDescription)"
-                    )
-                }
-            }
-        }
     }
 
     private func keepPersonalArea(_ group: BudgetGroup) throws {

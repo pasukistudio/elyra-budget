@@ -105,8 +105,6 @@ struct ContentView: View {
     @AppStorage(SwitchStage.introSeenKey) var switchIntroSeen = false
     @AppStorage(SwitchStage.reminderSeenKey) var switchReminderSeen = false
     #endif
-    @State var sharedSyncInProgress = false
-    @State var sharedSyncRequestedWhileBusy = false
     @Environment(CloudKitSyncMonitor.self)
     var cloudKitSyncMonitor
     @Environment(ProAccessManager.self)
@@ -163,11 +161,6 @@ struct ContentView: View {
                 DemoData.seedIfRequested(modelContext)
             }
             #endif
-            if cloudKitSyncMonitor.isCloudKitEnabled {
-                CloudKitSharedAreaService.hydrateDeletionStore(modelContext: modelContext)
-                CloudKitSharedAreaService.cleanupDeletionStore(modelContext: modelContext)
-                await CloudKitSharedAreaService.retryPendingSharedAreaDeletions()
-            }
             // Existing installations predate this marker. Their launch count
             // lets us initialize the marker without treating an app update as
             // a reinstall. A true reinstall resets both local values.
@@ -230,7 +223,6 @@ struct ContentView: View {
 
             await proAccess.refreshEntitlement()
             guard hasCompletedInitialStartup else { return }
-            await importPendingCloudKitShareIfNeeded()
             await runPostBootstrapStartupWork()
         }
         .task {
@@ -243,9 +235,6 @@ struct ContentView: View {
         .onChange(of: showingOnboarding) { _, isShowing in
             // Asks for permission once the onboarding is closed.
             if !isShowing, hasCompletedInitialStartup { rescheduleAppNotifications() }
-        }
-        .task(id: scenePhase) {
-            await runSharedAreaSyncLoop()
         }
         .onChange(of: scenePhase) { _, newPhase in
             handleScenePhaseChange(newPhase)
@@ -275,16 +264,6 @@ struct ContentView: View {
         }
         .onChange(of: selectedBudgetGroup?.id) { _, newID in
             persistedSelectedBudgetGroupID = newID?.uuidString ?? ""
-        }
-        .onReceive(
-            NotificationCenter.default.publisher(for: .elyraBudgetCloudKitShareAccepted),
-            perform: handleCloudKitShareAccepted
-        )
-        .onReceive(
-            NotificationCenter.default.publisher(for: .elyraSharedAreaRemoteChange)
-        ) { _ in
-            // A silent push says the other participant changed something.
-            Task { await syncSharedAreasIfNeeded() }
         }
     }
 }

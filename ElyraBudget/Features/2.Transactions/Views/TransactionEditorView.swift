@@ -158,10 +158,8 @@ struct TransactionEditorView: View {
     /// Others may see an area. With an account the app cannot tell which, so it
     /// asks every time.
     private var moveNeedsConfirmation: Bool {
-        guard let old = leftArea, let new = effectiveGroup else { return false }
+        guard leftArea != nil, effectiveGroup != nil else { return false }
         return AppRuntimeConfiguration.isAccountSwitched
-            || CloudKitSharedAreaService.isShared(groupID: old.id)
-            || CloudKitSharedAreaService.isShared(groupID: new.id)
     }
 
     private func choose(_ area: BudgetGroup) {

@@ -2,8 +2,8 @@ import Foundation
 import SwiftData
 
 /// A portable, local backup of the user's own Elyra Budget data.
-/// CloudKit sharing metadata is intentionally not included; the records are
-/// imported into the currently configured container and can then be shared again.
+/// Sharing metadata is intentionally not included; the records are imported
+/// into the current store and can then be shared again.
 struct ElyraBudgetBackup: Codable {
     static let currentSchemaVersion = 1
 
@@ -429,13 +429,6 @@ enum ElyraBudgetBackupService {
             modelContext.rollback()
             throw ElyraBudgetBackupError.saveFailed(error)
         }
-
-        // Keep existing CloudKit records untouched. The restored records are
-        // disconnected from old local sharing metadata and can be shared
-        // again explicitly by the user if desired.
-        CloudKitSharedAreaService.isolateSharedAreasAfterRestore(
-            restoredGroupIDs: Set(groups.keys)
-        )
     }
 
     private static func deleteCurrentData(from modelContext: ModelContext) throws {
@@ -473,7 +466,7 @@ enum ElyraBudgetBackupService {
         let savingsGoalIDs = Set(backup.savingsGoals.map(\.id))
         var allocationKeys = Set<String>()
         for allocation in backup.allocations {
-            let key = "\(allocation.groupID.uuidString)|\(CloudKitSharedAreaService.allocationKey(for: allocation.monthStart))"
+            let key = "\(allocation.groupID.uuidString)|\(AllocationMonthKey.allocationKey(for: allocation.monthStart))"
             guard allocationKeys.insert(key).inserted else {
                 throw ElyraBudgetBackupError.invalidFile
             }

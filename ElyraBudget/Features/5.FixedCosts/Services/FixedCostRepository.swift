@@ -132,21 +132,8 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
     }
 
     func delete(_ fixedCost: FixedCost) throws {
-        let groupID = fixedCost.group?.id
-        let key = fixedCost.id.uuidString
         modelContext.delete(fixedCost)
-        if let groupID {
-            CloudKitSharedAreaService.prepareDeletion(
-                key: key,
-                kind: .fixedCost,
-                groupID: groupID,
-                modelContext: modelContext
-            )
-        }
         try saveOrRollback()
-        if let groupID {
-            CloudKitSharedAreaService.finalizeDeletion(key: key, kind: .fixedCost, groupID: groupID)
-        }
     }
 
     func book(_ item: FixedCostDueItem, savingsGoals: [SavingsGoal]) throws {
