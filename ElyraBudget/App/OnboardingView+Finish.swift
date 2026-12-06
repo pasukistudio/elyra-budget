@@ -4,11 +4,7 @@ import os
 
 extension OnboardingView {
     var cardBackground: Color {
-        #if os(iOS)
         Color(uiColor: .secondarySystemGroupedBackground)
-        #else
-        Color(nsColor: .controlBackgroundColor)
-        #endif
     }
 
     func finishOnboarding() {

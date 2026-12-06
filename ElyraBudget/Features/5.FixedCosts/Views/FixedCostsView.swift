@@ -217,13 +217,7 @@ struct FixedCostsView: View {
                 }
             }
         }
-        #if os(iOS)
         .listStyle(.insetGrouped)
-        #else
-        .listStyle(.inset)
-        .frame(maxWidth: 1_120)
-        .frame(maxWidth: .infinity)
-        #endif
     }
 
     private var summary: some View {
@@ -425,11 +419,7 @@ private struct FixedCostHistoryView: View {
                             }
                         }
                     }
-                    #if os(iOS)
                     .listStyle(.insetGrouped)
-                    #else
-                    .listStyle(.inset)
-                    #endif
                 }
             }
             .navigationTitle(fixedCost.title)

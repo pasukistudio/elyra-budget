@@ -32,19 +32,11 @@ struct OverviewCard<Content: View>: View {
     }
 
     private var overviewCardCornerRadius: CGFloat {
-        #if os(macOS)
-        return 12
-        #else
         return 18
-        #endif
     }
 
     private var cardBackground: Color {
-        #if os(iOS)
         Color(uiColor: .secondarySystemGroupedBackground)
-        #else
-        Color(nsColor: .controlBackgroundColor)
-        #endif
     }
 }
 
@@ -104,67 +96,6 @@ struct DashboardMetric: View {
     }
 }
 
-#if os(macOS)
-struct DashboardMetricTile: View {
-    let title: LocalizedStringKey
-    let value: Decimal
-    let currencyCode: String?
-    let suffix: String?
-    let systemImage: String
-    let tint: Color
-
-    init(
-        title: LocalizedStringKey,
-        value: Decimal,
-        currencyCode: String? = nil,
-        suffix: String? = nil,
-        systemImage: String,
-        tint: Color
-    ) {
-        self.title = title
-        self.value = value
-        self.currencyCode = currencyCode
-        self.suffix = suffix
-        self.systemImage = systemImage
-        self.tint = tint
-    }
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: systemImage)
-                .font(.headline)
-                .foregroundStyle(tint)
-                .frame(width: 30, height: 30)
-                .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if let currencyCode {
-                    Text(value, format: .currency(code: currencyCode))
-                        .font(.headline.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                } else {
-                    Text("\(NSDecimalNumber(decimal: value).doubleValue, specifier: "%.0f")\(suffix ?? "")")
-                        .font(.headline.weight(.semibold))
-                        .lineLimit(1)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(.primary.opacity(0.07), lineWidth: 1)
-        }
-    }
-}
-#endif
-
 struct OverviewBudgetSpending: Identifiable {
     let id = UUID()
     let name: String
@@ -179,51 +110,6 @@ struct OverviewBudgetSpending: Identifiable {
         return spendings.prefix(count - 1) + [Self(name: "Weitere", amount: rest, color: .gray)]
     }
 }
-
-#if os(macOS)
-struct OverviewMonthlyTrendPoint: Identifiable {
-    let month: Date
-    let expenses: Double
-    let income: Double
-
-    var id: Date { month }
-
-    var net: Double { income - expenses }
-}
-
-struct FinancialInsight: View {
-    let title: LocalizedStringKey
-    let value: String
-    let detail: String
-    let systemImage: String
-    let tint: Color
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: systemImage)
-                .foregroundStyle(tint)
-                .frame(width: 24)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(value)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Text(detail)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 14)
-    }
-}
-#endif
 
 struct OverviewEmptyRow: View {
     let text: LocalizedStringKey

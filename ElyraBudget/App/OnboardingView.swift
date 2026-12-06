@@ -1,12 +1,5 @@
 
 
-
-
-
-
-
-
-
 import SwiftData
 import SwiftUI
 
@@ -110,11 +103,7 @@ struct OnboardingView: View {
                     examplesPage.tag(2)
                     readyPage.tag(3)
                 }
-                #if os(iOS)
                 .tabViewStyle(.page(indexDisplayMode: .never))
-                #else
-                .tabViewStyle(.automatic)
-                #endif
                 .animation(.easeInOut(duration: 0.25), value: step)
 
                 HStack(spacing: 12) {

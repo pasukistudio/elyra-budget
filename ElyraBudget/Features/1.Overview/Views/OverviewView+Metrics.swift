@@ -110,13 +110,6 @@ extension OverviewView {
         Double(selectedGroup?.orangeBudgetThreshold ?? profiles.first?.orangeBudgetThreshold ?? 100) / 100
     }
 
-    var monthlyExpenseTransactions: [Transaction] {
-        visibleTransactions.filter {
-            $0.date.isInSameMonth(as: currentMonth)
-                && $0.type == .expense
-        }
-    }
-
     var todayTransactions: [Transaction] {
         return visibleTransactions
             .filter {

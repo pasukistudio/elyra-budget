@@ -1,6 +1,5 @@
 import SwiftUI
 
-#if os(iOS)
 import UIKit
 
 struct CurrencyAmountTextField: UIViewRepresentable {
@@ -226,18 +225,3 @@ struct CurrencyAmountTextField: UIViewRepresentable {
         }
     }
 }
-#else
-struct CurrencyAmountTextField: View {
-    @Binding var text: String
-    let fontSize: CGFloat
-    let decimalSeparator: String
-    var focusOnAppear = false
-
-    var body: some View {
-        TextField("0\(decimalSeparator)00", text: $text)
-            .font(.system(size: fontSize, weight: .semibold, design: .rounded))
-            .multilineTextAlignment(.center)
-            .textFieldStyle(.plain)
-    }
-}
-#endif

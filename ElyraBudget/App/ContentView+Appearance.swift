@@ -10,13 +10,8 @@ extension ContentView {
         @ViewBuilder content: () -> Content
     ) -> some View {
         ZStack {
-            #if os(iOS)
             Color(.systemGroupedBackground)
                 .ignoresSafeArea()
-            #else
-            Color(nsColor: .windowBackgroundColor)
-                .ignoresSafeArea()
-            #endif
 
             content()
         }

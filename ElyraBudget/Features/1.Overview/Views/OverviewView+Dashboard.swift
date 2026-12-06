@@ -12,11 +12,7 @@ extension OverviewView {
                 spendingDistributionPage
                     .tag(1)
             }
-            #if os(iOS)
             .tabViewStyle(.page(indexDisplayMode: .never))
-            #else
-            .tabViewStyle(.automatic)
-            #endif
             .frame(height: 260)
             .background(cardBackground, in: RoundedRectangle(cornerRadius: dashboardCardCornerRadius, style: .continuous))
             .overlay {
@@ -156,43 +152,23 @@ extension OverviewView {
     }
 
     var cardBackground: Color {
-        #if os(iOS)
         Color(uiColor: .secondarySystemGroupedBackground)
-        #else
-        Color(nsColor: .controlBackgroundColor)
-        #endif
     }
 
     var dashboardCardCornerRadius: CGFloat {
-        #if os(macOS)
-        return 16
-        #else
         return 24
-        #endif
     }
 
     var overviewContentMaxWidth: CGFloat? {
-        #if os(macOS)
-        return 1_180
-        #else
         return nil
-        #endif
     }
 
     var overviewHorizontalPadding: CGFloat {
-        #if os(macOS)
-        return 28
-        #else
         return 16
-        #endif
     }
 
     var overviewVerticalPadding: CGFloat {
-        #if os(macOS)
-        return 24
-        #else
         return 16
-        #endif
     }
 
     var todayTransactionsCard: some View {

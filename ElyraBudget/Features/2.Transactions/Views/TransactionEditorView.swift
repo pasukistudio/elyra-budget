@@ -12,11 +12,7 @@ import QuickLook
 import SwiftUI
 import UniformTypeIdentifiers
 
-#if os(iOS)
 import UIKit
-#elseif os(macOS)
-import AppKit
-#endif
 
 struct TransactionEditorView: View {
     let transaction: Transaction?
@@ -202,11 +198,6 @@ struct TransactionEditorView: View {
                     .zIndex(2)
                 }
             }
-            #if os(macOS)
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 24)
-            #endif
             .background(editorBackground)
             .navigationTitle(
                 transaction == nil
@@ -302,13 +293,8 @@ struct TransactionEditorView: View {
 
     private func attachPhoto(_ item: PhotosPickerItem) async {
         let data = try? await item.loadTransferable(type: Data.self)
-        #if os(iOS)
         // The library may hand out HEIC or PNG.
         attachPhoto(data.flatMap(UIImage.init(data:))?.jpegData(compressionQuality: 0.9))
-        #else
-        attachPhoto(data.flatMap(NSBitmapImageRep.init(data:))?
-            .representation(using: .jpeg, properties: [:]))
-        #endif
     }
 
     private func attachPhoto(_ jpeg: Data?) {
@@ -381,29 +367,19 @@ struct TransactionEditorView: View {
     // MARK: - Hintergrund
 
     private var editorBackground: some View {
-        #if os(iOS)
         Color(
             uiColor: .systemGroupedBackground
         )
         .ignoresSafeArea()
-        #else
-        Color.secondary
-            .opacity(0.06)
-            .ignoresSafeArea()
-        #endif
     }
 
     // MARK: - Hilfsansichten
 
     private var cardBackground: Color {
-        #if os(iOS)
         Color(
             uiColor:
                 .secondarySystemGroupedBackground
         )
-        #else
-        Color.secondary.opacity(0.08)
-        #endif
     }
 
     // MARK: - Hintergrund zum Schließen
@@ -493,11 +469,7 @@ struct TransactionEditorView: View {
             if let url = receiptURL {
                 VStack(spacing: 10) {
                     Button {
-                        #if os(iOS)
                         showingReceiptPreview = true
-                        #elseif os(macOS)
-                        NSWorkspace.shared.open(url)
-                        #endif
                     } label: {
                         HStack {
                             Label(TransactionReceiptService.displayName(for: url.lastPathComponent), systemImage: "doc.fill")

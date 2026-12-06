@@ -86,10 +86,6 @@ enum NotificationPermission: Equatable {
     }
 
     static var settingsURL: URL? {
-        #if os(iOS)
         URL(string: UIApplication.openNotificationSettingsURLString)
-        #else
-        nil
-        #endif
     }
 }

@@ -51,9 +51,6 @@ extension TransactionsView {
         }
         .padding(.horizontal)
         .padding(.vertical, 10)
-        #if os(macOS)
-        .frame(maxWidth: 1_120)
-        #endif
         .background(.bar)
     }
 

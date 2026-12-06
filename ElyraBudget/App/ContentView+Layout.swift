@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-// iOS- und macOS-Layouts, Toolbars, Menüs und Navigation.
+// iOS-Layouts, Toolbars, Menüs und Navigation.
 extension ContentView {
     // MARK: - iOS Layout
 
@@ -191,186 +191,6 @@ extension ContentView {
     }
     #endif
 
-    // MARK: - macOS Layout
-
-    #if os(macOS)
-    var macLayout: some View {
-        NavigationSplitView {
-            sidebar
-        } detail: {
-            NavigationStack {
-                selectedSectionView
-                    .navigationTitle(
-                        selectedSection.title
-                    )
-                    .toolbar {
-                        sharedToolbar
-                    }
-                    .navigationDestination(isPresented: $showingSettings) {
-                        SettingsView()
-                    }
-                    .sheet(isPresented: $showingOnboarding) {
-                        OnboardingView(group: selectedBudgetGroup)
-                    }
-                    .sheet(
-                        isPresented:
-                            $showingMonthPicker
-                    ) {
-                        MonthPickerSheet(
-                            selectedDate:
-                                $selectedDate
-                        )
-                    }
-                    .sheet(
-                        isPresented:
-                            $showingBudgetEditor
-                    ) {
-                        BudgetEditorView(group: selectedBudgetGroup)
-                    }
-                    .sheet(
-                        isPresented:
-                            $showingBudgetManagement
-                    ) {
-                        BudgetManagementView()
-                    }
-                    .sheet(
-                        isPresented:
-                            $showingArchivedBudgets
-                    ) {
-                        ArchivedBudgetsView()
-                    }
-                    .sheet(
-                        isPresented: $showingTransactionEditor
-                    ) {
-                        TransactionEditorView(initialDate: .now)
-                    }
-            }
-        }
-        .navigationSplitViewStyle(.balanced)
-        .tint(effectiveAccentColor)
-        .preferredColorScheme(
-            preferredColorScheme
-        )
-    }
-    #endif
-
-    // MARK: - macOS Seitenleiste
-
-    #if os(macOS)
-    var sidebar: some View {
-        VStack(spacing: 0) {
-            macSidebarHeader
-
-            List(selection: $selectedSection) {
-                Section("Arbeitsbereich") {
-                    ForEach(AppSection.allCases) { section in
-                        Label(section.title, systemImage: section.icon)
-                            .tag(section)
-                    }
-                }
-            }
-            .listStyle(.sidebar)
-
-            Divider()
-            macSidebarFooter
-        }
-        .background(.regularMaterial)
-        .navigationSplitViewColumnWidth(
-            min: 220,
-            ideal: 248,
-            max: 300
-        )
-    }
-
-    var macSidebarHeader: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) {
-                Image(systemName: "chart.pie.fill")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(effectiveAccentColor)
-                    .frame(width: 34, height: 34)
-                    .background(effectiveAccentColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 9))
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Elyra Budget")
-                        .font(.headline)
-                    Text("Deine Finanzen im Blick")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            Menu {
-                ForEach(budgetGroups) { group in
-                    Button {
-                        selectedBudgetGroup = group
-                    } label: {
-                        Label(group.name, systemImage: group.iconName)
-                    }
-                }
-
-                Divider()
-
-                Button {
-                    showingNewBudgetGroupEditor = true
-                } label: {
-                    Label("Neuer Budgetbereich", systemImage: "plus")
-                }
-                Button {
-                    showingBudgetGroupManagement = true
-                } label: {
-                    Label("Budgetbereiche verwalten", systemImage: "slider.horizontal.3")
-                }
-            } label: {
-                HStack(spacing: 8) {
-                    if let selectedBudgetGroup {
-                        Image(systemName: selectedBudgetGroup.iconName)
-                            .foregroundStyle(Color(hexString: selectedBudgetGroup.iconColorHex))
-                        Text(selectedBudgetGroup.name)
-                            .lineLimit(1)
-                    } else {
-                        Image(systemName: "person.2")
-                            .foregroundStyle(.secondary)
-                        Text("Alle Budgetbereiche")
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help("Budgetbereich auswählen")
-        }
-        .padding(.horizontal, 14)
-        .padding(.top, 14)
-        .padding(.bottom, 12)
-    }
-
-    var macSidebarFooter: some View {
-        HStack(spacing: 9) {
-            Spacer(minLength: 6)
-
-            Button {
-                showingSettings = true
-            } label: {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 14, weight: .medium))
-            }
-            .buttonStyle(.plain)
-            .help("Einstellungen öffnen")
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-    }
-    #endif
-
     // MARK: - Gemeinsame Toolbar
     
     @ToolbarContentBuilder
@@ -404,7 +224,6 @@ extension ContentView {
             .tint(effectiveAccentColor)
         }
 
-        #if os(iOS)
         if selectedSection == .overview {
             ToolbarItem(placement: .primaryAction) {
                 overviewActionsMenu
@@ -422,29 +241,10 @@ extension ContentView {
                 }
             }
         }
-        #else
-        ToolbarItem(placement: .primaryAction) {
-            if selectedSection == .overview {
-                overviewActionsMenu
-            } else if selectedSection == .transactions {
-                transactionActionsMenu
-            } else if selectedSection == .budgets {
-                budgetActionsMenu
-            } else if selectedSection == .savings {
-                savingsActionsMenu
-            } else {
-                standardAddButton
-            }
-        }
-        #endif
     }
 
     var budgetGroupToolbarPlacement: ToolbarItemPlacement {
-        #if os(iOS)
         .topBarLeading
-        #else
-        .navigation
-        #endif
     }
 
     // MARK: - Budget-Menü
@@ -689,45 +489,6 @@ extension ContentView {
 
         default:
             return "Neues Element erstellen"
-        }
-    }
-    // MARK: - macOS Seitenauswahl
-
-    @ViewBuilder
-    var selectedSectionView: some View {
-        switch selectedSection {
-        case .overview:
-            OverviewView(selectedGroup: $selectedBudgetGroup, selectedDate: $selectedDate)
-
-        case .transactions:
-            TransactionsView(
-                selectedDate: $selectedDate,
-                selectedGroup: $selectedBudgetGroup
-            )
-
-        case .budgets:
-            BudgetsView(
-                showingBudgetEditor:
-                    $showingBudgetEditor,
-                selectedDate: $selectedDate,
-                selectedGroup: $selectedBudgetGroup
-            )
-
-        case .savings:
-            SavingsView(
-                addRequested: $requestingSavingsGoalEditor,
-                reserveRequested: $requestingSavingsReserveEditor,
-                managementRequested: $showingSavingsManagement,
-                archiveRequested: $showingArchivedSavings,
-                selectedDate: $selectedDate,
-                selectedGroup: $selectedBudgetGroup
-            )
-
-        case .fixcosts:
-            FixedCostsView(
-                addRequested: $requestingFixedCostEditor,
-                selectedGroup: $selectedBudgetGroup
-            )
         }
     }
 

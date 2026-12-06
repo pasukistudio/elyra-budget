@@ -62,12 +62,6 @@ struct RecurringTransactionsView: View {
                         }
                         .padding(.vertical, 6)
                     }
-                    #if os(macOS)
-                    .listStyle(.inset)
-                    .frame(maxWidth: 900)
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 24)
-                    #endif
                 }
             }
             .navigationTitle("Wiederkehrende Buchungen")

@@ -86,12 +86,6 @@ struct BudgetEditorView: View {
                 appearanceSection
                 calculationSection
             }
-            #if os(macOS)
-            .formStyle(.grouped)
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 24)
-            #endif
             .navigationTitle(
                 budget == nil
                     ? "Neues Budget"
@@ -364,7 +358,6 @@ struct BudgetEditorView: View {
             !selectedIcon.isEmpty &&
             !selectedColorHex.isEmpty
     }
-
 
     // MARK: - Speichern
 

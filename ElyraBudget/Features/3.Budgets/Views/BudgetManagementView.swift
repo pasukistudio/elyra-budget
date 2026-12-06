@@ -41,11 +41,6 @@ struct BudgetManagementView: View {
                     budgetList
                 }
             }
-            #if os(macOS)
-            .frame(maxWidth: 900)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 24)
-            #endif
             .navigationTitle("Budgets verwalten")
 
             #if os(iOS)

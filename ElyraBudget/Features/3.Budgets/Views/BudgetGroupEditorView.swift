@@ -180,12 +180,6 @@ struct BudgetGroupEditorView: View {
                     removal.perform(on: group, context: modelContext)
                 }
             }
-            #if os(macOS)
-            .formStyle(.grouped)
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 24)
-            #endif
             .navigationTitle(group?.name ?? "Neuer Bereich")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

@@ -5,7 +5,6 @@ import StoreKit
 import SwiftUI
 import os
 
-
 struct ContentView: View {
 
     /// Preview-only switch that renders the onboarding inline in Canvas.
@@ -102,11 +101,7 @@ struct ContentView: View {
             } else if !hasCompletedInitialStartup {
                 startupView
             } else {
-                #if os(macOS)
-                macLayout
-                #else
                 iOSLayout
-                #endif
             }
         }
         .environment(\.appCurrencyCode, appCurrencyCode)

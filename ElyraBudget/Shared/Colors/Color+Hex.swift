@@ -1,11 +1,7 @@
 import Foundation
 import SwiftUI
 
-#if os(iOS)
     import UIKit
-#elseif os(macOS)
-    import AppKit
-#endif
 
 extension Color {
     // MARK: - Initialisierung aus Hex
@@ -72,7 +68,6 @@ extension Color {
         green: CGFloat,
         blue: CGFloat
     )? {
-        #if os(iOS)
             let nativeColor = UIColor(self)
                 .resolvedColor(
                     with: UITraitCollection.current
@@ -98,19 +93,6 @@ extension Color {
                 blue: blue
             )
 
-        #elseif os(macOS)
-            guard let nativeColor = NSColor(self)
-                .usingColorSpace(.sRGB)
-            else {
-                return nil
-            }
-
-            return (
-                red: nativeColor.redComponent,
-                green: nativeColor.greenComponent,
-                blue: nativeColor.blueComponent
-            )
-        #endif
     }
 
     // MARK: - Hilfsfunktionen
