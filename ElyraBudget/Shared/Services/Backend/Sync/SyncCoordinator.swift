@@ -227,3 +227,19 @@ enum BackgroundTime {
         finish()
     }
 }
+
+/// Switches the automatic sync off while something runs that a sync must not
+/// disturb, such as deleting the account, and puts the setting back as it
+/// was afterwards, whether the work went through or not. The next account
+/// then syncs by itself again.
+enum AutomaticSyncPause {
+    static func during(
+        _ defaults: UserDefaults = .standard,
+        _ work: () async throws -> Void
+    ) async rethrows {
+        let before = defaults.bool(forKey: SyncCoordinator.automaticKey)
+        defaults.set(false, forKey: SyncCoordinator.automaticKey)
+        defer { defaults.set(before, forKey: SyncCoordinator.automaticKey) }
+        try await work()
+    }
+}

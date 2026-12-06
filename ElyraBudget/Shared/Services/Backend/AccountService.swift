@@ -233,8 +233,7 @@ final class AccountService {
             return
         }
         let defaults = UserDefaults.standard
-        let wasAutomatic = defaults.bool(forKey: SyncCoordinator.automaticKey)
-        let deleted = await perform {
+        let deleted = await perform { try await AutomaticSyncPause.during(defaults) {
             let user = try await client.auth.session.user.id
             let backend = SupabaseSyncBackend()
             let rememberedKey = "elyraBudget.account.deletionHouseholds.\(SyncFormat.key(user))"
@@ -252,8 +251,6 @@ final class AccountService {
                     }
                 },
                 deleteAccount: {
-                    // A sync must not upload into the account while it is deleted.
-                    defaults.set(false, forKey: SyncCoordinator.automaticKey)
                     try await client.rpc("delete_account").execute()
                     SyncStateStore(user: user).remove()
                     AccountState.forgetAccount()
@@ -264,11 +261,7 @@ final class AccountService {
             )
             // The server session is already gone with the account.
             try? await client.auth.signOut(scope: .local)
-        }
-        if !deleted {
-            // Nothing was deleted: the automatic sync goes on as before.
-            defaults.set(wasAutomatic, forKey: SyncCoordinator.automaticKey)
-        }
+        } }
         if deleted, revocation == .failed {
             errorMessage = AppleRevocation.manualHint
         }
