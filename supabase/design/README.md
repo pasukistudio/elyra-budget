@@ -18,6 +18,9 @@
 - Inhalt gelöschter Einträge nach 30 Tagen leeren (`purge-deleted.sql`,
   `check-purge-deleted.sql`, Erweiterung `pg_cron`): seit dem 01.12.2026
   angelegt, 6 Prüffälle erfüllt, Auftrag jede Nacht.
+- Nie bestätigte Konten (Tippfehler bei der Adresse) nach 24 Stunden löschen
+  (`purge-unconfirmed.sql`, `check-purge-unconfirmed.sql`, `pg_cron`): seit dem
+  06.12.2026 angelegt, 4 Prüffälle erfüllt, Auftrag jede Nacht um 3:23 Uhr (UTC).
 - Neu Angelegtes mit gleicher ID wieder zulassen (`revive-deleted.sql`,
   `check-revive-deleted.sql`): seit dem 01.12.2026 angelegt, 4 Prüffälle
   erfüllt.

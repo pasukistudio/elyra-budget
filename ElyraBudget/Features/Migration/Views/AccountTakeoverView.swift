@@ -54,7 +54,7 @@ private struct AccountTakeoverModifier: ViewModifier {
                 let foreign = AccountTakeover.otherAccountsHouseholds(besides: user).subtracting(remote)
                 // No sync may upload while the IDs change.
                 try await SyncCoordinator.shared.exclusively {
-                    try AccountTakeover.keepData(modelContext, user: user, foreign: foreign) {
+                    try AccountTakeover.keepData(modelContext, user: user, foreign: foreign, knownAreas: remote) {
                         try AccountTakeover.rememberAccount(user)
                     }
                 }
