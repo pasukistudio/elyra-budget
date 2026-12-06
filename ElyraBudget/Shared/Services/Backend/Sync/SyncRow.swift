@@ -110,6 +110,16 @@ enum SyncFormat {
         return .string(String(format: "%04d-%02d-%02d", parts.year, parts.month, parts.day))
     }
 
+    /// The first of the month a month value belongs to. Month values are kept
+    /// at noon UTC on the first. In UTC+1 and zones further east that instant already
+    /// reads as the afternoon, which `day` takes for the following midnight and
+    /// moves to the second. The server only accepts the first, so the month is
+    /// read from the calendar month instead.
+    static func monthStart(_ date: Date, calendar: Calendar = .current) -> SyncValue {
+        let parts = calendar.dateComponents([.year, .month], from: date)
+        return .string(String(format: "%04d-%02d-01", parts.year ?? 0, parts.month ?? 0))
+    }
+
     static func date(fromDay text: String?, calendar: Calendar = .current) -> Date? {
         let parts = (text ?? "").split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
