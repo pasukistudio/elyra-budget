@@ -126,10 +126,20 @@ enum AccountTakeover {
         _ context: ModelContext,
         user: UUID,
         foreign: Set<UUID>,
+        knownAreas: Set<UUID>? = nil,
         defaults: UserDefaults = .standard,
+        origins: CopyOrigins = .standard,
         rememberAccount: () throws -> Void
     ) throws {
-        try AccountCopy.renew(foreign, for: user, in: context, defaults: defaults)
+        // Coming back to an account that already holds the original of an
+        // area: the copy takes its IDs again, so both merge instead of
+        // standing side by side.
+        let known = knownAreas
+            ?? Set(SyncStateStore(user: user).load().households.keys.compactMap(UUID.init(uuidString:)))
+        let restored = try AccountCopy.restore(
+            foreign, for: user, known: known, in: context, defaults: defaults, origins: origins
+        )
+        try AccountCopy.renew(foreign.subtracting(restored), for: user, in: context, defaults: defaults, origins: origins)
         try rememberAccount()
         // An account the device knew: its own areas are not here any more (they
         // were copied away earlier) and come back with the next sync.
@@ -235,6 +245,45 @@ enum AccountTakeover {
     }
 }
 
+/// Which entries on this device are copies of which, per account: written when
+/// an area is copied into an account ("Daten übernehmen"). It lets the copy
+/// take its old IDs again when the device comes back to the account that holds
+/// the original.
+struct CopyOrigins {
+    let url: URL
+
+    static var standard: CopyOrigins {
+        CopyOrigins(url: URL.applicationSupportDirectory.appending(path: "account-copies.json"))
+    }
+
+    /// "<account>|<original>" to the copy's ID.
+    func load() -> [String: UUID] {
+        guard let data = try? Data(contentsOf: url),
+              let stored = try? JSONDecoder().decode([String: UUID].self, from: data) else { return [:] }
+        return stored
+    }
+
+    func record(_ copies: [UUID: UUID], account: UUID) throws {
+        guard !copies.isEmpty else { return }
+        var stored = load()
+        for (original, copy) in copies where original != copy {
+            stored["\(SyncFormat.key(account))|\(SyncFormat.key(original))"] = copy
+        }
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(stored).write(to: url, options: .atomic)
+    }
+
+    /// Copy to original, for every account.
+    func originals() -> [UUID: UUID] {
+        var result: [UUID: UUID] = [:]
+        for (key, copy) in load() {
+            guard let original = key.split(separator: "|").last, let id = UUID(uuidString: String(original)) else { continue }
+            result[copy] = id
+        }
+        return result
+    }
+}
+
 /// Gives the areas of an earlier account new IDs on this device, so they can be
 /// uploaded into another account as a copy. The new IDs follow from the old
 /// ones and the account, so an interrupted run gives the same result when it
@@ -242,11 +291,81 @@ enum AccountTakeover {
 /// are derived again from the new ID, as the schedulers would do.
 @MainActor
 enum AccountCopy {
+    private static func entries(of groups: [BudgetGroup]) -> (transactions: [Transaction], contributions: [SavingsContribution]) {
+        var transactions: [Transaction] = []
+        var contributions: [SavingsContribution] = []
+        for group in groups {
+            for goal in group.savingsGoals ?? [] { contributions += goal.contributions ?? [] }
+            transactions += group.transactions ?? []
+        }
+        return (transactions, contributions)
+    }
+
+    /// The areas come back under the IDs they had before they were copied into
+    /// another account, where `user` already holds that original (`known`).
+    /// Returns the areas (by their current ID) that were taken back; the rest
+    /// still has to be copied.
+    @discardableResult
+    static func restore(
+        _ households: Set<UUID>,
+        for user: UUID,
+        known: Set<UUID>,
+        in context: ModelContext,
+        defaults: UserDefaults = .standard,
+        origins: CopyOrigins = .standard
+    ) throws -> Set<UUID> {
+        let groups = try context.fetch(FetchDescriptor<BudgetGroup>()).filter { households.contains($0.id) }
+        guard !groups.isEmpty else { return [] }
+        let stored = origins.load()
+        let back = origins.originals()
+        let account = SyncFormat.key(user)
+
+        var restored = Set<UUID>()
+        var map: [UUID: UUID] = [:]
+        for group in groups {
+            // Back to an original this account holds: possibly through several copies.
+            var steps = 0
+            var current = group.id
+            while !known.contains(current), let original = back[current], steps < 8 {
+                current = original
+                steps += 1
+            }
+            let direction: (UUID) -> UUID
+            if known.contains(current), steps > 0 {
+                direction = { id in
+                    var value = id
+                    for _ in 0..<steps { value = back[value] ?? value }
+                    return value
+                }
+            } else if let copy = stored["\(account)|\(SyncFormat.key(group.id))"], known.contains(copy) {
+                // Forward: this account's own copy of the area is the one it holds.
+                direction = { id in stored["\(account)|\(SyncFormat.key(id))"] ?? id }
+            } else {
+                continue
+            }
+            restored.insert(group.id)
+            map[group.id] = direction(group.id)
+            for budget in group.budgets ?? [] { map[budget.id] = direction(budget.id) }
+            for cost in group.fixedCosts ?? [] { map[cost.id] = direction(cost.id) }
+            for goal in group.savingsGoals ?? [] { map[goal.id] = direction(goal.id) }
+            for item in group.transactions ?? [] { map[item.id] = direction(item.id) }
+            for goal in group.savingsGoals ?? [] {
+                for item in goal.contributions ?? [] { map[item.id] = direction(item.id) }
+            }
+        }
+        guard !restored.isEmpty else { return [] }
+        let chosen = groups.filter { restored.contains($0.id) }
+        let (transactions, contributions) = entries(of: chosen)
+        try apply(map, groups: chosen, transactions: transactions, contributions: contributions, in: context, defaults: defaults)
+        return restored
+    }
+
     static func renew(
         _ households: Set<UUID>,
         for user: UUID,
         in context: ModelContext,
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        origins: CopyOrigins = .standard
     ) throws {
         let groups = try context.fetch(FetchDescriptor<BudgetGroup>()).filter { households.contains($0.id) }
         guard !groups.isEmpty else { return }
@@ -256,17 +375,12 @@ enum AccountCopy {
         }
 
         var map: [UUID: UUID] = [:]
-        var transactions: [Transaction] = []
-        var contributions: [SavingsContribution] = []
+        let (transactions, contributions) = entries(of: groups)
         for group in groups {
             map[group.id] = fresh(group.id)
             for budget in group.budgets ?? [] { map[budget.id] = fresh(budget.id) }
             for cost in group.fixedCosts ?? [] { map[cost.id] = fresh(cost.id) }
-            for goal in group.savingsGoals ?? [] {
-                map[goal.id] = fresh(goal.id)
-                contributions += goal.contributions ?? []
-            }
-            transactions += group.transactions ?? []
+            for goal in group.savingsGoals ?? [] { map[goal.id] = fresh(goal.id) }
         }
 
         // Derived IDs first, so they win over the plain copy.
@@ -298,6 +412,20 @@ enum AccountCopy {
         for item in transactions { map[item.id] = derived[item.id] ?? fresh(item.id) }
         for item in contributions { map[item.id] = derived[item.id] ?? fresh(item.id) }
 
+        // Written first: an interrupted run still knows what the copies are.
+        try origins.record(map, account: user)
+        try apply(map, groups: groups, transactions: transactions, contributions: contributions, in: context, defaults: defaults)
+    }
+
+    /// Changes the IDs by `map` and the references to them.
+    private static func apply(
+        _ map: [UUID: UUID],
+        groups: [BudgetGroup],
+        transactions: [Transaction],
+        contributions: [SavingsContribution],
+        in context: ModelContext,
+        defaults: UserDefaults
+    ) throws {
         func renewed(_ id: UUID?) -> UUID? { id.map { map[$0] ?? $0 } }
 
         // References by ID, on every entry: a booking elsewhere may point here.

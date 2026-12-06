@@ -12,8 +12,15 @@ extension ElyraBudgetTests {
         Set(state.households.keys.compactMap(UUID.init(uuidString:)))
     }
 
+    private func scratchOrigins() -> CopyOrigins {
+        CopyOrigins(url: URL.temporaryDirectory.appending(path: "copies-\(UUID().uuidString).json"))
+    }
+
     /// A syncs, B takes the data over, the device is back with A's memory.
-    private func backWithA() async throws -> (device: FakeDevice, server: FakeSyncServer, stateA: SyncState, stateB: SyncState) {
+    private func backWithA(
+        origins: CopyOrigins? = nil,
+        userB: UUID = UUID()
+    ) async throws -> (device: FakeDevice, server: FakeSyncServer, stateA: SyncState, stateB: SyncState) {
         let server = FakeSyncServer()
         server.separateAccounts = true
         server.account = "a"
@@ -25,7 +32,10 @@ extension ElyraBudgetTests {
         server.account = "b"
         device.state = SyncState()
         let defaults = UserDefaults(suiteName: "KontoZurueck-\(UUID().uuidString)")!
-        try AccountTakeover.keepData(device.context, user: UUID(), foreign: areaKeys(stateA), defaults: defaults) {}
+        try AccountTakeover.keepData(
+            device.context, user: userB, foreign: areaKeys(stateA), knownAreas: [],
+            defaults: defaults, origins: origins ?? scratchOrigins()
+        ) {}
         try await device.sync()
         let stateB = device.state
 
@@ -65,7 +75,8 @@ extension ElyraBudgetTests {
         _ = server
     }
 
-    @Test func keepingTheDataAfterTheQuestionAddsTheCopyAndKeepsTheFirstAreaToo() async throws {
+    @Test func keepingACopyWithoutARecordStillAddsItNextToTheFirstArea() async throws {
+        // No record of where the copy came from (made before the record existed).
         let (device, server, stateA, stateB) = try await backWithA()
         let before = try device.all(Transaction.self).count
         let foreign = AccountTakeover.foreignAreas(
@@ -73,7 +84,10 @@ extension ElyraBudgetTests {
             others: areaKeys(stateB), own: areaKeys(stateA)
         )
         let defaults = UserDefaults(suiteName: "KontoZurueck-\(UUID().uuidString)")!
-        try AccountTakeover.keepData(device.context, user: UUID(), foreign: foreign, defaults: defaults) {}
+        try AccountTakeover.keepData(
+            device.context, user: UUID(), foreign: foreign, knownAreas: areaKeys(stateA),
+            defaults: defaults, origins: scratchOrigins()
+        ) {}
         device.state = AccountTakeover.forgetting(stateA, missingFrom: Set(try device.all(BudgetGroup.self).map(\.id)))
         let report = try await device.sync()
         #expect(report.problems.isEmpty)
@@ -81,6 +95,74 @@ extension ElyraBudgetTests {
         #expect(try device.all(BudgetGroup.self).count == 2)
         #expect(try device.all(Transaction.self).count == before * 2)
         #expect(server.members.values.filter { $0 == ["a"] }.count == 2)
+    }
+
+    private func keepBack(
+        _ device: FakeDevice, user: UUID, own: SyncState, others: SyncState, origins: CopyOrigins
+    ) throws {
+        let foreign = AccountTakeover.foreignAreas(
+            local: Set(try device.all(BudgetGroup.self).map(\.id)),
+            others: areaKeys(others), own: areaKeys(own)
+        )
+        let defaults = UserDefaults(suiteName: "KontoZurueck-\(UUID().uuidString)")!
+        try AccountTakeover.keepData(
+            device.context, user: user, foreign: foreign, knownAreas: areaKeys(own),
+            defaults: defaults, origins: origins
+        ) {}
+        device.state = AccountTakeover.forgetting(own, missingFrom: Set(try device.all(BudgetGroup.self).map(\.id)))
+    }
+
+    @Test func keepingTheDataBackInTheFirstAccountDoesNotDuplicateIt() async throws {
+        let origins = scratchOrigins()
+        let (device, server, stateA, stateB) = try await backWithA(origins: origins)
+        let before = try device.all(Transaction.self).count
+        try keepBack(device, user: UUID(), own: stateA, others: stateB, origins: origins)
+        let report = try await device.sync()
+        #expect(report.problems.isEmpty)
+        #expect(try device.all(BudgetGroup.self).count == 1)
+        #expect(try device.all(Transaction.self).count == before)
+        #expect(try device.all(Budget.self).count == 1)
+        #expect(try device.all(FixedCost.self).count == 1)
+        #expect(try device.all(SavingsGoal.self).count == 1)
+        #expect(try device.all(SavingsContribution.self).count == 1)
+        // A holds one area with the original IDs, and nothing went to B.
+        #expect(server.members.values.filter { $0 == ["a"] }.count == 1)
+        #expect(Set(try device.all(BudgetGroup.self).map(\.id)) == areaKeys(stateA))
+    }
+
+    @Test func aBookingMadeOnTheCopyArrivesInTheFirstAccountOnce() async throws {
+        let origins = scratchOrigins()
+        let (device, _, stateA, stateB) = try await backWithA(origins: origins)
+        let group = try #require(device.all(BudgetGroup.self).first)
+        let budget = try #require(device.all(Budget.self).first)
+        device.context.insert(Transaction(title: "Neu", amount: 7, budget: budget, group: group))
+        try device.context.save()
+        let before = try device.all(Transaction.self).count
+        try keepBack(device, user: UUID(), own: stateA, others: stateB, origins: origins)
+        try await device.sync()
+        #expect(try device.all(Transaction.self).count == before)
+        #expect(try device.all(BudgetGroup.self).count == 1)
+        #expect(try device.all(Transaction.self).contains { $0.title == "Neu" })
+    }
+
+    @Test func goingOnToTheSecondAccountAgainDoesNotDuplicateItEither() async throws {
+        let origins = scratchOrigins()
+        let userB = UUID()
+        let (device, server, stateA, stateB) = try await backWithA(origins: origins, userB: userB)
+        let before = try device.all(Transaction.self).count
+        try keepBack(device, user: UUID(), own: stateA, others: stateB, origins: origins)
+        try await device.sync()
+        let stateAAfter = device.state
+
+        // And once more to B, which still holds its copy.
+        server.account = "b"
+        device.state = stateB
+        try keepBack(device, user: userB, own: stateB, others: stateAAfter, origins: origins)
+        let report = try await device.sync()
+        #expect(report.problems.isEmpty)
+        #expect(try device.all(BudgetGroup.self).count == 1)
+        #expect(try device.all(Transaction.self).count == before)
+        #expect(server.members.values.filter { $0 == ["b"] }.count == 1)
     }
 
     @Test func forgettingOnlyDropsAreasThatAreNotOnTheDevice() {

@@ -84,6 +84,9 @@ struct AccountView: View {
         AccountPageState(isSignedIn: account.isSignedIn, hasSignedInBefore: AccountPageState.hasSignedInBefore())
     }
 
+    static let signedOutHint = "Du bist abgemeldet. Deine Daten bleiben auf diesem Gerät, es wird aber nichts abgeglichen."
+    static let signOutAlertText = "Deine Daten bleiben auf diesem Gerät. Bis du dich wieder anmeldest, wird nichts abgeglichen."
+
     var body: some View {
         Form {
             switch state {
@@ -91,7 +94,7 @@ struct AccountView: View {
                 introSection("\(AccountPageState.localOnlyHint) Mit einem Konto werden sie auch auf deinen Geräten abgeglichen, und du kannst Budgetbereiche mit anderen teilen.")
                 SignInSections(account: account)
             case .signedOutAgain:
-                introSection("Du bist abgemeldet. Deine Daten bleiben auf diesem Gerät, es wird aber nichts abgeglichen.")
+                introSection(Self.signedOutHint)
                 SignInSections(account: account)
             case .syncing:
                 identitySection
@@ -199,7 +202,7 @@ struct AccountView: View {
                 }
                 Button("Abbrechen", role: .cancel) {}
             } message: {
-                Text("Deine Daten bleiben auf diesem Gerät. Bis du dich wieder anmeldest, wird nichts abgeglichen.")
+                Text(Self.signOutAlertText)
             }
         }
     }

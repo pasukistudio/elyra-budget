@@ -89,6 +89,11 @@ extension ElyraBudgetTests {
         #expect(AccountPageState.syncing.summary(email: nil) == "Mit Apple angemeldet")
     }
 
+    @Test func signOutTextsDoNotMentionICloud() {
+        #expect(!AccountView.signedOutHint.contains("iCloud"))
+        #expect(!AccountView.signOutAlertText.contains("iCloud"))
+    }
+
     @Test func installsWithoutSignInAreToldTheirDataStaysOnTheDevice() throws {
         let name = "AccountPage-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
