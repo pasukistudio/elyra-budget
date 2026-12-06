@@ -19,6 +19,8 @@ final class FakeSyncServer: SyncBackend {
     var time = Date(timeIntervalSince1970: 1_800_000_000)
     /// No connection: the first request fails.
     var offline = false
+    /// On: amounts keep two decimal places, as the columns `numeric(14,2)` do.
+    var roundsAmounts = false
 
     struct Offline: Error {}
     /// What the database answers when a row of another account's area is written.
@@ -166,6 +168,14 @@ final class FakeSyncServer: SyncBackend {
         if !mayWrite(household) { throw RowLevelSecurity() }
         let deleted = merged["deleted_at"]
         merged.merge(row) { _, new in new }
+        if roundsAmounts {
+            for (key, value) in merged {
+                guard case .number(var number) = value else { continue }
+                var rounded = Decimal()
+                NSDecimalRound(&rounded, &number, 2, .plain)
+                merged[key] = .number(rounded)
+            }
+        }
         // As the database does: only an explicit null brings a deleted row back.
         if let deleted, deleted != .null, row["deleted_at"] != .null { merged["deleted_at"] = deleted }
         counters[household, default: 0] += 1
