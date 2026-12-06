@@ -140,12 +140,7 @@ enum TransactionExportService {
         draw("Elyra Budget – Buchungen", bold: true, size: 20)
         draw(monthTitle, size: 10)
 
-        let expenses = transactions
-            .filter { $0.type == .expense }
-            .reduce(Decimal.zero) { $0 + abs($1.amount) }
-        let income = transactions
-            .filter { $0.type == .income }
-            .reduce(Decimal.zero) { $0 + abs($1.amount) }
+        let (income, expenses) = reportTotals(of: transactions)
         draw("Einnahmen: \(formatAmount(income, currencyCode: currencyCode))    Ausgaben: \(formatAmount(expenses, currencyCode: currencyCode))", bold: true)
 
         for transaction in transactions.sorted(by: { $0.date < $1.date }) {
@@ -162,6 +157,22 @@ enum TransactionExportService {
         context.endPDFPage()
         context.closePDF()
         return data as Data
+    }
+
+    /// What the report states as income and expenses. Expenses are what the
+    /// bookings take from their budgets, like the overview shows: refunds
+    /// reduce them, and the part a savings goal paid does not count.
+    nonisolated static func reportTotals(of transactions: [Transaction]) -> (income: Decimal, expenses: Decimal) {
+        var income = Decimal.zero
+        var expenses = Decimal.zero
+        for transaction in transactions {
+            if transaction.type == .income {
+                income += abs(transaction.amount)
+            } else {
+                expenses += transaction.budget?.budgetImpact(for: transaction) ?? transaction.budgetImpact
+            }
+        }
+        return (income, expenses)
     }
 
     /// Fest deutsches Datumsformat, unabhängig von der Geräteregion.
