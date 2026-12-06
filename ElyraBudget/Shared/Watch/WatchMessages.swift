@@ -9,6 +9,40 @@ enum WatchMessage {
     static let requestKey = "request"
     static let requestSnapshot = "snapshot"
 
+    /// Schlüssel im User Info (Uhr zum Telefon und zurück).
+    static let expenseKey = "expense"
+    static let replyKey = "reply"
+
+    static func userInfo(for request: WatchExpenseRequest) throws -> [String: Any] {
+        [expenseKey: try jsonEncoder.encode(request)]
+    }
+
+    static func userInfo(for reply: WatchExpenseReply) throws -> [String: Any] {
+        [replyKey: try jsonEncoder.encode(reply)]
+    }
+
+    static func expense(from userInfo: [String: Any]) -> WatchExpenseRequest? {
+        guard let data = userInfo[expenseKey] as? Data else { return nil }
+        return try? jsonDecoder.decode(WatchExpenseRequest.self, from: data)
+    }
+
+    static func reply(from userInfo: [String: Any]) -> WatchExpenseReply? {
+        guard let data = userInfo[replyKey] as? Data else { return nil }
+        return try? jsonDecoder.decode(WatchExpenseReply.self, from: data)
+    }
+
+    private static var jsonEncoder: JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        return encoder
+    }
+
+    private static var jsonDecoder: JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }
+
     enum DecodingFailure: Error, Equatable {
         /// Der Schnappschuss ist neuer als diese Uhr-App versteht.
         case unsupportedVersion(Int)

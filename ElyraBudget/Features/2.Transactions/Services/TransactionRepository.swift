@@ -13,6 +13,9 @@ struct TransactionDraft {
     var group: BudgetGroup?
     var receiptFilename: String?
     var receiptData: Data?
+    /// Fixed ID for a new booking (a booking from the watch keeps the ID it
+    /// was entered with, so a repeated delivery is recognised).
+    var id: UUID?
 }
 
 /// Savings data the round-up of a transaction depends on.
@@ -293,6 +296,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
             budget: draft.budget,
             group: draft.group
         )
+        if let id = draft.id { transaction.id = id }
         transaction.receiptFilename = draft.receiptFilename
         transaction.receiptData = draft.receiptData
         transaction.receiptRecordName = receiptRecordName(for: transaction.id, draft: draft)

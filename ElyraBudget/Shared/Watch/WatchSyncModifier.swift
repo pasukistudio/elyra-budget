@@ -43,6 +43,7 @@ final class WatchSyncModel {
     private lazy var service = WatchSyncService(transport: transport)
     private var pending: Task<Void, Never>?
     private var lastInput: (ModelContext, Bool, String)?
+    private var waitingExpenses: [(WatchExpenseRequest, (WatchExpenseReply) -> Void)] = []
 
     func start() {
         transport.onNeedsSnapshot = { [weak self] in
@@ -53,11 +54,31 @@ final class WatchSyncModel {
                 service.resend()
             }
         }
+        transport.onExpense = { [weak self] request, answer in
+            guard let self else { return }
+            waitingExpenses.append((request, answer))
+            bookWaitingExpenses()
+        }
         transport.start()
+    }
+
+    /// Bucht, was die Uhr geschickt hat, sobald der Speicher bekannt ist.
+    private func bookWaitingExpenses() {
+        guard let (context, _, _) = lastInput else { return }
+        let requests = waitingExpenses
+        waitingExpenses = []
+        for (request, answer) in requests {
+            let reply = WatchExpenseIntake.book(request, in: context)
+            answer(reply)
+            if let userInfo = try? WatchMessage.userInfo(for: reply) {
+                transport.send(reply: userInfo)
+            }
+        }
     }
 
     func scheduleRefresh(context: ModelContext, hasPro: Bool, areaID: String) {
         lastInput = (context, hasPro, areaID)
+        bookWaitingExpenses()
         pending?.cancel()
         pending = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(500))

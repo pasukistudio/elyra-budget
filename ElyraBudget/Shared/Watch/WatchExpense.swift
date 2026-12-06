@@ -100,6 +100,24 @@ struct WatchExpenseQueue: Codable, Equatable {
         entries.append(Entry(request: request))
     }
 
+    /// Nicht übergeben und älter als das Rückgängig-Fenster: jetzt senden.
+    func dueForSending(now: Date) -> [WatchExpenseRequest] {
+        entries
+            .filter { $0.sentAt == nil && now.timeIntervalSince($0.request.createdAt) >= Self.undoWindow }
+            .map(\.request)
+    }
+
+    /// Übergeben, aber seit `age` Sekunden ohne Antwort: noch einmal senden.
+    /// Das Telefon erkennt die UUID und bucht nichts doppelt.
+    func awaitingReply(olderThan age: TimeInterval, now: Date) -> [WatchExpenseRequest] {
+        entries
+            .filter { entry in
+                guard let sentAt = entry.sentAt else { return false }
+                return now.timeIntervalSince(sentAt) >= age
+            }
+            .map(\.request)
+    }
+
     mutating func markSent(_ id: UUID, at date: Date) {
         guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
         entries[index].sentAt = date

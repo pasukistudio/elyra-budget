@@ -3,6 +3,8 @@ import SwiftUI
 /// Rest des Monatsbudgets: Gesamtrest oben, darunter die Budgets des Bereichs.
 struct OverviewView: View {
     let snapshot: WatchSnapshot
+    @Environment(WatchStore.self) private var store
+    @State private var capturing = false
 
     private var money: FloatingPointFormatStyle<Double>.Currency {
         .currency(code: snapshot.currencyCode)
@@ -12,6 +14,14 @@ struct OverviewView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 header
+                Button {
+                    capturing = true
+                } label: {
+                    Label("Ausgabe", systemImage: "plus")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.accentColor)
+                statusLines
                 if !snapshot.budgets.isEmpty {
                     ForEach(snapshot.budgets) { line in
                         BudgetRow(line: line, currencyCode: snapshot.currencyCode)
@@ -23,6 +33,26 @@ struct OverviewView: View {
             }
         }
         .navigationTitle(snapshot.areaName ?? "Elyra Budget")
+        .sheet(isPresented: $capturing) {
+            ExpenseEntryView(snapshot: snapshot) { capturing = false }
+        }
+    }
+
+    @ViewBuilder
+    private var statusLines: some View {
+        if let booked = store.lastBooked {
+            UndoRow(request: booked)
+        }
+        if store.showsRejection {
+            Text("Eine Ausgabe konnte am iPhone nicht gebucht werden.")
+                .font(.caption2)
+                .foregroundStyle(.red)
+        }
+        if !store.queue.isEmpty {
+            Text("\(store.queue.pending.count) wartet auf das iPhone")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
     }
 
     private var header: some View {

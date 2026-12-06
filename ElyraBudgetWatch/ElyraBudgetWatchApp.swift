@@ -11,7 +11,10 @@ struct ElyraBudgetWatchApp: App {
                 .environment(store)
                 .task { store.start() }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { store.requestRefresh() }
+                    if phase == .active {
+                        store.requestRefresh()
+                        store.flush()
+                    }
                 }
         }
     }
