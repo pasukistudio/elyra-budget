@@ -145,7 +145,7 @@ struct SyncMapping {
         }
         for allocation in group.monthlyAllocations ?? [] {
             add(.allocations, Self.allocationID(household: household, month: allocation.monthStart), [
-                "month": F.day(allocation.monthStart),
+                "month": F.monthStart(allocation.monthStart),
                 "amount": .number(allocation.amount)
             ])
         }
