@@ -89,7 +89,6 @@ struct BudgetGroupRemovalSection: View {
 
     @Query(filter: #Predicate<BudgetGroup> { !$0.isArchived }) private var activeGroups: [BudgetGroup]
     @Query private var allGroups: [BudgetGroup]
-    @State private var confirmingRemoval = false
 
     private var isLast: Bool {
         activeGroups.count <= 1 && !group.isArchived
@@ -127,24 +126,6 @@ struct BudgetGroupRemovalSection: View {
             if isLast {
                 Text("Der letzte aktive Bereich kann nicht archiviert oder gelöscht werden.")
             }
-        }
-    }
-}
-
-extension BudgetGroupRemovalSection {
-    /// Builds without the account.
-    private var localRemovalButton: some View {
-        Button(role: .destructive) {
-            confirmingRemoval = true
-        } label: {
-            Label(removalTitle, systemImage: "trash")
-        }
-        .disabled(isLast)
-        .alert("\(removalTitle)?", isPresented: $confirmingRemoval) {
-            Button(removalTitle, role: .destructive) { remove(.delete) }
-            Button("Abbrechen", role: .cancel) {}
-        } message: {
-            Text(removalMessage)
         }
     }
 }
