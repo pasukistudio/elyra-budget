@@ -70,17 +70,17 @@ struct BudgetGroupManagementView: View {
                     }
                 }
 
-                if AppRuntimeConfiguration.isAccountSwitched {
-                    Section {
-                        Button {
-                            showingJoin = true
-                        } label: {
-                            Label("Bereich beitreten", systemImage: "person.crop.circle.badge.plus")
-                        }
-                    } footer: {
-                        Text("Mit einem Einladungscode von jemand anderem.")
+                #if ACCOUNT
+                Section {
+                    Button {
+                        showingJoin = true
+                    } label: {
+                        Label("Bereich beitreten", systemImage: "person.crop.circle.badge.plus")
                     }
+                } footer: {
+                    Text("Mit einem Einladungscode von jemand anderem.")
                 }
+                #endif
 
                 if !archivedGroups.isEmpty {
                     Section("Archivierte Bereiche") {
@@ -101,13 +101,13 @@ struct BudgetGroupManagementView: View {
                                 .foregroundStyle(.tint)
                                 if !BudgetGroup.isPermanent(group, among: groups + archivedGroups) {
                                     Button {
-                                        // After the switch the area's page
-                                        // knows what removing it means.
-                                        if AppRuntimeConfiguration.isAccountSwitched {
-                                            editingGroup = group
-                                        } else {
-                                            groupPendingDeletion = group
-                                        }
+                                        // The area's page knows what
+                                        // removing it means.
+                                        #if ACCOUNT
+                                        editingGroup = group
+                                        #else
+                                        groupPendingDeletion = group
+                                        #endif
                                     } label: {
                                         Image(systemName: "trash")
                                     }

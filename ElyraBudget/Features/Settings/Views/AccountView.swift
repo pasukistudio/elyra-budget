@@ -4,36 +4,34 @@ import AuthenticationServices
 import SwiftData
 import SwiftUI
 
-/// What the account page offers, depending on sign-in and switch.
+/// What the account page offers, depending on the sign-in.
 enum AccountPageState: Equatable {
+    /// Never signed in: the data lives on this device only.
     case signedOut
-    /// Signed out after the switch: nothing syncs until the next sign-in.
-    case signedOutAfterSwitch
-    /// Signed in, but the data has not moved to the account yet.
-    case notSwitched
+    /// Signed out again: nothing syncs until the next sign-in.
+    case signedOutAgain
     case syncing
 
-    init(isSignedIn: Bool, isSwitched: Bool) {
-        switch (isSignedIn, isSwitched) {
+    init(isSignedIn: Bool, hasSignedInBefore: Bool) {
+        switch (isSignedIn, hasSignedInBefore) {
+        case (true, _): self = .syncing
         case (false, false): self = .signedOut
-        case (false, true): self = .signedOutAfterSwitch
-        case (true, false): self = .notSwitched
-        case (true, true): self = .syncing
+        case (false, true): self = .signedOutAgain
         }
     }
 
-    /// A new user who is signed out has not switched from anything.
-    static func switched(isSignedIn: Bool) -> Bool {
-        AppRuntimeConfiguration.isAccountSwitched
-            && !(SwitchStage.isAccountOnly() && !SwitchStage.isCompleted && !isSignedIn)
+    /// An install that never synced is `accountOnly` and not completed.
+    static func hasSignedInBefore(_ defaults: UserDefaults = .standard) -> Bool {
+        !(AccountState.isAccountOnly(defaults) && !defaults.bool(forKey: AccountState.completedKey))
     }
+
+    static let localOnlyHint = "Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert."
 
     /// Short line below "Konto" in the settings.
     func summary(email: String?) -> String {
         switch self {
         case .signedOut: "Nicht angemeldet"
-        case .signedOutAfterSwitch: "Abgemeldet – kein Abgleich"
-        case .notSwitched: "Umstellung offen"
+        case .signedOutAgain: "Abgemeldet – kein Abgleich"
         case .syncing: email ?? "Mit Apple angemeldet"
         }
     }
@@ -42,9 +40,10 @@ enum AccountPageState: Equatable {
 /// The way into the account, near the top of the settings.
 struct AccountSettingsSection: View {
     @State private var account = AccountService()
+    @Environment(\.modelContext) private var modelContext
 
     private var state: AccountPageState {
-        AccountPageState(isSignedIn: account.isSignedIn, isSwitched: AccountPageState.switched(isSignedIn: account.isSignedIn))
+        AccountPageState(isSignedIn: account.isSignedIn, hasSignedInBefore: AccountPageState.hasSignedInBefore())
     }
 
     var body: some View {
@@ -57,11 +56,16 @@ struct AccountSettingsSection: View {
                         Text("Konto")
                         Text(state.summary(email: account.email))
                             .font(.footnote)
-                            .foregroundStyle(state == .signedOutAfterSwitch ? .orange : .secondary)
+                            .foregroundStyle(state == .signedOutAgain ? .orange : .secondary)
                     }
                 } icon: {
                     Image(systemName: "person.crop.circle")
                 }
+            }
+        } footer: {
+            // Quiet note, no pressure: only for whoever has data and no account.
+            if !account.isSignedIn, AccountTakeover.hasLocalData(modelContext) {
+                Text(AccountPageState.localOnlyHint)
             }
         }
         .task { await account.observeSession() }
@@ -76,35 +80,21 @@ struct AccountView: View {
     @State private var coordinator = SyncCoordinator.shared
     @State private var confirmingSignOut = false
     @State private var confirmingDeletion = false
-    @State private var showingAssistant = false
     @State private var showingJoin = false
 
     private var state: AccountPageState {
-        AccountPageState(isSignedIn: account.isSignedIn, isSwitched: AccountPageState.switched(isSignedIn: account.isSignedIn))
-    }
-
-    private var offersAssistant: Bool {
-        SwitchStage.current().offersAssistant && !SwitchStage.isCompleted && !SwitchStage.isAccountOnly()
+        AccountPageState(isSignedIn: account.isSignedIn, hasSignedInBefore: AccountPageState.hasSignedInBefore())
     }
 
     var body: some View {
         Form {
             switch state {
             case .signedOut:
-                introSection("Mit einem Konto werden deine Daten abgeglichen, und du kannst Budgetbereiche mit anderen teilen.")
-                if offersAssistant {
-                    assistantSection
-                } else {
-                    SignInSections(account: account)
-                }
-            case .signedOutAfterSwitch:
-                introSection("Du bist abgemeldet. Deine Daten bleiben auf diesem Gerät, es wird aber nichts abgeglichen, auch nicht über iCloud.")
+                introSection("\(AccountPageState.localOnlyHint) Mit einem Konto werden sie auch auf deinen Geräten abgeglichen, und du kannst Budgetbereiche mit anderen teilen.")
                 SignInSections(account: account)
-            case .notSwitched:
-                identitySection
-                assistantSection
-                signOutSection
-                deletionSection
+            case .signedOutAgain:
+                introSection("Du bist abgemeldet. Deine Daten bleiben auf diesem Gerät, es wird aber nichts abgeglichen.")
+                SignInSections(account: account)
             case .syncing:
                 identitySection
                 syncSection
@@ -127,9 +117,6 @@ struct AccountView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .sheet(isPresented: $showingAssistant) {
-            MigrationAssistantView()
-        }
         .sheet(isPresented: $showingJoin) {
             AccountJoinView()
         }
@@ -144,20 +131,6 @@ struct AccountView: View {
         }
     }
 
-    private var assistantSection: some View {
-        Section {
-            Button("Auf das Konto umstellen") {
-                showingAssistant = true
-            }
-            // Without a running switch there is nothing to start yet.
-            .disabled(!offersAssistant)
-        } footer: {
-            Text(offersAssistant
-                 ? "Der Assistent sichert deine Daten und überträgt sie in dein Konto."
-                 : "Die Umstellung hat noch nicht begonnen. Die App sagt dir Bescheid.")
-        }
-    }
-
     private var identitySection: some View {
         Section {
             LabeledContent("Angemeldet als", value: account.email ?? "Apple-Konto")
@@ -166,24 +139,20 @@ struct AccountView: View {
 
     private var syncSection: some View {
         Section {
-            if coordinator.waitsForRestart {
-                Label(AccountSwitchRestartHint.text, systemImage: "arrow.clockwise.circle.fill")
-            } else {
-                LabeledContent("Zuletzt abgeglichen") {
-                    if coordinator.isRunning {
-                        ProgressView()
-                    } else if let date = coordinator.lastSuccess {
-                        Text(date, format: .relative(presentation: .named))
-                    } else {
-                        Text("Noch nie")
-                    }
+            LabeledContent("Zuletzt abgeglichen") {
+                if coordinator.isRunning {
+                    ProgressView()
+                } else if let date = coordinator.lastSuccess {
+                    Text(date, format: .relative(presentation: .named))
+                } else {
+                    Text("Noch nie")
                 }
-                Button("Jetzt abgleichen") {
-                    Task { await coordinator.sync(modelContext) }
-                }
-                .disabled(coordinator.isRunning)
-                Toggle("Automatisch abgleichen", isOn: $automaticSync)
             }
+            Button("Jetzt abgleichen") {
+                Task { await coordinator.sync(modelContext) }
+            }
+            .disabled(coordinator.isRunning)
+            Toggle("Automatisch abgleichen", isOn: $automaticSync)
             ForEach(coordinator.problems, id: \.self) { problem in
                 Label(problem, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
@@ -191,7 +160,7 @@ struct AccountView: View {
         } header: {
             Text("Abgleich")
         } footer: {
-            if !automaticSync, !coordinator.waitsForRestart {
+            if !automaticSync {
                 Text("Änderungen werden nur übertragen, wenn du auf „Jetzt abgleichen“ tippst.")
             }
         }
@@ -232,9 +201,7 @@ struct AccountView: View {
                 }
                 Button("Abbrechen", role: .cancel) {}
             } message: {
-                Text(AppRuntimeConfiguration.isAccountSwitched
-                     ? "Deine Daten bleiben auf diesem Gerät. Bis du dich wieder anmeldest, wird nichts abgeglichen, auch nicht über iCloud."
-                     : "Deine Daten bleiben auf diesem Gerät.")
+                Text("Deine Daten bleiben auf diesem Gerät. Bis du dich wieder anmeldest, wird nichts abgeglichen.")
             }
         }
     }
@@ -391,7 +358,7 @@ struct AccountToolsView: View {
             } header: {
                 Text("Abgleich")
             } footer: {
-                Text("Auch ohne Umstellung: lädt alle Bereiche in das Supabase-Projekt. Nur mit Testdaten verwenden.")
+                Text("Lädt alle Bereiche in das Supabase-Projekt. Nur mit Testdaten verwenden.")
             }
 
             Section {

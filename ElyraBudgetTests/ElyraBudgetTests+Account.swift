@@ -81,37 +81,31 @@ extension ElyraBudgetTests {
         )
     }
 
-    @Test func switchedAndSignedOutIsSaidClearly() {
-        func hint(
-            _ stage: SwitchStage = .transition,
-            completed: Bool = true,
-            iCloudEnded: Bool = true,
-            restart: Bool = false,
-            signedOut: Bool = false
-        ) -> AccountSwitchHint {
-            AccountSwitchHint(
-                stage: stage, completed: completed, iCloudEnded: iCloudEnded,
-                waitsForRestart: restart, isSignedOut: signedOut
-            )
-        }
-        #expect(hint(signedOut: true) == .signedOut)
-        // Also once no switch is announced any more.
-        #expect(hint(.off, signedOut: true) == .signedOut)
-        #expect(hint() == .none)
-        #expect(hint(restart: true, signedOut: true) == .restart)
-        // Account deleted: iCloud stays off, and the assistant is back.
-        #expect(hint(completed: false) == .pending("Nichts wird abgeglichen – neu auf ein Konto umstellen"))
-        #expect(hint(completed: false, iCloudEnded: false) == .pending("Jetzt auf das neue Konto umstellen"))
-        #expect(hint(.off, completed: false, iCloudEnded: false) == .none)
-    }
-
-    @Test func accountPageFollowsSignInAndSwitch() {
-        #expect(AccountPageState(isSignedIn: false, isSwitched: false) == .signedOut)
-        #expect(AccountPageState(isSignedIn: false, isSwitched: true) == .signedOutAfterSwitch)
-        #expect(AccountPageState(isSignedIn: true, isSwitched: false) == .notSwitched)
-        #expect(AccountPageState(isSignedIn: true, isSwitched: true) == .syncing)
+    @Test func accountPageFollowsSignIn() {
+        #expect(AccountPageState(isSignedIn: false, hasSignedInBefore: false) == .signedOut)
+        #expect(AccountPageState(isSignedIn: false, hasSignedInBefore: true) == .signedOutAgain)
+        #expect(AccountPageState(isSignedIn: true, hasSignedInBefore: false) == .syncing)
+        #expect(AccountPageState(isSignedIn: true, hasSignedInBefore: true) == .syncing)
         #expect(AccountPageState.syncing.summary(email: "a@example.com") == "a@example.com")
         #expect(AccountPageState.syncing.summary(email: nil) == "Mit Apple angemeldet")
+    }
+
+    @Test func installsWithoutSignInAreToldTheirDataStaysOnTheDevice() throws {
+        let name = "AccountPage-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+
+        // A plain install: accountOnly, never completed.
+        SwitchMemory.prepare(
+            storeExists: true, defaults: defaults,
+            marker: SwitchMarker(isSet: { false }, set: {})
+        )
+        #expect(!AccountPageState.hasSignedInBefore(defaults))
+        #expect(AccountPageState.localOnlyHint == "Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert.")
+
+        // After the first sign-in, signing out reads as signed out again.
+        AccountState.adoptAccountIfNew(defaults)
+        #expect(AccountPageState.hasSignedInBefore(defaults))
     }
 
     @Test func appleSignInNonceIsRandomAndHashedWithSHA256() {
@@ -216,7 +210,7 @@ extension ElyraBudgetTests {
         context.insert(group)
         context.insert(Transaction(title: "A", amount: 10, group: group))
         try context.save()
-        defaults.set(true, forKey: SwitchStage.completedKey)
+        defaults.set(true, forKey: AccountState.completedKey)
 
         let user = UUID()
         #expect(AccountTakeover.holdsSync(user: user, context: context, defaults: defaults, hasSyncMemory: false, otherAccountSynced: true))
@@ -249,11 +243,9 @@ extension ElyraBudgetTests {
         #expect(ServerMessage.german("Der Server ist nicht erreichbar.") == "Der Server ist nicht erreichbar.")
     }
 
-    @Test func backupImportNoteFollowsTheSwitch() {
-        #expect(BackupImportNote.text(switchedToAccount: false).contains("iCloud-Daten werden nicht gelöscht"))
-        let switched = BackupImportNote.text(switchedToAccount: true)
-        #expect(!switched.contains("iCloud"))
-        #expect(switched.contains("Konto"))
+    @Test func backupImportNoteMentionsTheAccountNotICloud() {
+        #expect(!BackupImportNote.text.contains("iCloud"))
+        #expect(BackupImportNote.text.contains("Konto"))
     }
 }
 #endif

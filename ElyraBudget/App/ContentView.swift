@@ -91,22 +91,14 @@ struct ContentView: View {
     @State var showingOnboarding = false
     @State var showingReturningUserOnboardingPrompt = false
     @State var hasCompletedInitialStartup = false
-    @State var initialCloudKitImportTimedOut = false
-    @State var hasNoICloudAccount = false
-    @State var showingContinueWithoutImportConfirmation = false
+    // The key keeps its old name: devices that ran before have it set.
     @AppStorage("elyraBudget.cloudKitBootstrapCompleted")
-    var cloudKitBootstrapCompleted = false
+    var bootstrapCompleted = false
     @State var showingOverviewAnalytics = false
     @State var showingOverviewProUpgrade = false
     @AppStorage("elyraBudgetAppLaunchCount")
     var appLaunchCount = 0
     @State var hasCountedCurrentLaunch = false
-    #if ACCOUNT
-    @AppStorage(SwitchStage.introSeenKey) var switchIntroSeen = false
-    @AppStorage(SwitchStage.reminderSeenKey) var switchReminderSeen = false
-    #endif
-    @Environment(CloudKitSyncMonitor.self)
-    var cloudKitSyncMonitor
     @Environment(ProAccessManager.self)
     var proAccess
 
@@ -157,72 +149,31 @@ struct ContentView: View {
         .task {
             #if DEBUG
             // Only with the temporary store of a test run.
-            if !AppRuntimeConfiguration.isCloudKitEnabled() {
+            if !AppRuntimeConfiguration.usesPersistentStore() {
                 DemoData.seedIfRequested(modelContext)
             }
             #endif
-            // Existing installations predate this marker. Their launch count
-            // lets us initialize the marker without treating an app update as
-            // a reinstall. A true reinstall resets both local values.
-            let awaitingInitialCloudKitImport = UserDefaults.standard.bool(
-                forKey: "elyraBudget.awaitingInitialCloudKitImport"
-            )
-            let isFreshLocalInstall = !cloudKitBootstrapCompleted
-                && (appLaunchCount == 0 || awaitingInitialCloudKitImport)
-            var initialImportFinished = true
+            // Left over from the time iCloud ran; nothing waits for it now.
+            UserDefaults.standard.removeObject(forKey: "elyraBudget.awaitingInitialCloudKitImport")
+            // Existing installations predate the marker. Their launch count
+            // lets us initialize it without treating an app update as a
+            // reinstall. A true reinstall resets both local values.
+            let isFreshLocalInstall = !bootstrapCompleted && appLaunchCount == 0
             if isFreshLocalInstall {
-                // Without iCloud (after the switch, or in a test run) there is
-                // nothing to wait for.
-                if cloudKitSyncMonitor.isCloudKitEnabled {
-                    initialImportFinished = await cloudKitSyncMonitor.waitForInitialImport()
-                }
-                if initialImportFinished {
-                    await completeInitialCloudKitBootstrap()
-                } else {
-                    UserDefaults.standard.set(
-                        true,
-                        forKey: "elyraBudget.awaitingInitialCloudKitImport"
-                    )
-                    AppLogger.persistence.error(
-                        "Initialer iCloud-Import wurde nicht innerhalb des Sicherheitsfensters bestätigt. Es wird kein neuer Standardbereich angelegt."
-                    )
-                }
-            } else {
-                UserDefaults.standard.set(
-                    false,
-                    forKey: "elyraBudget.awaitingInitialCloudKitImport"
-                )
+                completeInitialBootstrap()
             }
             restoreSelectedBudgetGroup()
-            if !isFreshLocalInstall || initialImportFinished {
-                ensureAtLeastOneActiveBudgetGroup()
-            }
-            if shouldOfferOnboardingAgain(
-                isFreshLocalInstall: isFreshLocalInstall,
-                initialImportFinished: initialImportFinished
-            ) {
+            ensureAtLeastOneActiveBudgetGroup()
+            if shouldOfferOnboardingAgain(isFreshLocalInstall: isFreshLocalInstall) {
                 showingReturningUserOnboardingPrompt = true
-            } else if !isFreshLocalInstall || initialImportFinished {
+            } else {
                 presentOnboardingIfNeeded()
                 scheduleMonthlyBudgetPromptIfNeeded()
             }
-            if !isFreshLocalInstall || initialImportFinished {
-                hasCompletedInitialStartup = true
-                cloudKitBootstrapCompleted = true
-                UserDefaults.standard.set(
-                    false,
-                    forKey: "elyraBudget.awaitingInitialCloudKitImport"
-                )
-            } else {
-                // Keep the app behind the startup gate until SwiftData's
-                // first CloudKit import is confirmed. This prevents a fresh
-                // install from creating local records that race the incoming
-                // records of an existing iOS user.
-                initialCloudKitImportTimedOut = true
-            }
+            hasCompletedInitialStartup = true
+            bootstrapCompleted = true
 
             await proAccess.refreshEntitlement()
-            guard hasCompletedInitialStartup else { return }
             await runPostBootstrapStartupWork()
         }
         .task {
@@ -242,20 +193,12 @@ struct ContentView: View {
         #if ACCOUNT
         .backendSync()
         .accountTakeover()
-        .accountSwitchPage(
-            ready: hasCompletedInitialStartup
-                && !showingOnboarding
-                && !showingReturningUserOnboardingPrompt
-                && !showingMonthlyBudgetPrompt
-                && !(transactions.isEmpty && fixedCosts.isEmpty && savingsGoals.isEmpty && budgets.isEmpty)
-        )
         #endif
         .modifier(WhatsNewModifier(
             ready: hasCompletedInitialStartup
                 && !showingOnboarding
                 && !showingReturningUserOnboardingPrompt
-                && !showingMonthlyBudgetPrompt
-                && !switchPageComesFirst,
+                && !showingMonthlyBudgetPrompt,
             isSetUp: !userSettings.isEmpty
         ))
         // The first area of a new user is only created by the onboarding.

@@ -127,11 +127,7 @@ struct BudgetGroupRemovalSection: View {
                 .disabled(isLast)
             }
             #if ACCOUNT
-            if AppRuntimeConfiguration.isAccountSwitched {
-                AccountAreaRemovalRows(group: group, isLast: isLast, remove: remove)
-            } else {
-                localRemovalButton
-            }
+            AccountAreaRemovalRows(group: group, isLast: isLast, remove: remove)
             #else
             localRemovalButton
             #endif
@@ -144,7 +140,7 @@ struct BudgetGroupRemovalSection: View {
 }
 
 extension BudgetGroupRemovalSection {
-    /// Before the switch, with iCloud.
+    /// Builds without the account.
     private var localRemovalButton: some View {
         Button(role: .destructive) {
             confirmingRemoval = true

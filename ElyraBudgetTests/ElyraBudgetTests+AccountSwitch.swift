@@ -366,21 +366,14 @@ extension ElyraBudgetTests {
         #expect(code == "CODE" && created == [group.id])
     }
 
-    @Test func anOldICloudInvitationIsNotAcceptedAfterTheSwitch() {
-        #expect(OldICloudInvitation.accepts(iCloudEnded: false))
-        #expect(!OldICloudInvitation.accepts(iCloudEnded: true))
-        #expect(OldICloudInvitation.hint.contains("Einladungscode"))
-    }
-
     // MARK: - Live sync and background time (H8, H9)
 
     @Test func liveSyncRunsOnlyWhileSignedIn() {
-        #expect(LiveSyncMode.of(automatic: true, active: true, waitsForRestart: false, signedIn: true) == .live)
-        #expect(LiveSyncMode.of(automatic: true, active: true, waitsForRestart: false, signedIn: false) == .off)
-        #expect(LiveSyncMode.of(automatic: false, active: true, waitsForRestart: false, signedIn: true) == .noteOnly)
-        #expect(LiveSyncMode.of(automatic: false, active: true, waitsForRestart: false, signedIn: false) == .off)
-        #expect(LiveSyncMode.of(automatic: true, active: false, waitsForRestart: false, signedIn: true) == .off)
-        #expect(LiveSyncMode.of(automatic: true, active: true, waitsForRestart: true, signedIn: true) == .off)
+        #expect(LiveSyncMode.of(automatic: true, active: true, signedIn: true) == .live)
+        #expect(LiveSyncMode.of(automatic: true, active: true, signedIn: false) == .off)
+        #expect(LiveSyncMode.of(automatic: false, active: true, signedIn: true) == .noteOnly)
+        #expect(LiveSyncMode.of(automatic: false, active: true, signedIn: false) == .off)
+        #expect(LiveSyncMode.of(automatic: true, active: false, signedIn: true) == .off)
     }
 
     @Test func backgroundTimeIsHandedBackOnceAlsoWhenItRunsOut() async {

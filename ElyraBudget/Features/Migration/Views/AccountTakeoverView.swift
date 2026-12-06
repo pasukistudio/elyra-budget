@@ -35,10 +35,6 @@ private struct AccountTakeoverModifier: ViewModifier {
             } message: {
                 Text("Du hast dich mit einem anderen Konto angemeldet. „Daten übernehmen“ kopiert die Daten dieses Geräts in das Konto; im bisherigen Konto bleibt alles, wie es ist. „Gerät zurücksetzen“ sichert die Daten dieses Geräts in einer Datei, entfernt sie vom Gerät und holt stattdessen, was im Konto liegt, oder startet leer, wenn dort nichts liegt.")
             }
-            .onReceive(NotificationCenter.default.publisher(for: OldICloudInvitation.declined)) { _ in
-                errorTitle = "Einladung aus iCloud"
-                errorMessage = OldICloudInvitation.hint
-            }
             .alert(
                 errorTitle,
                 isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })

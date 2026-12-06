@@ -9,26 +9,33 @@ import Foundation
 #if canImport(UIKit)
 import UIKit
 #endif
-import CloudKit
-import CoreData
 import SwiftData
 import Testing
 @testable import ElyraBudget
 
 @MainActor
 extension ElyraBudgetTests {
-    @Test func runtimeConfigurationDisablesCloudKitForXCTestArguments() {
+    @Test func runtimeConfigurationUsesTemporaryStoreForXCTestArguments() {
         #expect(
-            !AppRuntimeConfiguration.isCloudKitEnabled(
+            !AppRuntimeConfiguration.usesPersistentStore(
                 environment: [:],
                 arguments: ["ElyraBudget", "-XCTest"]
             )
         )
     }
 
+    @Test func runtimeConfigurationHonorsExplicitPersistentStoreOverride() {
+        #expect(
+            AppRuntimeConfiguration.usesPersistentStore(
+                environment: ["ELYRA_BUDGET_USE_CLOUDKIT": "YES"],
+                arguments: ["-XCTest"]
+            )
+        )
+    }
+
     @Test func runtimeConfigurationHonorsExplicitLocalStorageOverride() {
         #expect(
-            !AppRuntimeConfiguration.isCloudKitEnabled(
+            !AppRuntimeConfiguration.usesPersistentStore(
                 environment: ["ELYRA_BUDGET_USE_CLOUDKIT": "NO"],
                 arguments: []
             )
@@ -50,52 +57,6 @@ extension ElyraBudgetTests {
         #expect(AllocationMonthKey.canonicalMonthStart(for: "2026-13") == nil)
     }
 
-    @Test func cloudKitSyncMonitorDisablesItselfForLocalTestStorage() {
-        let monitor = CloudKitSyncMonitor(environment: ["ELYRA_BUDGET_USE_CLOUDKIT": "NO"])
-
-        #expect(monitor.status == .unavailable)
-        #expect(monitor.lastSyncDate == nil)
-    }
-
-    @Test func cloudKitSyncMonitorReportsSyncFailure() {
-        let monitor = CloudKitSyncMonitor(environment: ["ELYRA_BUDGET_USE_CLOUDKIT": "YES"])
-
-        monitor.handle(
-            type: .export,
-            isFinished: false,
-            succeeded: false,
-            error: nil
-        )
-        #expect(monitor.status == .syncing)
-
-        monitor.handle(
-            type: .export,
-            isFinished: true,
-            succeeded: false,
-            error: NSError(domain: "CloudKit", code: 1, userInfo: [
-                NSLocalizedDescriptionKey: "Test synchronization failed"
-            ])
-        )
-
-        #expect(monitor.status == .failed)
-        #expect(monitor.errorMessage == "Test synchronization failed")
-    }
-
-    @Test func cloudKitSyncMonitorRecordsSuccessfulSync() {
-        let monitor = CloudKitSyncMonitor(environment: ["ELYRA_BUDGET_USE_CLOUDKIT": "YES"])
-
-        monitor.handle(
-            type: .import,
-            isFinished: true,
-            succeeded: true,
-            error: nil
-        )
-
-        #expect(monitor.status == .succeeded)
-        #expect(monitor.lastSyncDate != nil)
-        #expect(monitor.errorMessage == nil)
-    }
-
     @Test func sharedAllocationUsesLogicalMonthKey() {
         let calendar = Calendar.current
         let firstDay = calendar.date(from: DateComponents(year: 2026, month: 9, day: 1))!
@@ -113,19 +74,6 @@ extension ElyraBudgetTests {
         #expect(first == DeterministicID.uuid(for: "fixedcost-booking|A|2026-11-1"))
         #expect(first != DeterministicID.uuid(for: "fixedcost-booking|A|2026-12-1"))
         #expect(first != DeterministicID.uuid(for: "fixedcost-booking|B|2026-11-1"))
-    }
-
-    @Test func quotaExceededProducesReadableMessage() {
-        let monitor = CloudKitSyncMonitor(
-            environment: ["ELYRA_BUDGET_USE_CLOUDKIT": "YES"],
-            accountSwitched: false
-        )
-
-        monitor.handle(type: .export, isFinished: true, succeeded: false, error: CKError(.quotaExceeded))
-
-        let message = monitor.errorMessage ?? ""
-        #expect(message.contains("iCloud-Speicher"))
-        #expect(message.contains("voll"))
     }
 }
 
@@ -196,16 +144,6 @@ extension ElyraBudgetTests {
         #expect(left.first?.updatedAt == Date(timeIntervalSince1970: 200))
         #expect(left.first?.receiptData == Data([1, 2, 3]))
         #expect(left.first?.receiptFilename == "beleg.jpg")
-    }
-
-    @Test func switchedAccountEndsICloudAtTheNextLaunch() {
-        let environment = ["ELYRA_BUDGET_USE_CLOUDKIT": "YES"]
-        #expect(CloudKitSyncMonitor(environment: environment, accountSwitched: false).isCloudKitEnabled)
-        #expect(!CloudKitSyncMonitor(environment: environment, accountSwitched: true).isCloudKitEnabled)
-
-        #expect(AppRuntimeConfiguration.waitsForRestart(switched: true, switchedAtLaunch: false))
-        #expect(!AppRuntimeConfiguration.waitsForRestart(switched: true, switchedAtLaunch: true))
-        #expect(!AppRuntimeConfiguration.waitsForRestart(switched: false, switchedAtLaunch: false))
     }
 }
 

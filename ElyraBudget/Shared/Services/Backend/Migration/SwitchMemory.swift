@@ -5,7 +5,7 @@ import Security
 import SwiftData
 import os
 
-/// A note about the switch that outlives the app's own data.
+/// A note about the account that outlives the app's own data.
 struct SwitchMarker {
     var isSet: () -> Bool
     var set: () -> Void
@@ -40,36 +40,35 @@ struct SwitchMarker {
     }()
 }
 
-/// Keeps a reinstall or a new iPhone from going back to the old iCloud data.
+/// Remembers across reinstalls that the account holds the data.
 enum SwitchMemory {
     /// The data still has to come from the account.
     static let restorePendingKey = "elyraBudget.migration.restorePending"
     /// The data came from the account, so there is nothing to set up.
     static let restoredKey = "elyraBudget.migration.restored"
 
-    /// Runs before the store is opened. The app no longer uses iCloud: every
-    /// install runs with the account only. The note about an earlier switch
-    /// only counts without a local store: a reinstalled or new device takes
-    /// its data from the account.
+    /// Runs before the store is opened. Every install runs with the account
+    /// only. The note about an earlier sign-in only counts without a local
+    /// store: a reinstalled or new device takes its data from the account.
     static func prepare(
         storeExists: Bool,
         defaults: UserDefaults,
         marker: SwitchMarker
     ) {
-        if SwitchStage.isSwitchedFromICloud(defaults) {
+        if AccountState.hasUsedAccount(defaults) {
             marker.set()
         } else if !storeExists && marker.isSet() {
-            defaults.set(true, forKey: SwitchStage.iCloudEndedKey)
+            defaults.set(true, forKey: AccountState.iCloudEndedKey)
             defaults.set(true, forKey: restorePendingKey)
-        } else if !SwitchStage.isAccountOnly(defaults) {
+        } else if !AccountState.isAccountOnly(defaults) {
             // The data stays on the device and goes into the account with the
             // first sign-in.
-            SwitchStage.startAccountOnly(defaults)
+            AccountState.startAccountOnly(defaults)
         }
     }
 
     static func prepareForLaunch() {
-        guard AppRuntimeConfiguration.isCloudKitEnabled() else { return }
+        guard AppRuntimeConfiguration.usesPersistentStore() else { return }
         let store = ModelConfiguration("ElyraBudget").url
         let defaults = UserDefaults.standard
         StoreSnapshot.backUpOnce(
@@ -85,8 +84,8 @@ enum SwitchMemory {
     }
 }
 
-/// A copy of the store files, made once before the first launch without
-/// iCloud. Whatever happens next, the data as it was stays.
+/// A copy of the store files, made once before the first launch of this
+/// version. Whatever happens next, the data as it was stays.
 enum StoreSnapshot {
     static let doneKey = "elyraBudget.migration.storeBackedUp"
     static let folderName = "Speicher-vor-Umstellung"
@@ -150,7 +149,7 @@ enum AccountRestore {
         ).sync()
         guard report.problems.isEmpty else { return .failed(report.problems) }
         try context.save()
-        SwitchStage.markCompleted(defaults)
+        AccountState.markCompleted(defaults)
         defaults.set(true, forKey: SyncCoordinator.automaticKey)
         defaults.set(true, forKey: SwitchMemory.restoredKey)
         defaults.set(false, forKey: SwitchMemory.restorePendingKey)

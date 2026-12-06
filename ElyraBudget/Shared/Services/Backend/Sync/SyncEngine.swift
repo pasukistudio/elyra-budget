@@ -142,7 +142,7 @@ enum SyncError: Error, LocalizedError, Equatable {
 }
 
 /// Compares the local data with what was last synced. This catches every
-/// write, including cascades and iCloud imports, without hooks in the app.
+/// write, including cascades and restores, without hooks in the app.
 @MainActor
 struct SyncEngine {
     let context: ModelContext

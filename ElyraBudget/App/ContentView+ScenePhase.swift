@@ -10,11 +10,6 @@ extension ContentView {
         registerAppLaunchIfNeeded()
         Task {
             await proAccess.refreshEntitlement()
-            if cloudKitSyncMonitor.isCloudKitEnabled,
-               !cloudKitBootstrapCompleted,
-               UserDefaults.standard.bool(forKey: "elyraBudget.awaitingInitialCloudKitImport") {
-                await retryInitialCloudKitImport()
-            }
             guard hasCompletedInitialStartup else { return }
             await runPostBootstrapStartupWork()
             scheduleMonthlyBudgetPromptIfNeeded()

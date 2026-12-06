@@ -60,14 +60,11 @@ extension ElyraBudgetTests {
             .appendingPathComponent("history-\(UUID().uuidString).store")
     }
 
-    private func historyContainer(
-        url: URL,
-        cloudKit: ModelConfiguration.CloudKitDatabase = .none
-    ) throws -> ModelContainer {
+    private func historyContainer(url: URL) throws -> ModelContainer {
         let schema = Schema([HistoryParent.self, HistoryChild.self])
         return try ModelContainer(
             for: schema,
-            configurations: [ModelConfiguration(schema: schema, url: url, cloudKitDatabase: cloudKit)]
+            configurations: [ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)]
         )
     }
 
@@ -154,25 +151,6 @@ extension ElyraBudgetTests {
         let (later, _) = try summary(of: local, after: mark)
         #expect(later.authors == ["sync"], "later: \(later)")
         #expect(later.inserted.count == 1)
-    }
-
-    @Test func historyWorksWithCloudKitMirroredStore() throws {
-        let container = try historyContainer(
-            url: temporaryStoreURL(),
-            cloudKit: .private("iCloud.de.pasukistudio.elyrabudget")
-        )
-        let context = ModelContext(container)
-        context.author = "app"
-        let parent = HistoryParent(name: "A")
-        context.insert(parent)
-        try context.save()
-        let id = parent.id
-        context.delete(parent)
-        try context.save()
-
-        let (result, _) = try summary(of: context)
-        #expect(result.inserted.contains("HistoryParent"), "\(result)")
-        #expect(result.deletedIDs == [id], "\(result)")
     }
 
     @Test func markingIDKeepsExistingStoreAndOlderRecords() throws {

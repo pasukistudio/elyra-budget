@@ -355,19 +355,6 @@ extension ContentView {
 
     var macSidebarFooter: some View {
         HStack(spacing: 9) {
-            Image(systemName: cloudKitSyncMonitor.sharedStatus.systemImage)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(macSyncStatusColor)
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text("iCloud")
-                    .font(.caption.weight(.semibold))
-                Text(cloudKitSyncMonitor.sharedStatus.title)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-
             Spacer(minLength: 6)
 
             Button {
@@ -381,21 +368,6 @@ extension ContentView {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
-    }
-
-    var macSyncStatusColor: Color {
-        switch cloudKitSyncMonitor.sharedStatus {
-        case .succeeded:
-            return .green
-        case .failed:
-            return .red
-        case .syncing:
-            return effectiveAccentColor
-        case .idle:
-            return .secondary
-        case .unavailable:
-            return .orange
-        }
     }
     #endif
 

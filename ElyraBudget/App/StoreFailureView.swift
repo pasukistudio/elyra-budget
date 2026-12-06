@@ -7,14 +7,14 @@ struct StoreFailureView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "exclamationmark.icloud.fill")
+            Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 48))
                 .foregroundStyle(.orange)
                 .accessibilityHidden(true)
             Text("Daten konnten nicht geladen werden")
                 .font(.title2.bold())
                 .multilineTextAlignment(.center)
-            Text("Elyra Budget kann den Datenspeicher gerade nicht öffnen. Deine Daten wurden nicht verändert. Prüfe, ob du bei iCloud angemeldet bist und genügend Speicher frei ist, und starte die App neu.")
+            Text("Elyra Budget kann den Datenspeicher gerade nicht öffnen. Deine Daten wurden nicht verändert. Prüfe, ob genügend Speicher frei ist, und starte die App neu.")
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Text(error.localizedDescription)

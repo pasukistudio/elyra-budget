@@ -1,7 +1,7 @@
 import Foundation
 import Supabase
 
-/// Connection to the Supabase project that will replace the iCloud sync.
+/// Connection to the Supabase project that holds the accounts.
 /// The publishable key is meant to ship with the app; access is limited by
 /// row level security. A secret key must never be added here.
 enum BackendClient {
