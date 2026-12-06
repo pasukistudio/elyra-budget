@@ -200,7 +200,7 @@ struct ContentView: View {
             isSetUp: !userSettings.isEmpty
         ))
         // The first area of a new user is only created by the onboarding.
-        .onChange(of: budgetGroups.map(\.id)) { _, _ in
+        .onChange(of: budgetGroups.map(\.persistentModelID)) { _, _ in
             if hasCompletedInitialStartup { restoreSelectedBudgetGroup() }
         }
         .onChange(of: selectedBudgetGroup?.id) { _, newID in
