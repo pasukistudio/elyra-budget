@@ -17,9 +17,15 @@ struct AreaMember: Identifiable, Equatable {
 
 enum AreaMemberError: Error, LocalizedError {
     case notRemoved
+    case notSynced
 
     var errorDescription: String? {
-        "Das hat nicht geklappt. Entfernen kann nur, wer den Bereich verwaltet."
+        switch self {
+        case .notRemoved:
+            "Das hat nicht geklappt. Entfernen kann nur, wer den Bereich verwaltet."
+        case .notSynced:
+            "Deine Änderungen konnten noch nicht gesendet werden. Prüfe die Internetverbindung und versuche es noch einmal. Der Bereich bleibt, wie er ist."
+        }
     }
 }
 
@@ -27,6 +33,18 @@ enum AreaMemberError: Error, LocalizedError {
 @MainActor
 enum AreaMembers {
     private static var client: SupabaseClient { BackendClient.shared }
+
+    /// Leaves an area. What is still unsent goes first, and the area is only
+    /// left when that worked, because afterwards the access is gone.
+    static func leave(
+        _ member: UUID,
+        area household: UUID,
+        sync: () async -> Bool,
+        remove: (UUID, UUID) async throws -> Void
+    ) async throws {
+        guard await sync() else { throw AreaMemberError.notSynced }
+        try await remove(member, household)
+    }
 
     /// Empty for an area the account does not have yet.
     static func list(of household: UUID) async throws -> [AreaMember] {

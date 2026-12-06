@@ -237,8 +237,12 @@ struct AccountSharingView: View {
         problem = nil
         do {
             // Send what is still unsent before access ends.
-            await SyncCoordinator.shared.sync(modelContext)
-            try await AreaMembers.remove(me.id, from: group.id)
+            try await AreaMembers.leave(
+                me.id,
+                area: group.id,
+                sync: { await SyncCoordinator.shared.syncAndWait(modelContext) },
+                remove: { try await AreaMembers.remove($0, from: $1) }
+            )
             onLeft()
             dismiss()
         } catch {
