@@ -87,26 +87,28 @@ Stand unklar, nicht geraten.
 - [ ] Beobachten: einmaliger Absturz in der Test-App beim Teilen
       (01.12.2026), ohne Absturzbericht.
 
-## Aufräumen nach dem 31.12.2026 (iCloud-Übergang endet)
+## iCloud entfernt (1.6.2, Beschluss 06.12.2026)
 
-Dann ist die Umstellung für Bestandskunden vorbei; Code und Schalter dafür
-entfernen:
+iCloud/CloudKit ist in 1.6.2 ganz aus der App entfernt (Wenig Nutzer, daher
+kein Übergang bis 31.12.). Der Speicher wird ohne CloudKit geöffnet, jede
+Installation läuft nur mit dem Konto; lokale Daten gehen mit der ersten
+Anmeldung ins Konto. Vor dem ersten Start wird eine Kopie der Speicherdateien
+in Dokumente/Sicherungen/Speicher-vor-Umstellung angelegt. Entitlements
+(iCloud, Push) und `remote-notification` sind entfernt; im Developer-Portal
+bleiben iCloud-Fähigkeit und Container bewusst eingeschaltet (Rückweg).
 
-- [ ] iCloud-/CloudKit-Pfade für geteilte Bereiche: `importAcceptedShare`
-      (`SharedBudgetAreaService`), `updateSharedArea`,
-      `SharedBudgetAreaDeletion.latestDate(for:)` und was daran hängt;
-      CloudKit-Schema `SharedBudgetReceipt` ist damit erledigt (bewusst nie
-      angelegt).
-- [ ] Übergangsstufen und Assistent (`SwitchStage`, Hinweise, Umstellungs-
-      assistent, `AccountSwitchHints`), Übergangstexte in "Neu in" und
-      Einführung.
-- [ ] macOS-Zweige im Code entfernen.
-- [ ] Den Übersetzungsschalter `ACCOUNT` entfernen (Konto ist dann immer da)
-      und `ProAccessManager.requiresMacPro`.
-- [ ] Die Sicherung vor der Umstellung liegt in den App-Dokumenten, die man in
-      "Dateien" nicht sieht; auffindbar nur, wenn man sie beim Umstellen
-      geteilt hat. Vor dem Entfernen des Assistenten entscheiden, ob das so
-      bleibt.
+- [x] CloudKit-Teilen, Umstellungsstufen, Assistent, Monitor, Schalter `ACCOUNT`.
+- [x] macOS-Zweige im Code entfernen (#258), dazu
+      `ProAccessManager.requiresMacPro`.
+- [ ] Nach dem Release prüfen: wie viele Nutzer hatten Daten nur in iCloud
+      (Server lesend), ob Rückfragen kommen.
+- [ ] Alte UserDefaults-Schlüssel der CloudKit-Zeit
+      (`elyraBudget.cloudKitSharedArea.*` u. a.) bleiben liegen; später
+      aufräumen.
+- [ ] Die Kopie der Speicherdateien liegt in den App-Dokumenten, die man in
+      "Dateien" nicht sieht. Entscheiden, ob das so bleibt.
+- [ ] CloudKit-Container und -Daten später löschen oder belassen (erst nach
+      Aufbewahrungsfrist und Hinweis in der Datenschutzerklärung).
 
 ## Später
 
@@ -126,8 +128,8 @@ entfernen:
       zurück; im Konto bleiben sie gelöscht, ohne Hinweis. Ein Gerät ohne
       Gedächtnis des Abgleichs (etwa nach dem Einspielen eines Backups) legt
       einen gelöschten Bereich im Konto neu an.
-- [ ] Neues iPhone ohne iCloud-Schlüsselbund und ohne Backup bleibt eine Lücke
-      bei "Willkommen zurück", bis iCloud ganz entfällt.
+- [ ] Neues iPhone ohne iCloud-Schlüsselbund und ohne Backup: "Willkommen
+      zurück" erkennt den Nutzer nicht von selbst; Anmelden holt alles.
 - [ ] Beleggrenze für Free: bewusst vorerst keine (Entscheidung 02.12.2026);
       `supabase/design/receipt-limit-free.sql` bleibt unausgeführt.
 - [ ] Offene Befunde aus dem Test 05.12.2026 (`Test-iOS-2026-12-05.md`):
