@@ -126,6 +126,7 @@ struct ElyraBudgetApp: App {
             switch containerResult {
             case .success(let container):
                 rootView
+                    .syncsWithWatch()
                     .dismissKeyboardOnTap()
                     .environment(proAccess)
                     .modelContainer(container)

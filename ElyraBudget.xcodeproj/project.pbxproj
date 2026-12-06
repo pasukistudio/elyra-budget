@@ -10,6 +10,7 @@
 		0605FE1A377717C99FED836A /* WatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A6FB678F0144D572E721DFC /* WatchSnapshot.swift */; };
 		7A5B0A000000000000000003 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 7A5B0A000000000000000002 /* Supabase */; };
 		B48F2F127EC1EACB71A5B7BF /* ElyraBudgetWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 2DA34846CF874A8EE8987798 /* ElyraBudgetWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D9A1E04B5FF3D3BF220C2B88 /* WatchMessages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0106A0E1A38202FA08A9011E /* WatchMessages.swift */; };
 		F97DBDE71B6826FAD600A9A2 /* WatchExpense.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EE61D54C0CA71BD3CDF2A16 /* WatchExpense.swift */; };
 /* End PBXBuildFile section */
 
@@ -52,6 +53,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0106A0E1A38202FA08A9011E /* WatchMessages.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchMessages.swift; path = ElyraBudget/Shared/Watch/WatchMessages.swift; sourceTree = "<group>"; };
 		2DA34846CF874A8EE8987798 /* ElyraBudgetWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; name = ElyraBudgetWatch.app; path = ElyraBudgetWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		50A48CAD3022049E00A33848 /* ElyraBudget.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ElyraBudget.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		50A48CBE302204A000A33848 /* ElyraBudgetTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ElyraBudgetTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -157,6 +159,7 @@
 			children = (
 				9A6FB678F0144D572E721DFC /* WatchSnapshot.swift */,
 				7EE61D54C0CA71BD3CDF2A16 /* WatchExpense.swift */,
+				0106A0E1A38202FA08A9011E /* WatchMessages.swift */,
 			);
 			name = WatchShared;
 			sourceTree = "<group>";
@@ -362,6 +365,7 @@
 			files = (
 				0605FE1A377717C99FED836A /* WatchSnapshot.swift in Sources */,
 				F97DBDE71B6826FAD600A9A2 /* WatchExpense.swift in Sources */,
+				D9A1E04B5FF3D3BF220C2B88 /* WatchMessages.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

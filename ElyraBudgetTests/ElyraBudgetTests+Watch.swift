@@ -247,4 +247,98 @@ extension ElyraBudgetTests {
         #expect(restored == queue)
         #expect(restored.pending.first?.amount == Decimal(string: "12.34"))
     }
+
+    // MARK: - Austausch mit der Uhr
+
+    @MainActor
+    private final class FakeWatchTransport: WatchSessionTransport {
+        var canSend = true
+        var sent: [[String: Any]] = []
+        func send(context: [String: Any]) throws { sent.append(context) }
+    }
+
+    private func sampleSnapshot(
+        remaining: Decimal = 100, at date: Date? = nil
+    ) -> WatchSnapshot {
+        WatchSnapshot(
+            generatedAt: date ?? watchDate(2026, 12, 10), currencyCode: "EUR", hasPro: true,
+            areaName: "Privat", limit: 300, spent: 300 - remaining, remaining: remaining,
+            status: .green
+        )
+    }
+
+    @Test func watchMessageRoundTripAndMissingKey() throws {
+        let snapshot = sampleSnapshot()
+        let context = try WatchMessage.context(for: snapshot)
+        #expect(try WatchMessage.snapshot(from: context) == snapshot)
+        #expect(try WatchMessage.snapshot(from: [:]) == nil)
+    }
+
+    @Test func watchMessageRejectsNewerVersion() throws {
+        var snapshot = sampleSnapshot()
+        snapshot.version = WatchSnapshot.currentVersion + 1
+        let data = try snapshot.jsonData()
+        #expect(throws: WatchMessage.DecodingFailure.unsupportedVersion(WatchSnapshot.currentVersion + 1)) {
+            _ = try WatchMessage.snapshot(fromData: data)
+        }
+    }
+
+    @Test func watchSyncSendsOnlyChangedContent() {
+        let transport = FakeWatchTransport()
+        let service = WatchSyncService(transport: transport)
+        service.push(sampleSnapshot(remaining: 100, at: watchDate(2026, 12, 10)))
+        service.push(sampleSnapshot(remaining: 100, at: watchDate(2026, 12, 11)))
+        #expect(transport.sent.count == 1)
+        service.push(sampleSnapshot(remaining: 80))
+        #expect(transport.sent.count == 2)
+    }
+
+    @Test func watchSyncHoldsBackUntilSessionIsReadyThenResends() {
+        let transport = FakeWatchTransport()
+        transport.canSend = false
+        let service = WatchSyncService(transport: transport)
+        service.push(sampleSnapshot())
+        #expect(transport.sent.isEmpty)
+
+        transport.canSend = true
+        service.resend()
+        #expect(transport.sent.count == 1)
+        // Ein zweites `push` mit gleichem Inhalt bleibt unterdrückt.
+        service.push(sampleSnapshot())
+        #expect(transport.sent.count == 1)
+    }
+
+    @Test func watchSnapshotFromStoreUsesSavedAreaAndProFlag() throws {
+        let context = ModelContext(try watchContainer())
+        let first = BudgetGroup(name: "Privat")
+        let second = BudgetGroup(name: "Reise")
+        first.createdAt = watchDate(2026, 1, 1)
+        second.createdAt = watchDate(2026, 2, 1)
+        let trip = Budget(name: "Hotel", limit: 500, group: second)
+        context.insert(first)
+        context.insert(second)
+        context.insert(trip)
+        let tx = Transaction(amount: 200, date: watchDate(2026, 12, 3), budget: trip)
+        context.insert(tx)
+        let now = watchDate(2026, 12, 10)
+
+        let chosen = try WatchSyncService.makeSnapshot(
+            context: context, hasPro: true, persistedAreaID: second.id.uuidString,
+            now: now, calendar: watchCalendar
+        )
+        #expect(chosen.areaName == "Reise")
+        #expect(chosen.remaining == 300)
+
+        let fallback = try WatchSyncService.makeSnapshot(
+            context: context, hasPro: true, persistedAreaID: "",
+            now: now, calendar: watchCalendar
+        )
+        #expect(fallback.areaName == "Privat")
+
+        let locked = try WatchSyncService.makeSnapshot(
+            context: context, hasPro: false, persistedAreaID: second.id.uuidString,
+            now: now, calendar: watchCalendar
+        )
+        #expect(locked.hasPro == false && locked.areaName == nil && locked.budgets.isEmpty)
+    }
 }
