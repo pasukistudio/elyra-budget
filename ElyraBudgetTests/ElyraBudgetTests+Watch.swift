@@ -1,0 +1,250 @@
+import Foundation
+import SwiftData
+import Testing
+@testable import ElyraBudget
+
+@MainActor
+extension ElyraBudgetTests {
+    private func watchContainer() throws -> ModelContainer {
+        try ModelContainer(
+            for: Schema([
+                UserSettings.self, BudgetGroup.self, BudgetGroupMonthlyAllocation.self,
+                Budget.self, Transaction.self, FixedCost.self, SavingsGoal.self,
+                SavingsContribution.self, SharedBudgetAreaTombstoneRecord.self
+            ]),
+            configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
+        )
+    }
+
+    private var watchCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        return calendar
+    }
+
+    private func watchDate(_ y: Int, _ m: Int, _ d: Int) -> Date {
+        watchCalendar.date(from: DateComponents(year: y, month: m, day: d, hour: 12))!
+    }
+
+    private func watchSnapshot(
+        area: BudgetGroup?, areas: [BudgetGroup], budgets: [Budget],
+        transactions: [Transaction], hasPro: Bool = true
+    ) -> WatchSnapshot {
+        WatchSnapshotBuilder.build(
+            area: area, areas: areas, budgets: budgets, transactions: transactions,
+            hasPro: hasPro, currencyCode: "EUR",
+            month: watchDate(2026, 12, 10), now: watchDate(2026, 12, 10),
+            calendar: watchCalendar
+        )
+    }
+
+    @Test func watchSnapshotSumsBudgetLimitsAndSpending() throws {
+        let context = ModelContext(try watchContainer())
+        let area = BudgetGroup(name: "Privat")
+        let food = Budget(name: "Essen", limit: 300, group: area)
+        let fun = Budget(name: "Freizeit", limit: 100, group: area)
+        let other = BudgetGroup(name: "Andere")
+        let foreign = Budget(name: "Fremd", limit: 999, group: other)
+        [area, other].forEach(context.insert)
+        [food, fun, foreign].forEach(context.insert)
+        let a = Transaction(title: "A", amount: 120, date: watchDate(2026, 12, 3), budget: food)
+        let b = Transaction(title: "B", amount: 30, date: watchDate(2026, 12, 4), budget: fun)
+        let oldMonth = Transaction(title: "C", amount: 50, date: watchDate(2026, 11, 30), budget: food)
+        let foreignTx = Transaction(title: "D", amount: 500, date: watchDate(2026, 12, 3), budget: foreign)
+        [a, b, oldMonth, foreignTx].forEach(context.insert)
+
+        let snapshot = watchSnapshot(
+            area: area, areas: [area, other], budgets: [food, fun, foreign],
+            transactions: [a, b, oldMonth, foreignTx]
+        )
+
+        #expect(snapshot.limit == 400)
+        #expect(snapshot.spent == 150)
+        #expect(snapshot.remaining == 250)
+        #expect(snapshot.areaName == "Privat")
+        #expect(snapshot.budgets.map(\.name) == ["Essen", "Freizeit"])
+        #expect(snapshot.budgets[0].remaining == 180)
+        #expect(snapshot.status == .green)
+    }
+
+    @Test func watchSnapshotPrefersAreaMonthlyBudgetAndCountsRefunds() throws {
+        let context = ModelContext(try watchContainer())
+        let area = BudgetGroup(name: "Privat")
+        area.standardMonthlyBudget = 1000
+        let food = Budget(name: "Essen", limit: 300, group: area)
+        context.insert(area)
+        context.insert(food)
+        let expense = Transaction(amount: 200, date: watchDate(2026, 12, 3), budget: food)
+        let refund = Transaction(amount: 50, date: watchDate(2026, 12, 5), type: .refund, budget: food)
+        let income = Transaction(amount: 900, date: watchDate(2026, 12, 6), type: .income, budget: food)
+        [expense, refund, income].forEach(context.insert)
+
+        let snapshot = watchSnapshot(
+            area: area, areas: [area], budgets: [food], transactions: [expense, refund, income]
+        )
+
+        #expect(snapshot.limit == 1000)
+        #expect(snapshot.spent == 150)
+        #expect(snapshot.remaining == 850)
+    }
+
+    @Test func watchSnapshotOverspentShowsNegativeRemaining() throws {
+        let context = ModelContext(try watchContainer())
+        let area = BudgetGroup(name: "Privat")
+        let food = Budget(name: "Essen", limit: 100, group: area)
+        context.insert(area)
+        context.insert(food)
+        let tx = Transaction(amount: 130.50, date: watchDate(2026, 12, 3), budget: food)
+        context.insert(tx)
+
+        let snapshot = watchSnapshot(area: area, areas: [area], budgets: [food], transactions: [tx])
+
+        #expect(snapshot.remaining == Decimal(string: "-30.5")!)
+        #expect(snapshot.status == .exceeded)
+        #expect(snapshot.budgets[0].remaining == Decimal(string: "-30.5")!)
+    }
+
+    @Test func watchSnapshotHidesArchivedBudgetsAndKeepsOrder() throws {
+        let context = ModelContext(try watchContainer())
+        let area = BudgetGroup(name: "Privat")
+        let b2 = Budget(name: "Zweites", limit: 10, group: area, sortOrder: 2)
+        let b1 = Budget(name: "Erstes", limit: 10, group: area, sortOrder: 1)
+        let gone = Budget(name: "Weg", limit: 10, group: area, sortOrder: 0, isArchived: true)
+        gone.updatedAt = watchDate(2026, 1, 1)
+        [area].forEach(context.insert)
+        [b2, b1, gone].forEach(context.insert)
+
+        let snapshot = watchSnapshot(area: area, areas: [area], budgets: [b2, b1, gone], transactions: [])
+
+        #expect(snapshot.budgets.map(\.name) == ["Erstes", "Zweites"])
+        #expect(snapshot.limit == 20)
+    }
+
+    @Test func watchSnapshotFixedCostsFollowBudgetSetting() throws {
+        let context = ModelContext(try watchContainer())
+        let area = BudgetGroup(name: "Privat")
+        let counts = Budget(name: "Miete", limit: 500, includesFixedCosts: true, group: area)
+        let ignores = Budget(name: "Abos", limit: 100, includesFixedCosts: false, group: area)
+        [area].forEach(context.insert)
+        [counts, ignores].forEach(context.insert)
+        let rent = Transaction(amount: 400, date: watchDate(2026, 12, 1), budget: counts)
+        rent.fixedCostID = UUID()
+        let sub = Transaction(amount: 20, date: watchDate(2026, 12, 1), budget: ignores)
+        sub.fixedCostID = UUID()
+        [rent, sub].forEach(context.insert)
+
+        let snapshot = watchSnapshot(area: area, areas: [area], budgets: [counts, ignores], transactions: [rent, sub])
+
+        #expect(snapshot.spent == 400)
+        #expect(snapshot.budgets.first { $0.name == "Abos" }?.spent == 0)
+    }
+
+    @Test func watchSnapshotWithoutProCarriesNoAmountsOrNames() throws {
+        let context = ModelContext(try watchContainer())
+        let area = BudgetGroup(name: "Geheim")
+        let food = Budget(name: "Essen", limit: 300, group: area)
+        context.insert(area)
+        context.insert(food)
+        let tx = Transaction(amount: 20, date: watchDate(2026, 12, 3), budget: food)
+        context.insert(tx)
+
+        let snapshot = watchSnapshot(area: area, areas: [area], budgets: [food], transactions: [tx], hasPro: false)
+
+        #expect(snapshot.hasPro == false)
+        #expect(snapshot.areaName == nil)
+        #expect(snapshot.budgets.isEmpty)
+        #expect(snapshot.limit == 0 && snapshot.spent == 0)
+        let json = String(decoding: try snapshot.jsonData(), as: UTF8.self)
+        #expect(!json.contains("Geheim"))
+    }
+
+    @Test func watchSnapshotJSONRoundTripKeepsExactAmounts() throws {
+        let line = WatchSnapshot.BudgetLine(
+            id: UUID(), name: "Essen", iconName: "cart.fill", colorHex: "#FF9500",
+            limit: Decimal(string: "300.10")!, spent: Decimal(string: "0.30")!,
+            remaining: Decimal(string: "299.80")!
+        )
+        let snapshot = WatchSnapshot(
+            generatedAt: watchDate(2026, 12, 10), currencyCode: "EUR", hasPro: true,
+            areaID: UUID(), areaName: "Privat", monthStart: watchDate(2026, 12, 1),
+            limit: Decimal(string: "300.10")!, spent: Decimal(string: "0.30")!,
+            remaining: Decimal(string: "299.80")!, status: .green, budgets: [line]
+        )
+
+        let data = try snapshot.jsonData()
+        let json = String(decoding: data, as: UTF8.self)
+        #expect(json.contains("\"remaining\":\"299.8\""))
+        #expect(json.contains("\"version\":1"))
+        #expect(try WatchSnapshot.decode(from: data) == snapshot)
+    }
+
+    @Test func watchSnapshotRejectsBrokenAmount() {
+        let json = """
+        {"version":1,"generatedAt":"2026-12-10T11:00:00Z","currencyCode":"EUR","hasPro":true,\
+        "limit":"abc","spent":"0","remaining":"0","status":"green","budgets":[]}
+        """
+        #expect(throws: DecodingError.self) {
+            _ = try WatchSnapshot.decode(from: Data(json.utf8))
+        }
+    }
+
+    // MARK: - Warteschlange
+
+    @Test func watchQueueIgnoresDuplicatesAndInvalidAmounts() {
+        var queue = WatchExpenseQueue()
+        let request = WatchExpenseRequest(amount: 4.20, createdAt: watchDate(2026, 12, 10))
+        queue.enqueue(request)
+        queue.enqueue(request)
+        queue.enqueue(WatchExpenseRequest(amount: 0))
+        queue.enqueue(WatchExpenseRequest(amount: -3))
+        #expect(queue.pending == [request])
+    }
+
+    @Test func watchQueueUndoOnlyBeforeSendAndWithinTenSeconds() {
+        var queue = WatchExpenseQueue()
+        let created = watchDate(2026, 12, 10)
+        let first = WatchExpenseRequest(amount: 5, createdAt: created)
+        let second = WatchExpenseRequest(amount: 6, createdAt: created)
+        let third = WatchExpenseRequest(amount: 7, createdAt: created)
+        [first, second, third].forEach { queue.enqueue($0) }
+        queue.markSent(second.id, at: created)
+
+        let undoFirst = queue.undo(first.id, now: created.addingTimeInterval(9))
+        let undoSent = queue.undo(second.id, now: created.addingTimeInterval(1))
+        let undoLate = queue.undo(third.id, now: created.addingTimeInterval(11))
+        #expect(undoFirst)
+        #expect(!undoSent)
+        #expect(!undoLate)
+        #expect(queue.pending == [second, third])
+        #expect(queue.unsent == [third])
+    }
+
+    @Test func watchQueueRepliesRemoveEntriesInEveryOutcome() {
+        var queue = WatchExpenseQueue()
+        let requests = (1...3).map { WatchExpenseRequest(amount: Decimal($0)) }
+        requests.forEach { queue.enqueue($0) }
+
+        let results = [
+            queue.apply(WatchExpenseReply(id: requests[0].id, outcome: .booked)),
+            queue.apply(WatchExpenseReply(id: requests[1].id, outcome: .duplicate)),
+            queue.apply(WatchExpenseReply(id: requests[2].id, outcome: .rejected)),
+            queue.apply(WatchExpenseReply(id: UUID(), outcome: .booked))
+        ]
+        #expect(results == [true, true, true, false])
+        #expect(queue.isEmpty)
+    }
+
+    @Test func watchQueueSurvivesStorageRoundTrip() throws {
+        var queue = WatchExpenseQueue()
+        let request = WatchExpenseRequest(
+            amount: Decimal(string: "12.34")!, budgetID: UUID(), areaID: UUID(),
+            title: "Kaffee", createdAt: watchDate(2026, 12, 10)
+        )
+        queue.enqueue(request)
+        queue.markSent(request.id, at: watchDate(2026, 12, 10))
+
+        let restored = try WatchExpenseQueue.decode(from: try queue.jsonData())
+        #expect(restored == queue)
+        #expect(restored.pending.first?.amount == Decimal(string: "12.34"))
+    }
+}
