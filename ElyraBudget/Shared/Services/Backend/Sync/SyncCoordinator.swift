@@ -25,6 +25,8 @@ final class SyncCoordinator {
     private(set) var lastSuccess = UserDefaults.standard.object(forKey: SyncCoordinator.lastSuccessKey) as? Date
     private static let lastSuccessKey = "elyraBudget.sync.lastSuccess"
     private var runAgain = false
+    /// Whether the last finished run reached the server and sent everything.
+    private var lastRunSucceeded = false
     /// The account the shown results belong to.
     private var resultsUser: UUID?
 
@@ -101,10 +103,14 @@ final class SyncCoordinator {
 
     /// Syncs and returns only once a sync started after this call has ended,
     /// also when one was already running.
-    func syncAndWait(_ context: ModelContext) async {
+    /// True when the run that was waited for went through. A run that failed,
+    /// or that waits for the person to decide about another account, is false.
+    @discardableResult
+    func syncAndWait(_ context: ModelContext) async -> Bool {
         while isRunning { try? await Task.sleep(for: .milliseconds(200)) }
         await sync(context)
         while isRunning { try? await Task.sleep(for: .milliseconds(200)) }
+        return lastRunSucceeded
     }
 
     /// The area stays here as it is and is no longer synced or reported.
@@ -159,6 +165,7 @@ final class SyncCoordinator {
         defer { isRunning = false }
         repeat {
             runAgain = false
+            lastRunSucceeded = false
             do {
                 let user = try await BackendClient.shared.auth.session.user.id
                 showResults(of: user)
@@ -175,6 +182,7 @@ final class SyncCoordinator {
                     saveState: store.save
                 ).sync()
                 lastSuccess = .now
+                lastRunSucceeded = true
                 UserDefaults.standard.set(lastSuccess, forKey: Self.lastSuccessKey)
                 problems = (report.skippedReceipts > 0
                     ? ["\(report.skippedReceipts) Belege sind zu groß oder der Speicher ist voll."]
