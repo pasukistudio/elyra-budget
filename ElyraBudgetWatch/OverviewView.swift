@@ -19,6 +19,7 @@ struct OverviewView: View {
                 } label: {
                     Label("Ausgabe", systemImage: "plus")
                 }
+                .buttonStyle(.borderedProminent)
                 .tint(.accentColor)
                 statusLines
                 if !snapshot.budgets.isEmpty {
