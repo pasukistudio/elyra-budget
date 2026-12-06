@@ -4,13 +4,7 @@
 <dict>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
-	<key>CKSharingSupported</key>
-	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Die Kamera wird genutzt, um einen Beleg zu einer Buchung zu fotografieren.</string>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>remote-notification</string>
-	</array>
 </dict>
 </plist>
