@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import WatchConnectivity
+import WidgetKit
 
 /// Hält den letzten Stand vom Telefon. Er bleibt gespeichert, damit die Uhr
 /// auch ohne Telefon in der Nähe etwas zeigt („Stand vor 2 Std.").
@@ -23,6 +24,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
         super.init()
         if let data = UserDefaults.standard.data(forKey: Self.storedKey) {
             snapshot = try? WatchMessage.snapshotFromStored(data)
+            if let snapshot { WatchSharedStore().save(snapshot) }
         }
         if let data = UserDefaults.standard.data(forKey: Self.queueKey),
            let stored = try? WatchExpenseQueue.decode(from: data) {
@@ -127,6 +129,9 @@ final class WatchStore: NSObject, WCSessionDelegate {
             snapshot = received
             needsAppUpdate = false
             UserDefaults.standard.set(data, forKey: Self.storedKey)
+            // Die Complication liest denselben Stand und lädt neu.
+            WatchSharedStore().save(received)
+            WidgetCenter.shared.reloadAllTimelines()
         } catch WatchMessage.DecodingFailure.unsupportedVersion {
             needsAppUpdate = true
         } catch {
