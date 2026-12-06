@@ -1,4 +1,3 @@
-#if ACCOUNT
 import Foundation
 
 /// One column value as it travels to and from the server.
@@ -117,4 +116,3 @@ enum SyncFormat {
         return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
     }
 }
-#endif

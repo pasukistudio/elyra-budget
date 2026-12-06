@@ -28,11 +28,9 @@ struct ElyraBudgetApp: App {
 
         let configuration: ModelConfiguration
         if usesPersistentStore {
-            #if ACCOUNT
             // Before the store is opened: copies it once and sets up the
             // account state of this install.
             SwitchMemory.prepareForLaunch()
-            #endif
             // The same file as in earlier versions, so the data stays.
             configuration = ModelConfiguration(
                 "ElyraBudget",
@@ -120,11 +118,7 @@ struct ElyraBudgetApp: App {
 
     @ViewBuilder
     private var rootView: some View {
-        #if ACCOUNT
         AccountRestoreGate { ContentView() }
-        #else
-        ContentView()
-        #endif
     }
 
     var body: some Scene {

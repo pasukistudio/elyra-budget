@@ -1,4 +1,3 @@
-#if ACCOUNT
 import CryptoKit
 import Foundation
 import SwiftData
@@ -656,4 +655,3 @@ struct SyncEngine {
         return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 }
-#endif

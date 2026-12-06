@@ -1,5 +1,3 @@
-// Account feature: built where ACCOUNT is set (see the project settings).
-#if ACCOUNT
 import Foundation
 import Observation
 import Supabase
@@ -21,4 +19,3 @@ final class BackendSession {
         }
     }
 }
-#endif

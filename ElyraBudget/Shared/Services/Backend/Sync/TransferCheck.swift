@@ -1,4 +1,3 @@
-#if ACCOUNT
 import Foundation
 import SwiftData
 
@@ -92,4 +91,3 @@ enum TransferCheck {
         return result
     }
 }
-#endif

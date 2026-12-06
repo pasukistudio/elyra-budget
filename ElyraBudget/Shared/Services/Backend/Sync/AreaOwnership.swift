@@ -1,4 +1,3 @@
-#if ACCOUNT
 import Foundation
 import Supabase
 import SwiftData
@@ -148,4 +147,3 @@ enum AreaOwnershipError: Error, LocalizedError {
         "Das darf nur, wer den Bereich verwaltet."
     }
 }
-#endif

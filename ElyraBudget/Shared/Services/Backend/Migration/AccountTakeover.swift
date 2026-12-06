@@ -1,5 +1,3 @@
-// Account feature: built where ACCOUNT is set (see the project settings).
-#if ACCOUNT
 import Foundation
 import SwiftData
 
@@ -335,4 +333,3 @@ enum AccountCopy {
         try context.save()
     }
 }
-#endif

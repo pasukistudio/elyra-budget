@@ -59,10 +59,8 @@ extension ContentView {
         }
         // The name is optional; the saved profile shows the onboarding ran.
         guard userSettings.isEmpty else { return }
-        #if ACCOUNT
         // Data fetched from the account is already set up.
         if UserDefaults.standard.bool(forKey: SwitchMemory.restoredKey) { return }
-        #endif
         showingOnboarding = true
     }
 

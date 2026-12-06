@@ -3,7 +3,6 @@ import SwiftData
 import Testing
 @testable import ElyraBudget
 
-#if ACCOUNT
 @MainActor
 extension ElyraBudgetTests {
     private func settings(_ device: FakeDevice) throws -> UserSettings {
@@ -75,4 +74,3 @@ extension ElyraBudgetTests {
         #expect(try device.all(UserSettings.self).map(\.name) == ["Alex"])
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if ACCOUNT
 import Foundation
 import Supabase
 import SwiftData
@@ -133,4 +132,3 @@ private struct BackendSyncModifier: ViewModifier {
 extension View {
     func backendSync() -> some View { modifier(BackendSyncModifier()) }
 }
-#endif

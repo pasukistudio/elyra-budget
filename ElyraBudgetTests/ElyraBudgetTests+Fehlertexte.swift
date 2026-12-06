@@ -21,7 +21,6 @@ extension ElyraBudgetTests {
         #expect(UserFacingError.message(for: system, fallback: "Allgemein.") == "Allgemein.")
     }
 
-    #if ACCOUNT
     @Test func englishTextsOfAnErrorBecomeGerman() {
         struct English: LocalizedError {
             var errorDescription: String? { "The request could not be completed" }
@@ -30,5 +29,4 @@ extension ElyraBudgetTests {
             UserFacingError.message(for: English(), fallback: "Allgemein.") == ServerMessage.fallback
         )
     }
-    #endif
 }

@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import ElyraBudget
 
-#if ACCOUNT
 @MainActor
 extension ElyraBudgetTests {
     private func areaPair() async throws -> (FakeSyncServer, FakeDevice, FakeDevice) {
@@ -126,4 +125,3 @@ extension ElyraBudgetTests {
         #expect(try area(first).sortOrder == 9 && area(second).sortOrder == 9)
     }
 }
-#endif

@@ -190,10 +190,8 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, newPhase in
             handleScenePhaseChange(newPhase)
         }
-        #if ACCOUNT
         .backendSync()
         .accountTakeover()
-        #endif
         .modifier(WhatsNewModifier(
             ready: hasCompletedInitialStartup
                 && !showingOnboarding

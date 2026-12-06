@@ -27,14 +27,12 @@ enum AreaRemoval {
                 case .delete:
                     try repository.delete(group)
                 case .leave:
-                    #if ACCOUNT
                     // A running sync must not write its memory back afterwards.
                     while SyncCoordinator.shared.isRunning {
                         try await Task.sleep(for: .milliseconds(200))
                     }
                     let store = SyncStateStore(user: try await BackendClient.shared.auth.session.user.id)
                     try AreaMembers.forget(group, context: context, loadState: store.load, saveState: store.save)
-                    #endif
                 }
             } catch {
                 AppLogger.persistence.error("Bereich konnte nicht entfernt werden: \(error.localizedDescription)")
@@ -77,11 +75,9 @@ struct BudgetGroupSharingSection: View {
             } label: {
                 Label("Teilen & Mitglieder", systemImage: "person.2.badge.plus")
             }
-            #if ACCOUNT
             .sheet(isPresented: $inviting, onDismiss: { if left { remove(.leave) } }) {
                 AccountSharingView(group: group) { left = true }
             }
-            #endif
         }
     }
 }
@@ -126,11 +122,7 @@ struct BudgetGroupRemovalSection: View {
                 }
                 .disabled(isLast)
             }
-            #if ACCOUNT
             AccountAreaRemovalRows(group: group, isLast: isLast, remove: remove)
-            #else
-            localRemovalButton
-            #endif
         } footer: {
             if isLast {
                 Text("Der letzte aktive Bereich kann nicht archiviert oder gelöscht werden.")

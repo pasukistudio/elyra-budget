@@ -1,5 +1,3 @@
-// Account feature: built where ACCOUNT is set (see the project settings).
-#if ACCOUNT
 import Foundation
 import Security
 import SwiftData
@@ -156,4 +154,3 @@ enum AccountRestore {
         return .restored
     }
 }
-#endif

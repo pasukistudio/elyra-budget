@@ -70,7 +70,6 @@ struct BudgetGroupManagementView: View {
                     }
                 }
 
-                #if ACCOUNT
                 Section {
                     Button {
                         showingJoin = true
@@ -80,7 +79,6 @@ struct BudgetGroupManagementView: View {
                 } footer: {
                     Text("Mit einem Einladungscode von jemand anderem.")
                 }
-                #endif
 
                 if !archivedGroups.isEmpty {
                     Section("Archivierte Bereiche") {
@@ -103,11 +101,7 @@ struct BudgetGroupManagementView: View {
                                     Button {
                                         // The area's page knows what
                                         // removing it means.
-                                        #if ACCOUNT
                                         editingGroup = group
-                                        #else
-                                        groupPendingDeletion = group
-                                        #endif
                                     } label: {
                                         Image(systemName: "trash")
                                     }
@@ -156,11 +150,9 @@ struct BudgetGroupManagementView: View {
             .sheet(item: $editingGroup) { group in
                 BudgetGroupEditorView(group: group)
             }
-            #if ACCOUNT
             .sheet(isPresented: $showingJoin) {
                 AccountJoinView()
             }
-            #endif
             .alert(
                 removalAlertTitle,
                 isPresented: Binding(

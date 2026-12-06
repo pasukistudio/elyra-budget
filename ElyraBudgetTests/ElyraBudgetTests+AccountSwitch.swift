@@ -3,7 +3,6 @@ import SwiftData
 import Testing
 @testable import ElyraBudget
 
-#if ACCOUNT
 extension FakeDevice {
     /// The engine of this device, for the steps that run without a sync.
     var engine: SyncEngine {
@@ -520,4 +519,3 @@ extension ElyraBudgetTests {
         #expect(AccountTakeover.hasLocalData(device.context))
     }
 }
-#endif

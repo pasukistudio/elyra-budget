@@ -3,7 +3,6 @@ import SwiftData
 import Testing
 @testable import ElyraBudget
 
-#if ACCOUNT
 @MainActor
 extension ElyraBudgetTests {
     @Test func onlyCancellingAtAppleStopsTheDeletion() async throws {
@@ -117,9 +116,7 @@ extension ElyraBudgetTests {
         )
     }
 }
-#endif
 
-#if ACCOUNT
 extension ElyraBudgetTests {
     @Test func invitationCodesAreReadableAndHashedLikeTheDatabase() {
         let code = HouseholdInvitation.makeCode()
@@ -248,4 +245,3 @@ extension ElyraBudgetTests {
         #expect(BackupImportNote.text.contains("Konto"))
     }
 }
-#endif

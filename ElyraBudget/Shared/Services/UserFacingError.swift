@@ -7,11 +7,7 @@ import os
 enum UserFacingError {
     static func message(for error: Error, fallback: String) -> String {
         if let text = (error as? LocalizedError)?.errorDescription, !text.isEmpty {
-            #if ACCOUNT
             return ServerMessage.german(text)
-            #else
-            return text
-            #endif
         }
         AppLogger.persistence.error("Fehler ohne eigenen Text: \(String(describing: error))")
         return fallback

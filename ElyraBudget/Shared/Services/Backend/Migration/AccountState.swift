@@ -1,4 +1,3 @@
-#if ACCOUNT
 import Foundation
 
 /// What this install remembers about its account. The keys keep their old
@@ -58,4 +57,3 @@ enum AccountState {
         defaults.set(false, forKey: completedKey)
     }
 }
-#endif

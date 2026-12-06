@@ -1,5 +1,3 @@
-// Account feature: built where ACCOUNT is set (see the project settings).
-#if ACCOUNT
 import Foundation
 
 /// The server answers in English and with its own terms. This turns such an
@@ -60,4 +58,3 @@ enum ServerMessage {
         return words.contains { englishWords.contains($0) }
     }
 }
-#endif

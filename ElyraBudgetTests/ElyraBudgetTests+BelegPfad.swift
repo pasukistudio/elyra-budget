@@ -3,7 +3,6 @@ import SwiftData
 import Testing
 @testable import ElyraBudget
 
-#if ACCOUNT
 @MainActor
 extension ElyraBudgetTests {
     /// A member can point a row at the file of another booking in the same
@@ -35,4 +34,3 @@ extension ElyraBudgetTests {
         #expect(server.files[foreign] != nil)
     }
 }
-#endif

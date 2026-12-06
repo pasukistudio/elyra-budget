@@ -3,7 +3,6 @@ import SwiftData
 import Testing
 @testable import ElyraBudget
 
-#if ACCOUNT
 @MainActor
 extension ElyraBudgetTests {
     @Test func aSwitchIsRememberedForAnEmptyDeviceOnly() throws {
@@ -178,4 +177,3 @@ extension ElyraBudgetTests {
         #expect(!AccountState.hasUsedAccount(defaults))
     }
 }
-#endif

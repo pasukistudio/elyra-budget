@@ -1,5 +1,3 @@
-// Account feature: built where ACCOUNT is set (see the project settings).
-#if ACCOUNT
 import AuthenticationServices
 import SwiftData
 import SwiftUI
@@ -400,5 +398,4 @@ struct AccountToolsView: View {
         .navigationTitle("Konto-Werkzeuge")
     }
 }
-#endif
 #endif

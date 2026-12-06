@@ -159,11 +159,7 @@ struct TransactionEditorView: View {
     /// asks every time.
     private var moveNeedsConfirmation: Bool {
         guard leftArea != nil, effectiveGroup != nil else { return false }
-        #if ACCOUNT
         return true
-        #else
-        return false
-        #endif
     }
 
     private func choose(_ area: BudgetGroup) {
@@ -324,13 +320,11 @@ struct TransactionEditorView: View {
     }
 
     private func attachReceipt(_ filename: String, data: Data?) {
-        #if ACCOUNT
         // With an account the receipt has to fit on the server.
         if let data, data.count > SyncReceipt.sizeLimit {
             saveErrorMessage = "Der Beleg ist zu groß. PDFs dürfen höchstens 2 MB haben."
             return
         }
-        #endif
         receiptFilename = filename
         receiptData = data
     }

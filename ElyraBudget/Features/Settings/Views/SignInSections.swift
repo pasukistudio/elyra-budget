@@ -1,5 +1,3 @@
-// Account feature: built where ACCOUNT is set (see the project settings).
-#if ACCOUNT
 import AuthenticationServices
 import SwiftUI
 
@@ -74,4 +72,3 @@ struct SignInSections: View {
         }
     }
 }
-#endif

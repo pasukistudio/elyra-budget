@@ -27,9 +27,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             profileSection
-            #if ACCOUNT
                 AccountSettingsSection()
-            #endif
             appearanceSection
             currencySection
             notificationsSection

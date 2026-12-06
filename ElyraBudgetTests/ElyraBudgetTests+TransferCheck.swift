@@ -3,7 +3,6 @@ import SwiftData
 import Testing
 @testable import ElyraBudget
 
-#if ACCOUNT
 @MainActor
 extension ElyraBudgetTests {
     @Test func transferCheckCountsAreasAndNamesProblems() throws {
@@ -75,4 +74,3 @@ extension ElyraBudgetTests {
         #expect(TransferRepair.roundedIfNeeded(Decimal(string: "2.499")!) == Decimal(string: "2.5"))
     }
 }
-#endif

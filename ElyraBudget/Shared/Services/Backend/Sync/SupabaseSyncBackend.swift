@@ -1,4 +1,3 @@
-#if ACCOUNT
 import Foundation
 import Supabase
 
@@ -234,4 +233,3 @@ struct SyncStateStore {
         try JSONEncoder().encode(state).write(to: url, options: .atomic)
     }
 }
-#endif

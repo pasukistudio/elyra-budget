@@ -1,5 +1,3 @@
-// Account feature: built where ACCOUNT is set (see the project settings).
-#if ACCOUNT
 import AuthenticationServices
 import CryptoKit
 import Foundation
@@ -308,4 +306,3 @@ final class AccountService {
             .joined()
     }
 }
-#endif

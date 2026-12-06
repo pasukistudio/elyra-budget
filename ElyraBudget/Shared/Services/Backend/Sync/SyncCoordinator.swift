@@ -1,4 +1,3 @@
-#if ACCOUNT
 import Foundation
 import Observation
 import Supabase
@@ -232,4 +231,3 @@ enum BackgroundTime {
         finish()
     }
 }
-#endif
