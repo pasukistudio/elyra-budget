@@ -13,7 +13,8 @@ final class WatchStore: NSObject, WCSessionDelegate {
 
     /// Der letzte Stand, wie ihn das Telefon geschickt hat.
     private(set) var snapshot: WatchSnapshot?
-    /// Auf der Uhr gewählter Bereich; `nil` folgt dem iPhone.
+    /// Auf der Uhr gewählter Bereich; `nil`, solange nie gewählt wurde oder
+    /// der Bereich verschwunden ist: dann gilt der des iPhones.
     private(set) var selectedAreaID: UUID?
     /// Was die Uhr-App zeigt.
     var displayed: WatchSnapshot? { snapshot?.showing(areaID: selectedAreaID) }
@@ -42,7 +43,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
     // MARK: - Bereich wählen
 
     /// Geht auch ohne Telefon, der Stand enthält alle Bereiche.
-    func selectArea(_ id: UUID?) {
+    func selectArea(_ id: UUID) {
         storeSelection(id)
     }
 
