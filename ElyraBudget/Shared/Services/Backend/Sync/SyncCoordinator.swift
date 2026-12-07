@@ -27,6 +27,14 @@ final class SyncCoordinator {
     private var runAgain = false
     /// Whether the last finished run reached the server and sent everything.
     private var lastRunSucceeded = false
+    /// Changes made here that gave way to a newer version in the account. Stays
+    /// over later syncs until the person has seen it.
+    private(set) var superseded = 0
+
+    func supersededSeen() {
+        superseded = 0
+    }
+
     /// The account the shown results belong to.
     private var resultsUser: UUID?
 
@@ -36,6 +44,7 @@ final class SyncCoordinator {
         problems = []
         lostAreas = []
         heldDeletions = []
+        superseded = 0
         resultsUser = nil
         lastSuccess = nil
         UserDefaults.standard.removeObject(forKey: Self.lastSuccessKey)
@@ -115,12 +124,11 @@ final class SyncCoordinator {
 
     /// The area stays here as it is and is no longer synced or reported.
     func keepOnThisDevice(_ area: UUID) async throws {
-        // A running sync would write its own memory back.
-        while isRunning { try await Task.sleep(for: .milliseconds(200)) }
-        let store = SyncStateStore(user: try await BackendClient.shared.auth.session.user.id)
-        var state = store.load()
-        state.households[SyncFormat.key(area)]?.detached = true
-        try store.save(state)
+        try await changeState { store in
+            var state = store.load()
+            state.households[SyncFormat.key(area)]?.detached = true
+            try store.save(state)
+        }
         lostAreas.removeAll { $0.id == area }
     }
 
@@ -156,6 +164,15 @@ final class SyncCoordinator {
         try await operation()
     }
 
+    /// Changes made here that gave way to a newer version in the account.
+    static func supersededNote(_ count: Int) -> [String] {
+        switch count {
+        case ..<1: []
+        case 1: ["Eine Änderung von diesem Gerät wurde nicht übernommen, weil es im Konto einen neueren Stand gab."]
+        default: ["\(count) Änderungen von diesem Gerät wurden nicht übernommen, weil es im Konto einen neueren Stand gab."]
+        }
+    }
+
     func sync(_ context: ModelContext) async {
         if isRunning {
             runAgain = true
@@ -172,7 +189,7 @@ final class SyncCoordinator {
                 let store = SyncStateStore(user: user)
                 try context.save()
                 // Another account than before: the person decides first.
-                if AccountTakeover.holdsSync(user: user, context: context) { return }
+                if try AccountTakeover.holdsSync(user: user, context: context) { return }
                 // Older versions could leave duplicate records behind.
                 try DuplicateRecordCleaner.run(in: context)
                 let report = try await SyncEngine(
@@ -184,6 +201,8 @@ final class SyncCoordinator {
                 lastSuccess = .now
                 lastRunSucceeded = true
                 UserDefaults.standard.set(lastSuccess, forKey: Self.lastSuccessKey)
+                superseded += report.supersededLocally
+                let replaced = Self.supersededNote(report.supersededLocally)
                 problems = (report.skippedReceipts > 0
                     ? ["\(report.skippedReceipts) Belege sind zu groß oder der Speicher ist voll."]
                     : []) + report.problems
@@ -193,6 +212,7 @@ final class SyncCoordinator {
                 lastSummary = (["\(time): hochgeladen \(report.uploaded), gelöscht \(report.deletedRemotely), empfangen \(report.received)"]
                     + (report.skippedReceipts > 0 ? ["Nicht abgeglichen (zu groß oder Speicher voll): \(report.skippedReceipts) Belege"] : [])
                     + report.problems
+                    + replaced
                     + report.lostAreas.map { "„\($0.name)“ ist nicht mehr im Konto." })
                     .joined(separator: "\n")
             } catch {
