@@ -50,6 +50,12 @@ class MainActivity : ComponentActivity() {
         vm.syncOnForeground()
     }
 
+    override fun onStop() {
+        super.onStop()
+        // Beim Drehen bleibt die App zu sehen.
+        if (!isChangingConfigurations) vm.syncOnBackground()
+    }
+
     private fun handle(intent: Intent?) {
         val data = intent?.data ?: return
         if (data.scheme == "elyrabudget" && data.host == "login") vm.handleCallback(data)
