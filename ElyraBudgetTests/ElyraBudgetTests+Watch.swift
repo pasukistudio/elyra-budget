@@ -444,4 +444,54 @@ extension ElyraBudgetTests {
         #expect(WatchMessage.reply(from: try WatchMessage.userInfo(for: reply)) == reply)
         #expect(WatchMessage.expense(from: [:]) == nil)
     }
+
+    // MARK: - Complication
+
+    @Test func watchSharedStoreRoundTripAndIgnoresBrokenOrNewerData() throws {
+        let suite = "watch.test.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = WatchSharedStore(defaults: defaults)
+        #expect(store.load() == nil)
+
+        let snapshot = sampleSnapshot()
+        store.save(snapshot)
+        #expect(store.load() == snapshot)
+
+        defaults.set(Data("kaputt".utf8), forKey: WatchSharedStore.snapshotKey)
+        #expect(store.load() == nil)
+
+        var newer = sampleSnapshot()
+        newer.version = WatchSnapshot.currentVersion + 1
+        defaults.set(try newer.jsonData(), forKey: WatchSharedStore.snapshotKey)
+        #expect(store.load() == nil)
+    }
+
+    @Test func watchComplicationStatesFollowSnapshot() {
+        #expect(WatchComplicationContent(snapshot: nil).state == .empty)
+
+        let locked = WatchComplicationContent(snapshot: .locked(currencyCode: "EUR", generatedAt: Date()))
+        #expect(locked.state == .locked)
+        #expect(locked.areaName == nil)
+
+        let content = WatchComplicationContent(snapshot: sampleSnapshot(remaining: 75))
+        #expect(content.state == .budget)
+        #expect(content.areaName == "Privat")
+        #expect(content.remaining == 75)
+        #expect(content.hasLimit)
+        #expect(content.usedFraction == 0.75)
+    }
+
+    @Test func watchComplicationClampsOverspendingAndHandlesNoLimit() {
+        let over = WatchComplicationContent(snapshot: sampleSnapshot(remaining: -50))
+        #expect(over.usedFraction == 1)
+        #expect(over.remaining == -50)
+
+        let noLimit = WatchComplicationContent(snapshot: WatchSnapshot(
+            generatedAt: Date(), currencyCode: "EUR", hasPro: true,
+            limit: 0, spent: 40, remaining: -40, status: .noLimit
+        ))
+        #expect(!noLimit.hasLimit)
+        #expect(noLimit.usedFraction == 0)
+    }
 }

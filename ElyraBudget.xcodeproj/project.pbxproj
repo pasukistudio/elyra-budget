@@ -8,13 +8,26 @@
 
 /* Begin PBXBuildFile section */
 		0605FE1A377717C99FED836A /* WatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A6FB678F0144D572E721DFC /* WatchSnapshot.swift */; };
+		21B20E0F6210D224A8A7B96D /* WatchExpense.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EE61D54C0CA71BD3CDF2A16 /* WatchExpense.swift */; };
+		2AF29BE24B48BAEE5EFA595C /* ElyraBudgetWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2FC62A703887D6405D581FDB /* ElyraBudgetWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		783018A07CA60D0C4BA0CDC4 /* WatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A6FB678F0144D572E721DFC /* WatchSnapshot.swift */; };
 		7A5B0A000000000000000003 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 7A5B0A000000000000000002 /* Supabase */; };
+		AF51EBEE1D49ACBED5F0D23B /* WatchMessages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0106A0E1A38202FA08A9011E /* WatchMessages.swift */; };
 		B48F2F127EC1EACB71A5B7BF /* ElyraBudgetWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 2DA34846CF874A8EE8987798 /* ElyraBudgetWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D9A1E04B5FF3D3BF220C2B88 /* WatchMessages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0106A0E1A38202FA08A9011E /* WatchMessages.swift */; };
+		EEAFDFFFEFE39F5000786537 /* WatchSharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE71A1DE8D5AC327A4BD4D1B /* WatchSharedStore.swift */; };
 		F97DBDE71B6826FAD600A9A2 /* WatchExpense.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EE61D54C0CA71BD3CDF2A16 /* WatchExpense.swift */; };
+		FFC01FE487C26EF262D691A3 /* WatchSharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE71A1DE8D5AC327A4BD4D1B /* WatchSharedStore.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		44E131BCFE533857F99F56B9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 50A48CA53022049E00A33848 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F38EB5EB2A899D91970EDB25;
+			remoteInfo = ElyraBudgetWatchWidgets;
+		};
 		50A48CBF302204A000A33848 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 50A48CA53022049E00A33848 /* Project object */;
@@ -39,6 +52,17 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		318B38925BA24CF51F81AB25 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				2AF29BE24B48BAEE5EFA595C /* ElyraBudgetWatchWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		46BE095764A3FB765C28DF70 /* Embed Watch Content */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -55,11 +79,13 @@
 /* Begin PBXFileReference section */
 		0106A0E1A38202FA08A9011E /* WatchMessages.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchMessages.swift; path = ElyraBudget/Shared/Watch/WatchMessages.swift; sourceTree = "<group>"; };
 		2DA34846CF874A8EE8987798 /* ElyraBudgetWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; name = ElyraBudgetWatch.app; path = ElyraBudgetWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2FC62A703887D6405D581FDB /* ElyraBudgetWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; name = ElyraBudgetWatchWidgets.appex; path = ElyraBudgetWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		50A48CAD3022049E00A33848 /* ElyraBudget.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ElyraBudget.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		50A48CBE302204A000A33848 /* ElyraBudgetTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ElyraBudgetTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		50A48CC8302204A000A33848 /* ElyraBudgetUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ElyraBudgetUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7EE61D54C0CA71BD3CDF2A16 /* WatchExpense.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchExpense.swift; path = ElyraBudget/Shared/Watch/WatchExpense.swift; sourceTree = "<group>"; };
 		9A6FB678F0144D572E721DFC /* WatchSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchSnapshot.swift; path = ElyraBudget/Shared/Watch/WatchSnapshot.swift; sourceTree = "<group>"; };
+		FE71A1DE8D5AC327A4BD4D1B /* WatchSharedStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchSharedStore.swift; path = ElyraBudget/Shared/Watch/WatchSharedStore.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -70,9 +96,24 @@
 			);
 			target = 50A48CAC3022049E00A33848 /* ElyraBudget */;
 		};
+		E5D3C7D288C27D9BCB172E57 /* Exceptions for "ElyraBudgetWatchWidgets" folder in "ElyraBudgetWatchWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = F38EB5EB2A899D91970EDB25 /* ElyraBudgetWatchWidgets */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		266537FF6E13DDFD645DDC62 /* ElyraBudgetWatchWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				E5D3C7D288C27D9BCB172E57 /* Exceptions for "ElyraBudgetWatchWidgets" folder in "ElyraBudgetWatchWidgets" target */,
+			);
+			path = ElyraBudgetWatchWidgets;
+			sourceTree = "<group>";
+		};
 		448718B8D10EC007D2CACA55 /* ElyraBudgetWatch */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = ElyraBudgetWatch;
@@ -128,6 +169,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BAFB7DF276034CEFD945D579 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -136,6 +184,7 @@
 			children = (
 				50A48CAF3022049E00A33848 /* ElyraBudget */,
 				448718B8D10EC007D2CACA55 /* ElyraBudgetWatch */,
+				266537FF6E13DDFD645DDC62 /* ElyraBudgetWatchWidgets */,
 				50A48CC1302204A000A33848 /* ElyraBudgetTests */,
 				50A48CCB302204A000A33848 /* ElyraBudgetUITests */,
 				50A48CAE3022049E00A33848 /* Products */,
@@ -150,6 +199,7 @@
 				50A48CBE302204A000A33848 /* ElyraBudgetTests.xctest */,
 				50A48CC8302204A000A33848 /* ElyraBudgetUITests.xctest */,
 				2DA34846CF874A8EE8987798 /* ElyraBudgetWatch.app */,
+				2FC62A703887D6405D581FDB /* ElyraBudgetWatchWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -160,6 +210,7 @@
 				9A6FB678F0144D572E721DFC /* WatchSnapshot.swift */,
 				7EE61D54C0CA71BD3CDF2A16 /* WatchExpense.swift */,
 				0106A0E1A38202FA08A9011E /* WatchMessages.swift */,
+				FE71A1DE8D5AC327A4BD4D1B /* WatchSharedStore.swift */,
 			);
 			name = WatchShared;
 			sourceTree = "<group>";
@@ -245,10 +296,12 @@
 				9B8C0193A0F5484CB424566A /* Sources */,
 				1EE051DBF3A4FC99B3E011D0 /* Frameworks */,
 				62F21867FEB4653F109E3C50 /* Resources */,
+				318B38925BA24CF51F81AB25 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				5D77B743FA04A19661A66B64 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				448718B8D10EC007D2CACA55 /* ElyraBudgetWatch */,
@@ -257,6 +310,26 @@
 			productName = ElyraBudgetWatch;
 			productReference = 2DA34846CF874A8EE8987798 /* ElyraBudgetWatch.app */;
 			productType = "com.apple.product-type.application";
+		};
+		F38EB5EB2A899D91970EDB25 /* ElyraBudgetWatchWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 581F1C0DAA771875A3F06A62 /* Build configuration list for PBXNativeTarget "ElyraBudgetWatchWidgets" */;
+			buildPhases = (
+				C56DF79D5AFA5CDAD0F14A9A /* Sources */,
+				BAFB7DF276034CEFD945D579 /* Frameworks */,
+				245BB34D7F5E0EF6C928C7C9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				266537FF6E13DDFD645DDC62 /* ElyraBudgetWatchWidgets */,
+			);
+			name = ElyraBudgetWatchWidgets;
+			productName = ElyraBudgetWatchWidgets;
+			productReference = 2FC62A703887D6405D581FDB /* ElyraBudgetWatchWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -302,11 +375,19 @@
 				50A48CBD302204A000A33848 /* ElyraBudgetTests */,
 				50A48CC7302204A000A33848 /* ElyraBudgetUITests */,
 				B6A1962B777F1E4C4BB184C0 /* ElyraBudgetWatch */,
+				F38EB5EB2A899D91970EDB25 /* ElyraBudgetWatchWidgets */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		245BB34D7F5E0EF6C928C7C9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		50A48CAB3022049E00A33848 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -366,6 +447,18 @@
 				0605FE1A377717C99FED836A /* WatchSnapshot.swift in Sources */,
 				F97DBDE71B6826FAD600A9A2 /* WatchExpense.swift in Sources */,
 				D9A1E04B5FF3D3BF220C2B88 /* WatchMessages.swift in Sources */,
+				FFC01FE487C26EF262D691A3 /* WatchSharedStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C56DF79D5AFA5CDAD0F14A9A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				783018A07CA60D0C4BA0CDC4 /* WatchSnapshot.swift in Sources */,
+				21B20E0F6210D224A8A7B96D /* WatchExpense.swift in Sources */,
+				AF51EBEE1D49ACBED5F0D23B /* WatchMessages.swift in Sources */,
+				EEAFDFFFEFE39F5000786537 /* WatchSharedStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -388,6 +481,12 @@
 			target = 50A48CAC3022049E00A33848 /* ElyraBudget */;
 			targetProxy = 50A48CC9302204A000A33848 /* PBXContainerItemProxy */;
 		};
+		5D77B743FA04A19661A66B64 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = ElyraBudgetWatchWidgets;
+			target = F38EB5EB2A899D91970EDB25 /* ElyraBudgetWatchWidgets */;
+			targetProxy = 44E131BCFE533857F99F56B9 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -396,6 +495,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = ElyraBudgetWatch/ElyraBudgetWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1.6.2;
 				DEVELOPMENT_TEAM = N56UYFA4DD;
@@ -782,6 +882,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = ElyraBudgetWatch/ElyraBudgetWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1.6.2;
 				DEVELOPMENT_TEAM = N56UYFA4DD;
@@ -809,6 +910,68 @@
 				WATCHOS_DEPLOYMENT_TARGET = 11.0;
 			};
 			name = TestFlight;
+		};
+		6D98D90567D289CD666FB280 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = ElyraBudgetWatchWidgets/ElyraBudgetWatchWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1.6.2;
+				DEVELOPMENT_TEAM = N56UYFA4DD;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ElyraBudgetWatchWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Elyra Budget Dev";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.6.2;
+				PRODUCT_BUNDLE_IDENTIFIER = de.pasukistudio.elyrabudget.dev.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+		6ED2F7DBD52AFCDA5977515F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = ElyraBudgetWatchWidgets/ElyraBudgetWatchWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1.6.2;
+				DEVELOPMENT_TEAM = N56UYFA4DD;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ElyraBudgetWatchWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Elyra Budget";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.6.2;
+				PRODUCT_BUNDLE_IDENTIFIER = de.pasukistudio.elyrabudget.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Release;
 		};
 		70A48CD3302204A000A33848 /* TestFlight */ = {
 			isa = XCBuildConfiguration;
@@ -879,6 +1042,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = ElyraBudgetWatch/ElyraBudgetWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1.6.2;
 				DEVELOPMENT_TEAM = N56UYFA4DD;
@@ -906,6 +1070,37 @@
 				WATCHOS_DEPLOYMENT_TARGET = 11.0;
 			};
 			name = Debug;
+		};
+		A484426AAFEAA5FCB0C406F2 /* TestFlight */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = ElyraBudgetWatchWidgets/ElyraBudgetWatchWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1.6.2;
+				DEVELOPMENT_TEAM = N56UYFA4DD;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ElyraBudgetWatchWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Elyra Budget";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.6.2;
+				PRODUCT_BUNDLE_IDENTIFIER = de.pasukistudio.elyrabudget.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = TestFlight;
 		};
 /* End XCBuildConfiguration section */
 
@@ -946,6 +1141,16 @@
 				50A48CDA302204A000A33848 /* Debug */,
 				50A48CDB302204A000A33848 /* Release */,
 				50B1A308303F70FB0017240F /* TestFlight */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		581F1C0DAA771875A3F06A62 /* Build configuration list for PBXNativeTarget "ElyraBudgetWatchWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6ED2F7DBD52AFCDA5977515F /* Release */,
+				6D98D90567D289CD666FB280 /* Debug */,
+				A484426AAFEAA5FCB0C406F2 /* TestFlight */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
