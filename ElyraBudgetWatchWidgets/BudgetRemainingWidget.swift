@@ -6,107 +6,66 @@ struct BudgetEntry: TimelineEntry {
     let content: WatchComplicationContent
 }
 
-/// Gemeinsames beider Komplikationen: welcher Stand, welches Beispiel.
-private enum BudgetEntries {
-    static func current(areaID: UUID? = nil) -> BudgetEntry {
+struct BudgetProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> BudgetEntry {
+        Self.sample
+    }
+
+    func snapshot(for configuration: BudgetAreaIntent, in context: Context) async -> BudgetEntry {
+        let entry = currentEntry(for: configuration)
+        // In der Auswahl die eigenen Zahlen zeigen, damit sich die Bereiche
+        // unterscheiden; ohne Stand ein Beispiel.
+        if context.isPreview, entry.content.state != .budget {
+            return Self.sample
+        }
+        return entry
+    }
+
+    /// Die Uhr-App stößt die Aktualisierung an, sobald ein neuer Stand vom
+    /// Telefon kommt. Zur Sicherheit fragt das System nach einer Stunde noch einmal.
+    func timeline(for configuration: BudgetAreaIntent, in context: Context) async -> Timeline<BudgetEntry> {
+        let entry = currentEntry(for: configuration)
+        return Timeline(entries: [entry], policy: .after(entry.date.addingTimeInterval(3600)))
+    }
+
+    /// Die Einträge in der Auswahl der Komplikation: erst die Voreinstellung,
+    /// dann jeder Bereich.
+    func recommendations() -> [AppIntentRecommendation<BudgetAreaIntent>] {
+        let standard = AppIntentRecommendation(intent: BudgetAreaIntent(), description: "Wie in der Uhr-App")
+        return [standard] + BudgetAreaQuery.areas().map { area in
+            AppIntentRecommendation(intent: BudgetAreaIntent(area: area), description: area.name)
+        }
+    }
+
+    private func currentEntry(for configuration: BudgetAreaIntent) -> BudgetEntry {
         BudgetEntry(date: Date(), content: WatchComplicationContent(
-            snapshot: WatchSharedStore().load(), areaID: areaID
+            snapshot: WatchSharedStore().load(), areaID: configuration.area?.id
         ))
     }
 
-    /// In der Auswahl die eigenen Zahlen zeigen, damit sich die Bereiche
-    /// unterscheiden; ohne Stand ein Beispiel.
-    static func preview(areaID: UUID? = nil) -> BudgetEntry {
-        let entry = current(areaID: areaID)
-        return entry.content.state == .budget ? entry : sample
-    }
-
-    static var sample: BudgetEntry {
+    private static var sample: BudgetEntry {
         BudgetEntry(date: Date(), content: WatchComplicationContent(snapshot: WatchSnapshot(
             generatedAt: Date(), currencyCode: "EUR", hasPro: true, areaName: "Haushalt",
             limit: 2600, spent: 1406.35, remaining: 1193.65, status: .green
         )))
     }
-
-    /// Die Uhr-App stößt die Aktualisierung an, sobald ein neuer Stand vom
-    /// Telefon kommt. Zur Sicherheit fragt das System nach einer Stunde noch einmal.
-    static func timeline(_ entry: BudgetEntry) -> Timeline<BudgetEntry> {
-        Timeline(entries: [entry], policy: .after(entry.date.addingTimeInterval(3600)))
-    }
-}
-
-/// Folgt dem Bereich der Uhr-App.
-struct BudgetProvider: TimelineProvider {
-    func placeholder(in context: Context) -> BudgetEntry {
-        BudgetEntries.sample
-    }
-
-    func getSnapshot(in context: Context, completion: @escaping (BudgetEntry) -> Void) {
-        completion(context.isPreview ? BudgetEntries.preview() : BudgetEntries.current())
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<BudgetEntry>) -> Void) {
-        completion(BudgetEntries.timeline(BudgetEntries.current()))
-    }
-}
-
-/// Zeigt fest einen Bereich.
-struct BudgetAreaProvider: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> BudgetEntry {
-        BudgetEntries.sample
-    }
-
-    func snapshot(for configuration: BudgetAreaIntent, in context: Context) async -> BudgetEntry {
-        context.isPreview
-            ? BudgetEntries.preview(areaID: configuration.area?.id)
-            : BudgetEntries.current(areaID: configuration.area?.id)
-    }
-
-    func timeline(for configuration: BudgetAreaIntent, in context: Context) async -> Timeline<BudgetEntry> {
-        BudgetEntries.timeline(BudgetEntries.current(areaID: configuration.area?.id))
-    }
-
-    /// Ein Eintrag je Bereich in der Auswahl der Komplikation.
-    func recommendations() -> [AppIntentRecommendation<BudgetAreaIntent>] {
-        BudgetAreaQuery.areas().map { area in
-            AppIntentRecommendation(intent: BudgetAreaIntent(area: area), description: area.name)
-        }
-    }
 }
 
 struct BudgetRemainingWidget: Widget {
     var body: some WidgetConfiguration {
-        // `kind` und Art der Konfiguration bleiben, wie sie sind: sonst
-        // nimmt das System schon platzierte Komplikationen vom Zifferblatt.
-        StaticConfiguration(kind: "BudgetRemaining", provider: BudgetProvider()) { entry in
-            BudgetComplicationView(content: entry.content)
-                .containerBackground(.fill.tertiary, for: .widget)
-        }
-        .configurationDisplayName("Wie in der Uhr-App")
-        .description("Zeigt, wie viel von deinem Monatsbudget übrig ist.")
-        .supportedFamilies(BudgetComplicationView.families)
-    }
-}
-
-struct BudgetAreaWidget: Widget {
-    var body: some WidgetConfiguration {
         AppIntentConfiguration(
-            kind: "BudgetRemainingArea", intent: BudgetAreaIntent.self, provider: BudgetAreaProvider()
+            kind: "BudgetRemaining", intent: BudgetAreaIntent.self, provider: BudgetProvider()
         ) { entry in
             BudgetComplicationView(content: entry.content)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
-        .configurationDisplayName("Fester Bereich")
-        .description("Zeigt den Rest im Monat für einen bestimmten Bereich.")
-        .supportedFamilies(BudgetComplicationView.families)
+        .configurationDisplayName("Rest im Monat")
+        .description("Zeigt, wie viel von deinem Monatsbudget übrig ist.")
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])
     }
 }
 
 struct BudgetComplicationView: View {
-    static let families: [WidgetFamily] = [
-        .accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner
-    ]
-
     @Environment(\.widgetFamily) private var family
     let content: WatchComplicationContent
 

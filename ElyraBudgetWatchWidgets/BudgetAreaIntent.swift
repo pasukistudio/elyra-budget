@@ -1,8 +1,7 @@
 import AppIntents
 import WidgetKit
 
-/// Welchen Bereich die Komplikation „Fester Bereich" zeigt. Ohne Wahl folgt
-/// sie der Uhr-App.
+/// Welchen Bereich eine Komplikation zeigt. Ohne Wahl folgt sie der Uhr-App.
 struct BudgetAreaIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Bereich"
     static let isDiscoverable = false
