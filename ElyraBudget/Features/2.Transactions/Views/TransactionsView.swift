@@ -228,6 +228,11 @@ struct TransactionsView: View {
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
                 #endif
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Fertig") { exportFile = nil }
+                    }
+                }
             }
         }
         .alert("Export nicht möglich", isPresented: Binding(
