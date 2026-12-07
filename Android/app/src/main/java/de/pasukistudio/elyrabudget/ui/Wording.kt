@@ -94,6 +94,9 @@ internal object AccountDialogs {
     const val SIGN_OUT_CONFIRM = "Abmelden"
     const val SIGN_OUT_MESSAGE = "Deine Daten bleiben auf diesem Gerät. Bis du dich wieder anmeldest, wird nichts abgeglichen."
 
+    /** Wie iOS: die Einleitung für Abgemeldete. */
+    const val SIGNED_OUT_INTRO = "Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert, auf deinen Geräten abgeglichen, und du kannst Budgetbereiche mit anderen teilen."
+
     const val DELETE_TITLE = "Konto wirklich löschen?"
     const val DELETE_CONFIRM = "Konto löschen"
     /** Wie iOS, ohne den Satz zu Apple (hier gibt es keine Anmeldung mit Apple). */

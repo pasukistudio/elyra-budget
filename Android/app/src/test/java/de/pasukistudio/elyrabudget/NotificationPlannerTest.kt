@@ -487,10 +487,8 @@ class NotificationPlannerTest {
     @Test fun defaultsMatchIos() {
         val d = NotifyConfig()
         assertEquals(listOf(true, false, true, true, true, false, false, true, false, false, false), d.toggles)
-        assertEquals("5 aktiv", d.summary)
-        // Ohne Konto zählen die Abgleich-Schalter nicht mit (wie die 4 auf iOS).
-        assertEquals("4 aktiv", d.summaryFor(signedIn = false))
-        assertEquals("5 aktiv", d.summaryFor(signedIn = true))
+        // Die Abgleich-Schalter zählen nie mit (wie die 4 auf iOS), angemeldet oder nicht.
+        assertEquals("4 aktiv", d.summary)
         assertEquals("Aus", NotifyConfig(false, false, false, false, false, false, false, false, false, false, false).summary)
         assertTrue(d.quietEnabled)
         assertEquals(22, d.quietStart)

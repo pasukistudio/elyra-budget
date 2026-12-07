@@ -69,8 +69,7 @@ fun NotificationSettingsRow(vm: AppViewModel, onClick: () -> Unit) {
     ) {
         androidx.compose.material3.Icon(Icons.Filled.NotificationsActive, null, tint = MaterialTheme.colorScheme.primary)
         Text("Benachrichtigungen", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        val signedIn by vm.session.collectAsState()
-        Text(config.summaryFor(signedIn != null), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(config.summary, color = MaterialTheme.colorScheme.onSurfaceVariant)
         androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
     }
 }
