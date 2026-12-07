@@ -88,13 +88,17 @@ struct AccountRestoreView: View {
         messages = []
         do {
             let store = SyncStateStore(user: try await BackendClient.shared.auth.session.user.id)
-            let outcome = try await AccountRestore.run(
-                context: modelContext,
-                backend: SupabaseSyncBackend(),
-                loadState: store.load,
-                saveState: store.save,
-                defaults: .standard
-            )
+            // No other sync may write the memory while the data comes.
+            var outcome = AccountRestore.Outcome.empty
+            try await SyncCoordinator.shared.exclusively {
+                outcome = try await AccountRestore.run(
+                    context: modelContext,
+                    backend: SupabaseSyncBackend(),
+                    loadState: store.load,
+                    saveState: store.save,
+                    defaults: .standard
+                )
+            }
             switch outcome {
             case .restored: break
             case .empty: messages = ["In diesem Konto liegen keine Daten. Du kannst unten neu anfangen."]
