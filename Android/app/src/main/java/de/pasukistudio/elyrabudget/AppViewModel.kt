@@ -111,6 +111,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             if (auth.session == null) {
                 repo.ensureDefaultHousehold()
+                repo.ensureAtLeastOneActiveHousehold()
                 repo.runAutomations()
             } else {
                 syncNow(initial = true)
@@ -181,6 +182,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // Neue Buchungen entstehen erst mit dem Stand des Servers, sonst doppelt.
                 if (repo.runAutomations() > 0) report = engine.sync()
                 repo.ensureDefaultHousehold()
+                repo.ensureAtLeastOneActiveHousehold()
                 pruneReceipts()
                 if (report.problems.isEmpty()) {
                     de.pasukistudio.elyrabudget.notify.Notifier.syncRecovered()

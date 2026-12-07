@@ -77,6 +77,14 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         return id
     }
 
+    /** Wie iOS `ensureAtLeastOneActiveGroup`: Sind alle Bereiche archiviert, ist der erste wieder aktiv. */
+    fun ensureAtLeastOneActiveHousehold() {
+        val households = snapshot().households
+        if (households.isEmpty() || households.any { !it.isArchived }) return
+        val row = store.get(Table.HOUSEHOLDS, households.first().id) ?: return
+        store.put(Table.HOUSEHOLDS, row + ("is_archived" to F.b(false)))
+    }
+
     fun archiveHousehold(id: String, archived: Boolean) {
         val old = store.get(Table.HOUSEHOLDS, id) ?: return
         if (Household.of(old).isPersonal) return
