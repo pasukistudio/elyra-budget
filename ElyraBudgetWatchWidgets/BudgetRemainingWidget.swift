@@ -28,11 +28,15 @@ struct BudgetProvider: AppIntentTimelineProvider {
         return Timeline(entries: [entry], policy: .after(entry.date.addingTimeInterval(3600)))
     }
 
-    /// Die Einträge in der Auswahl der Komplikation: erst die Voreinstellung,
-    /// dann jeder Bereich.
+    /// Die Einträge in der Auswahl der Komplikation: je Bereich einer.
     func recommendations() -> [AppIntentRecommendation<BudgetAreaIntent>] {
-        let standard = AppIntentRecommendation(intent: BudgetAreaIntent(), description: "Wie in der Uhr-App")
-        return [standard] + BudgetAreaQuery.areas().map { area in
+        let areas = BudgetAreaQuery.areas()
+        // Ohne Eintrag fehlte die Komplikation in der Auswahl, solange noch
+        // kein Stand vom Telefon da ist.
+        guard !areas.isEmpty else {
+            return [AppIntentRecommendation(intent: BudgetAreaIntent(), description: "Rest im Monat")]
+        }
+        return areas.map { area in
             AppIntentRecommendation(intent: BudgetAreaIntent(area: area), description: area.name)
         }
     }

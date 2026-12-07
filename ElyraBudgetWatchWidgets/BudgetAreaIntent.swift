@@ -1,7 +1,7 @@
 import AppIntents
 import WidgetKit
 
-/// Welchen Bereich eine Komplikation zeigt. Ohne Wahl folgt sie der Uhr-App.
+/// Welchen Bereich eine Komplikation zeigt. Ohne Wahl den ersten.
 struct BudgetAreaIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Bereich"
     static let isDiscoverable = false
@@ -35,11 +35,12 @@ nonisolated struct BudgetAreaQuery: EntityQuery {
     }
 
     /// Eine unbekannte ID bleibt erhalten (Pro pausiert, Sicherung noch nicht
-    /// eingespielt). Angezeigt wird dann der Bereich der Uhr-App.
+    /// eingespielt). Angezeigt wird dann der erste Bereich.
     func entities(for identifiers: [UUID]) async throws -> [BudgetAreaEntity] {
         let known = Self.areas()
         return identifiers.map { id in
-            known.first { $0.id == id } ?? BudgetAreaEntity(id: id, name: "Wie in der Uhr-App")
+            known.first { $0.id == id }
+                ?? BudgetAreaEntity(id: id, name: known.first?.name ?? "Rest im Monat")
         }
     }
 
