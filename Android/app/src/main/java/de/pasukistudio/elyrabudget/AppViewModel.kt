@@ -1,5 +1,11 @@
 package de.pasukistudio.elyrabudget
 
+import de.pasukistudio.elyrabudget.sync.Backend
+import de.pasukistudio.elyrabudget.sync.LiveChanges
+import de.pasukistudio.elyrabudget.sync.RealtimeProtocol
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.CancellationException
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
@@ -45,6 +51,8 @@ import java.time.YearMonth
 /** Wie iOS `LiveSync`: kurz nach einer Änderung und sonst in diesem Abstand. */
 private const val SYNC_SETTLE_MS = 800L
 private const val SYNC_INTERVAL_MS = 15_000L
+/** Wartezeit, bevor der Live-Kanal neu aufgebaut wird. */
+private const val LIVE_RETRY_MS = 10_000L
 
 /** Was die Oberfläche über den Abgleich anzeigt. */
 data class SyncStatus(
@@ -129,11 +137,49 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // Das Intervall läuft nur, solange die App zu sehen ist; im Hintergrund kostet es sonst Akku.
         viewModelScope.launch {
             visible.collectLatest { active ->
-                while (active) {
-                    delay(SYNC_INTERVAL_MS)
-                    if (auth.session != null && settings.autoSync) syncNow()
+                if (!active) return@collectLatest
+                coroutineScope {
+                    launch { listenForServerChanges() }
+                    // Deckt verpasste Meldungen und einen nicht erreichbaren Live-Kanal ab.
+                    while (true) {
+                        delay(SYNC_INTERVAL_MS)
+                        if (auth.session != null && settings.autoSync) syncNow()
+                    }
                 }
             }
+        }
+    }
+
+    private val liveChanges by lazy {
+        LiveChanges(AuthService.defaultClient(), RealtimeProtocol.url(Backend.URL, Backend.KEY))
+    }
+
+    /** Gleicht kurz nach einer Meldung des Servers ab, solange angemeldet und „Automatisch abgleichen“ an ist. */
+    private suspend fun listenForServerChanges() = coroutineScope {
+        val signals = Channel<Unit>(Channel.CONFLATED)
+        launch {
+            for (signal in signals) {
+                // Mehrere Meldungen hintereinander werden ein Abgleich.
+                delay(SYNC_SETTLE_MS)
+                if (auth.session != null && settings.autoSync) syncNow()
+            }
+        }
+        while (true) {
+            val user = auth.session?.userId
+            if (user != null && settings.autoSync) {
+                try {
+                    liveChanges.listen(
+                        token = { auth.accessToken() },
+                        wanted = { auth.session?.userId == user && settings.autoSync },
+                        changed = { signals.trySend(Unit) },
+                    )
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    android.util.Log.w("LiveSync", "Live-Abgleich nicht verfügbar", error)
+                }
+            }
+            delay(LIVE_RETRY_MS)
         }
     }
 
