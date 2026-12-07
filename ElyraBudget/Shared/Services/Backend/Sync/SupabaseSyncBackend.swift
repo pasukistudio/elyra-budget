@@ -27,15 +27,20 @@ struct SupabaseSyncBackend: SyncBackend {
     func rows(_ table: SyncTable, household: UUID, after: Int, upTo: Int) async throws -> [SyncRow] {
         var result: [SyncRow] = []
         while true {
-            let page: [SyncRow] = try await client.from(table.rawValue)
-                .select()
-                .eq(table.householdColumn, value: SyncFormat.key(household))
-                .gt("change_seq", value: after)
-                .lte("change_seq", value: upTo)
-                .order("change_seq")
-                .range(from: result.count, to: result.count + pageSize - 1)
-                .execute()
-                .value
+            let page: [SyncRow]
+            do {
+                page = try await client.from(table.rawValue)
+                    .select()
+                    .eq(table.householdColumn, value: SyncFormat.key(household))
+                    .gt("change_seq", value: after)
+                    .lte("change_seq", value: upTo)
+                    .order("change_seq")
+                    .range(from: result.count, to: result.count + pageSize - 1)
+                    .execute()
+                    .value
+            } catch let error as PostgrestError where Self.lacksTable(error) {
+                throw SyncError.tableMissing
+            }
             result += page
             if page.count < pageSize { return result }
         }
@@ -56,9 +61,18 @@ struct SupabaseSyncBackend: SyncBackend {
     }
 
     func upsert(_ rows: [SyncRow], into table: SyncTable) async throws {
-        try await client.from(table.rawValue)
-            .upsert(rows, returning: .minimal)
-            .execute()
+        do {
+            try await client.from(table.rawValue)
+                .upsert(rows, returning: .minimal)
+                .execute()
+        } catch let error as PostgrestError where Self.lacksTable(error) {
+            throw SyncError.tableMissing
+        }
+    }
+
+    /// The table is not there yet (or the server has not noticed it).
+    private static func lacksTable(_ error: PostgrestError) -> Bool {
+        error.code == "42P01" || error.code == "PGRST205"
     }
 
     func versions(of ids: [String], in table: SyncTable) async throws -> [String: String] {

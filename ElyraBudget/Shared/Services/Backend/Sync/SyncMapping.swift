@@ -49,7 +49,8 @@ struct SyncMapping {
         ])
 
         let budgetIDs = Set((group.budgets ?? []).map(\.id))
-        let fixedCostIDs = Set((group.fixedCosts ?? []).map(\.id))
+        // A savings goal can only point to a fixed cost, not to a plan.
+        let fixedCostIDs = Set((group.fixedCosts ?? []).filter { !$0.isInstallment }.map(\.id))
         /// A reference into another household would be rejected by the server.
         func budgetRef(_ budget: Budget?) -> SyncValue {
             F.value(budget.map(\.id).flatMap { budgetIDs.contains($0) ? $0 : nil })
@@ -67,7 +68,7 @@ struct SyncMapping {
             ])
         }
         for cost in group.fixedCosts ?? [] {
-            add(.fixedCosts, cost.id, [
+            var row: SyncRow = [
                 "budget_id": budgetRef(cost.budget),
                 "title": .string(cost.title),
                 "amount": .number(cost.amount),
@@ -82,7 +83,15 @@ struct SyncMapping {
                 "pause_until": F.day(cost.pauseUntil),
                 "note": .string(cost.note),
                 "skipped_occurrences": .string(cost.skippedOccurrences)
-            ])
+            ]
+            if let total = cost.installmentTotal {
+                row["total_amount"] = .number(total)
+                row["paid_before_amount"] = .number(cost.installmentPaidBeforeAmount)
+                row["paid_before_count"] = .int(cost.installmentPaidBeforeCount)
+                add(.installmentPlans, cost.id, row)
+            } else {
+                add(.fixedCosts, cost.id, row)
+            }
         }
         for goal in group.savingsGoals ?? [] {
             add(.savingsGoals, goal.id, [
@@ -231,7 +240,7 @@ struct SyncMapping {
             value.includesFixedCosts = row.bool("includes_fixed_costs") ?? true
             value.sortOrder = row.int("sort_order") ?? 0
             value.isArchived = row.bool("is_archived") ?? false
-        case .fixedCosts:
+        case .fixedCosts, .installmentPlans:
             let value = try fixedCost(id) ?? insert(FixedCost()) { $0.id = id }
             value.group = owner
             value.budget = try budget(row.uuid("budget_id"))
@@ -248,6 +257,11 @@ struct SyncMapping {
             value.pauseUntil = F.date(fromDay: row.string("pause_until"))
             value.note = row.string("note") ?? ""
             value.skippedOccurrences = row.string("skipped_occurrences") ?? ""
+            if table == .installmentPlans {
+                value.installmentTotal = row.decimal("total_amount") ?? 0
+                value.installmentPaidBeforeAmount = row.decimal("paid_before_amount") ?? 0
+                value.installmentPaidBeforeCount = row.int("paid_before_count") ?? 0
+            }
         case .savingsGoals:
             let value = try goal(id) ?? insert(SavingsGoal()) { $0.id = id }
             value.group = owner
@@ -322,6 +336,23 @@ struct SyncMapping {
         return model
     }
 
+    /// The plan and date of an automatically booked rate. An app that does not
+    /// know plans deletes the booking without noting the date as skipped.
+    func automaticRate(rowKey: String) throws -> (plan: UUID, date: Date)? {
+        guard let id = UUID(uuidString: rowKey), let item = try transaction(id),
+              item.fixedCostBookingAutomatic == true,
+              let date = item.fixedCostOccurrenceDate,
+              let plan = try fixedCost(item.fixedCostID), plan.isInstallment else { return nil }
+        return (plan.id, date)
+    }
+
+    /// Keeps a deleted rate from being booked again.
+    func skip(_ date: Date, inPlan id: UUID) throws {
+        guard let plan = try fixedCost(id),
+              !SkippedOccurrences.contains(date, in: plan.skippedOccurrences) else { return }
+        plan.skippedOccurrences = SkippedOccurrences.adding(date, to: plan.skippedOccurrences)
+    }
+
     /// Removes the local copy of a row another device deleted.
     func delete(rowKey: String, table: SyncTable, household: UUID) throws {
         guard let id = UUID(uuidString: rowKey) else { return }
@@ -330,7 +361,11 @@ struct SyncMapping {
             // Never remove a whole area automatically.
             return
         case .budgets: if let value = try budget(id) { context.delete(value) }
-        case .fixedCosts: if let value = try fixedCost(id) { context.delete(value) }
+        // Each table only removes its own kind.
+        case .fixedCosts:
+            if let value = try fixedCost(id), !value.isInstallment { context.delete(value) }
+        case .installmentPlans:
+            if let value = try fixedCost(id), value.isInstallment { context.delete(value) }
         case .savingsGoals: if let value = try goal(id) { context.delete(value) }
         case .transactions: if let value = try transaction(id) { context.delete(value) }
         case .contributions: if let value = try contribution(id) { context.delete(value) }
