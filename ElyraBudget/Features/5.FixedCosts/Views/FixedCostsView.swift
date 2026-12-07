@@ -51,8 +51,8 @@ struct FixedCostsView: View {
     }
 
     private var visibleFixedCosts: [FixedCost] {
-        guard let selectedGroup else { return fixedCosts }
-        return fixedCosts.filter { $0.group === selectedGroup }
+        let costs = selectedGroup.map { group in fixedCosts.filter { $0.group === group } } ?? fixedCosts
+        return FixedCost.inDisplayOrder(costs)
     }
 
     private var visibleBudgets: [Budget] {
