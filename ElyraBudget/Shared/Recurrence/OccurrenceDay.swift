@@ -12,7 +12,7 @@ import Foundation
 /// to the east lands there and is already correct) and dates with minutes
 /// (an edited booking time). Keys, and the IDs derived from them, do not
 /// change for any of these.
-enum OccurrenceDay {
+nonisolated enum OccurrenceDay {
     /// Midnight of the day a stored occurrence or anchor belongs to, in the
     /// given calendar. For dates created in this zone this is `startOfDay`.
     static func start(of date: Date, calendar: Calendar) -> Date {

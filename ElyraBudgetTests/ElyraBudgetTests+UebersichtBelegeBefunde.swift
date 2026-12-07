@@ -45,7 +45,7 @@ extension ElyraBudgetTests {
     // MARK: - G2 Belegnamen
 
     /// Every form the app has written: file import, camera, old test data.
-    private static let oldReceiptNames = [
+    private nonisolated static let oldReceiptNames = [
         "3F2504E0-4F89-11D3-9A0C-0305E82C3301-Rechnung März.pdf",
         "3F2504E0-4F89-11D3-9A0C-0305E82C3301-Beleg-2026-08-16.jpg",
         "3F2504E0-4F89-11D3-9A0C-0305E82C3301-Kassenbon (1).PNG",

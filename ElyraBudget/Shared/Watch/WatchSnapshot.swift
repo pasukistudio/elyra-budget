@@ -5,7 +5,7 @@ import Foundation
 /// Watch-Target liegen kann. Beträge stehen im JSON als Text ("12.50"),
 /// damit nichts durch Gleitkommazahlen ungenau wird und die Android-Uhr
 /// später dieselben Felder lesen kann.
-struct WatchSnapshot: Codable, Equatable {
+nonisolated struct WatchSnapshot: Codable, Equatable {
     static let currentVersion = 1
 
     /// Statuswerte der Monatsanzeige, gleiche Namen wie `MonthlyBudgetStatus`.
@@ -133,7 +133,7 @@ struct WatchSnapshot: Codable, Equatable {
     }
 }
 
-extension WatchSnapshot.BudgetLine {
+nonisolated extension WatchSnapshot.BudgetLine {
     enum CodingKeys: String, CodingKey {
         case id, name, iconName, colorHex, limit, spent, remaining
     }
@@ -163,7 +163,7 @@ extension WatchSnapshot.BudgetLine {
 
 // MARK: - Dezimalzahlen als Text
 
-extension KeyedDecodingContainer {
+nonisolated extension KeyedDecodingContainer {
     func decodeDecimal(_ key: Key) throws -> Decimal {
         let text = try decode(String.self, forKey: key)
         guard let value = Decimal(string: text, locale: Locale(identifier: "en_US_POSIX")) else {
@@ -175,13 +175,13 @@ extension KeyedDecodingContainer {
     }
 }
 
-extension KeyedEncodingContainer {
+nonisolated extension KeyedEncodingContainer {
     mutating func encodeDecimal(_ value: Decimal, forKey key: Key) throws {
         try encode(WatchDecimalText.string(from: value), forKey: key)
     }
 }
 
-enum WatchDecimalText {
+nonisolated enum WatchDecimalText {
     static func string(from value: Decimal) -> String {
         NSDecimalNumber(decimal: value).description(withLocale: Locale(identifier: "en_US_POSIX"))
     }

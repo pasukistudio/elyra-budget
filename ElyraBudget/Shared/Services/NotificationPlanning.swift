@@ -14,7 +14,7 @@ struct BudgetWarning: Equatable {
 
 /// Hours in which nothing should ring. A notification due in them waits for
 /// their end.
-struct QuietHours: Equatable {
+nonisolated struct QuietHours: Equatable {
     var isEnabled = true
     var start = 22
     var end = 7

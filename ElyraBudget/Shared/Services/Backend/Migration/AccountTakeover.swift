@@ -252,7 +252,7 @@ enum AccountTakeover {
 /// an area is copied into an account ("Daten übernehmen"). It lets the copy
 /// take its old IDs again when the device comes back to the account that holds
 /// the original.
-struct CopyOrigins {
+nonisolated struct CopyOrigins {
     let url: URL
 
     static var standard: CopyOrigins {
