@@ -83,6 +83,7 @@ struct FixedCostEditorView: View {
                     Section {
                         VStack(spacing: 0) {
                             TextField("Bezeichnung", text: $title)
+                                .autocorrectionDisabled()
                                 .padding(.horizontal, 17)
                                 .frame(minHeight: 56)
 

@@ -179,6 +179,7 @@ struct SavingsGoalEditorView: View {
     private var goalSection: some View {
         Section {
             TextField("Bezeichnung", text: $name)
+                .autocorrectionDisabled()
                 #if os(iOS)
                 .textInputAutocapitalization(.words)
                 #endif

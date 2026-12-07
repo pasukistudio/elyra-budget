@@ -58,6 +58,8 @@ struct BudgetGroupEditorView: View {
             Form {
                 Section {
                     TextField("Bezeichnung", text: $name)
+                        // A name is not prose: no word is swapped for another.
+                        .autocorrectionDisabled()
                         .disabled(keepsName)
                         .foregroundStyle(keepsName ? .secondary : .primary)
                 } header: {

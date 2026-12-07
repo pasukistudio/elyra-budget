@@ -394,6 +394,8 @@ extension ElyraBudgetTests {
         #expect(shared.message.contains("3 Buchungen") && shared.message.contains("Mitglieder (1)"))
         #expect(try #require(text(.owner(others: 0))).message.contains("Mitglieder") == false)
         #expect(try #require(text(.unknown)).message.contains("Im Konto ändert sich nichts"))
+        let signedOut = try #require(text(.signedOut))
+        #expect(signedOut.message.contains("3 Buchungen") && !signedOut.message.contains("Konto"))
         #expect(text(.member) == nil && text(.checking) == nil)
     }
 
