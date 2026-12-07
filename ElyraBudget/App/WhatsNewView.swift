@@ -4,7 +4,7 @@ import SwiftUI
 enum WhatsNew {
     /// The version the list below describes. Change both together; builds
     /// without anything new to tell keep it, so the page does not come back.
-    static let version = "1.6.2"
+    static let version = "1.6.3"
     static let seenKey = "elyraBudget.whatsNew.seenVersion"
 
     struct Item: Identifiable {
@@ -25,6 +25,11 @@ enum WhatsNew {
             systemImage: "applewatch",
             title: "Elyra Budget auf der Apple Watch",
             text: "Sieh den Rest deines Monatsbudgets und deine Budgets am Handgelenk und erfasse Ausgaben direkt von der Uhr. Die Uhr ist Teil von Elyra Budget Pro und braucht dein iPhone in der Nähe."
+        ),
+        Item(
+            systemImage: "gauge.with.dots.needle.33percent",
+            title: "Rest im Monat auf dem Zifferblatt",
+            text: "Die neue Komplikation zeigt auf der Apple Watch, wie viel von deinem Monatsbudget übrig ist. Sie gehört zu Elyra Budget Pro."
         )
     ]
 
