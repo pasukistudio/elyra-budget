@@ -226,9 +226,9 @@ final class AccountService {
     static func redeem(
         accept: () async throws -> UUID,
         memory: () async throws -> SyncStateStore,
-        coordinator: SyncCoordinator = .shared
+        coordinator: SyncCoordinator? = nil
     ) async throws {
-        try await coordinator.exclusively {
+        try await (coordinator ?? .shared).exclusively {
             let household = try await accept()
             let store = try await memory()
             var state = store.load()
@@ -240,12 +240,12 @@ final class AccountService {
     /// Runs `work` with no sync beside it: none running, none starting. A sync
     /// still running while the account goes could write its memory again.
     static func withoutSync(
-        coordinator: SyncCoordinator = .shared,
+        coordinator: SyncCoordinator? = nil,
         defaults: UserDefaults = .standard,
         _ work: () async throws -> Void
     ) async throws {
         try await AutomaticSyncPause.during(defaults) {
-            try await coordinator.exclusively(work)
+            try await (coordinator ?? .shared).exclusively(work)
         }
     }
 
