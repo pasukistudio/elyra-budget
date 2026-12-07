@@ -67,7 +67,19 @@ struct SupabaseSyncBackend: SyncBackend {
                 .execute()
         } catch let error as PostgrestError where Self.lacksTable(error) {
             throw SyncError.tableMissing
+        } catch let error as PostgrestError
+            where table == .budgets && Self.lacksColumn(SyncMapping.archiveDateColumn, error) {
+            // The server does not keep archive dates yet; the rest still goes.
+            try await upsert(rows.map { row in
+                var row = row
+                row[SyncMapping.archiveDateColumn] = nil
+                return row
+            }, into: table)
         }
+    }
+
+    private static func lacksColumn(_ column: String, _ error: PostgrestError) -> Bool {
+        error.code == "PGRST204" && error.message.contains("'\(column)'")
     }
 
     /// The table is not there yet (or the server has not noticed it).

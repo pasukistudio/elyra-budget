@@ -48,6 +48,9 @@ final class Budget {
 
     var sortOrder: Int = 0
     var isArchived: Bool = false
+    /// When it was archived. `nil` for active budgets, and for budgets that
+    /// were archived before this was recorded.
+    var archivedAt: Date?
 
     // MARK: - Zeitstempel
 
@@ -107,11 +110,12 @@ final class Budget {
     /// budget of its own and the budgets add up instead. An archived
     /// budget still counts up to the month it was archived in and in months
     /// with its bookings, so archiving does not change the status of the
-    /// past while its spending still counts there.
+    /// past while its spending still counts there. Without an archive date
+    /// the last change stands in for it.
     func countsTowardsLimit(in month: Date, calendar: Calendar = .current) -> Bool {
         guard isArchived else { return true }
         guard let monthInterval = calendar.dateInterval(of: .month, for: month) else { return false }
-        if monthInterval.start <= updatedAt { return true }
+        if monthInterval.start <= (archivedAt ?? updatedAt) { return true }
         return (transactions ?? []).contains { monthInterval.contains($0.date) }
     }
 }

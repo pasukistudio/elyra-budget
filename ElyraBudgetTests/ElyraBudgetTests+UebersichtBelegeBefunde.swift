@@ -339,13 +339,20 @@ extension ElyraBudgetTests {
         context.insert(Transaction(title: "Hotel", amount: 120, date: july, budget: budget))
 
         try SwiftDataBudgetRepository(modelContext: context).archive(budget)
-        budget.updatedAt = calendar.date(from: DateComponents(year: 2026, month: 4, day: 15))!
+        let april = calendar.date(from: DateComponents(year: 2026, month: 4, day: 15))!
+        budget.archivedAt = april
 
         #expect(budget.countsTowardsLimit(in: march))
-        #expect(budget.countsTowardsLimit(in: budget.updatedAt))
+        #expect(budget.countsTowardsLimit(in: april))
         #expect(!budget.countsTowardsLimit(in: may))
         // Bookings dated after the archiving still bring their limit along.
         #expect(budget.countsTowardsLimit(in: july))
+
+        // Archived before the date was recorded: the last change stands in.
+        budget.archivedAt = nil
+        budget.updatedAt = april
+        #expect(budget.countsTowardsLimit(in: april))
+        #expect(!budget.countsTowardsLimit(in: may))
 
         budget.isArchived = false
         #expect(budget.countsTowardsLimit(in: may))

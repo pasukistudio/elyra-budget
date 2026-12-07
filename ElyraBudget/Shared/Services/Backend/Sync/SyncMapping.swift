@@ -17,6 +17,8 @@ struct SyncMapping {
         )
     }
 
+    static let archiveDateColumn = "archived_at"
+
     // MARK: - Reading
 
     func groups() throws -> [BudgetGroup] {
@@ -57,7 +59,7 @@ struct SyncMapping {
         }
 
         for budget in group.budgets ?? [] {
-            add(.budgets, budget.id, [
+            var row: SyncRow = [
                 "name": .string(budget.name),
                 "icon_name": .string(budget.iconName),
                 "icon_color_hex": .string(budget.iconColorHex),
@@ -65,7 +67,13 @@ struct SyncMapping {
                 "includes_fixed_costs": .bool(budget.includesFixedCosts),
                 "sort_order": .int(budget.sortOrder),
                 "is_archived": .bool(budget.isArchived)
-            ])
+            ]
+            // Only sent when there is one, so a device that does not know the
+            // date never empties it. The server clears it on restoring.
+            if budget.isArchived, let archivedAt = budget.archivedAt {
+                row[SyncMapping.archiveDateColumn] = F.timestamp(archivedAt)
+            }
+            add(.budgets, budget.id, row)
         }
         for cost in group.fixedCosts ?? [] {
             var row: SyncRow = [
@@ -240,6 +248,11 @@ struct SyncMapping {
             value.includesFixedCosts = row.bool("includes_fixed_costs") ?? true
             value.sortOrder = row.int("sort_order") ?? 0
             value.isArchived = row.bool("is_archived") ?? false
+            if !value.isArchived {
+                value.archivedAt = nil
+            } else if let date = F.date(fromTimestamp: row.string(SyncMapping.archiveDateColumn)) {
+                value.archivedAt = date
+            }
         case .fixedCosts, .installmentPlans:
             let value = try fixedCost(id) ?? insert(FixedCost()) { $0.id = id }
             value.group = owner

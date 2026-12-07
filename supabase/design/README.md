@@ -92,6 +92,9 @@ Das ist beim Zusammenführen mit Konten zu beachten.
 
 ## Offen
 
+- `budget-archived-at.sql` (Archivdatum der Budgets) ist noch nicht ausgeführt;
+  vor Version 1.6.4 ausführen, danach `check-budget-archived-at.sql`.
+
 - E-Mail-Code: Die Vorlagen "Confirm sign up" und "Magic link or OTP" lassen
   sich erst mit eigenem SMTP-Versand ändern. Danach muss beide Vorlagen
   `{{ .Token }}` enthalten.

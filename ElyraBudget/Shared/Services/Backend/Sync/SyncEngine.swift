@@ -56,6 +56,9 @@ struct SyncState: Codable, Equatable {
         /// The installment plans were downloaded from the start. An area synced
         /// by an app without them has a cursor already past their rows.
         var hasPlans: Bool?
+        /// Set once the archive dates of budgets were downloaded, for the same
+        /// reason as `hasPlans`.
+        var hasArchiveDates: Bool?
     }
 
     var households: [String: Household] = [:]
@@ -552,12 +555,15 @@ struct SyncEngine {
         var known = state.households[key] ?? SyncState.Household()
         let upTo = try await backend.sequence(of: household)
         let lacksPlans = known.hasPlans != true
-        guard upTo > known.cursor || lacksPlans else { return }
+        let lacksArchiveDates = known.hasArchiveDates != true
+        guard upTo > known.cursor || lacksPlans || lacksArchiveDates else { return }
 
         var incoming: [SyncTable: [SyncRow]] = [:]
         var hasPlans = true
         for table in SyncTable.allCases {
-            let after = table == .installmentPlans && lacksPlans ? 0 : known.cursor
+            let fromStart = (table == .installmentPlans && lacksPlans)
+                || (table == .budgets && lacksArchiveDates)
+            let after = fromStart ? 0 : known.cursor
             do {
                 incoming[table] = try await backend.rows(table, household: household, after: after, upTo: upTo)
             } catch SyncError.tableMissing where table == .installmentPlans {
@@ -672,6 +678,8 @@ struct SyncEngine {
         }
         report.received += incoming.values.reduce(0) { $0 + $1.count }
         known.hasPlans = hasPlans
+        // Without the column on the server, ask again next time.
+        known.hasArchiveDates = (incoming[.budgets] ?? []).allSatisfy { $0[SyncMapping.archiveDateColumn] != nil }
         known.cursor = upTo
         state.households[key] = known
         try saveState(state)
