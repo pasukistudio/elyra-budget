@@ -27,6 +27,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
@@ -40,6 +41,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.time.YearMonth
+
+/** Wie iOS `LiveSync`: kurz nach einer Änderung und sonst in diesem Abstand. */
+private const val SYNC_SETTLE_MS = 800L
+private const val SYNC_INTERVAL_MS = 15_000L
 
 /** Was die Oberfläche über den Abgleich anzeigt. */
 data class SyncStatus(
@@ -116,16 +121,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 syncNow(initial = true)
             }
         }
-        // Nach jeder lokalen Änderung kurz warten, dann abgleichen.
-        store.version.drop(1).debounce(3_000).onEach {
+        // Nach jeder lokalen Änderung kurz warten, dann abgleichen (Takt wie iOS `LiveSync`).
+        store.version.drop(1).debounce(SYNC_SETTLE_MS).onEach {
             if (auth.session != null && settings.autoSync) syncNow() else noteChangesNow()
         }.launchIn(viewModelScope)
+        // Das Intervall läuft nur, solange die App zu sehen ist; im Hintergrund kostet es sonst Akku.
         viewModelScope.launch {
-            while (true) {
-                delay(60_000)
-                if (auth.session != null && settings.autoSync) syncNow()
+            visible.collectLatest { active ->
+                while (active) {
+                    delay(SYNC_INTERVAL_MS)
+                    if (auth.session != null && settings.autoSync) syncNow()
+                }
             }
         }
+    }
+
+    private val visible = MutableStateFlow(false)
+
+    /** Die App wird verlassen: wie iOS noch einmal hochladen. */
+    fun syncOnBackground() {
+        if (!started) return
+        visible.value = false
+        if (auth.session != null && settings.autoSync) viewModelScope.launch { syncNow() }
     }
 
     // MARK: - Abgleich
@@ -557,6 +574,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun syncOnForeground() {
         if (!started) return
+        visible.value = true
         de.pasukistudio.elyrabudget.notify.NotificationScheduler.onForeground()
         billing.start()
         viewModelScope.launch { syncNow() }
