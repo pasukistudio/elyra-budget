@@ -590,18 +590,33 @@ extension ElyraBudgetTests {
         #expect(try storeSnapshot(context).showing(areaID: second.id).remaining == 260)
     }
 
-    @Test func watchComplicationShowsOwnAreaOrFollowsWatchApp() throws {
-        let (context, _, second, _) = try twoAreaSetup()
-        let snapshot = try storeSnapshot(context)
-        // Die Uhr-App zeigt „Reise", so steht es im gemeinsamen Speicher.
-        let shared = snapshot.showing(areaID: second.id)
+    @Test func watchComplicationShowsOwnAreaOrTheFirstOne() throws {
+        let (context, first, second, _) = try twoAreaSetup()
+        // Am Telefon ist der zweite Bereich gewählt, das ändert nichts.
+        let snapshot = try WatchSyncService.makeSnapshot(
+            context: context, hasPro: true, persistedAreaID: second.id.uuidString,
+            now: watchDate(2026, 12, 10), calendar: watchCalendar
+        )
 
-        #expect(WatchComplicationContent(snapshot: shared, areaID: nil).areaName == "Reise")
-        #expect(WatchComplicationContent(snapshot: shared, areaID: snapshot.areas[0].id).areaName == "Privat")
-        // Gelöschter Bereich: wieder wie in der Uhr-App.
-        #expect(WatchComplicationContent(snapshot: shared, areaID: UUID()).areaName == "Reise")
+        #expect(WatchComplicationContent(snapshot: snapshot, areaID: second.id).areaName == "Reise")
+        #expect(WatchComplicationContent(snapshot: snapshot, areaID: first.id).areaName == "Privat")
+        // Ohne Wahl und bei unbekanntem Bereich: der erste.
+        #expect(WatchComplicationContent(snapshot: snapshot, areaID: nil).areaName == "Privat")
+        #expect(WatchComplicationContent(snapshot: snapshot, areaID: UUID()).areaName == "Privat")
+
+        // Archiviert: zurück auf den ersten verbliebenen.
+        first.isArchived = true
+        try context.save()
+        let later = try storeSnapshot(context)
+        #expect(WatchComplicationContent(snapshot: later, areaID: first.id).areaName == "Reise")
+    }
+
+    @Test func watchComplicationWithoutAreaListUsesPhoneValues() {
+        let content = WatchComplicationContent(snapshot: sampleSnapshot(remaining: 75), areaID: UUID())
+        #expect(content.areaName == "Privat")
+        #expect(content.remaining == 75)
         let locked = WatchSnapshot.locked(currencyCode: "EUR", generatedAt: Date())
-        #expect(WatchComplicationContent(snapshot: locked, areaID: second.id).state == .locked)
-        #expect(WatchComplicationContent(snapshot: nil, areaID: second.id).state == .empty)
+        #expect(WatchComplicationContent(snapshot: locked, areaID: nil).state == .locked)
+        #expect(WatchComplicationContent(snapshot: nil, areaID: nil).state == .empty)
     }
 }

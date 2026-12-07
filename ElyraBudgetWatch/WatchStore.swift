@@ -15,7 +15,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
     private(set) var snapshot: WatchSnapshot?
     /// Auf der Uhr gewählter Bereich; `nil` folgt dem iPhone.
     private(set) var selectedAreaID: UUID?
-    /// Was Uhr und Komplikation zeigen.
+    /// Was die Uhr-App zeigt.
     var displayed: WatchSnapshot? { snapshot?.showing(areaID: selectedAreaID) }
     /// Das Telefon schickt einen Stand, den diese Uhr-App noch nicht kennt.
     var needsAppUpdate = false
@@ -44,7 +44,6 @@ final class WatchStore: NSObject, WCSessionDelegate {
     /// Geht auch ohne Telefon, der Stand enthält alle Bereiche.
     func selectArea(_ id: UUID?) {
         storeSelection(id)
-        publishToComplication()
     }
 
     private func storeSelection(_ id: UUID?) {
@@ -52,14 +51,15 @@ final class WatchStore: NSObject, WCSessionDelegate {
         UserDefaults.standard.set(id?.uuidString, forKey: Self.areaKey)
     }
 
-    /// Die Komplikation liest den angezeigten Stand und lädt neu.
+    /// Die Komplikation liest den Stand des Telefons und lädt neu. Sie hat
+    /// ihre eigene Bereichswahl, die der Uhr-App ändert sie nicht.
     private func publishToComplication() {
-        guard let displayed else { return }
+        guard let snapshot else { return }
         let shared = WatchSharedStore()
         let before = shared.load()?.areas.map { [$0.id.uuidString, $0.name] }
-        shared.save(displayed)
+        shared.save(snapshot)
         // Die Auswahl am Zifferblatt listet die Bereiche mit Namen.
-        if before != displayed.areas.map({ [$0.id.uuidString, $0.name] }) {
+        if before != snapshot.areas.map({ [$0.id.uuidString, $0.name] }) {
             WidgetCenter.shared.invalidateConfigurationRecommendations()
         }
         WidgetCenter.shared.reloadAllTimelines()
