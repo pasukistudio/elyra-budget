@@ -53,7 +53,7 @@ extension ElyraBudgetTests {
         }
 
         #expect(RecurringTransactionDetector.detect(in: transactions).count == 1)
-        #expect(RecurringTransactionDetector.detect(in: transactions, existingFixedCostTitles: [" netflix "]).isEmpty)
+        #expect(RecurringTransactionDetector.detect(in: transactions, existingFixedCosts: [FixedCost(title: " netflix ")]).isEmpty)
     }
 
     @Test func recurringDetectorRoundsAmountToCents() throws {

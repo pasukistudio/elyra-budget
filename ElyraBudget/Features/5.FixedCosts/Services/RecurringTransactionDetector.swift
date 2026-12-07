@@ -11,13 +11,14 @@ struct RecurringTransactionCandidate: Identifiable {
 }
 
 enum RecurringTransactionDetector {
-    /// - Parameter existingFixedCostTitles: Titles of fixed costs that already
-    ///   exist; matching patterns are not suggested again.
+    /// - Parameter existingFixedCosts: Fixed costs that already exist; their
+    ///   patterns are not suggested again, also after a rename.
     static func detect(
         in transactions: [Transaction],
-        existingFixedCostTitles: [String] = []
+        existingFixedCosts: [FixedCost] = [],
+        calendar: Calendar = .autoupdatingCurrent
     ) -> [RecurringTransactionCandidate] {
-        let known = Set(existingFixedCostTitles.map { normalize($0) })
+        let known = Set(existingFixedCosts.map { normalize($0.title) })
         // Bookings created by fixed costs or savings plans are already
         // recurring items and must not be suggested again.
         let expenseTransactions = transactions.filter {
@@ -29,7 +30,7 @@ enum RecurringTransactionDetector {
         }
         let grouped = Dictionary(grouping: expenseTransactions) { normalize($0.title) }
 
-        return grouped.compactMap { _, rows in
+        let candidates: [RecurringTransactionCandidate] = grouped.compactMap { _, rows in
             let sorted = rows.sorted { $0.date < $1.date }
             guard sorted.count >= 2 else { return nil }
             let gaps = zip(sorted, sorted.dropFirst()).map { $1.date.timeIntervalSince($0.date) / 86_400 }
@@ -49,6 +50,43 @@ enum RecurringTransactionDetector {
             )
         }
         .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+
+        // A fixed cost that no booking title points to may have been renamed.
+        let bookedTitles = Set(transactions.map { normalize($0.title) })
+        var remaining = candidates
+        for cost in existingFixedCosts where !bookedTitles.contains(normalize(cost.title)) {
+            if let index = remaining.firstIndex(where: { covers(cost, $0, calendar: calendar) }) {
+                // One fixed cost stands for one pattern only.
+                remaining.remove(at: index)
+            }
+        }
+        return remaining
+    }
+
+    /// Same monthly payment under another name: amount, budget and area agree
+    /// and the last booking lies close to a due date.
+    private static func covers(
+        _ cost: FixedCost,
+        _ candidate: RecurringTransactionCandidate,
+        calendar: Calendar
+    ) -> Bool {
+        guard cost.frequency == .monthly,
+              cost.amount == candidate.amount,
+              cost.budget === candidate.budget,
+              cost.group === candidate.group else { return false }
+        let booked = calendar.startOfDay(for: candidate.lastDate)
+        // The neighbouring months catch a booking around the turn of a month.
+        return (-1...1).contains { offset in
+            guard let month = calendar.date(byAdding: .month, value: offset, to: booked),
+                  let due = RecurrenceCalendar.scheduledDate(
+                      in: month,
+                      schedule: cost.schedule,
+                      dayOfMonth: cost.dayOfMonth,
+                      calendar: calendar
+                  ),
+                  let days = calendar.dateComponents([.day], from: due, to: booked).day else { return false }
+            return abs(days) <= 3
+        }
     }
 
     /// Creates the fixed cost for a suggestion. It starts with the next

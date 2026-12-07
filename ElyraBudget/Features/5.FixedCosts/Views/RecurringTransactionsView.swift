@@ -21,9 +21,8 @@ struct RecurringTransactionsView: View {
             in: transactions.filter {
                 selectedGroup == nil || $0.effectiveGroup === selectedGroup
             },
-            existingFixedCostTitles: fixedCosts
+            existingFixedCosts: fixedCosts
                 .filter { selectedGroup == nil || $0.group === selectedGroup }
-                .map(\.title)
         )
     }
 
@@ -94,8 +93,11 @@ struct RecurringTransactionsView: View {
 
     private func rescheduleNotifications() {
         let repository = SwiftDataFixedCostRepository(modelContext: modelContext)
-        guard let allFixedCosts = try? repository.allFixedCosts(),
-              let allTransactions = try? repository.allTransactions() else { return }
+        // The fixed cost is saved either way. If reading fails, the next start
+        // of the app plans the reminders again.
+        guard let (allFixedCosts, allTransactions) = ReminderData.read({
+            (try repository.allFixedCosts(), try repository.allTransactions())
+        }) else { return }
         Task {
             _ = await FixedCostNotificationScheduler.requestAuthorizationIfNeeded()
             await FixedCostNotificationScheduler.reschedule(
