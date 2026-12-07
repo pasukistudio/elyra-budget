@@ -79,11 +79,14 @@ struct AccountView: View {
     @State private var confirmingSignOut = false
     @State private var confirmingDeletion = false
     @State private var showingJoin = false
+    /// A new number starts the sign-in form empty again.
+    @State private var signInFormGeneration = 0
 
     private var state: AccountPageState {
         AccountPageState(isSignedIn: account.isSignedIn, hasSignedInBefore: AccountPageState.hasSignedInBefore())
     }
 
+    static let signedOutIntro = "Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert, auf deinen Geräten abgeglichen, und du kannst Budgetbereiche mit anderen teilen."
     static let signedOutHint = "Du bist abgemeldet. Deine Daten bleiben auf diesem Gerät, es wird aber nichts abgeglichen."
     static let signOutAlertText = "Deine Daten bleiben auf diesem Gerät. Bis du dich wieder anmeldest, wird nichts abgeglichen."
 
@@ -91,11 +94,13 @@ struct AccountView: View {
         Form {
             switch state {
             case .signedOut:
-                introSection("\(AccountPageState.localOnlyHint) Mit einem Konto werden sie auch auf deinen Geräten abgeglichen, und du kannst Budgetbereiche mit anderen teilen.")
+                introSection(Self.signedOutIntro)
                 SignInSections(account: account)
+                    .id(signInFormGeneration)
             case .signedOutAgain:
                 introSection(Self.signedOutHint)
                 SignInSections(account: account)
+                    .id(signInFormGeneration)
             case .syncing:
                 identitySection
                 syncSection
@@ -114,6 +119,8 @@ struct AccountView: View {
             }
         }
         .disabled(account.isWorking)
+        // Signing out or deleting the account: no old address or used code.
+        .onChange(of: account.isSignedIn) { _, _ in signInFormGeneration += 1 }
         .navigationTitle("Konto")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
