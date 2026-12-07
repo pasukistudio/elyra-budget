@@ -184,6 +184,7 @@ struct BudgetEditorView: View {
                 "Name",
                 text: $name
             )
+            .autocorrectionDisabled()
 
             #if os(iOS)
             .textInputAutocapitalization(.words)

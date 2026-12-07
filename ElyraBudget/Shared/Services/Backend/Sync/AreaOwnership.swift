@@ -11,7 +11,9 @@ enum AccountAreaStatus: Equatable {
     /// May only leave it.
     case member
     case notInAccount
-    /// Signed out or offline.
+    /// Nobody is signed in on this device.
+    case signedOut
+    /// Signed in, but the account cannot be asked, for example offline.
     case unknown
 
     /// An empty list means the account does not give this area to the person.
@@ -30,6 +32,8 @@ enum AreaOwnership {
     private static var client: SupabaseClient { BackendClient.shared }
 
     static func status(of household: UUID) async -> AccountAreaStatus {
+        // The stored session, without asking the server: offline is not signed out.
+        guard client.auth.currentSession != nil else { return .signedOut }
         do {
             _ = try await client.auth.session
             return AccountAreaStatus(members: try await AreaMembers.list(of: household))

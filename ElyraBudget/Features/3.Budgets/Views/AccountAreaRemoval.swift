@@ -50,6 +50,10 @@ struct AccountRemovalText: Equatable {
             button = "Bereich löschen"
             confirm = "Löschen"
             message = "„\(name)“ ist nicht in deinem Konto. Von diesem Gerät werden endgültig gelöscht: \(contents). \(lost)"
+        case .signedOut:
+            button = "Bereich löschen"
+            confirm = "Löschen"
+            message = "Von diesem Gerät werden endgültig gelöscht: \(contents). \(lost)"
         case .unknown:
             button = "Von diesem Gerät löschen"
             confirm = "Löschen"

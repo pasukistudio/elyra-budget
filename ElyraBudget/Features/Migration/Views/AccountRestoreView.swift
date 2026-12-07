@@ -16,7 +16,11 @@ struct AccountRestoreGate<Content: View>: View {
     }
 }
 
-private struct AccountRestoreView: View {
+struct AccountRestoreView: View {
+    /// The note behind this page survives a deleted account, so the text must
+    /// not promise that there is data to get.
+    static let intro = "Du hast Elyra Budget schon früher genutzt. Liegen Daten in deinem Konto, melde dich an, dann holt die App sie. Sonst kannst du unten neu anfangen."
+
     @Environment(\.modelContext) private var modelContext
     @AppStorage(SwitchMemory.restorePendingKey) private var pending = false
     @State private var account = AccountService()
@@ -28,7 +32,7 @@ private struct AccountRestoreView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("Du hast schon auf dein Konto umgestellt. Melde dich mit demselben Konto an, dann holt die App deine Daten.")
+                    Text(Self.intro)
                 }
 
                 if account.isSignedIn {
@@ -93,7 +97,7 @@ private struct AccountRestoreView: View {
             )
             switch outcome {
             case .restored: break
-            case .empty: messages = ["In diesem Konto liegen keine Daten."]
+            case .empty: messages = ["In diesem Konto liegen keine Daten. Du kannst unten neu anfangen."]
             case .failed(let problems): messages = problems
             }
         } catch {

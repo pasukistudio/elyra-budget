@@ -62,11 +62,18 @@ struct ProAnalyticsView: View {
                 get: { exportURL.map(AnalyticsExportFile.init) },
                 set: { exportURL = $0?.url }
             )) { file in
-                ShareLink(item: file.url) {
-                    Label("Bericht teilen", systemImage: "square.and.arrow.up")
-                        .padding()
+                NavigationStack {
+                    ShareLink(item: file.url) {
+                        Label("Bericht teilen", systemImage: "square.and.arrow.up")
+                            .padding()
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Fertig") { exportURL = nil }
+                        }
+                    }
                 }
-                .presentationDetents([.height(140)])
+                .presentationDetents([.height(180)])
             }
             .alert("Bericht nicht möglich", isPresented: Binding(
                 get: { errorMessage != nil },
