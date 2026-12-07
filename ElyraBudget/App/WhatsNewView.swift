@@ -29,7 +29,7 @@ enum WhatsNew {
         Item(
             systemImage: "gauge.with.dots.needle.33percent",
             title: "Rest im Monat auf dem Zifferblatt",
-            text: "Die neue Komplikation zeigt auf der Apple Watch, wie viel von deinem Monatsbudget übrig ist. Sie gehört zu Elyra Budget Pro."
+            text: "Die neue Komplikation zeigt auf der Apple Watch, wie viel von deinem Monatsbudget übrig ist. Beim Hinzufügen wählst du je Komplikation „Wie in der Uhr-App“ oder einen festen Bereich. Sie gehört zu Elyra Budget Pro."
         )
     ]
 

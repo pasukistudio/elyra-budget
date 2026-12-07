@@ -3,7 +3,7 @@ import Foundation
 /// Gemeinsamer Speicher von Uhr-App und Complication (nur auf der Uhr, die
 /// App-Gruppe geht nicht zum Telefon). Die Uhr-App schreibt den letzten
 /// Stand hinein, die Complication liest ihn.
-struct WatchSharedStore {
+nonisolated struct WatchSharedStore {
     static let appGroup = "group.de.pasukistudio.elyrabudget.watch"
     static let snapshotKey = "complication.snapshot"
 
@@ -42,6 +42,12 @@ struct WatchComplicationContent: Equatable {
     var usedFraction: Double
     var hasLimit: Bool
     var status: WatchSnapshot.Status
+
+    /// Komplikation mit eigenem Bereich. Ohne Wahl, und wenn es den Bereich
+    /// nicht mehr gibt, gilt der Stand der Uhr-App.
+    init(snapshot: WatchSnapshot?, areaID: UUID?) {
+        self.init(snapshot: snapshot?.showing(areaID: areaID))
+    }
 
     init(snapshot: WatchSnapshot?) {
         guard let snapshot else {

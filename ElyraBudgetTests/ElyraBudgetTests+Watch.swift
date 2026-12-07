@@ -589,4 +589,19 @@ extension ElyraBudgetTests {
         #expect(reply.outcome == .booked)
         #expect(try storeSnapshot(context).showing(areaID: second.id).remaining == 260)
     }
+
+    @Test func watchComplicationShowsOwnAreaOrFollowsWatchApp() throws {
+        let (context, _, second, _) = try twoAreaSetup()
+        let snapshot = try storeSnapshot(context)
+        // Die Uhr-App zeigt „Reise", so steht es im gemeinsamen Speicher.
+        let shared = snapshot.showing(areaID: second.id)
+
+        #expect(WatchComplicationContent(snapshot: shared, areaID: nil).areaName == "Reise")
+        #expect(WatchComplicationContent(snapshot: shared, areaID: snapshot.areas[0].id).areaName == "Privat")
+        // Gelöschter Bereich: wieder wie in der Uhr-App.
+        #expect(WatchComplicationContent(snapshot: shared, areaID: UUID()).areaName == "Reise")
+        let locked = WatchSnapshot.locked(currencyCode: "EUR", generatedAt: Date())
+        #expect(WatchComplicationContent(snapshot: locked, areaID: second.id).state == .locked)
+        #expect(WatchComplicationContent(snapshot: nil, areaID: second.id).state == .empty)
+    }
 }

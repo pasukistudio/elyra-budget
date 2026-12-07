@@ -31,7 +31,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
         selectedAreaID = UserDefaults.standard.string(forKey: Self.areaKey).flatMap(UUID.init)
         if let data = UserDefaults.standard.data(forKey: Self.storedKey) {
             snapshot = try? WatchMessage.snapshotFromStored(data)
-            if let displayed { WatchSharedStore().save(displayed) }
+            publishToComplication()
         }
         if let data = UserDefaults.standard.data(forKey: Self.queueKey),
            let stored = try? WatchExpenseQueue.decode(from: data) {
@@ -55,7 +55,13 @@ final class WatchStore: NSObject, WCSessionDelegate {
     /// Die Komplikation liest den angezeigten Stand und lädt neu.
     private func publishToComplication() {
         guard let displayed else { return }
-        WatchSharedStore().save(displayed)
+        let shared = WatchSharedStore()
+        let before = shared.load()?.areas.map { [$0.id.uuidString, $0.name] }
+        shared.save(displayed)
+        // Die Auswahl am Zifferblatt listet die Bereiche mit Namen.
+        if before != displayed.areas.map({ [$0.id.uuidString, $0.name] }) {
+            WidgetCenter.shared.invalidateConfigurationRecommendations()
+        }
         WidgetCenter.shared.reloadAllTimelines()
     }
 
