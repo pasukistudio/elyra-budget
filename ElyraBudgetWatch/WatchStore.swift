@@ -9,8 +9,14 @@ import WidgetKit
 final class WatchStore: NSObject, WCSessionDelegate {
     private static let storedKey = "watch.lastSnapshot"
     private static let queueKey = "watch.expenseQueue"
+    private static let areaKey = "watch.selectedAreaID"
 
-    var snapshot: WatchSnapshot?
+    /// Der letzte Stand, wie ihn das Telefon geschickt hat.
+    private(set) var snapshot: WatchSnapshot?
+    /// Auf der Uhr gewählter Bereich; `nil` folgt dem iPhone.
+    private(set) var selectedAreaID: UUID?
+    /// Was Uhr und Komplikation zeigen.
+    var displayed: WatchSnapshot? { snapshot?.showing(areaID: selectedAreaID) }
     /// Das Telefon schickt einen Stand, den diese Uhr-App noch nicht kennt.
     var needsAppUpdate = false
     /// Ausgaben, die das Telefon noch nicht bestätigt hat.
@@ -22,9 +28,10 @@ final class WatchStore: NSObject, WCSessionDelegate {
 
     override init() {
         super.init()
+        selectedAreaID = UserDefaults.standard.string(forKey: Self.areaKey).flatMap(UUID.init)
         if let data = UserDefaults.standard.data(forKey: Self.storedKey) {
             snapshot = try? WatchMessage.snapshotFromStored(data)
-            if let snapshot { WatchSharedStore().save(snapshot) }
+            if let displayed { WatchSharedStore().save(displayed) }
         }
         if let data = UserDefaults.standard.data(forKey: Self.queueKey),
            let stored = try? WatchExpenseQueue.decode(from: data) {
@@ -32,14 +39,34 @@ final class WatchStore: NSObject, WCSessionDelegate {
         }
     }
 
+    // MARK: - Bereich wählen
+
+    /// Geht auch ohne Telefon, der Stand enthält alle Bereiche.
+    func selectArea(_ id: UUID?) {
+        storeSelection(id)
+        publishToComplication()
+    }
+
+    private func storeSelection(_ id: UUID?) {
+        selectedAreaID = id
+        UserDefaults.standard.set(id?.uuidString, forKey: Self.areaKey)
+    }
+
+    /// Die Komplikation liest den angezeigten Stand und lädt neu.
+    private func publishToComplication() {
+        guard let displayed else { return }
+        WatchSharedStore().save(displayed)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
     // MARK: - Ausgabe erfassen
 
     /// Legt die Ausgabe in die Warteschlange. Gesendet wird erst nach dem
     /// Rückgängig-Fenster (10 Sekunden).
-    func book(amount: Decimal, budget: WatchSnapshot.BudgetLine?) {
-        guard let snapshot, snapshot.hasPro else { return }
+    func book(amount: Decimal, budget: WatchSnapshot.BudgetLine?, areaID: UUID?) {
+        guard snapshot?.hasPro == true else { return }
         let request = WatchExpenseRequest(
-            amount: amount, budgetID: budget?.id, areaID: snapshot.areaID,
+            amount: amount, budgetID: budget?.id, areaID: areaID,
             title: "", createdAt: Date()
         )
         guard request.isValid else { return }
@@ -129,9 +156,10 @@ final class WatchStore: NSObject, WCSessionDelegate {
             snapshot = received
             needsAppUpdate = false
             UserDefaults.standard.set(data, forKey: Self.storedKey)
-            // Die Complication liest denselben Stand und lädt neu.
-            WatchSharedStore().save(received)
-            WidgetCenter.shared.reloadAllTimelines()
+            if let selectedAreaID, received.dropsSelection(selectedAreaID) {
+                storeSelection(nil)
+            }
+            publishToComplication()
         } catch WatchMessage.DecodingFailure.unsupportedVersion {
             needsAppUpdate = true
         } catch {

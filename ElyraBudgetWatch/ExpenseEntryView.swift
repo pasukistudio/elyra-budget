@@ -79,7 +79,7 @@ struct ExpenseEntryView: View {
 
     private func finish(_ budget: WatchSnapshot.BudgetLine?) {
         store.showsRejection = false
-        store.book(amount: amount, budget: budget)
+        store.book(amount: amount, budget: budget, areaID: snapshot.areaID)
         onDone()
     }
 

@@ -24,7 +24,7 @@ enum WhatsNew {
         Item(
             systemImage: "applewatch",
             title: "Elyra Budget auf der Apple Watch",
-            text: "Sieh den Rest deines Monatsbudgets und deine Budgets am Handgelenk und erfasse Ausgaben direkt von der Uhr. Die Uhr ist Teil von Elyra Budget Pro und braucht dein iPhone in der Nähe."
+            text: "Sieh den Rest deines Monatsbudgets und deine Budgets am Handgelenk und erfasse Ausgaben direkt von der Uhr. Die Uhr ist Teil von Elyra Budget Pro und braucht dein iPhone in der Nähe. Tippe auf den Bereichsnamen, um auf der Uhr einen anderen Bereich zu wählen."
         ),
         Item(
             systemImage: "gauge.with.dots.needle.33percent",
