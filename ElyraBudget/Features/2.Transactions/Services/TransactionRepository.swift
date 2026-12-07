@@ -83,6 +83,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         let amountChanged = transaction.amount != draft.amount
         let dateChanged = transaction.date != draft.date
         let previousOccurrences = Occurrences(transaction)
+        let settled = try settledPlan(of: transaction)
 
         transaction.title = draft.title
         transaction.amount = draft.amount
@@ -160,6 +161,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         // An edit can detach the booking from its occurrence (other type or
         // date). Without a note the scheduler would book that day again.
         try skip(previousOccurrences, unlessStillCoveredBy: transaction)
+        try keepPastClosed(settled, after: previousOccurrences, remaining: transaction)
 
         transaction.updatedAt = .now
         try applyRoundUp(to: transaction, group: draft.group, roundUp: roundUp, persistImmediately: true)
@@ -216,8 +218,11 @@ struct SwiftDataTransactionRepository: TransactionRepository {
                 throw TransactionRepositoryError.linkedContributionsUnavailable(error)
             }
         }
-        try skip(Occurrences(transaction), unlessStillCoveredBy: nil)
+        let occurrences = Occurrences(transaction)
+        let settled = try settledPlan(of: transaction)
+        try skip(occurrences, unlessStillCoveredBy: nil)
         modelContext.delete(transaction)
+        try keepPastClosed(settled, after: occurrences, remaining: nil)
 
         try saveOrRollback()
         removeReceiptFileIfUnused(receipt, keeping: nil)
@@ -235,6 +240,38 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         // When in doubt, the file stays.
         guard let count = try? modelContext.fetchCount(descriptor), count == 0 else { return }
         TransactionReceiptService.removeFile(named: filename)
+    }
+
+    /// The installment plan this booking belongs to, if it is paid off.
+    private func settledPlan(of transaction: Transaction) throws -> FixedCost? {
+        guard let id = transaction.fixedCostID,
+              let cost = try modelContext.fetch(
+                  FetchDescriptor<FixedCost>(predicate: #Predicate { $0.id == id })
+              ).first,
+              InstallmentSchedule(cost, transactions: try bookings(of: id))?.isPaidOff == true
+        else { return nil }
+        return cost
+    }
+
+    /// A paid off plan that is open again goes on from today. Without this the
+    /// months since the last rate would be booked at once.
+    private func keepPastClosed(_ plan: FixedCost?, after old: Occurrences, remaining: Transaction?) throws {
+        guard let plan else { return }
+        // A manual rate that is gone stays due with its own date.
+        let freedManualRate = !plan.automaticBooking && old.fixedCostDate != nil && remaining?.fixedCostID == nil
+        guard !freedManualRate,
+              InstallmentSchedule(plan, transactions: try bookings(of: plan.id))?.isPaidOff == false
+        else { return }
+        let today = Calendar.autoupdatingCurrent.startOfDay(for: .now)
+        plan.configurationEffectiveDate = max(plan.configurationEffectiveDate ?? today, today)
+        plan.updatedAt = .now
+    }
+
+    private func bookings(of fixedCostID: UUID) throws -> [Transaction] {
+        let id: UUID? = fixedCostID
+        return try modelContext.fetch(
+            FetchDescriptor<Transaction>(predicate: #Predicate { $0.fixedCostID == id })
+        ).filter { !$0.isDeleted }
     }
 
     /// The automatic occurrences a booking stands for.

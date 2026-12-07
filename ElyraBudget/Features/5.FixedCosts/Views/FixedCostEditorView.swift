@@ -157,8 +157,11 @@ struct FixedCostEditorView: View {
                     if isInstallment {
                         InstallmentEditorSection(
                             form: $installment,
+                            total: amount,
                             offersCount: fixedCost == nil,
-                            preview: installmentPreview
+                            preview: installmentPreview,
+                            notice: installmentNotice,
+                            state: fixedCost == nil ? nil : enteredPlan
                         )
                     }
 
@@ -272,7 +275,7 @@ struct FixedCostEditorView: View {
                     .zIndex(2)
                 }
             }
-            .navigationTitle(isInstallment ? "Ratenzahlung" : "Fixkosten")
+            .navigationTitle(isInstallment ? "Raten" : "Fixkosten")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -307,29 +310,59 @@ struct FixedCostEditorView: View {
         return form
     }
 
-    /// "9 Raten, die letzte am …" for what is entered.
-    private var installmentPreview: String? {
+    private func draft(amount: Decimal) -> FixedCostDraft {
         let form = enteredForm
-        guard form.isComplete, let total = form.total, let rate = form.rate else { return nil }
-        let plan = FixedCost(
-            amount: rate,
+        return FixedCostDraft(
+            title: title,
+            amount: isInstallment ? (form.rate ?? 0) : amount,
+            frequency: isInstallment ? .monthly : frequency,
             schedule: schedule,
             anchorDate: anchorDate,
-            dayOfMonth: Calendar.autoupdatingCurrent.component(.day, from: anchorDate)
+            automaticBooking: automaticBooking,
+            reminderEnabled: reminderEnabled,
+            isPaused: isPaused,
+            pauseUntil: pauseUntil,
+            note: note,
+            budget: selectedBudget,
+            group: effectiveGroup,
+            installment: isInstallment
+                ? .init(total: amount, paidBeforeAmount: form.paidBeforeAmount, paidBeforeCount: form.paidBeforeCount)
+                : nil
+        )
+    }
+
+    /// The plan as saving would leave it, before anything is booked.
+    private var enteredPlan: InstallmentSchedule? {
+        let form = enteredForm
+        guard isInstallment, form.isComplete, let total = form.total else { return nil }
+        let settings = SwiftDataFixedCostRepository(modelContext: modelContext)
+            .resolve(draft(amount: total), for: fixedCost)
+        let plan = FixedCost(
+            amount: settings.amount,
+            schedule: schedule,
+            anchorDate: settings.anchorDate,
+            dayOfMonth: settings.dayOfMonth
         )
         plan.installmentTotal = total
         plan.installmentPaidBeforeAmount = form.paidBeforeAmount
+        plan.installmentPaidBeforeCount = form.paidBeforeCount
+        plan.configurationEffectiveDate = settings.effectiveDate
+        plan.isPaused = isPaused
+        plan.pauseUntil = settings.pauseUntil
         // Booked rates of an existing plan count too.
         if let fixedCost {
             plan.id = fixedCost.id
-            plan.configurationEffectiveDate = fixedCost.configurationEffectiveDate
             plan.skippedOccurrences = fixedCost.skippedOccurrences
         }
-        if isPaused {
-            plan.isPaused = true
-            plan.pauseUntil = pauseUntil
+        return InstallmentSchedule(plan, transactions: transactions)
+    }
+
+    /// "9 Raten, die letzte am …" for what is entered.
+    private var installmentPreview: String? {
+        guard let result = enteredPlan else { return nil }
+        if result.overpaid > 0 {
+            return "Damit ist alles bezahlt, \(result.overpaid.formatted(.currency(code: currencyCode))) zu viel."
         }
-        guard let result = InstallmentSchedule(plan, transactions: transactions) else { return nil }
         if result.isPaidOff { return "Damit ist alles bezahlt." }
         guard let end = result.endDate, let last = result.upcoming.last else { return nil }
         let amount = last.amount.formatted(.currency(code: currencyCode))
@@ -337,6 +370,12 @@ struct FixedCostEditorView: View {
         return result.upcoming.count == 1
             ? "Noch eine Rate über \(amount) am \(date)."
             : "Noch \(result.upcoming.count) Raten, die letzte über \(amount) am \(date)."
+    }
+
+    private var installmentNotice: String? {
+        enteredPlan.flatMap {
+            InstallmentText.dueNotice($0, automatic: automaticBooking, isNew: fixedCost == nil, currencyCode: currencyCode)
+        }
     }
 
     private var cardBackground: Color {
@@ -357,24 +396,7 @@ struct FixedCostEditorView: View {
             saveErrorMessage = "Das ausgewählte Budget gehört zu einem anderen Budgetbereich."
             return
         }
-        let form = enteredForm
-        let draft = FixedCostDraft(
-            title: title,
-            amount: isInstallment ? (form.rate ?? 0) : amount,
-            frequency: isInstallment ? .monthly : frequency,
-            schedule: schedule,
-            anchorDate: anchorDate,
-            automaticBooking: automaticBooking,
-            reminderEnabled: reminderEnabled,
-            isPaused: isPaused,
-            pauseUntil: pauseUntil,
-            note: note,
-            budget: selectedBudget,
-            group: effectiveGroup,
-            installment: isInstallment
-                ? .init(total: amount, paidBeforeAmount: form.paidBeforeAmount, paidBeforeCount: form.paidBeforeCount)
-                : nil
-        )
+        let draft = draft(amount: amount)
         let repository: any FixedCostRepository = SwiftDataFixedCostRepository(modelContext: modelContext)
         do {
             let value = try repository.save(draft, to: fixedCost)

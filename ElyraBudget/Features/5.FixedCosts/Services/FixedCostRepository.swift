@@ -62,6 +62,47 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
     @discardableResult
     func save(_ draft: FixedCostDraft, to existing: FixedCost?) throws -> FixedCost {
         let value = existing ?? FixedCost()
+        let settings = resolve(draft, for: existing)
+
+        // A fixed cost does not become a plan or the other way round: the two
+        // are stored apart on the server.
+        if let installment = draft.installment, existing?.isInstallment ?? true {
+            value.installmentTotal = abs(installment.total)
+            value.installmentPaidBeforeAmount = abs(installment.paidBeforeAmount)
+            value.installmentPaidBeforeCount = max(installment.paidBeforeCount, 0)
+        }
+        value.title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        value.amount = settings.amount
+        value.frequency = draft.frequency
+        value.schedule = draft.schedule
+        value.anchorDate = settings.anchorDate
+        value.dayOfMonth = settings.dayOfMonth
+        value.configurationEffectiveDate = settings.effectiveDate
+        value.automaticBooking = draft.automaticBooking
+        value.reminderEnabled = draft.reminderEnabled
+        value.isPaused = draft.isPaused
+        value.pauseUntil = settings.pauseUntil
+        value.note = draft.note
+        value.budget = draft.budget
+        value.group = draft.group
+        value.updatedAt = .now
+        if existing == nil { modelContext.insert(value) }
+        try saveOrRollback()
+        return value
+    }
+
+    /// The values of a draft that depend on what is stored already.
+    struct Settings {
+        let amount: Decimal
+        let anchorDate: Date
+        let dayOfMonth: Int
+        let pauseUntil: Date?
+        /// From when on the fixed cost has dates, see `configurationEffectiveDate`.
+        let effectiveDate: Date?
+    }
+
+    /// What saving `draft` would set. The editor's preview asks too.
+    func resolve(_ draft: FixedCostDraft, for existing: FixedCost?) -> Settings {
         let amount = abs(draft.amount)
         // Days are compared as days: an anchor set in another zone is the same
         // day while it keeps its day (see `OccurrenceDay`), so saving after a
@@ -76,73 +117,58 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
             return draftPause
         }()
         let dayOfMonth = min(max(OccurrenceDay.components(for: draft.anchorDate, calendar: calendar).day, 1), 31)
-        let configurationChanged = existing.map {
-            $0.amount != amount
-                || $0.frequency != draft.frequency
-                || $0.schedule != draft.schedule
-                || $0.anchorDate != anchorDate
-                || $0.dayOfMonth != dayOfMonth
-                || $0.automaticBooking != draft.automaticBooking
-                || $0.reminderEnabled != draft.reminderEnabled
-                || $0.isPaused != draft.isPaused
-                || $0.pauseUntil != pauseUntil
-                || $0.budget !== draft.budget
-                || $0.group !== draft.group
+        func settings(_ effectiveDate: Date?) -> Settings {
+            Settings(
+                amount: amount, anchorDate: anchorDate, dayOfMonth: dayOfMonth,
+                pauseUntil: pauseUntil, effectiveDate: effectiveDate
+            )
+        }
+        guard let existing else { return settings(anchorDate) }
+
+        // A plan that was paid off has no open dates. More to pay must not
+        // bring back the months in between.
+        let installmentChanged = draft.installment.map {
+            existing.isInstallment
+                && (existing.installmentTotal != abs($0.total)
+                    || existing.installmentPaidBeforeAmount != abs($0.paidBeforeAmount))
         } ?? false
-        let ruleChanged = existing.map {
-            $0.frequency != draft.frequency
-                || $0.schedule != draft.schedule
-                || $0.anchorDate != anchorDate
-                || $0.dayOfMonth != dayOfMonth
-        } ?? false
+        let configurationChanged = installmentChanged
+            || existing.amount != amount
+            || existing.frequency != draft.frequency
+            || existing.schedule != draft.schedule
+            || existing.anchorDate != anchorDate
+            || existing.dayOfMonth != dayOfMonth
+            || existing.automaticBooking != draft.automaticBooking
+            || existing.reminderEnabled != draft.reminderEnabled
+            || existing.isPaused != draft.isPaused
+            || existing.pauseUntil != pauseUntil
+            || existing.budget !== draft.budget
+            || existing.group !== draft.group
+        guard configurationChanged else { return settings(existing.configurationEffectiveDate) }
+
+        let ruleChanged = existing.frequency != draft.frequency
+            || existing.schedule != draft.schedule
+            || existing.anchorDate != anchorDate
+            || existing.dayOfMonth != dayOfMonth
         // Switching to automatic booking must not book old open dates in one go.
-        let switchedToAutomatic = existing.map { !$0.automaticBooking && draft.automaticBooking } ?? false
+        let switchedToAutomatic = !existing.automaticBooking && draft.automaticBooking
         // Open due dates from before today, computed with the old settings.
         // They must stay open when only amount, booking or assignment change.
         let today = calendar.startOfDay(for: .now)
-        let firstOpenPastDate: Date? = existing.flatMap { existing -> Date? in
-            guard !ruleChanged, !switchedToAutomatic else { return nil }
+        var firstOpenPastDate: Date?
+        if !ruleChanged, !switchedToAutomatic {
             let fixedCostID = existing.id
             let linked = (try? modelContext.fetch(
                 FetchDescriptor<Transaction>(predicate: #Predicate { $0.fixedCostID == fixedCostID })
             )) ?? []
-            guard let open = existing.nextOpenDueDate(transactions: linked, calendar: calendar),
-                  open < today else { return nil }
-            return open
+            if let open = existing.nextOpenDueDate(transactions: linked, calendar: calendar), open < today {
+                firstOpenPastDate = open
+            }
         }
-
-        // A fixed cost does not become a plan or the other way round: the two
-        // are stored apart on the server.
-        if let installment = draft.installment, existing?.isInstallment ?? true {
-            value.installmentTotal = abs(installment.total)
-            value.installmentPaidBeforeAmount = abs(installment.paidBeforeAmount)
-            value.installmentPaidBeforeCount = max(installment.paidBeforeCount, 0)
-        }
-        value.title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        value.amount = amount
-        value.frequency = draft.frequency
-        value.schedule = draft.schedule
-        value.anchorDate = anchorDate
-        value.dayOfMonth = dayOfMonth
-        if existing == nil {
-            value.configurationEffectiveDate = anchorDate
-        } else if configurationChanged {
-            // Changes only apply from today on; past occurrences stay as booked.
-            // Occurrences that are still open stay due, so editing does not
-            // make them disappear.
-            value.configurationEffectiveDate = max(firstOpenPastDate ?? today, anchorDate)
-        }
-        value.automaticBooking = draft.automaticBooking
-        value.reminderEnabled = draft.reminderEnabled
-        value.isPaused = draft.isPaused
-        value.pauseUntil = pauseUntil
-        value.note = draft.note
-        value.budget = draft.budget
-        value.group = draft.group
-        value.updatedAt = .now
-        if existing == nil { modelContext.insert(value) }
-        try saveOrRollback()
-        return value
+        // Changes only apply from today on; past occurrences stay as booked.
+        // Occurrences that are still open stay due, so editing does not make
+        // them disappear.
+        return settings(max(firstOpenPastDate ?? today, anchorDate))
     }
 
     private func sameDay(_ a: Date, _ b: Date) -> Bool {

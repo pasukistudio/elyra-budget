@@ -74,7 +74,9 @@ struct FixedCostsView: View {
         visibleFixedCosts.filter { !$0.isCurrentlyPaused() }.reduce(.zero) { $0 + $1.monthlyAmount(transactions: transactions) }
     }
 
-    private var yearlyAverage: Decimal { monthlyAverage * 12 }
+    private var yearlyAverage: Decimal {
+        visibleFixedCosts.filter { !$0.isCurrentlyPaused() }.reduce(.zero) { $0 + $1.yearlyAmount(transactions: transactions) }
+    }
 
     private var pendingItems: [FixedCostDueItem] {
         FixedCostScheduler.pendingManualBookings(
@@ -478,6 +480,9 @@ private struct FixedCostHistoryView: View {
             ProgressView(value: InstallmentText.progress(plan))
                 .accessibilityLabel("Bezahlt")
             LabeledContent("Bezahlte Raten", value: InstallmentText.count(plan))
+            if fixedCost.installmentPaidBeforeCount > 0 {
+                LabeledContent("Davon vorher bezahlt", value: InstallmentText.rates(fixedCost.installmentPaidBeforeCount))
+            }
             LabeledContent("Noch offen") { Text(plan.open, format: .currency(code: currencyCode)) }
             LabeledContent("Gesamtbetrag") { Text(plan.total, format: .currency(code: currencyCode)) }
             if let end = plan.endDate {
