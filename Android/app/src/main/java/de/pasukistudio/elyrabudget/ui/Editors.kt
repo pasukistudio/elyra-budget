@@ -970,12 +970,24 @@ fun ReceiptSection(vm: de.pasukistudio.elyrabudget.AppViewModel, household: Stri
         }
     }
     var menu by remember { mutableStateOf(false) }
+    var confirmRemoval by remember { mutableStateOf(false) }
+    if (confirmRemoval) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { confirmRemoval = false },
+        title = { Text(ReceiptTexts.REMOVE_TITLE) },
+        text = { Text(ReceiptTexts.REMOVE_MESSAGE) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { confirmRemoval = false; onChange(null) }) {
+                Text(ReceiptTexts.REMOVE, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmRemoval = false }) { Text("Abbrechen") } },
+    )
     Box {
         val tone = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
             containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), contentColor = MaterialTheme.colorScheme.primary,
         )
         androidx.compose.material3.FilledTonalButton(
-            onClick = { if (path != null) onChange(null) else if (pro) menu = true else vm.paywallFeature.value = ReceiptTexts.PRO_FEATURE },
+            onClick = { if (path != null) confirmRemoval = true else if (pro) menu = true else vm.paywallFeature.value = ReceiptTexts.PRO_FEATURE },
             colors = tone, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
         ) {
             Icon(if (path != null) Icons.Filled.Delete else if (pro) Icons2.of("paperclip") else Icons.Filled.Lock, null, modifier = Modifier.size(18.dp))
