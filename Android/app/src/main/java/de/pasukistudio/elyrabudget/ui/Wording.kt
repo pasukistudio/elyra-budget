@@ -44,9 +44,12 @@ internal fun roundUpLine(original: java.math.BigDecimal, amount: java.math.BigDe
 /** Texte rund um den Beleg wie in der iOS-App (`TransactionEditorView`). */
 internal object ReceiptTexts {
     const val PRO_FEATURE = "Belege an Buchungen"
+    const val REMOVE = "Beleg entfernen"
+    const val REMOVE_TITLE = "Beleg entfernen?"
+    const val REMOVE_MESSAGE = "Der Beleg wird beim Speichern von der Buchung gelöst."
 
     fun buttonTitle(hasReceipt: Boolean, pro: Boolean): String = when {
-        hasReceipt -> "Entfernen"
+        hasReceipt -> REMOVE
         pro -> "Foto oder PDF hinzufügen"
         else -> "Foto oder PDF hinzufügen · PRO"
     }
