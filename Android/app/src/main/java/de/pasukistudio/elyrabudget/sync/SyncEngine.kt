@@ -201,6 +201,7 @@ class SyncEngine(
             val outgoing = changed.mapValues { it.value.toMutableMap() }.toMutableMap()
             // created_at geht nur mit, wenn es einen Wert gibt: null verletzte die Spalte des Servers (not null, Vorgabe now()).
             outgoing.values.forEach { row -> if (row.containsKey("created_at") && row.str("created_at") == null) row.remove("created_at") }
+            if (table.keepsCreationLocal) outgoing.values.forEach { it.remove("created_at") }
             // Die Wahl der Person (Reihenfolge, Archiv) geht über user_area_prefs, nicht mit dem Bereich.
             if (table == Table.HOUSEHOLDS) outgoing.values.forEach { row -> PERSONAL_AREA_COLUMNS.forEach(row::remove) }
             val obsoleteFiles = mutableListOf<String>()
@@ -352,6 +353,9 @@ class SyncEngine(
                 for (row in incoming.getValue(table)) {
                     if (row.isDeleted() || hasLocalChange(table, row)) continue
                     var clean = clean(table, row)
+                    if (table.keepsCreationLocal) {
+                        before[table]?.get(row.id())?.get("created_at")?.takeIf { it != JsonNull }?.let { clean = clean + ("created_at" to it) }
+                    }
                     if (table == Table.HOUSEHOLDS) {
                         // Reihenfolge und Archiv bleiben, wie die Person sie hier gewählt hat; neu ist beides ungesetzt.
                         val mine = before[table]?.get(row.id())

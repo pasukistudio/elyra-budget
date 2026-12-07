@@ -283,8 +283,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * Vor dem ersten Abgleich eines Kontos: Gehört der Speicher einem anderen
      * Konto, wird er geleert (die Daten liegen dort auf dem Server). Ist darin
      * etwas, das für das alte Konto nicht hochgeladen war, wird nichts entfernt,
-     * bis die Person entschieden hat. Ein unberührter Standardbereich weicht den
-     * Bereichen des Kontos. Gibt false zurück, wenn der Abgleich warten muss.
+     * bis die Person entschieden hat. Gibt false zurück, wenn der Abgleich warten muss.
      */
     private suspend fun prepareStoreFor(user: String): Boolean {
         val owner = settings.dataOwner
@@ -302,9 +301,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 return false
             }
             clearDevice(owner, user)
-        } else if (owner == null && repo.isPristine() && backend.householdIds().isNotEmpty()) {
-            repo.removePristineHousehold()
         } else if (owner == null) {
+            // Wie iOS: Ein „Persönlich“ des Kontos und das hiesige werden eins, auch wenn hier noch nichts
+            // angelegt ist. Hat das Konto keins, bleibt das hiesige und geht mit hoch.
             de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount(repo, backend, receipts)
         }
         switchQuestion.value = null
