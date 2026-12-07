@@ -65,12 +65,14 @@ internal object IconSearch {
     private fun fold(text: String): String =
         Normalizer.normalize(text.trim().lowercase(Locale.ROOT), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
 
-    /** Passende Symbolnamen; ohne Suchtext alle. Gesucht wird im Namen und in den Wörtern der Sprache. */
-    fun matching(query: String, language: String = Locale.getDefault().language): List<String> {
+    /**
+     * Passende Symbolnamen; ohne Suchtext alle. Gesucht wird im Namen und in beiden Sprachen: Die Oberfläche
+     * ist deutsch, auch wenn das Gerät auf Englisch steht.
+     */
+    fun matching(query: String): List<String> {
         val needle = fold(query)
         return options.filter { option ->
-            val words = if (language == "de") option.de else option.en
-            needle.isEmpty() || (words + option.name).any { fold(it).contains(needle) }
+            needle.isEmpty() || (option.de + option.en + option.name).any { fold(it).contains(needle) }
         }.map { it.name }
     }
 }
