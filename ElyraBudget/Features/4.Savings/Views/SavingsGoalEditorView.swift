@@ -358,6 +358,8 @@ struct SavingsGoalEditorView: View {
     private var availableFixedCosts: [FixedCost] {
         let requiredGroup = group ?? selectedBudget?.group
         return fixedCosts.filter { fixedCost in
+            // A goal cannot point to an installment plan.
+            guard !fixedCost.isInstallment else { return false }
             let belongsToRequiredGroup = fixedCost.group === requiredGroup
                 || (requiredGroup == nil && fixedCost.group == nil)
             guard fixedCost === selectedFixedCost || belongsToRequiredGroup else { return false }

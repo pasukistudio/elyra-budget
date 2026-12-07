@@ -60,8 +60,15 @@ struct FixedCostsView: View {
         return budgets.filter { $0.group === selectedGroup }
     }
 
-    private var activeCosts: [FixedCost] { visibleFixedCosts.filter { !$0.isCurrentlyPaused() } }
-    private var pausedCosts: [FixedCost] { visibleFixedCosts.filter { $0.isCurrentlyPaused() } }
+    private var paidOffPlans: [FixedCost] {
+        visibleFixedCosts.filter { InstallmentSchedule($0, transactions: transactions)?.isPaidOff == true }
+    }
+    private var openCosts: [FixedCost] {
+        let paidOff = Set(paidOffPlans.map(\.id))
+        return visibleFixedCosts.filter { !paidOff.contains($0.id) }
+    }
+    private var activeCosts: [FixedCost] { openCosts.filter { !$0.isCurrentlyPaused() } }
+    private var pausedCosts: [FixedCost] { openCosts.filter { $0.isCurrentlyPaused() } }
 
     private var monthlyAverage: Decimal {
         visibleFixedCosts.filter { !$0.isCurrentlyPaused() }.reduce(.zero) { $0 + $1.monthlyAmount(transactions: transactions) }
@@ -153,71 +160,56 @@ struct FixedCostsView: View {
                 }
             }
 
-            Section("Aktiv") {
-                ForEach(activeCosts) { fixedCost in
-                    FixedCostRowView(fixedCost: fixedCost, transactions: transactions, currencyCode: currencyCode)
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            fixedCostEditorRequest = FixedCostEditorRequest(fixedCost: fixedCost)
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityHint("Fixkosten bearbeiten")
-                        .contextMenu {
-                            Button {
-                                historyFixedCost = fixedCost
-                            } label: {
-                                Label("Verlauf anzeigen", systemImage: "clock.arrow.circlepath")
-                            }
-                            Button {
-                                savingsGoalFromFixedCost = fixedCost
-                                showingSavingsGoalEditor = true
-                            } label: {
-                                Label("Sparziel anlegen", systemImage: "banknote")
-                            }
-                        }
-                        .swipeActions {
-                            Button(role: .destructive) { fixedCostToDelete = fixedCost } label: {
-                                Label("Löschen", systemImage: "trash")
-                            }
-                        }
+            if !activeCosts.isEmpty {
+                Section("Aktiv") {
+                    ForEach(activeCosts) { row($0) }
                 }
             }
 
             if !pausedCosts.isEmpty {
                 Section("Pausiert") {
-                    ForEach(pausedCosts) { fixedCost in
-                        FixedCostRowView(fixedCost: fixedCost, transactions: transactions, currencyCode: currencyCode)
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                fixedCostEditorRequest = FixedCostEditorRequest(fixedCost: fixedCost)
-                            }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityHint("Fixkosten bearbeiten")
-                            .contextMenu {
-                                Button {
-                                    historyFixedCost = fixedCost
-                                } label: {
-                                    Label("Verlauf anzeigen", systemImage: "clock.arrow.circlepath")
-                                }
-                                Button {
-                                    savingsGoalFromFixedCost = fixedCost
-                                    showingSavingsGoalEditor = true
-                                } label: {
-                                    Label("Sparziel anlegen", systemImage: "banknote")
-                                }
-                            }
-                            .swipeActions {
-                                Button(role: .destructive) { fixedCostToDelete = fixedCost } label: {
-                                    Label("Löschen", systemImage: "trash")
-                                }
-                            }
-                    }
+                    ForEach(pausedCosts) { row($0) }
+                }
+            }
+
+            if !paidOffPlans.isEmpty {
+                Section("Abbezahlt") {
+                    ForEach(paidOffPlans) { row($0) }
                 }
             }
         }
         .listStyle(.insetGrouped)
+    }
+
+    private func row(_ fixedCost: FixedCost) -> some View {
+        FixedCostRowView(fixedCost: fixedCost, transactions: transactions, currencyCode: currencyCode)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                fixedCostEditorRequest = FixedCostEditorRequest(fixedCost: fixedCost)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint(fixedCost.isInstallment ? "Ratenzahlung bearbeiten" : "Fixkosten bearbeiten")
+            .contextMenu {
+                Button {
+                    historyFixedCost = fixedCost
+                } label: {
+                    Label("Verlauf anzeigen", systemImage: "clock.arrow.circlepath")
+                }
+                if !fixedCost.isInstallment {
+                    Button {
+                        savingsGoalFromFixedCost = fixedCost
+                        showingSavingsGoalEditor = true
+                    } label: {
+                        Label("Sparziel anlegen", systemImage: "banknote")
+                    }
+                }
+            }
+            .swipeActions {
+                Button(role: .destructive) { fixedCostToDelete = fixedCost } label: {
+                    Label("Löschen", systemImage: "trash")
+                }
+            }
     }
 
     private var summary: some View {
@@ -319,8 +311,13 @@ private struct FixedCostRowView: View {
     let transactions: [Transaction]
     let currencyCode: String
 
+    private var plan: InstallmentSchedule? {
+        InstallmentSchedule(fixedCost, transactions: transactions)
+    }
+
     var body: some View {
-        HStack(spacing: 12) {
+        let plan = plan
+        return HStack(spacing: 12) {
             Image(systemName: fixedCost.budget?.iconName ?? "calendar.badge.clock")
                 .font(.title3)
                 .foregroundStyle(
@@ -332,18 +329,31 @@ private struct FixedCostRowView: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(fixedCost.title).font(.headline)
-                Text(fixedCost.frequency.title)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Text(fixedCost.schedule.title)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                if let plan {
+                    Text(InstallmentText.status(plan, currencyCode: currencyCode))
+                        .font(.subheadline)
+                        .foregroundStyle(plan.overpaid > 0 ? Color.red : Color.secondary)
+                    ProgressView(value: InstallmentText.progress(plan))
+                        .accessibilityLabel("Bezahlt")
+                } else {
+                    Text(fixedCost.frequency.title)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Text(fixedCost.schedule.title)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
 
             Spacer(minLength: 8)
 
             VStack(alignment: .trailing, spacing: 3) {
-                Text(fixedCost.amount, format: .currency(code: currencyCode))
+                // A paid off plan shows its total, the last rate its rest.
+                Text(
+                    plan.map { $0.upcoming.first?.amount ?? ($0.isPaidOff ? $0.total : fixedCost.amount) }
+                        ?? fixedCost.amount,
+                    format: .currency(code: currencyCode)
+                )
                     .font(.headline)
                 if let nextDate = fixedCost.nextOpenDueDate(transactions: transactions) {
                     let isOverdue = nextDate < Calendar.current.startOfDay(for: .now)
@@ -386,14 +396,18 @@ private struct FixedCostHistoryView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if occurrences.isEmpty {
+                if occurrences.isEmpty && !fixedCost.isInstallment {
                     ContentUnavailableView(
                         "Noch keine Vorkommen",
                         systemImage: "clock.arrow.circlepath",
                         description: Text("Für diese Fixkosten wurden noch keine Buchungen oder geplanten Termine gefunden.")
                     )
                 } else {
-                    List(occurrences) { occurrence in
+                    List {
+                        if let plan = InstallmentSchedule(fixedCost, transactions: transactions) {
+                            summary(of: plan)
+                        }
+                        ForEach(occurrences) { occurrence in
                         HStack(spacing: 12) {
                             Image(systemName: iconName(for: occurrence))
                                 .foregroundStyle(color(for: occurrence))
@@ -418,6 +432,7 @@ private struct FixedCostHistoryView: View {
                                     .foregroundStyle(.secondary)
                             }
                         }
+                        }
                     }
                     .listStyle(.insetGrouped)
                 }
@@ -430,6 +445,22 @@ private struct FixedCostHistoryView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig") { dismiss() }
                 }
+            }
+        }
+    }
+
+    private func summary(of plan: InstallmentSchedule) -> some View {
+        Section {
+            ProgressView(value: InstallmentText.progress(plan))
+                .accessibilityLabel("Bezahlt")
+            LabeledContent("Bezahlte Raten", value: InstallmentText.count(plan))
+            LabeledContent("Noch offen") { Text(plan.open, format: .currency(code: currencyCode)) }
+            LabeledContent("Gesamtbetrag") { Text(plan.total, format: .currency(code: currencyCode)) }
+            if let end = plan.endDate {
+                LabeledContent("Letzte Rate") { Text(end, format: .dateTime.day().month().year()) }
+            }
+            if plan.overpaid > 0 {
+                LabeledContent("Zu viel gezahlt") { Text(plan.overpaid, format: .currency(code: currencyCode)) }
             }
         }
     }
