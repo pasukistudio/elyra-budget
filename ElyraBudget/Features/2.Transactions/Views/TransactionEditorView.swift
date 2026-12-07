@@ -70,6 +70,7 @@ struct TransactionEditorView: View {
     @State private var showingReceiptLibrary = false
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var showingReceiptPreview = false
+    @State private var confirmingReceiptRemoval = false
     @State private var showingProUpgrade = false
     @State private var saveErrorMessage: String?
 
@@ -481,15 +482,30 @@ struct TransactionEditorView: View {
                     }
                     .buttonStyle(.plain)
 
-                    HStack {
-                        ShareLink(item: url) {
-                            Label("Teilen", systemImage: "square.and.arrow.up")
-                        }
-                        Spacer()
+                    ShareLink(item: url) {
+                        Label("Teilen", systemImage: "square.and.arrow.up")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
+                    Divider()
+                        .padding(.vertical, 6)
+
+                    Button("Beleg entfernen", role: .destructive) {
+                        confirmingReceiptRemoval = true
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .confirmationDialog(
+                        "Beleg entfernen?",
+                        isPresented: $confirmingReceiptRemoval,
+                        titleVisibility: .visible
+                    ) {
                         Button("Entfernen", role: .destructive) {
-                            self.receiptFilename = nil
-                            self.receiptData = nil
+                            receiptFilename = nil
+                            receiptData = nil
                         }
+                        Button("Abbrechen", role: .cancel) {}
+                    } message: {
+                        Text("Der Beleg wird beim Speichern von der Buchung gelöst.")
                     }
                 }
                 .padding(16)
