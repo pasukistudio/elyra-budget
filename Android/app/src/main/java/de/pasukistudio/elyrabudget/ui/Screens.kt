@@ -583,6 +583,11 @@ fun BudgetsScreen(
     if (sorting) ManagePage(
         "Budgets verwalten", listOf(null to items.map { ManageItem(it.id, it.name, null, it.iconName, it.colorHex) }),
         "Keine Budgets", "Lege zuerst ein Budget an.", { onReorder(it); onSorting(false) }, { onSorting(false) },
+        ManageActions(
+            edit = { id -> snapshot.budget(id)?.let { onEdit(Editor.BudgetItem(it, null)) } },
+            archive = onArchive, delete = onDelete,
+            deleteQuestion = { "Budget löschen?" to budgetDeletionText(it.name) },
+        ),
     )
     deleting?.let { b ->
         androidx.compose.material3.AlertDialog(
@@ -826,6 +831,14 @@ fun SavingsScreen(
             "Freie Rücklagen" to items.filter { it.isReserve }.map { ManageItem(it.id, it.name, "Freie Rücklage", it.iconName, it.colorHex) },
         ),
         "Keine aktiven Einträge", "Lege zuerst ein Sparziel oder eine freie Rücklage an.", { onReorder(it); onSorting(false) }, { onSorting(false) },
+        ManageActions(
+            edit = { id -> snapshot.goal(id)?.let { onEdit(Editor.Saving(it, null)) } },
+            archive = onArchive, delete = onDelete,
+            deleteQuestion = { item ->
+                val reserve = snapshot.goal(item.id)?.isReserve == true
+                (if (reserve) "Rücklage löschen?" else "Sparziel löschen?") to goalDeletionText(item.name, reserve)
+            },
+        ),
     )
     var menuFor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     var archiving by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<de.pasukistudio.elyrabudget.data.Goal?>(null) }
@@ -871,6 +884,26 @@ fun SavingsScreen(
         val target = goal.targetAmount?.takeIf { it.signum() > 0 }
         val progress = target?.let { (saved.toDouble() / it.toDouble()).coerceIn(0.0, 1.0) } ?: 0.0
         val accent = hex(goal.colorHex)
+        // Wie iOS: Wischen nach links bietet „Archivieren“ an.
+        val current by androidx.compose.runtime.rememberUpdatedState(goal)
+        val dismiss = androidx.compose.material3.rememberSwipeToDismissBoxState(
+            confirmValueChange = { value ->
+                if (value == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) archiving = current
+                false
+            },
+        )
+        androidx.compose.material3.SwipeToDismissBox(
+            state = dismiss, enableDismissFromStartToEnd = false,
+            backgroundContent = {
+                if (dismiss.dismissDirection != androidx.compose.material3.SwipeToDismissBoxValue.Settled) {
+                    Row(
+                        Modifier.fillMaxSize().padding(horizontal = 16.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                            .background(Ios.orange()).padding(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically,
+                    ) { Icon(Icons.Filled.Archive, "Archivieren", tint = Color.White) }
+                }
+            },
+        ) {
         Box {
             Card(Modifier.padding(horizontal = 16.dp), radius = 18.dp, padding = 16.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -909,6 +942,7 @@ fun SavingsScreen(
                 androidx.compose.material3.DropdownMenuItem(text = { Text("Archivieren") }, leadingIcon = { Icon(Icons.Filled.Archive, null) }, onClick = { menuFor = null; archiving = goal })
                 androidx.compose.material3.DropdownMenuItem(text = { Text("Löschen", color = Ios.red()) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Ios.red()) }, onClick = { menuFor = null; deleting = goal })
             }
+        }
         }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 8.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

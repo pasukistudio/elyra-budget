@@ -353,8 +353,8 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
         FormSection("Darstellung") {
             Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Icon", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (allIcons) IconPicker(icon, color) { icon = it }
-                else androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 5, modifier = Modifier.fillMaxWidth()) {
+                if (allIcons) IconPickerSheet(icon, color, { icon = it }) { allIcons = false }
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 5, modifier = Modifier.fillMaxWidth()) {
                     for (name in Icons2.budgetFeatured) {
                         val on = name == icon
                         Box(
@@ -366,8 +366,8 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
                         ) { Icon(Icons2.of(name), null, tint = if (on) accent else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp)) }
                     }
                 }
-                Row(Modifier.fillMaxWidth().clickable { allIcons = !allIcons }.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (allIcons) "Weniger Icons" else "Weitere Icons", Modifier.weight(1f))
+                Row(Modifier.fillMaxWidth().clickable { allIcons = true }.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Weitere Icons", Modifier.weight(1f))
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
                 }
             }
@@ -516,8 +516,8 @@ private fun AppearanceSection(icon: String, color: String, onIcon: (String) -> U
     FormSection("Darstellung") {
         Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Icon", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (allIcons) IconPicker(icon, color, onIcon)
-            else androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 5, modifier = Modifier.fillMaxWidth()) {
+            if (allIcons) IconPickerSheet(icon, color, onIcon) { allIcons = false }
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 5, modifier = Modifier.fillMaxWidth()) {
                 for (name in Icons2.budgetFeatured) {
                     val on = name == icon
                     Box(
@@ -529,8 +529,8 @@ private fun AppearanceSection(icon: String, color: String, onIcon: (String) -> U
                     ) { Icon(Icons2.of(name), null, tint = if (on) accent else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp)) }
                 }
             }
-            Row(Modifier.fillMaxWidth().clickable { allIcons = !allIcons }.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (allIcons) "Weniger Icons" else "Weitere Icons", Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().clickable { allIcons = true }.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Weitere Icons", Modifier.weight(1f))
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
             }
         }
