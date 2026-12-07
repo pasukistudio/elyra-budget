@@ -182,3 +182,9 @@ internal object OverviewTexts {
     fun headline(limit: java.math.BigDecimal, available: java.math.BigDecimal, used: java.math.BigDecimal): Pair<java.math.BigDecimal, String> =
         if (limit.signum() > 0) available to "verfügbar in diesem Monat" else used to "ausgegeben in diesem Monat"
 }
+
+/** Wenn die Anmeldung nicht auf dem Gerät gespeichert werden konnte. */
+object SessionTexts {
+    const val SAVE_FAILED_TITLE = "Anmeldung nicht gespeichert"
+    const val SAVE_FAILED = "Du bist angemeldet, aber das Gerät konnte die Anmeldung nicht speichern. Nach einem Neustart der App musst du dich vielleicht erneut anmelden. Prüfe, ob noch Speicherplatz frei ist."
+}

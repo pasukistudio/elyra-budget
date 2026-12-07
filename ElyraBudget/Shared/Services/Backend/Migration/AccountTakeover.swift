@@ -34,8 +34,9 @@ enum AccountTakeover {
         local.intersection(others).subtracting(own)
     }
 
-    static func localAreaIDs(_ context: ModelContext) -> Set<UUID> {
-        Set(((try? context.fetch(FetchDescriptor<BudgetGroup>())) ?? []).map(\.id))
+    /// Throws instead of answering "none": an unreadable store is not an empty one.
+    static func localAreaIDs(_ context: ModelContext) throws -> Set<UUID> {
+        Set(try context.fetch(FetchDescriptor<BudgetGroup>()).map(\.id))
     }
 
     /// The sync memory of an account without the areas that are no longer on
@@ -50,19 +51,19 @@ enum AccountTakeover {
     }
 
     /// Writes the memory of `user` without the areas that are not on this device.
-    static func forgetMissingAreas(of user: UUID, in context: ModelContext) throws {
+    static func forgetMissingAreas(of user: UUID, in context: ModelContext, local: Set<UUID>? = nil) throws {
         let store = SyncStateStore(user: user)
         guard FileManager.default.fileExists(atPath: store.url.path) else { return }
         let state = store.load()
-        let trimmed = forgetting(state, missingFrom: localAreaIDs(context))
+        let trimmed = forgetting(state, missingFrom: try local ?? localAreaIDs(context))
         if trimmed.households.count != state.households.count { try store.save(trimmed) }
     }
 
     /// Whether the areas here belong to another account than `user`.
-    static func hasForeignAreas(besides user: UUID, context: ModelContext) -> Bool {
+    static func hasForeignAreas(besides user: UUID, context: ModelContext) throws -> Bool {
         let own = Set(SyncStateStore(user: user).load().households.keys.compactMap(UUID.init(uuidString:)))
         return !foreignAreas(
-            local: localAreaIDs(context),
+            local: try localAreaIDs(context),
             others: otherAccountsHouseholds(besides: user),
             own: own
         ).isEmpty
@@ -76,13 +77,13 @@ enum AccountTakeover {
         return files.contains { $0.hasPrefix("sync-state-") && $0.hasSuffix(".json") && $0 != own.lastPathComponent }
     }
 
-    static func hasLocalData(_ context: ModelContext) -> Bool {
-        func any<T: PersistentModel>(_ type: T.Type) -> Bool {
+    static func hasLocalData(_ context: ModelContext) throws -> Bool {
+        func any<T: PersistentModel>(_ type: T.Type) throws -> Bool {
             var descriptor = FetchDescriptor<T>()
             descriptor.fetchLimit = 1
-            return ((try? context.fetchCount(descriptor)) ?? 0) > 0
+            return try context.fetchCount(descriptor) > 0
         }
-        return any(Transaction.self) || any(Budget.self) || any(FixedCost.self) || any(SavingsGoal.self)
+        return try any(Transaction.self) || any(Budget.self) || any(FixedCost.self) || any(SavingsGoal.self)
     }
 
     /// True while the sync has to wait for the answer. Opens the question the
@@ -93,18 +94,20 @@ enum AccountTakeover {
         defaults: UserDefaults = .standard,
         hasSyncMemory: Bool? = nil,
         otherAccountSynced: Bool? = nil,
-        hasForeignAreas: Bool? = nil
-    ) -> Bool {
+        hasForeignAreas: Bool? = nil,
+        readLocalData: ((ModelContext) throws -> Bool)? = nil
+    ) throws -> Bool {
         let key = SyncFormat.key(user)
         if defaults.string(forKey: pendingKey) == key { return true }
         let remembered = hasSyncMemory
             ?? FileManager.default.fileExists(atPath: SyncStateStore(user: user).url.path)
+        let foreign = try hasForeignAreas ?? Self.hasForeignAreas(besides: user, context: context)
         guard isNeeded(
             switched: defaults.bool(forKey: AccountState.completedKey),
             otherAccountSynced: otherAccountSynced ?? Self.otherAccountSynced(besides: user),
             hasSyncMemory: remembered,
-            hasLocalData: hasLocalData(context),
-            hasForeignAreas: hasForeignAreas ?? Self.hasForeignAreas(besides: user, context: context)
+            hasLocalData: try readLocalData?(context) ?? Self.hasLocalData(context),
+            hasForeignAreas: foreign
         ) else { return false }
         defaults.set(key, forKey: pendingKey)
         return true
@@ -222,7 +225,8 @@ enum AccountTakeover {
         let backup = try backUp(context, to: backupDirectory)
         try resetDevice(context, defaults: defaults)
         // Whatever this account synced before is fetched again.
-        if let user { try forgetMissingAreas(of: user, in: context) }
+        // Nothing is left here, so nothing needs to be read for that.
+        if let user { try forgetMissingAreas(of: user, in: context, local: []) }
         return backup
     }
 
