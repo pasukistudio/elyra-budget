@@ -11,7 +11,7 @@ import Testing
 extension ElyraBudgetTests {
     // MARK: Files
 
-    private var sharedTestsDirectory: URL {
+    var sharedTestsDirectory: URL {
         URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
@@ -35,7 +35,7 @@ extension ElyraBudgetTests {
     }
 
     /// Runs every case of a file and compares or records.
-    private func runShared(_ name: String, evaluate: ([String: Any]) throws -> Any) throws {
+    func runShared(_ name: String, evaluate: ([String: Any]) throws -> Any) throws {
         var file = try loadShared(name)
         #expect(file["version"] as? Int == 1)
         var cases = try #require(file["cases"] as? [[String: Any]])
@@ -93,7 +93,7 @@ extension ElyraBudgetTests {
         return NSDecimalNumber(decimal: value).stringValue
     }
 
-    private func sharedContainer() throws -> ModelContainer {
+    func sharedContainer() throws -> ModelContainer {
         try ModelContainer(
             for: Schema([
                 UserSettings.self, BudgetGroup.self, BudgetGroupMonthlyAllocation.self,
