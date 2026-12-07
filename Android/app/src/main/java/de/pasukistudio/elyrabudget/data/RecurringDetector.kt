@@ -4,6 +4,8 @@ import java.math.BigDecimal
 import java.math.MathContext
 import java.time.Instant
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import kotlin.math.abs
 
 /** Ein Vorschlag für eine Ausgabe, die ungefähr monatlich wiederkehrt. */
 data class RecurringCandidate(
@@ -31,12 +33,13 @@ data class FixedCostDraft(
 /** Erkennt wiederkehrende Ausgaben wie `RecurringTransactionDetector` in der iOS-App. */
 object RecurringDetector {
     /**
-     * @param existingFixedCostTitles Titel vorhandener Fixkosten; passende Muster werden nicht erneut vorgeschlagen.
+     * @param existingFixedCosts Vorhandene Fixkosten; ihre Muster werden nicht erneut vorgeschlagen, auch
+     * nach dem Umbenennen.
      */
-    fun detect(transactions: List<Tx>, existingFixedCostTitles: List<String> = emptyList()): List<RecurringCandidate> {
-        val known = existingFixedCostTitles.map(::normalize).toSet()
+    fun detect(transactions: List<Tx>, existingFixedCosts: List<FixedCost> = emptyList()): List<RecurringCandidate> {
+        val known = existingFixedCosts.map { normalize(it.title) }.toSet()
         // Buchungen aus Fixkosten und Sparplänen sind schon wiederkehrend und kein Vorschlag.
-        return transactions.filter {
+        val candidates = transactions.filter {
             it.type == TransactionType.EXPENSE && it.fixedCostId == null && it.savingsGoalId == null &&
                 normalize(it.title) !in known
         }
@@ -61,6 +64,28 @@ object RecurringDetector {
                 )
             }
             .sortedBy { it.title.lowercase() }
+
+        // Fixkosten, deren Name zu keiner Buchung passt, wurden vielleicht umbenannt.
+        val bookedTitles = transactions.map { normalize(it.title) }.toSet()
+        val remaining = candidates.toMutableList()
+        for (cost in existingFixedCosts.filter { normalize(it.title) !in bookedTitles }) {
+            // Eine Fixkost steht nur für ein Muster.
+            val index = remaining.indexOfFirst { covers(cost, it) }
+            if (index >= 0) remaining.removeAt(index)
+        }
+        return remaining
+    }
+
+    /** Dieselbe monatliche Zahlung unter anderem Namen: Betrag, Budget und Bereich stimmen, die letzte Buchung liegt nah an einem Termin. */
+    private fun covers(cost: FixedCost, candidate: RecurringCandidate): Boolean {
+        if (cost.frequency != Frequency.MONTHLY || cost.amount.compareTo(candidate.amount) != 0 ||
+            cost.budgetId != candidate.budgetId || cost.householdId != candidate.householdId
+        ) return false
+        // Die Nachbarmonate fangen eine Buchung um den Monatswechsel ab.
+        return (-1L..1L).any { offset ->
+            val due = Recurrence.scheduled(candidate.lastDate.plusMonths(offset), cost.schedule, cost.dayOfMonth)
+            abs(ChronoUnit.DAYS.between(due, candidate.lastDate)) <= 3
+        }
     }
 
     /**

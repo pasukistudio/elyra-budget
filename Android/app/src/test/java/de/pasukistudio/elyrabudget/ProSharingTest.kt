@@ -162,6 +162,9 @@ class ProSharingTest {
         assertFalse(AccountRemovalText.of(AccountAreaStatus.Owner(0), "Reise", contents)!!.message.contains("verlieren"))
         assertEquals("Bereich löschen", AccountRemovalText.of(AccountAreaStatus.NotInAccount, "Reise", contents)!!.button)
         assertEquals("Von diesem Gerät löschen", AccountRemovalText.of(AccountAreaStatus.Unknown, "Reise", contents)!!.button)
+        val signedOut = AccountRemovalText.of(AccountAreaStatus.SignedOut, "Reise", contents)!!
+        assertEquals("Bereich löschen", signedOut.button)
+        assertFalse(signedOut.message.contains("Konto"))
     }
 
     @Test
