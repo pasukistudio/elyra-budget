@@ -28,6 +28,10 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.DatePicker
@@ -331,23 +335,41 @@ fun DateField(label: String, date: LocalDate, onChange: (LocalDate) -> Unit, mod
     }
 }
 
+/** Das Blatt „Icon auswählen“ mit Suche, wie iOS `IconPickerView`: Ein Tipp wählt und schließt. */
 @Composable
-fun IconPicker(selected: String, colorHex: String, onSelect: (String) -> Unit) {
-    val names = Icons2.map.keys.toList()
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(48.dp),
-        modifier = Modifier.fillMaxWidth().height(((names.size / 6 + 1) * 52).dp.coerceAtMost(220.dp)),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+fun IconPickerSheet(selected: String, colorHex: String, onSelect: (String) -> Unit, onClose: () -> Unit) {
+    var search by remember { mutableStateOf("") }
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onClose,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        items(names) { name ->
-            val isSelected = name == selected
-            Box(
-                Modifier.size(48.dp).clip(CircleShape)
-                    .background(if (isSelected) hex(colorHex).copy(alpha = 0.3f) else MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable { onSelect(name) },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons2.of(name), null, tint = if (isSelected) hex(colorHex) else MaterialTheme.colorScheme.onSurfaceVariant) }
+        androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                    Text("Icon auswählen", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    BarPill("Fertig", true, onClose, Modifier.align(Alignment.CenterEnd))
+                }
+                androidx.compose.material3.OutlinedTextField(
+                    search, { search = it }, Modifier.fillMaxWidth(), singleLine = true,
+                    placeholder = { Text("Icons durchsuchen") },
+                )
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(52.dp),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(IconSearch.matching(search)) { name ->
+                        val isSelected = name == selected
+                        Box(
+                            Modifier.size(52.dp).clip(RoundedCornerShape(12.dp))
+                                .background(if (isSelected) hex(colorHex).copy(alpha = 0.3f) else MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable { onSelect(name); onClose() },
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons2.of(name), name, tint = if (isSelected) hex(colorHex) else MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
+            }
         }
     }
 }
@@ -422,6 +444,15 @@ fun Gap(height: Int = 8) = Spacer(Modifier.height(height.dp))
 /** Ein Eintrag der Verwalten-Seite. */
 data class ManageItem(val id: String, val name: String, val subtitle: String?, val icon: String, val colorHex: String)
 
+/** Was das „…“-Menü einer Zeile der Verwalten-Seite tut, wie in der iOS-App. */
+class ManageActions(
+    val edit: (String) -> Unit,
+    val archive: (String) -> Unit,
+    val delete: (String) -> Unit,
+    /** Titel und Text der Rückfrage vor dem Löschen. */
+    val deleteQuestion: (ManageItem) -> Pair<String, String>,
+)
+
 /** Verwalten wie in der iOS-App: Seite mit Abschnitten, Reihenfolge per Pfeilen, „Fertig“ sichert. */
 @androidx.compose.runtime.Composable
 fun ManagePage(
@@ -431,6 +462,7 @@ fun ManagePage(
     emptyText: String,
     onSave: (List<String>) -> Unit,
     onClose: () -> Unit,
+    actions: ManageActions,
 ) {
     val orders = androidx.compose.runtime.remember { sections.map { s -> androidx.compose.runtime.mutableStateListOf(*s.second.toTypedArray()) } }
     androidx.compose.ui.window.Dialog(
@@ -441,6 +473,21 @@ fun ManagePage(
         val dark = LocalDark.current
         androidx.compose.runtime.SideEffect {
             window?.let { androidx.core.view.WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = !dark }
+        }
+        var menuFor by remember { mutableStateOf<String?>(null) }
+        var deleting by remember { mutableStateOf<ManageItem?>(null) }
+        fun remove(id: String) = orders.forEach { order -> order.removeAll { it.id == id } }
+        deleting?.let { item ->
+            val (question, text) = actions.deleteQuestion(item)
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { deleting = null }, title = { Text(question) }, text = { Text(text) },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = { deleting = null; remove(item.id); actions.delete(item.id) }) {
+                        Text("Löschen", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = { androidx.compose.material3.TextButton(onClick = { deleting = null }) { Text("Abbrechen") } },
+            )
         }
         androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -478,6 +525,28 @@ fun ManagePage(
                                     }
                                     androidx.compose.material3.IconButton(enabled = i < order.lastIndex, onClick = { val t = order[i]; order[i] = order[i + 1]; order[i + 1] = t }) {
                                         Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown, "Nach unten")
+                                    }
+                                    Box {
+                                        androidx.compose.material3.IconButton(onClick = { menuFor = item.id }) {
+                                            Icon(Icons.Filled.MoreHoriz, "Aktionen für ${item.name}")
+                                        }
+                                        androidx.compose.material3.DropdownMenu(expanded = menuFor == item.id, onDismissRequest = { menuFor = null }) {
+                                            androidx.compose.material3.DropdownMenuItem(
+                                                text = { Text("Bearbeiten") }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
+                                                // Die Seite schließt zuerst und sichert die Reihenfolge.
+                                                onClick = { menuFor = null; onSave(orders.flatMap { o -> o.map { it.id } }); actions.edit(item.id) },
+                                            )
+                                            androidx.compose.material3.DropdownMenuItem(
+                                                text = { Text("Archivieren") }, leadingIcon = { Icon(Icons.Filled.Archive, null) },
+                                                onClick = { menuFor = null; remove(item.id); actions.archive(item.id) },
+                                            )
+                                            androidx.compose.material3.HorizontalDivider()
+                                            androidx.compose.material3.DropdownMenuItem(
+                                                text = { Text("Löschen", color = MaterialTheme.colorScheme.error) },
+                                                leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
+                                                onClick = { menuFor = null; deleting = item },
+                                            )
+                                        }
                                     }
                                 }
                                 if (i < order.lastIndex) FormDivider()
