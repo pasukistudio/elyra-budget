@@ -71,6 +71,23 @@ Android gemeinsam, und `knownIssue` fällt weg.
 ## Android
 
 Pfad vom Android-Ordner: `../shared-tests` (also `<Projektordner>/shared-tests`).
-Ein Test liest alle `*.json`, führt `input` mit der Android-Logik aus und
-vergleicht mit `expected` (Beträge als Zahl, Tage als Text). Fälle mit
-`knownIssue` überspringen.
+`SharedCasesTest.kt` führt `input` mit der Android-Logik aus und vergleicht mit
+`expected` (Beträge als Zahl, Tage als Text). Fälle mit `knownIssue` rechnet
+Android bewusst wie iOS. `zone` und `anchorZone` gelten auch dort: Der Anker
+wird als Zeitpunkt in `anchorZone` gebildet und in `zone` als Tag gelesen.
+
+## Neue Datei
+
+Beide Seiten prüfen, dass jede `*.json` einen Test hat
+(`everySharedFileHasATest`) und dass `version` passt. Eine neue Datei braucht
+dort einen Eintrag.
+
+## Abläufe (`booking-scenarios.json`)
+
+Mehrere Schritte nacheinander: Bereichswechsel, Aufrunden ausschalten, Wechsel
+auf automatisches Buchen, Deckung aus einem Sparziel, Rücklage oder Ziel
+löschen, gebuchte Termine löschen, Buchungen bearbeiten. Tage sind der Erste
+eines Monats (`monthsAgo`), damit die Fälle unabhängig vom heutigen Datum sind.
+`expected` zeigt danach Buchungen, Sparstände und offene oder übersprungene
+Termine. `movedBookingKeptID`: iOS legt eine verschobene Buchung unter neuer ID
+an; Android weicht hier noch ab.
