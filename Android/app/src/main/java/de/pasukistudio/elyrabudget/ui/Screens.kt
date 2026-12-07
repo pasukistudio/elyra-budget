@@ -667,7 +667,7 @@ private fun bookedDates(snapshot: Snapshot, cost: de.pasukistudio.elyrabudget.da
 
 @Composable
 fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, onEdit: (Editor) -> Unit) {
-    val items = snapshot.fixedCosts.filter { selected == null || it.householdId == selected }
+    val items = de.pasukistudio.elyrabudget.data.fixedCostsInDisplayOrder(snapshot.fixedCosts.filter { selected == null || it.householdId == selected })
     val today = LocalDate.now()
     val active = items.filter { !it.isCurrentlyPaused(today) }
     val paused = items.filter { it.isCurrentlyPaused(today) }
