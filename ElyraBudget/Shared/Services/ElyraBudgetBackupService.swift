@@ -17,6 +17,9 @@ struct ElyraBudgetBackup: Codable {
     let savingsGoals: [SavingsGoalBackup]
     let contributions: [ContributionBackup]
     let transactions: [TransactionBackup]
+    /// Installment plans. Under a key of their own, so older apps do not turn
+    /// them into fixed costs without an end. Missing in older backups.
+    var installmentPlans: [FixedCostBackup]? = nil
 }
 
 struct ProfileBackup: Codable {
@@ -101,12 +104,16 @@ struct FixedCostBackup: Codable {
     let isPaused: Bool
     let pauseUntil: Date?
     let note: String
-    let budgetID: UUID?
+    var budgetID: UUID?
     let groupID: UUID?
     let createdAt: Date
     let updatedAt: Date
     // Optional: backups from older versions do not carry it.
     var skippedOccurrences: String? = nil
+    // Only set for installment plans.
+    var installmentTotal: Decimal? = nil
+    var installmentPaidBeforeAmount: Decimal? = nil
+    var installmentPaidBeforeCount: Int? = nil
 }
 
 struct SavingsGoalBackup: Codable {
@@ -196,6 +203,7 @@ enum ElyraBudgetBackupError: LocalizedError {
 @MainActor
 enum ElyraBudgetBackupService {
     static func exportData(from modelContext: ModelContext) throws -> Data {
+        let costs = try modelContext.fetch(FetchDescriptor<FixedCost>())
         let backup = ElyraBudgetBackup(
             schemaVersion: ElyraBudgetBackup.currentSchemaVersion,
             exportedAt: .now,
@@ -203,10 +211,11 @@ enum ElyraBudgetBackupService {
             groups: try modelContext.fetch(FetchDescriptor<BudgetGroup>()).map(GroupBackup.init),
             allocations: try modelContext.fetch(FetchDescriptor<BudgetGroupMonthlyAllocation>()).compactMap(AllocationBackup.init),
             budgets: try modelContext.fetch(FetchDescriptor<Budget>()).map(BudgetBackup.init),
-            fixedCosts: try modelContext.fetch(FetchDescriptor<FixedCost>()).map(FixedCostBackup.init),
+            fixedCosts: costs.filter { !$0.isInstallment }.map(FixedCostBackup.init),
             savingsGoals: try modelContext.fetch(FetchDescriptor<SavingsGoal>()).map(SavingsGoalBackup.init),
             contributions: try modelContext.fetch(FetchDescriptor<SavingsContribution>()).map(ContributionBackup.init),
-            transactions: try modelContext.fetch(FetchDescriptor<Transaction>()).map(TransactionBackup.init)
+            transactions: try modelContext.fetch(FetchDescriptor<Transaction>()).map(TransactionBackup.init),
+            installmentPlans: costs.filter(\.isInstallment).map(FixedCostBackup.init)
         )
 
         let encoder = JSONEncoder()
@@ -233,13 +242,22 @@ enum ElyraBudgetBackupService {
 
         guard hasUniqueIDs(backup.groups.map(\.id)),
               hasUniqueIDs(backup.budgets.map(\.id)),
-              hasUniqueIDs(backup.fixedCosts.map(\.id)),
+              hasUniqueIDs((backup.fixedCosts + (backup.installmentPlans ?? [])).map(\.id)),
               hasUniqueIDs(backup.savingsGoals.map(\.id)),
               hasUniqueIDs(backup.contributions.map(\.id)),
               hasUniqueIDs(backup.transactions.map(\.id)) else {
             throw ElyraBudgetBackupError.invalidFile
         }
         try validateReferences(in: backup)
+
+        // A backup without the key knows nothing about plans. Those on this
+        // device stay, or the next sync would delete them in the account.
+        let plans: [FixedCostBackup]
+        do {
+            plans = try backup.installmentPlans ?? keptPlans(for: backup, in: modelContext)
+        } catch {
+            throw ElyraBudgetBackupError.cleanupFailed(error)
+        }
 
         do {
             try deleteCurrentData(from: modelContext)
@@ -292,7 +310,7 @@ enum ElyraBudgetBackupService {
             return (item.id, budget)
         }, uniquingKeysWith: { _, last in last })
 
-        let fixedCosts = Dictionary(backup.fixedCosts.map { item in
+        let fixedCosts = Dictionary((backup.fixedCosts + plans).map { item in
             let fixedCost = FixedCost(
                 title: item.title,
                 amount: item.amount,
@@ -311,6 +329,9 @@ enum ElyraBudgetBackupService {
             fixedCost.pauseUntil = item.pauseUntil
             fixedCost.note = item.note
             fixedCost.skippedOccurrences = item.skippedOccurrences ?? ""
+            fixedCost.installmentTotal = item.installmentTotal
+            fixedCost.installmentPaidBeforeAmount = item.installmentPaidBeforeAmount ?? 0
+            fixedCost.installmentPaidBeforeCount = item.installmentPaidBeforeCount ?? 0
             fixedCost.createdAt = item.createdAt
             fixedCost.updatedAt = item.updatedAt
             modelContext.insert(fixedCost)
@@ -431,6 +452,24 @@ enum ElyraBudgetBackupService {
         }
     }
 
+    /// The plans on this device whose area the backup brings back.
+    private static func keptPlans(
+        for backup: ElyraBudgetBackup,
+        in modelContext: ModelContext
+    ) throws -> [FixedCostBackup] {
+        let groups = Set(backup.groups.map(\.id))
+        let budgets = Set(backup.budgets.map(\.id))
+        let taken = Set(backup.fixedCosts.map(\.id))
+        return try modelContext.fetch(FetchDescriptor<FixedCost>())
+            .filter { $0.isInstallment && !taken.contains($0.id) }
+            .filter { $0.group.map { groups.contains($0.id) } ?? false }
+            .map { plan in
+                var item = FixedCostBackup(plan)
+                if let budget = item.budgetID, !budgets.contains(budget) { item.budgetID = nil }
+                return item
+            }
+    }
+
     private static func deleteCurrentData(from modelContext: ModelContext) throws {
         // Fetch everything before staging any deletion so a failed fetch cannot
         // leave a partial destructive restore pending in the context.
@@ -479,7 +518,7 @@ enum ElyraBudgetBackupService {
         // backups unrestorable.
         guard backup.allocations.allSatisfy({ groupIDs.contains($0.groupID) }),
               backup.budgets.allSatisfy({ $0.groupID.map(groupIDs.contains) ?? true }),
-              backup.fixedCosts.allSatisfy({
+              (backup.fixedCosts + (backup.installmentPlans ?? [])).allSatisfy({
                   ($0.groupID.map(groupIDs.contains) ?? true)
                       && ($0.budgetID.map(budgetIDs.contains) ?? true)
               }),
@@ -597,6 +636,11 @@ private extension FixedCostBackup {
         createdAt = fixedCost.createdAt
         updatedAt = fixedCost.updatedAt
         skippedOccurrences = fixedCost.skippedOccurrences
+        installmentTotal = fixedCost.installmentTotal
+        if fixedCost.isInstallment {
+            installmentPaidBeforeAmount = fixedCost.installmentPaidBeforeAmount
+            installmentPaidBeforeCount = fixedCost.installmentPaidBeforeCount
+        }
     }
 }
 
