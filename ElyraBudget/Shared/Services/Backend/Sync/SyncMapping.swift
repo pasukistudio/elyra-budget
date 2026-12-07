@@ -208,7 +208,7 @@ struct SyncMapping {
             let existing = try group(id)
             // A new area goes to the end of this device's own order.
             let nextOrder = existing == nil ? (try groups().map(\.sortOrder).max() ?? -1) + 1 : 0
-            let value = try existing ?? insert(BudgetGroup()) { $0.id = id }
+            let value = existing ?? insert(BudgetGroup()) { $0.id = id }
             if existing == nil {
                 value.sortOrder = nextOrder
                 value.isArchived = false

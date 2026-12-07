@@ -2,7 +2,7 @@ import Foundation
 
 /// Eine Ausgabe, die auf der Uhr erfasst wurde. Die UUID entsteht auf der
 /// Uhr; so kann das Telefon eine zweimal gesendete Buchung erkennen.
-struct WatchExpenseRequest: Codable, Equatable, Identifiable {
+nonisolated struct WatchExpenseRequest: Codable, Equatable, Identifiable {
     var id: UUID
     /// Immer positiv, das Telefon legt eine Ausgabe an.
     var amount: Decimal
@@ -55,7 +55,7 @@ struct WatchExpenseRequest: Codable, Equatable, Identifiable {
 }
 
 /// Antwort des Telefons auf eine Buchung.
-struct WatchExpenseReply: Codable, Equatable {
+nonisolated struct WatchExpenseReply: Codable, Equatable {
     enum Outcome: String, Codable {
         /// Neu gebucht.
         case booked

@@ -13,11 +13,11 @@ extension ElyraBudgetTests {
 
     /// Deleting the account pauses the automatic sync. Afterwards the next
     /// account has to sync by itself again; it stayed off before.
-    @Test func automaticSyncIsBackAfterTheAccountWasDeleted() async throws {
+    @Test func automaticSyncIsBackAfterTheAccountWasDeleted() async {
         let defaults = pauseDefaults()
         defaults.set(true, forKey: SyncCoordinator.automaticKey)
         var duringWork: Bool?
-        try await AutomaticSyncPause.during(defaults) {
+        await AutomaticSyncPause.during(defaults) {
             duringWork = defaults.bool(forKey: SyncCoordinator.automaticKey)
         }
         #expect(duringWork == false)
@@ -34,9 +34,9 @@ extension ElyraBudgetTests {
         #expect(defaults.bool(forKey: SyncCoordinator.automaticKey))
     }
 
-    @Test func automaticSyncStaysOffWhenItWasOff() async throws {
+    @Test func automaticSyncStaysOffWhenItWasOff() async {
         let defaults = pauseDefaults()
-        try await AutomaticSyncPause.during(defaults) {}
+        await AutomaticSyncPause.during(defaults) {}
         #expect(!defaults.bool(forKey: SyncCoordinator.automaticKey))
     }
 }

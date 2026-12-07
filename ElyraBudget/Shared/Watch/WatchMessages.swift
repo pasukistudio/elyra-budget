@@ -2,7 +2,7 @@ import Foundation
 
 /// Wie Telefon und Uhr über WatchConnectivity sprechen. Nur Foundation,
 /// damit beide Seiten dieselbe Datei nutzen.
-enum WatchMessage {
+nonisolated enum WatchMessage {
     /// Schlüssel im Application Context (Telefon zur Uhr).
     static let snapshotKey = "snapshot"
     /// Nachricht der Uhr: „schick mir den aktuellen Stand".

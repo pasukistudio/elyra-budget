@@ -19,6 +19,8 @@ extension ElyraBudgetTests {
         let group = BudgetGroup(name: "Haushalt")
         context.insert(group)
         try context.save()
+        // Der Beobachter bekommt nur die ID: das Modell selbst darf nicht mit.
+        let groupID = group.id
 
         var reported: (UUID?, String?)?
         let observer = NotificationCenter.default.addObserver(
@@ -26,7 +28,7 @@ extension ElyraBudgetTests {
         ) { note in
             // Tests run side by side in one process: only this area counts.
             MainActor.assumeIsolated {
-                guard note.object as? UUID == group.id else { return }
+                guard note.object as? UUID == groupID else { return }
                 reported = (note.object as? UUID, note.userInfo?["message"] as? String)
             }
         }
@@ -50,13 +52,15 @@ extension ElyraBudgetTests {
         let group = BudgetGroup(name: "Urlaub")
         context.insert(group)
         try context.save()
+        // Der Beobachter bekommt nur die ID: das Modell selbst darf nicht mit.
+        let groupID = group.id
 
         var failed = false
         let observer = NotificationCenter.default.addObserver(
             forName: .elyraAreaRemovalFailed, object: nil, queue: nil
         ) { note in
             // Tests run side by side in one process: only this area counts.
-            MainActor.assumeIsolated { if note.object as? UUID == group.id { failed = true } }
+            MainActor.assumeIsolated { if note.object as? UUID == groupID { failed = true } }
         }
         defer { NotificationCenter.default.removeObserver(observer) }
 

@@ -90,7 +90,6 @@ extension ElyraBudgetTests {
     }
 
     @Test func aWarningSentInTheNextMonthIsNew() {
-        let defaults = isolatedDefaults()
         let calendar = Calendar.current
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let nextMonth = calendar.date(byAdding: .month, value: 1, to: now) ?? now

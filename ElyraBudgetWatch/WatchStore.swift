@@ -174,7 +174,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
     }
 }
 
-extension WatchMessage {
+nonisolated extension WatchMessage {
     static func snapshotFromStored(_ data: Data) throws -> WatchSnapshot {
         try snapshot(fromData: data)
     }

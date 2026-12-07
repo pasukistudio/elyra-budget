@@ -1,7 +1,7 @@
 import Foundation
 
 /// One column value as it travels to and from the server.
-enum SyncValue: Codable, Equatable, Sendable {
+nonisolated enum SyncValue: Codable, Equatable, Sendable {
     case null
     case bool(Bool)
     case int(Int)
@@ -51,7 +51,7 @@ enum SyncTable: String, CaseIterable, Codable, Sendable {
     var householdColumn: String { self == .households ? "id" : "household_id" }
 }
 
-extension Dictionary where Key == String, Value == SyncValue {
+nonisolated extension Dictionary where Key == String, Value == SyncValue {
     func string(_ key: String) -> String? {
         if case .string(let value) = self[key] { return value }
         return nil
@@ -82,7 +82,7 @@ extension Dictionary where Key == String, Value == SyncValue {
 }
 
 /// Conversions between model values and column values.
-enum SyncFormat {
+nonisolated enum SyncFormat {
     static func value(_ string: String?) -> SyncValue { string.map(SyncValue.string) ?? .null }
     static func value(_ uuid: UUID?) -> SyncValue { uuid.map { .string(key($0)) } ?? .null }
     static func value(_ decimal: Decimal?) -> SyncValue { decimal.map(SyncValue.number) ?? .null }
