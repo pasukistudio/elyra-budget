@@ -2,6 +2,7 @@ package de.pasukistudio.elyrabudget
 
 import android.content.Intent
 import android.os.Bundle
+import de.pasukistudio.elyrabudget.ui.SessionTexts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -34,7 +35,7 @@ class MainActivity : ComponentActivity() {
             val values by vm.settings.values.collectAsState()
             setCurrency(values.currency)
             ElyraTheme(values) {
-                androidx.compose.runtime.CompositionLocalProvider(de.pasukistudio.elyrabudget.ui.LocalCurrency provides values.currency) { Surface { ElyraApp(vm) } }
+                androidx.compose.runtime.CompositionLocalProvider(de.pasukistudio.elyrabudget.ui.LocalCurrency provides values.currency) { Surface { ElyraApp(vm); SessionSaveWarning(vm) } }
             }
         }
     }
@@ -60,4 +61,16 @@ class MainActivity : ComponentActivity() {
         val data = intent?.data ?: return
         if (data.scheme == "elyrabudget" && data.host == "login") vm.handleCallback(data)
     }
+}
+
+@androidx.compose.runtime.Composable
+private fun SessionSaveWarning(vm: AppViewModel) {
+    val failed by vm.auth.saveFailed.collectAsState()
+    if (!failed) return
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { vm.auth.saveFailed.value = false },
+        title = { androidx.compose.material3.Text(SessionTexts.SAVE_FAILED_TITLE) },
+        text = { androidx.compose.material3.Text(SessionTexts.SAVE_FAILED) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { vm.auth.saveFailed.value = false }) { androidx.compose.material3.Text("OK") } },
+    )
 }
