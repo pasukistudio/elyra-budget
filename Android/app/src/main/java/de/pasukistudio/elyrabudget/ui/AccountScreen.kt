@@ -73,9 +73,10 @@ private fun AccountDetailScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (E
     val selected by vm.selectedHousehold.collectAsState()
     val context = LocalContext.current
 
-    var email by remember { mutableStateOf("") }
-    var code by remember { mutableStateOf("") }
-    var codeSent by remember { mutableStateOf(false) }
+    // Anmelden, Abmelden und Konto löschen beginnen ein leeres Formular: keine alte Adresse, kein benutzter Code.
+    var email by remember(session?.userId) { mutableStateOf("") }
+    var code by remember(session?.userId) { mutableStateOf("") }
+    var codeSent by remember(session?.userId) { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var info by remember { mutableStateOf<String?>(null) }
@@ -91,7 +92,7 @@ private fun AccountDetailScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (E
             if (current == null) {
                 FormCard {
                     Text(
-                        "Mit einem Konto werden deine Daten abgeglichen, und du kannst Budgetbereiche mit anderen teilen.",
+                        AccountDialogs.SIGNED_OUT_INTRO,
                         style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(17.dp),
                     )
                 }
@@ -132,7 +133,18 @@ private fun AccountDetailScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (E
             if (current != null) {
                 val last = status.lastSuccess
                 FormSection("Konto") {
-                    FormRow("Angemeldet als") { Text(current.email ?: "Angemeldet", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    // Die Adresse bekommt den Rest der Zeile und wird notfalls in der Mitte gekürzt; das Wort links bricht nicht um.
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 17.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text("Angemeldet als", style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                        Text(
+                            current.email ?: "Angemeldet", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis,
+                        )
+                    }
                 }
                 FormSection(
                     "Abgleich",
