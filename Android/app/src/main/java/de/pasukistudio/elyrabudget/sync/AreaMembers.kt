@@ -34,7 +34,10 @@ sealed interface AccountAreaStatus {
     data object Member : AccountAreaStatus
     data object NotInAccount : AccountAreaStatus
 
-    /** Abgemeldet oder offline. */
+    /** Auf diesem Gerät ist niemand angemeldet. */
+    data object SignedOut : AccountAreaStatus
+
+    /** Angemeldet, aber das Konto lässt sich nicht fragen, zum Beispiel offline. */
     data object Unknown : AccountAreaStatus
 
     companion object {
@@ -78,6 +81,10 @@ data class AccountRemovalText(val button: String, val confirm: String, val messa
                 AccountAreaStatus.NotInAccount -> AccountRemovalText(
                     "Bereich löschen", "Löschen",
                     "„$name“ ist nicht in deinem Konto. Von diesem Gerät werden endgültig gelöscht: $contents. $lost",
+                )
+                AccountAreaStatus.SignedOut -> AccountRemovalText(
+                    "Bereich löschen", "Löschen",
+                    "Von diesem Gerät werden endgültig gelöscht: $contents. $lost",
                 )
                 AccountAreaStatus.Unknown -> AccountRemovalText(
                     "Von diesem Gerät löschen", "Löschen",
@@ -141,7 +148,7 @@ class SharingApi(private val backend: SupabaseBackend) {
     }
 
     suspend fun status(household: String, me: String?): AccountAreaStatus {
-        if (me == null) return AccountAreaStatus.Unknown
+        if (me == null) return AccountAreaStatus.SignedOut
         return try {
             AccountAreaStatus.of(members(household, me))
         } catch (error: kotlinx.coroutines.CancellationException) {

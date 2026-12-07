@@ -336,7 +336,7 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
             }
         }
         FormSection("Budget", footer = "Das Limit ist optional. Ohne Limit dient das Budget nur als Kategorie für deine Buchungen.") {
-            FormTextField(name, { name = it }, "Name")
+            FormTextField(name, { name = it }, "Name", autoCorrect = false)
             FormDivider()
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
@@ -425,7 +425,7 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
         deleteText = fixedCostDeletionText(existing?.title.orEmpty()),
     ) {
         FormSection("Grunddaten") {
-            FormTextField(title, { title = it }, "Bezeichnung")
+            FormTextField(title, { title = it }, "Bezeichnung", autoCorrect = false)
             FormDivider()
             BigAmount(amount) { amount = it }
         }
@@ -617,7 +617,7 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
             }
         }
         FormSection(if (reserve) "Freie Rücklage" else "Sparziel", footer = ScreenTexts.goalFootnote(reserve)) {
-            FormTextField(name, { name = it }, "Bezeichnung")
+            FormTextField(name, { name = it }, "Bezeichnung", autoCorrect = false)
             if (!reserve) {
                 FormDivider()
                 AmountFormRow("Zielbetrag", target, { target = it }, "Kein Ziel")
@@ -810,7 +810,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
         val grey = MaterialTheme.colorScheme.onSurfaceVariant
         FormSection("Budgetbereich", footer = if (keepsName) "„Persönlich“ behält seinen Namen." else if (nameTaken) "Es gibt schon einen Bereich „Persönlich“." else null) {
             if (keepsName) FormRow("Bezeichnung") { Text(name, color = grey) }
-            else FormTextField(name, { name = it }, "Bezeichnung")
+            else FormTextField(name, { name = it }, "Bezeichnung", autoCorrect = false)
         }
         if (existing != null) {
             FormSection("Gemeinsam nutzen") {

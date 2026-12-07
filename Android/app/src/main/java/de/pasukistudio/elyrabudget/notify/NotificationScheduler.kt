@@ -36,6 +36,11 @@ import java.time.ZoneId
 object NotificationScheduler {
     private const val ACTION = "de.pasukistudio.elyrabudget.NOTIFY"
 
+    /** Gelingt das Planen nicht, steht es im Protokoll; der nächste Anlass plant neu. */
+    internal fun report(error: Throwable) {
+        android.util.Log.e("Erinnerungen", "Erinnerungen nicht neu geplant", error)
+    }
+
     private val foregroundTick = MutableStateFlow(0)
 
     /** Beim Zurückkehren in die App aufrufen, damit Tageswechsel erkannt werden. */
@@ -55,7 +60,7 @@ object NotificationScheduler {
             .onEach { (s, pro, config) ->
                 // Der erste Stand ist leer, bevor der Speicher gelesen wurde.
                 if (s.households.isNotEmpty()) {
-                    withContext(Dispatchers.IO) { runCatching { reschedule(app, s, config, pro) } }
+                    withContext(Dispatchers.IO) { runCatching { reschedule(app, s, config, pro) }.onFailure(::report) }
                 }
             }
             .launchIn(scope)
@@ -199,7 +204,8 @@ class BootReceiver : BroadcastReceiver() {
                 val app = context.applicationContext
                 val snapshot = Repository(LocalStore(app)).snapshot()
                 NotificationScheduler.reschedule(app, snapshot, AppSettings(app), NotifyState(app).lastPro)
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                NotificationScheduler.report(error)
             } finally {
                 pending.finish()
             }

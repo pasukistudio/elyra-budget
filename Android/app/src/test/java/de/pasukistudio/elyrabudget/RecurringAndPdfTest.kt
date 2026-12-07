@@ -1,5 +1,6 @@
 package de.pasukistudio.elyrabudget
 
+import de.pasukistudio.elyrabudget.data.FixedCost
 import de.pasukistudio.elyrabudget.data.Frequency
 import de.pasukistudio.elyrabudget.data.Recurrence
 import de.pasukistudio.elyrabudget.data.RecurringCandidate
@@ -63,8 +64,40 @@ class RecurringAndPdfTest {
     @Test
     fun detectorSkipsExistingFixedCostTitles() {
         val list = listOf(tx("Netflix", "12", LocalDate.of(2026, 9, 3)), tx("Netflix", "12", LocalDate.of(2026, 10, 3)))
-        assertTrue(RecurringDetector.detect(list, listOf("  netflix ")).isEmpty())
-        assertEquals(1, RecurringDetector.detect(list, listOf("Strom")).size)
+        assertTrue(RecurringDetector.detect(list, listOf(cost("  netflix "))).isEmpty())
+        assertEquals(1, RecurringDetector.detect(list, listOf(cost("Strom", "40"))).size)
+    }
+
+    private fun cost(title: String, amount: String = "12", day: Int = 3) = FixedCost(
+        id = title, householdId = "h", budgetId = "b", title = title, amount = BigDecimal(amount),
+        frequency = Frequency.MONTHLY, schedule = Schedule.FIXED_DAY, anchorDate = LocalDate.of(2026, 11, day),
+        effectiveDate = null, dayOfMonth = day, automatic = false, isPaused = false, pauseUntil = null, note = "", skipped = "",
+    )
+
+    @Test
+    fun detectorSkipsRenamedFixedCosts() {
+        val list = listOf(tx("Netflix", "12", LocalDate.of(2026, 9, 3)), tx("Netflix", "12", LocalDate.of(2026, 10, 3)))
+        val renamed = cost("Streaming", "12.00")
+        assertTrue(RecurringDetector.detect(list, listOf(renamed)).isEmpty())
+        // Um den Monatswechsel: fällig am 1., gebucht am 30. davor.
+        val turn = listOf(tx("Netflix", "12", LocalDate.of(2026, 8, 30)), tx("Netflix", "12", LocalDate.of(2026, 9, 29)))
+        assertTrue(RecurringDetector.detect(turn, listOf(cost("Streaming", day = 1))).isEmpty())
+        // Anderer Betrag, Budget, Bereich, Rhythmus oder Termin: bleibt ein Vorschlag.
+        for (other in listOf(
+            renamed.copy(amount = BigDecimal("13")), renamed.copy(budgetId = "x"), renamed.copy(householdId = "x"),
+            renamed.copy(frequency = Frequency.YEARLY), renamed.copy(dayOfMonth = 20),
+        )) assertEquals(1, RecurringDetector.detect(list, listOf(other)).size)
+    }
+
+    @Test
+    fun oneFixedCostCoversOnePatternAndOnlyWhenItsNameIsUnused() {
+        val twins = listOf(
+            tx("Netflix", "12", LocalDate.of(2026, 9, 3)), tx("Netflix", "12", LocalDate.of(2026, 10, 3)),
+            tx("Spotify", "12", LocalDate.of(2026, 9, 3)), tx("Spotify", "12", LocalDate.of(2026, 10, 3)),
+        )
+        assertEquals(listOf("Spotify"), RecurringDetector.detect(twins, listOf(cost("Streaming"))).map { it.title })
+        val booked = twins + tx("Streaming", "12", LocalDate.of(2026, 10, 3))
+        assertEquals(2, RecurringDetector.detect(booked, listOf(cost("Streaming"))).size)
     }
 
     @Test

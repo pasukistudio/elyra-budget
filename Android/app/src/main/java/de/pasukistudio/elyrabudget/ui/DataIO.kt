@@ -331,7 +331,7 @@ private fun RecurringTransactionsDialog(vm: AppViewModel, snapshot: Snapshot, se
     val candidates = remember(snapshot, selected) {
         RecurringDetector.detect(
             snapshot.transactions.filter { selected == null || it.householdId == selected },
-            existingFixedCostTitles = snapshot.fixedCosts.filter { selected == null || it.householdId == selected }.map { it.title },
+            existingFixedCosts = snapshot.fixedCosts.filter { selected == null || it.householdId == selected },
         )
     }
     var added by remember { mutableStateOf(setOf<String>()) }

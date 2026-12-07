@@ -162,11 +162,11 @@ fun FormRow(label: String, onClick: (() -> Unit)? = null, value: @Composable () 
 
 /** Textfeld ohne Rand in einer Karte. */
 @Composable
-fun FormTextField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, singleLine: Boolean = true, minHeight: Int = 56, keyboardType: KeyboardType = KeyboardType.Text) {
+fun FormTextField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, singleLine: Boolean = true, minHeight: Int = 56, keyboardType: KeyboardType = KeyboardType.Text, autoCorrect: Boolean = true) {
     val style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
     Box(modifier.fillMaxWidth().heightIn(min = minHeight.dp).padding(horizontal = 17.dp, vertical = if (singleLine) 0.dp else 15.dp), contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart) {
         if (value.isEmpty()) Text(placeholder, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
-        BasicTextField(value, onChange, Modifier.fillMaxWidth(), textStyle = style, singleLine = singleLine, keyboardOptions = KeyboardOptions(keyboardType = keyboardType), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary))
+        BasicTextField(value, onChange, Modifier.fillMaxWidth(), textStyle = style, singleLine = singleLine, keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = autoCorrect), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary))
     }
 }
 
