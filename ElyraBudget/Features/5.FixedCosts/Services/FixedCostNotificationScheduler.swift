@@ -66,11 +66,12 @@ enum FixedCostNotificationScheduler {
                 continue
             }
 
-            let occurrences = fixedCost.occurrenceDates(
+            let occurrences = fixedCost.plannedPayments(
                 from: now,
                 through: horizon,
+                transactions: transactions,
                 calendar: calendar
-            )
+            ).map(\.date)
 
             for occurrence in occurrences {
                 let marker = FixedCostScheduler.marker(

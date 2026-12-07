@@ -1,0 +1,113 @@
+import Foundation
+
+/// One payment of a fixed cost that is still to be booked.
+struct PlannedPayment: Equatable {
+    let date: Date
+    let amount: Decimal
+}
+
+/// What is left of an installment plan: a fixed cost with a total amount.
+/// Nothing of it is stored. It follows from the total, what was paid before
+/// the plan was entered, and the bookings that point to the plan, so a deleted
+/// or changed booking counts at once and on every device.
+struct InstallmentSchedule {
+    let total: Decimal
+    /// Paid before the plan was entered plus every booked expense of the plan,
+    /// rates and special payments alike.
+    let paid: Decimal
+    /// Booked rates plus the rates paid before. Special payments are no rate.
+    let paidCount: Int
+    /// The rates still to be booked, soonest first, overdue ones included. The
+    /// last one is only what is left. Empty when the plan is paid off, and
+    /// while it is paused without an end.
+    let upcoming: [PlannedPayment]
+
+    var open: Decimal { max(total - paid, 0) }
+    /// More than the total, for example after two devices booked offline.
+    var overpaid: Decimal { max(paid - total, 0) }
+    var isPaidOff: Bool { open == 0 }
+    /// Day of the last rate. `nil` when there is none to predict.
+    var endDate: Date? { upcoming.last?.date }
+    /// Rates in all, or `nil` while no end can be predicted.
+    var totalCount: Int? {
+        isPaidOff || !upcoming.isEmpty ? paidCount + upcoming.count : nil
+    }
+
+    /// `nil` for a fixed cost without a total.
+    init?(
+        _ fixedCost: FixedCost,
+        transactions: [Transaction],
+        calendar: Calendar = .autoupdatingCurrent
+    ) {
+        guard let total = fixedCost.installmentTotal else { return nil }
+        let bookings = transactions.filter { $0.fixedCostID == fixedCost.id }
+        let paid = bookings
+            .filter { $0.type == .expense }
+            .reduce(fixedCost.installmentPaidBeforeAmount) { $0 + abs($1.amount) }
+        let booked = Set(bookings.compactMap { booking -> String? in
+            booking.fixedCostOccurrenceDate.map {
+                FixedCostScheduler.marker(for: fixedCost.id, date: $0, calendar: calendar)
+            }
+        })
+
+        var upcoming: [PlannedPayment] = []
+        var remaining = max(total - paid, 0)
+        if remaining > 0, fixedCost.amount > 0 {
+            fixedCost.forEachOpenOccurrence(booked: booked, calendar: calendar) { date in
+                let amount = min(fixedCost.amount, remaining)
+                upcoming.append(PlannedPayment(date: date, amount: amount))
+                remaining -= amount
+                return remaining > 0
+            }
+        }
+
+        self.total = total
+        self.paid = paid
+        self.paidCount = fixedCost.installmentPaidBeforeCount + bookings
+            .count { $0.type == .expense && $0.fixedCostOccurrenceDate != nil }
+        self.upcoming = upcoming
+    }
+
+    /// The rate when the number of rates is given: rounded up to cents, so the
+    /// last rate is the smaller one and there is never one rate more.
+    static func rate(total: Decimal, count: Int) -> Decimal {
+        guard count > 0, total > 0 else { return 0 }
+        var exact = total / Decimal(count)
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &exact, 2, .up)
+        return rounded
+    }
+}
+
+extension FixedCost {
+    var isInstallment: Bool { installmentTotal != nil }
+
+    /// The payments from `startDate` through `endDate` with their amounts. A
+    /// fixed cost repeats without end and lists booked dates too; an
+    /// installment plan lists only what is still open and ends when paid.
+    func plannedPayments(
+        from startDate: Date? = nil,
+        through endDate: Date,
+        transactions: [Transaction],
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> [PlannedPayment] {
+        guard let plan = InstallmentSchedule(self, transactions: transactions, calendar: calendar) else {
+            return occurrenceDates(from: startDate, through: endDate, calendar: calendar)
+                .map { PlannedPayment(date: $0, amount: amount) }
+        }
+        let first = startDate.map { calendar.startOfDay(for: $0) }
+        let last = calendar.startOfDay(for: endDate)
+        return plan.upcoming.filter { payment in
+            payment.date <= last && first.map { payment.date >= $0 } ?? true
+        }
+    }
+
+    /// `monthlyEquivalent`, but nothing for a paid off installment plan and
+    /// never more than what is left of it.
+    func monthlyAmount(transactions: [Transaction]) -> Decimal {
+        guard let plan = InstallmentSchedule(self, transactions: transactions) else {
+            return monthlyEquivalent
+        }
+        return min(monthlyEquivalent, plan.open)
+    }
+}

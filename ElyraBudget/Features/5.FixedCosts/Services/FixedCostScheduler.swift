@@ -5,6 +5,14 @@ import SwiftData
 struct FixedCostDueItem: Identifiable {
     let fixedCost: FixedCost
     let dueDate: Date
+    /// The rate, or what is left of an installment plan.
+    let amount: Decimal
+
+    init(fixedCost: FixedCost, dueDate: Date, amount: Decimal? = nil) {
+        self.fixedCost = fixedCost
+        self.dueDate = dueDate
+        self.amount = amount ?? fixedCost.amount
+    }
 
     var id: String {
         "\(fixedCost.id.uuidString)-\(dueDate.timeIntervalSinceReferenceDate)"
@@ -21,6 +29,7 @@ struct FixedCostOccurrence: Identifiable {
     let dueDate: Date
     let transaction: Transaction?
     let status: FixedCostOccurrenceStatus
+    let amount: Decimal
 
     var id: String { dueDate.ISO8601Format() }
 }
@@ -61,7 +70,12 @@ enum FixedCostScheduler {
                 continue
             }
 
-            for dueDate in fixedCost.occurrenceDates(through: date, calendar: calendar) {
+            for payment in fixedCost.plannedPayments(
+                through: date,
+                transactions: try bookings(of: fixedCost, in: modelContext),
+                calendar: calendar
+            ) {
+                let dueDate = payment.date
                 let marker = marker(for: fixedCost.id, date: dueDate, calendar: calendar)
                 guard !existing.contains(marker),
                       !SkippedOccurrences.contains(dueDate, in: fixedCost.skippedOccurrences, calendar: calendar)
@@ -70,6 +84,7 @@ enum FixedCostScheduler {
                 createBooking(
                     for: fixedCost,
                     dueDate: dueDate,
+                    amount: payment.amount,
                     savingsGoals: savingsGoals,
                     automatic: true,
                     modelContext: modelContext,
@@ -94,12 +109,7 @@ enum FixedCostScheduler {
         savingsGoals: [SavingsGoal],
         modelContext: ModelContext
     ) throws {
-        let fixedCostID = fixedCost.id
-        let existingTransactions = try modelContext.fetch(
-            FetchDescriptor<Transaction>(
-                predicate: #Predicate { $0.fixedCostID == fixedCostID }
-            )
-        )
+        let existingTransactions = try bookings(of: fixedCost, in: modelContext)
         let dueMarker = marker(for: fixedCost.id, date: dueDate)
         guard !existingTransactions.contains(where: {
             transactionMarker(for: $0, calendar: .autoupdatingCurrent) == dueMarker
@@ -107,9 +117,19 @@ enum FixedCostScheduler {
             return
         }
 
+        // An installment plan books what is open at that date, and nothing
+        // once it is paid off.
+        var amount = fixedCost.amount
+        if let plan = InstallmentSchedule(fixedCost, transactions: existingTransactions) {
+            guard let payment = plan.upcoming.first(where: { marker(for: fixedCost.id, date: $0.date) == dueMarker })
+            else { return }
+            amount = payment.amount
+        }
+
         createBooking(
             for: fixedCost,
             dueDate: dueDate,
+            amount: amount,
             savingsGoals: savingsGoals,
             automatic: false,
             modelContext: modelContext,
@@ -123,11 +143,20 @@ enum FixedCostScheduler {
         }
     }
 
+    /// Every booking that points to the fixed cost, unsaved ones included.
+    private static func bookings(of fixedCost: FixedCost, in modelContext: ModelContext) throws -> [Transaction] {
+        let fixedCostID = fixedCost.id
+        return try modelContext.fetch(
+            FetchDescriptor<Transaction>(predicate: #Predicate { $0.fixedCostID == fixedCostID })
+        )
+    }
+
     /// Creates the booking of one occurrence. It is never rounded up: round-up
     /// is for expenses a person enters by hand.
     private static func createBooking(
         for fixedCost: FixedCost,
         dueDate: Date,
+        amount: Decimal,
         savingsGoals: [SavingsGoal],
         automatic: Bool,
         modelContext: ModelContext,
@@ -138,7 +167,7 @@ enum FixedCostScheduler {
             !$0.isArchived && $0.type == .goal && $0.fixedCost === fixedCost
         }
         let availableAmount = linkedGoal?.savedAmount(asOf: dueDate) ?? 0
-        let coveredAmount = min(max(availableAmount, 0), fixedCost.amount)
+        let coveredAmount = min(max(availableAmount, 0), amount)
 
         var redemption: SavingsContribution?
         if let linkedGoal, coveredAmount > 0 {
@@ -157,7 +186,7 @@ enum FixedCostScheduler {
 
         let transaction = Transaction(
             title: fixedCost.title,
-            amount: fixedCost.amount,
+            amount: amount,
             date: dueDate,
             note: fixedCost.note,
             type: .expense,
@@ -191,14 +220,14 @@ enum FixedCostScheduler {
         return fixedCosts
             .filter { !$0.automaticBooking }
             .flatMap { fixedCost in
-                fixedCost.occurrenceDates(through: date, calendar: calendar)
+                fixedCost.plannedPayments(through: date, transactions: transactions, calendar: calendar)
                     .filter {
                         !existing.contains(
-                            marker(for: fixedCost.id, date: $0, calendar: calendar)
+                            marker(for: fixedCost.id, date: $0.date, calendar: calendar)
                         )
-                            && !SkippedOccurrences.contains($0, in: fixedCost.skippedOccurrences, calendar: calendar)
+                            && !SkippedOccurrences.contains($0.date, in: fixedCost.skippedOccurrences, calendar: calendar)
                     }
-                    .map { FixedCostDueItem(fixedCost: fixedCost, dueDate: $0) }
+                    .map { FixedCostDueItem(fixedCost: fixedCost, dueDate: $0.date, amount: $0.amount) }
             }
             .sorted { $0.dueDate < $1.dueDate }
     }
@@ -220,12 +249,20 @@ enum FixedCostScheduler {
             transactionByDate[key] = transactionByDate[key] ?? transaction
         }
         let currentDay = calendar.startOfDay(for: date)
-        let nextDate = calendar.date(byAdding: .day, value: 1, to: currentDay)
-            .flatMap { fixedCost.nextDueDate(after: $0, calendar: calendar) }
-        let scheduledDates = fixedCost.occurrenceDates(
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: currentDay) ?? currentDay
+        // Past dates and the next one. An installment plan has none after its
+        // last rate.
+        let nextDate: Date? = if let plan = InstallmentSchedule(fixedCost, transactions: transactions, calendar: calendar) {
+            plan.upcoming.first { $0.date >= tomorrow }?.date
+        } else {
+            fixedCost.nextDueDate(after: tomorrow, calendar: calendar)
+        }
+        let scheduled = fixedCost.plannedPayments(
             through: nextDate ?? currentDay,
+            transactions: transactions,
             calendar: calendar
         )
+        let scheduledDates = scheduled.map(\.date)
         let allKeys = Set(transactionByDate.keys).union(
             scheduledDates.map { dayKey(for: $0, calendar: calendar) }
         )
@@ -237,7 +274,12 @@ enum FixedCostScheduler {
             ) else { return nil }
 
             if let transaction = transactionByDate[key] {
-                return FixedCostOccurrence(dueDate: occurrenceDate, transaction: transaction, status: .booked)
+                return FixedCostOccurrence(
+                    dueDate: occurrenceDate,
+                    transaction: transaction,
+                    status: .booked,
+                    amount: transaction.amount
+                )
             }
 
             return FixedCostOccurrence(
@@ -245,7 +287,9 @@ enum FixedCostScheduler {
                 transaction: nil,
                 status: occurrenceDate <= calendar.startOfDay(for: date) && !fixedCost.automaticBooking
                     ? .due
-                    : .scheduled
+                    : .scheduled,
+                amount: scheduled.first { dayKey(for: $0.date, calendar: calendar) == key }?.amount
+                    ?? fixedCost.amount
             )
         }
         .sorted { $0.dueDate > $1.dueDate }

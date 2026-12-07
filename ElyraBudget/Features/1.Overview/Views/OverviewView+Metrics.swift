@@ -169,17 +169,18 @@ extension OverviewView {
             .flatMap { cost in
                 // `through` includes that day; the interval ends on the
                 // first of the next month.
-                cost.occurrenceDates(
+                cost.plannedPayments(
                     from: monthInterval.start,
-                    through: monthInterval.end.addingTimeInterval(-1)
+                    through: monthInterval.end.addingTimeInterval(-1),
+                    transactions: transactions
                 )
-                .filter { occurrenceDate in
+                .filter { payment in
                     let isBooked = bookedOccurrences.contains(
-                        FixedCostScheduler.marker(for: cost.id, date: occurrenceDate)
+                        FixedCostScheduler.marker(for: cost.id, date: payment.date)
                     )
                     return !isBooked
                 }
-                .map { FixedCostDueItem(fixedCost: cost, dueDate: $0) }
+                .map { FixedCostDueItem(fixedCost: cost, dueDate: $0.date, amount: $0.amount) }
             }
             .sorted { $0.dueDate < $1.dueDate }
     }
