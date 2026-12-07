@@ -59,6 +59,7 @@ private class RoundUpRun(val repo: Repository, val householdId: String) {
                     "icon_name" to F.s("arrow.up.right.circle.fill"), "icon_color_hex" to F.s(Repository.BRAND_HEX),
                     "sort_order" to F.i(store.all(Table.SAVINGS_GOALS, householdId).size),
                     "is_archived" to F.b(false), "skipped_occurrences" to F.s(""),
+                    "created_at" to F.timestamp(java.time.Instant.now()),
                 ),
             )
             changed++
