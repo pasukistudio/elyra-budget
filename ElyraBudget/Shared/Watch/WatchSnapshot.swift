@@ -25,6 +25,21 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
         var remaining: Decimal
     }
 
+    /// Die Monatszahlen eines Bereichs, damit die Uhr ihn auch ohne Telefon
+    /// anzeigen kann.
+    struct Area: Codable, Equatable, Identifiable {
+        var id: UUID
+        var name: String
+        var limit: Decimal
+        var spent: Decimal
+        var remaining: Decimal
+        var status: Status
+        var budgets: [BudgetLine]
+    }
+
+    /// Platz im Application Context ist knapp (rund 65 KB).
+    static let maximumBytes = 60_000
+
     var version: Int = WatchSnapshot.currentVersion
     var generatedAt: Date
     var currencyCode: String
@@ -38,6 +53,44 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
     var remaining: Decimal = 0
     var status: Status = .noLimit
     var budgets: [BudgetLine] = []
+    /// Alle aktiven Bereiche. Die Felder darüber gelten für den auf dem
+    /// Telefon gewählten. Leer bei einem älteren Stand des Telefons.
+    var areas: [Area] = []
+
+    /// Der Stand mit dem auf der Uhr gewählten Bereich. Ohne eigene Wahl,
+    /// ohne Pro oder wenn es den Bereich nicht mehr gibt, bleibt es beim
+    /// Bereich des Telefons.
+    func showing(areaID selected: UUID?) -> WatchSnapshot {
+        guard hasPro, let selected, let area = areas.first(where: { $0.id == selected }) else {
+            return self
+        }
+        var copy = self
+        copy.areaID = area.id
+        copy.areaName = area.name
+        copy.limit = area.limit
+        copy.spent = area.spent
+        copy.remaining = area.remaining
+        copy.status = area.status
+        copy.budgets = area.budgets
+        return copy
+    }
+
+    /// Die Wahl der Uhr verfällt erst, wenn das Telefon eine Liste der
+    /// Bereiche schickt, in der sie fehlt (gelöscht oder archiviert).
+    func dropsSelection(_ selected: UUID) -> Bool {
+        hasPro && !areas.isEmpty && !areas.contains { $0.id == selected }
+    }
+
+    /// Passt in den Application Context: bei sehr vielen Budgets fallen
+    /// Bereiche vom Ende der Liste weg, der des Telefons bleibt.
+    func fitting(maximumBytes: Int = WatchSnapshot.maximumBytes) -> WatchSnapshot {
+        var copy = self
+        while let data = try? copy.jsonData(), data.count > maximumBytes,
+              let index = copy.areas.lastIndex(where: { $0.id != copy.areaID }) {
+            copy.areas.remove(at: index)
+        }
+        return copy
+    }
 
     /// Schnappschuss für Nutzer ohne Pro: keine Beträge, keine Namen.
     static func locked(currencyCode: String, generatedAt: Date) -> WatchSnapshot {
@@ -71,7 +124,7 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case version, generatedAt, currencyCode, hasPro, areaID, areaName
-        case monthStart, limit, spent, remaining, status, budgets
+        case monthStart, limit, spent, remaining, status, budgets, areas
     }
 
     init(
@@ -85,7 +138,8 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
         spent: Decimal = 0,
         remaining: Decimal = 0,
         status: Status = .noLimit,
-        budgets: [BudgetLine] = []
+        budgets: [BudgetLine] = [],
+        areas: [Area] = []
     ) {
         self.generatedAt = generatedAt
         self.currencyCode = currencyCode
@@ -98,6 +152,7 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
         self.remaining = remaining
         self.status = status
         self.budgets = budgets
+        self.areas = areas
     }
 
     init(from decoder: Decoder) throws {
@@ -114,6 +169,7 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
         remaining = try c.decodeDecimal(.remaining)
         status = try c.decode(Status.self, forKey: .status)
         budgets = try c.decode([BudgetLine].self, forKey: .budgets)
+        areas = try c.decodeIfPresent([Area].self, forKey: .areas) ?? []
     }
 
     func encode(to encoder: Encoder) throws {
@@ -125,6 +181,35 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
         try c.encodeIfPresent(areaID, forKey: .areaID)
         try c.encodeIfPresent(areaName, forKey: .areaName)
         try c.encodeIfPresent(monthStart, forKey: .monthStart)
+        try c.encodeDecimal(limit, forKey: .limit)
+        try c.encodeDecimal(spent, forKey: .spent)
+        try c.encodeDecimal(remaining, forKey: .remaining)
+        try c.encode(status, forKey: .status)
+        try c.encode(budgets, forKey: .budgets)
+        try c.encode(areas, forKey: .areas)
+    }
+}
+
+nonisolated extension WatchSnapshot.Area {
+    enum CodingKeys: String, CodingKey {
+        case id, name, limit, spent, remaining, status, budgets
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        limit = try c.decodeDecimal(.limit)
+        spent = try c.decodeDecimal(.spent)
+        remaining = try c.decodeDecimal(.remaining)
+        status = try c.decode(WatchSnapshot.Status.self, forKey: .status)
+        budgets = try c.decode([WatchSnapshot.BudgetLine].self, forKey: .budgets)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(name, forKey: .name)
         try c.encodeDecimal(limit, forKey: .limit)
         try c.encodeDecimal(spent, forKey: .spent)
         try c.encodeDecimal(remaining, forKey: .remaining)

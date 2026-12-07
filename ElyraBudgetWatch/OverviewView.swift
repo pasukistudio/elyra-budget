@@ -5,6 +5,7 @@ struct OverviewView: View {
     let snapshot: WatchSnapshot
     @Environment(WatchStore.self) private var store
     @State private var capturing = false
+    @State private var choosingArea = false
 
     private var money: FloatingPointFormatStyle<Double>.Currency {
         .currency(code: snapshot.currencyCode)
@@ -36,6 +37,9 @@ struct OverviewView: View {
         .sheet(isPresented: $capturing) {
             ExpenseEntryView(snapshot: snapshot) { capturing = false }
         }
+        .sheet(isPresented: $choosingArea) {
+            AreaPickerView(snapshot: snapshot) { choosingArea = false }
+        }
     }
 
     @ViewBuilder
@@ -58,9 +62,28 @@ struct OverviewView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
             if let name = snapshot.areaName {
-                Text(name)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                if snapshot.areas.count > 1 {
+                    Button {
+                        choosingArea = true
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(name).lineLimit(1)
+                            Image(systemName: "chevron.up.chevron.down")
+                                .imageScale(.small)
+                                .foregroundStyle(.green)
+                        }
+                        .font(.footnote)
+                        .padding(.vertical, 4)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Bereich \(name)")
+                    .accessibilityHint("Bereich wählen")
+                } else {
+                    Text(name)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
             Text(snapshot.remaining.asDouble, format: money)
                 .font(.title2.bold())
@@ -87,6 +110,42 @@ struct OverviewView: View {
         case .orange: .orange
         case .warning, .exhausted, .exceeded: .red
         }
+    }
+}
+
+/// Bereich nur für die Uhr wählen, oder wieder dem iPhone folgen.
+private struct AreaPickerView: View {
+    let snapshot: WatchSnapshot
+    let onDone: () -> Void
+    @Environment(WatchStore.self) private var store
+
+    var body: some View {
+        NavigationStack {
+            List {
+                row(Text("Wie am iPhone"), id: nil)
+                ForEach(snapshot.areas) { area in
+                    row(Text(verbatim: area.name), id: area.id)
+                }
+            }
+            .navigationTitle("Bereich")
+        }
+    }
+
+    private func row(_ title: Text, id: UUID?) -> some View {
+        Button {
+            store.selectArea(id)
+            onDone()
+        } label: {
+            HStack {
+                title
+                Spacer(minLength: 4)
+                if store.selectedAreaID == id {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(.green)
+                }
+            }
+        }
+        .accessibilityAddTraits(store.selectedAreaID == id ? .isSelected : [])
     }
 }
 

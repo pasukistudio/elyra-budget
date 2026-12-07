@@ -494,4 +494,114 @@ extension ElyraBudgetTests {
         #expect(!noLimit.hasLimit)
         #expect(noLimit.usedFraction == 0)
     }
+
+    // MARK: - Bereich auf der Uhr wählen
+
+    private func twoAreaSetup() throws -> (ModelContext, BudgetGroup, BudgetGroup, Budget) {
+        let context = ModelContext(try watchContainer())
+        let first = BudgetGroup(name: "Privat")
+        let second = BudgetGroup(name: "Reise")
+        first.createdAt = watchDate(2026, 1, 1)
+        second.createdAt = watchDate(2026, 2, 1)
+        let food = Budget(name: "Essen", limit: 300, group: first)
+        let hotel = Budget(name: "Hotel", limit: 500, group: second)
+        context.insert(first)
+        context.insert(second)
+        context.insert(food)
+        context.insert(hotel)
+        context.insert(Transaction(amount: 200, date: watchDate(2026, 12, 3), budget: hotel))
+        try context.save()
+        return (context, first, second, hotel)
+    }
+
+    private func storeSnapshot(_ context: ModelContext) throws -> WatchSnapshot {
+        try WatchSyncService.makeSnapshot(
+            context: context, hasPro: true, persistedAreaID: "",
+            now: watchDate(2026, 12, 10), calendar: watchCalendar
+        )
+    }
+
+    @Test func watchSnapshotCarriesEveryActiveArea() throws {
+        let (context, first, second, _) = try twoAreaSetup()
+        let gone = BudgetGroup(name: "Alt")
+        gone.isArchived = true
+        context.insert(gone)
+        let snapshot = try storeSnapshot(context)
+
+        #expect(snapshot.areaID == first.id)
+        #expect(snapshot.areas.map(\.id) == [first.id, second.id])
+        #expect(snapshot.areas[1].remaining == 300)
+        #expect(snapshot.areas[1].budgets.map(\.name) == ["Hotel"])
+        #expect(try WatchSnapshot.decode(from: snapshot.jsonData()).areas == snapshot.areas)
+    }
+
+    @Test func watchSelectionShowsChosenAreaAndFallsBack() throws {
+        let (context, first, second, _) = try twoAreaSetup()
+        let snapshot = try storeSnapshot(context)
+
+        let chosen = snapshot.showing(areaID: second.id)
+        #expect(chosen.areaName == "Reise")
+        #expect(chosen.remaining == 300)
+        #expect(chosen.budgets.map(\.name) == ["Hotel"])
+        #expect(WatchComplicationContent(snapshot: chosen).areaName == "Reise")
+        #expect(snapshot.showing(areaID: nil).areaID == first.id)
+        #expect(snapshot.showing(areaID: UUID()).areaID == first.id)
+        #expect(!snapshot.dropsSelection(second.id))
+
+        // Bereich am Telefon archiviert: zurück zum Telefon, Wahl verfällt.
+        second.isArchived = true
+        try context.save()
+        let later = try storeSnapshot(context)
+        #expect(later.dropsSelection(second.id))
+        #expect(later.showing(areaID: second.id).areaID == first.id)
+    }
+
+    @Test func watchSnapshotFromOlderPhoneKeepsSelectionAndDecodes() throws {
+        let json = """
+        {"budgets":[],"currencyCode":"EUR","generatedAt":"2026-12-07T10:00:00Z","hasPro":true,
+         "areaName":"Privat","limit":"300","remaining":"100","spent":"200","status":"green","version":1}
+        """
+        let old = try WatchMessage.snapshot(fromData: Data(json.utf8))
+        let selected = UUID()
+        #expect(old.areas.isEmpty)
+        #expect(!old.dropsSelection(selected))
+        #expect(old.showing(areaID: selected) == old)
+
+        let locked = WatchSnapshot.locked(currencyCode: "EUR", generatedAt: Date())
+        #expect(!locked.dropsSelection(selected))
+    }
+
+    @Test func watchSnapshotStaysWithinContextSize() throws {
+        let (context, first, _, _) = try twoAreaSetup()
+        let snapshot = try storeSnapshot(context)
+        let small = snapshot.fitting(maximumBytes: 10)
+        #expect(small.areas.map(\.id) == [first.id])
+        #expect(snapshot.fitting() == snapshot)
+    }
+
+    @Test func watchIntakeBooksIntoAreaChosenOnWatch() throws {
+        let (context, _, second, hotel) = try twoAreaSetup()
+        let chosen = try storeSnapshot(context).showing(areaID: second.id)
+        let reply = WatchExpenseIntake.book(
+            WatchExpenseRequest(amount: 40, budgetID: hotel.id, areaID: chosen.areaID),
+            in: context
+        )
+        #expect(reply.outcome == .booked)
+        #expect(try storeSnapshot(context).showing(areaID: second.id).remaining == 260)
+    }
+
+    @Test func watchComplicationShowsOwnAreaOrFollowsWatchApp() throws {
+        let (context, _, second, _) = try twoAreaSetup()
+        let snapshot = try storeSnapshot(context)
+        // Die Uhr-App zeigt „Reise", so steht es im gemeinsamen Speicher.
+        let shared = snapshot.showing(areaID: second.id)
+
+        #expect(WatchComplicationContent(snapshot: shared, areaID: nil).areaName == "Reise")
+        #expect(WatchComplicationContent(snapshot: shared, areaID: snapshot.areas[0].id).areaName == "Privat")
+        // Gelöschter Bereich: wieder wie in der Uhr-App.
+        #expect(WatchComplicationContent(snapshot: shared, areaID: UUID()).areaName == "Reise")
+        let locked = WatchSnapshot.locked(currencyCode: "EUR", generatedAt: Date())
+        #expect(WatchComplicationContent(snapshot: locked, areaID: second.id).state == .locked)
+        #expect(WatchComplicationContent(snapshot: nil, areaID: second.id).state == .empty)
+    }
 }

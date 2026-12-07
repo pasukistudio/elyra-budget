@@ -10,7 +10,7 @@ struct ContentView: View {
                 title: "Uhr-App veraltet",
                 text: "Aktualisiere Elyra Budget auf der Uhr."
             )
-        } else if let snapshot = store.snapshot {
+        } else if let snapshot = store.displayed {
             if snapshot.hasPro {
                 OverviewView(snapshot: snapshot)
             } else {

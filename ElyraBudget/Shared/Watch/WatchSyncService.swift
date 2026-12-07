@@ -84,19 +84,31 @@ extension WatchSyncService {
         let transactions = try context.fetch(FetchDescriptor<Transaction>())
         let area = AreaSelection.resolve(selected: nil, among: areas, persistedID: persistedAreaID)
 
-        return WatchSnapshotBuilder.build(
-            area: area,
-            areas: areas,
-            budgets: budgets,
-            transactions: transactions,
-            hasPro: true,
-            currencyCode: currency,
-            greenThreshold: area?.greenBudgetThreshold ?? settings?.greenBudgetThreshold ?? 70,
-            orangeThreshold: area?.orangeBudgetThreshold ?? settings?.orangeBudgetThreshold ?? 100,
-            month: now,
-            now: now,
-            calendar: calendar
-        )
+        func build(_ area: BudgetGroup?) -> WatchSnapshot {
+            WatchSnapshotBuilder.build(
+                area: area,
+                areas: areas,
+                budgets: budgets,
+                transactions: transactions,
+                hasPro: true,
+                currencyCode: currency,
+                greenThreshold: area?.greenBudgetThreshold ?? settings?.greenBudgetThreshold ?? 70,
+                orangeThreshold: area?.orangeBudgetThreshold ?? settings?.orangeBudgetThreshold ?? 100,
+                month: now,
+                now: now,
+                calendar: calendar
+            )
+        }
+
+        var snapshot = build(area)
+        snapshot.areas = areas.map { group in
+            let own = build(group)
+            return WatchSnapshot.Area(
+                id: group.id, name: group.name, limit: own.limit, spent: own.spent,
+                remaining: own.remaining, status: own.status, budgets: own.budgets
+            )
+        }
+        return snapshot.fitting()
     }
 }
 
