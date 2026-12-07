@@ -158,3 +158,44 @@ struct RatenzahlungEingabeTests {
         withExtendedLifetime(container) {}
     }
 }
+
+@MainActor
+struct SonderzahlungTests {
+    @Test func aSpecialPaymentShortensThePlanAndStopsAtTheTotal() throws {
+        let container = try ModelContainer(
+            for: UserSettings.self, BudgetGroup.self, BudgetGroupMonthlyAllocation.self,
+            Budget.self, Transaction.self, FixedCost.self, SavingsGoal.self,
+            SavingsContribution.self, SharedBudgetAreaTombstoneRecord.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        let repository = SwiftDataFixedCostRepository(modelContext: context)
+        let cost = FixedCost(title: "Sofa", amount: 100, anchorDate: .now, dayOfMonth: 1)
+        cost.installmentTotal = 1000
+        try repository.insert(cost)
+        let endBefore = try #require(InstallmentSchedule(cost, transactions: [])?.endDate)
+        let preview = InstallmentSchedule(cost, transactions: [], additionalPayment: 250)
+
+        try repository.addSpecialPayment(250, on: .now, to: cost)
+        let bookings = try context.fetch(FetchDescriptor<Transaction>())
+        let plan = try #require(InstallmentSchedule(cost, transactions: bookings))
+        #expect(plan.open == 750 && plan.paidCount == 0 && plan.upcoming.count == 8)
+        #expect(plan.upcoming.last?.amount == 50)
+        let end = try #require(plan.endDate)
+        #expect(end == preview?.endDate && end < endBefore)
+        #expect(bookings.first?.fixedCostOccurrenceDate == nil)
+
+        #expect(throws: FixedCostRepositoryError.self) { try repository.addSpecialPayment(751, on: .now, to: cost) }
+        #expect(throws: FixedCostRepositoryError.self) { try repository.addSpecialPayment(0, on: .now, to: cost) }
+        try repository.addSpecialPayment(750, on: .now, to: cost)
+        let all = try context.fetch(FetchDescriptor<Transaction>())
+        #expect(InstallmentSchedule(cost, transactions: all)?.isPaidOff == true)
+
+        // Deleting it brings the amount back, and no date is skipped.
+        let payment = try #require(all.first { $0.amount == 750 })
+        try SwiftDataTransactionRepository(modelContext: context).delete(payment)
+        #expect(InstallmentSchedule(cost, transactions: try context.fetch(FetchDescriptor<Transaction>()))?.open == 750)
+        #expect(cost.skippedOccurrences.isEmpty)
+        withExtendedLifetime(container) {}
+    }
+}
