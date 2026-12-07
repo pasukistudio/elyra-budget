@@ -257,7 +257,7 @@ object BackupCodec {
                         "groupID" to r.str("household_id")?.let(::uuid),
                         "budgetID" to r.str("budget_id")?.let(::uuid),
                         "fixedCostID" to r.str("fixed_cost_id")?.let(::uuid),
-                        "createdAt" to exported,
+                        "createdAt" to (stamp(r.str("created_at")) ?: exported),
                         "updatedAt" to exported,
                         "skippedOccurrences" to JsonPrimitive(r.str("skipped_occurrences").orEmpty()),
                     )
@@ -485,6 +485,7 @@ object BackupCodec {
                 "sort_order" to F.i(item.integer("sortOrder") ?: 0),
                 "is_archived" to F.b(item.flag("isArchived") ?: false),
                 "skipped_occurrences" to F.s(item.text("skippedOccurrences").orEmpty()),
+                "created_at" to F.s(item.timestamp("createdAt")?.toString()),
             )
         }
 
