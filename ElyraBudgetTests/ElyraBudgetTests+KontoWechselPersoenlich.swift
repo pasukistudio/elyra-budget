@@ -32,22 +32,42 @@ extension ElyraBudgetTests {
             states[owner] = phone.state
         }
 
-        /// As `AccountTakeoverView.keepData` does.
-        func take(into account: String) async throws {
+        private func areas(of states: some Sequence<SyncState>) -> Set<UUID> {
+            Set(states.flatMap { $0.households.keys.compactMap(UUID.init(uuidString:)) })
+        }
+
+        /// Whether signing in to `account` now would ask what to do.
+        func asks(_ account: String) throws -> Bool {
+            !AccountTakeover.foreignAreas(
+                local: Set(try phone.all(BudgetGroup.self).map(\.id)),
+                others: areas(of: states.filter { $0.key != account }.values),
+                own: areas(of: [states[account] ?? SyncState()])
+            ).isEmpty
+        }
+
+        struct Beendet: Error {}
+
+        /// As `AccountTakeoverView.keepData` does. `thenSync` false: the first
+        /// sync never happens. `interrupted`: the app ends after the IDs
+        /// changed and before the takeover is done.
+        func take(into account: String, thenSync: Bool = true, interrupted: Bool = false) async throws {
             server.account = account
             let user = try #require(users[account])
             let remote = Set(try await server.householdIDs())
-            let others = Set(states.filter { $0.key != account }.values
-                .flatMap { $0.households.keys.compactMap(UUID.init(uuidString:)) })
-            let memory = states[account] ?? SyncState()
-            let restart = try AccountTakeover.keepData(
-                phone.context, user: user, foreign: others.subtracting(remote), knownAreas: remote, memory: memory,
-                defaults: UserDefaults(suiteName: "Wechsel-\(UUID().uuidString)")!, origins: origins
-            ) {}
-            let here = Set(try phone.all(BudgetGroup.self).map(\.id))
-            states[account] = AccountTakeover.forgetting(memory, missingFrom: here.subtracting(restart))
+            let others = areas(of: states.filter { $0.key != account }.values)
+            var memory = states[account] ?? SyncState()
+            do {
+                try AccountTakeover.keepData(
+                    phone.context, user: user, foreign: others.subtracting(remote), knownAreas: remote, memory: memory,
+                    saveMemory: { memory = $0; self.states[account] = $0 },
+                    defaults: UserDefaults(suiteName: "Wechsel-\(UUID().uuidString)")!, origins: origins
+                ) { if interrupted { throw Beendet() } }
+            } catch is Beendet {
+                return
+            }
+            states[account] = AccountTakeover.forgetting(memory, missingFrom: Set(try phone.all(BudgetGroup.self).map(\.id)))
             owner = account
-            try await sync()
+            if thenSync { try await sync() }
         }
 
         /// Titles and names of what the account has on the server, deleted ones not.
@@ -171,6 +191,49 @@ extension ElyraBudgetTests {
         try await w.take(into: "a")
         #expect(try await amount("Brot", "a", w) == 5)
         #expect(try await amount("Brot", "b", w) == 99)
+    }
+
+    @Test func switchingOnBeforeTheFirstSyncStillAsks() async throws {
+        let w = try await zweiKonten()
+        try await w.take(into: "b")
+        // Offline or ended right after the takeover back to A.
+        try await w.take(into: "a", thenSync: false)
+        #expect(try w.asks("b"))
+        try await w.take(into: "b")
+        #expect(try await w.live("b", .transactions) == ["Brot", "Kino"])
+        #expect(try await w.live("b", .households) == ["Persönlich"])
+        #expect(try w.phone.all(BudgetGroup.self).count == 1)
+    }
+
+    @Test func aFirstSyncThatGetsNoRowsKeepsTheAreaInMind() async throws {
+        let w = try await zweiKonten()
+        try await w.take(into: "b")
+        try await w.take(into: "a", thenSync: false)
+        w.server.account = "a"
+        w.phone.state = try #require(w.states["a"])
+        w.server.failDownloads = true
+        let report = try await w.phone.sync()
+        w.server.failDownloads = false
+        w.states["a"] = w.phone.state
+        #expect(!report.problems.isEmpty)
+        #expect(try w.asks("b"))
+        // The next sync with A still takes the account's rows first.
+        try await w.sync()
+        #expect(try await w.live("a", .transactions) == ["Brot", "Kino"])
+        #expect(try await w.live("a", .households) == ["Persönlich"])
+    }
+
+    @Test func anInterruptedTakeoverStillTakesTheAccountsRowsFirst() async throws {
+        let w = try await zweiKonten()
+        try await w.take(into: "b")
+        let booking = try #require(w.phone.all(Transaction.self).first { $0.title == "Brot" })
+        booking.amount = 99
+        try w.phone.context.save()
+        try await w.sync()
+        try await w.take(into: "a", interrupted: true)
+        try await w.take(into: "a")
+        #expect(try await amount("Brot", "a", w) == 5)
+        #expect(try await w.live("a", .transactions) == ["Brot", "Kino"])
     }
 
     /// B had no area of its own: the device is what counts.

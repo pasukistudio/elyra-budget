@@ -130,20 +130,21 @@ enum AccountTakeover {
     /// it) tells which entries it already holds: their copies take its IDs
     /// again, so both merge instead of standing side by side.
     ///
-    /// Returns the areas the next sync takes from the account first (see
-    /// `AccountCopy.renew`).
-    @discardableResult
+    /// Areas the next sync takes from the account first (see
+    /// `AccountCopy.renew`) are marked `detached` there. The entry stays, so
+    /// switching on before that sync still knows whose areas these are.
     static func keepData(
         _ context: ModelContext,
         user: UUID,
         foreign: Set<UUID>,
         knownAreas: Set<UUID>? = nil,
         memory: SyncState? = nil,
+        saveMemory: ((SyncState) throws -> Void)? = nil,
         defaults: UserDefaults = .standard,
         origins: CopyOrigins = .standard,
         rememberAccount: () throws -> Void
-    ) throws -> Set<UUID> {
-        let memory = memory ?? SyncStateStore(user: user).load()
+    ) throws {
+        var memory = memory ?? SyncStateStore(user: user).load()
         let known = knownAreas
             ?? Set(memory.households.keys.compactMap(UUID.init(uuidString:)))
         var held: [UUID: Set<UUID>] = [:]
@@ -151,15 +152,22 @@ enum AccountTakeover {
             let rows = memory.households[SyncFormat.key(area)]?.fingerprints.keys ?? [:].keys
             held[area] = Set(rows.compactMap { $0.split(separator: "/").last.flatMap { UUID(uuidString: String($0)) } })
         }
-        let restart = try AccountCopy.renew(
+        // Marked before the IDs change: after an interruption the areas are no
+        // longer foreign, and the mark could not be worked out again.
+        try AccountCopy.renew(
             foreign, for: user, held: held, in: context, defaults: defaults, origins: origins
-        )
+        ) { restart in
+            guard !restart.isEmpty else { return }
+            for area in restart {
+                memory.households[SyncFormat.key(area), default: SyncState.Household()].detached = true
+            }
+            try (saveMemory ?? SyncStateStore(user: user).save)(memory)
+        }
         try rememberAccount()
         // An account the device knew: its own areas are not here any more (they
         // were copied away earlier) and come back with the next sync.
-        try forgetMissingAreas(of: user, in: context, local: try localAreaIDs(context).subtracting(restart))
+        try forgetMissingAreas(of: user, in: context)
         defaults.removeObject(forKey: pendingKey)
-        return restart
     }
 
     /// Writes an empty sync memory for `user` if there is none yet.
@@ -357,20 +365,21 @@ enum AccountCopy {
     /// that ID again; everything else gets a new one, also what was added in
     /// the other account, whose ID the server keeps for that one.
     ///
-    /// Returns the areas that went through an account's own "Persönlich". The
-    /// sync takes them from the account first: what is here may carry that
-    /// other area's settings, which must not replace the account's.
-    @discardableResult
+    /// `restart` gets the areas that went through an account's own
+    /// "Persönlich", before anything changes. The sync takes them from the
+    /// account first: what is here may carry that other area's settings, which
+    /// must not replace the account's.
     static func renew(
         _ households: Set<UUID>,
         for user: UUID,
         held: [UUID: Set<UUID>] = [:],
         in context: ModelContext,
         defaults: UserDefaults = .standard,
-        origins: CopyOrigins = .standard
-    ) throws -> Set<UUID> {
+        origins: CopyOrigins = .standard,
+        restart: (Set<UUID>) throws -> Void = { _ in }
+    ) throws {
         let groups = try context.fetch(FetchDescriptor<BudgetGroup>()).filter { households.contains($0.id) }
-        guard !groups.isEmpty else { return [] }
+        guard !groups.isEmpty else { return }
         let account = SyncFormat.key(user)
         let stored = origins.load()
         let links = origins.links(stored)
@@ -378,7 +387,7 @@ enum AccountCopy {
 
         var map: [UUID: UUID] = [:]
         var reused = Set<UUID>()
-        var restart = Set<UUID>()
+        var restarting = Set<UUID>()
         let (transactions, contributions) = entries(of: groups)
         // The ID the account holds this entry under, given out only once.
         func existing(_ id: UUID, among rows: Set<UUID>) -> UUID? {
@@ -396,7 +405,7 @@ enum AccountCopy {
             let rows = area.flatMap { held[$0] } ?? []
             rowsByGroup[group.id] = rows
             map[group.id] = area ?? fresh(group.id)
-            if let area, origins.wasAdopted(family, in: stored) { restart.insert(area) }
+            if let area, origins.wasAdopted(family, in: stored) { restarting.insert(area) }
             for budget in group.budgets ?? [] { map[budget.id] = existing(budget.id, among: rows) ?? fresh(budget.id) }
             for cost in group.fixedCosts ?? [] { map[cost.id] = existing(cost.id, among: rows) ?? fresh(cost.id) }
             for goal in group.savingsGoals ?? [] { map[goal.id] = existing(goal.id, among: rows) ?? fresh(goal.id) }
@@ -442,8 +451,8 @@ enum AccountCopy {
         // Written first: an interrupted run still knows what the copies are.
         // IDs taken back from the account are known already.
         try origins.record(map.filter { !reused.contains($0.value) }, account: user)
+        try restart(restarting)
         try apply(map, groups: groups, transactions: transactions, contributions: contributions, in: context, defaults: defaults)
-        return restart
     }
 
     /// Changes the IDs by `map` and the references to them.

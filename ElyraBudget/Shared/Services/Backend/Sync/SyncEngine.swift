@@ -44,6 +44,8 @@ struct SyncState: Codable, Equatable {
         /// Paths that cannot be uploaded, so they are not tried every time.
         var unsendable: Set<String>?
         /// The account no longer has this area and the user keeps the copy.
+        /// Also set after switching back to an account (`AccountTakeover`):
+        /// once it is there, its rows are taken first.
         var detached: Bool?
         /// "table/rowKey" to the server's `updated_at` of the row as last seen.
         var versions: [String: String]?
@@ -200,8 +202,10 @@ struct SyncEngine {
         for id in Set(local).union(remote) {
             let key = SyncFormat.key(id)
             let isLocal = local.contains(id)
+            var parked: SyncState.Household?
             if state.households[key]?.detached == true {
                 guard remote.contains(id) else { continue }
+                parked = state.households[key]
                 // Back in the account: start over, taking its rows first.
                 state.households[key] = nil
             }
@@ -233,6 +237,9 @@ struct SyncEngine {
                 let name = (try? mapping.groups().first { $0.id == id }?.name) ?? "Unbekannt"
                 report.problems.append("„\(name)“: \(ServerMessage.german(error))")
             }
+            // Nothing arrived: the memory still has to know the area, also
+            // when something later saves it.
+            if let parked, state.households[key] == nil { state.households[key] = parked }
         }
         do {
             try await syncAreaPrefs(remote: remote, state: &state)

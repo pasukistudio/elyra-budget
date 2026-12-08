@@ -35,6 +35,9 @@ final class FakeSyncServer: SyncBackend {
     var upsertSizes: [Int] = []
     var markDeletedSizes: [Int] = []
 
+    /// The list of areas arrives, their rows do not.
+    var failDownloads = false
+
     /// Households the signed-in person has left.
     var left: Set<String> = []
 
@@ -52,6 +55,7 @@ final class FakeSyncServer: SyncBackend {
     func rows(_ table: SyncTable, household: UUID, after: Int, upTo: Int) async throws -> [SyncRow] {
         duringDownload?()
         duringDownload = nil
+        if failDownloads { throw Offline() }
         return (tables[table] ?? [:]).values.filter { row in
             let sequence = row.int("change_seq") ?? 0
             return row.string(table.householdColumn) == SyncFormat.key(household)
