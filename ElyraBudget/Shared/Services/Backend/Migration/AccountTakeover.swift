@@ -159,13 +159,23 @@ enum AccountTakeover {
         }
         // Marked before the IDs change: after an interruption the areas are no
         // longer foreign, and the mark could not be worked out again.
+        var restarted = Set<UUID>()
         try AccountCopy.renew(
             foreign, for: user, held: held, shared: shared, in: context, defaults: defaults, origins: origins
         ) { restart in
             guard !restart.isEmpty else { return }
+            restarted = restart
             for area in restart {
-                memory.households[SyncFormat.key(area), default: SyncState.Household()].detached = true
+                let key = SyncFormat.key(area)
+                memory.households[key, default: SyncState.Household()].detached = true
+                // From an earlier switch; it no longer fits.
+                memory.households[key]?.switched = nil
+                memory.households[key]?.switchedReceipts = nil
             }
+            try (saveMemory ?? SyncStateStore(user: user).save)(memory)
+        }
+        if !restarted.isEmpty {
+            try noteSwitched(restarted, in: context, memory: &memory)
             try (saveMemory ?? SyncStateStore(user: user).save)(memory)
         }
         try rememberAccount()
@@ -173,6 +183,32 @@ enum AccountTakeover {
         // were copied away earlier) and come back with the next sync.
         try forgetMissingAreas(of: user, in: context)
         defaults.removeObject(forKey: pendingKey)
+    }
+
+    /// Keeps, for the areas the next sync takes from the account first, how
+    /// the account's rows look on this device now. After an interruption
+    /// before this, the account's rows simply count, as without it.
+    private static func noteSwitched(
+        _ areas: Set<UUID>, in context: ModelContext, memory: inout SyncState
+    ) throws {
+        let mapping = SyncMapping(context: context)
+        for group in try mapping.groups() where areas.contains(group.id) {
+            let key = SyncFormat.key(group.id)
+            guard let synced = memory.households[key] else { continue }
+            var rows: [String: String] = [:]
+            var receipts: [String: String] = [:]
+            for (table, current) in mapping.rows(for: group) {
+                for (rowKey, row) in current where synced.fingerprints["\(table.rawValue)/\(rowKey)"] != nil {
+                    rows["\(table.rawValue)/\(rowKey)"] = SyncEngine.fingerprint(row)
+                    if table == .transactions, let path = row.string(SyncReceipt.column),
+                       synced.receipts?[rowKey] == path {
+                        receipts[rowKey] = path
+                    }
+                }
+            }
+            memory.households[key]?.switched = rows
+            memory.households[key]?.switchedReceipts = receipts
+        }
     }
 
     /// Writes an empty sync memory for `user` if there is none yet.
