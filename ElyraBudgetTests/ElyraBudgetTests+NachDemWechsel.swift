@@ -186,4 +186,32 @@ extension ElyraBudgetTests {
         #expect(try await w.live("a", .transactions) == ["Brötchen", "Kino"])
         #expect(try w.phone.all(Transaction.self).map(\.title).sorted() == ["Brötchen", "Kino"])
     }
+
+    /// The download went through, the upload did not; then a member changes the
+    /// same booking. The older change from here must not replace theirs.
+    @Test func aLaterChangeOfAMemberWinsAfterAHalfwayFirstSync() async throws {
+        let returned = try await returned()
+        let device = returned.device
+        let server = returned.server
+        try booking("Einkauf", device).title = "Von mir"
+        server.failUploadsOf = .transactions
+        device.clockOverride = server.time.addingTimeInterval(-1)
+        let first = try await device.sync()
+        #expect(!first.problems.isEmpty)
+        server.failUploadsOf = nil
+
+        server.account = "c"
+        let other = try FakeDevice(server: server)
+        try await other.sync()
+        try booking("Einkauf", other).title = "Vom Mitglied"
+        try await other.sync()
+        server.account = "a"
+        device.clockOverride = server.time.addingTimeInterval(60)
+
+        let report = try await device.sync()
+
+        #expect(report.supersededLocally == 1)
+        #expect(live(server, .transactions, column: "title") == ["Vom Mitglied", "Weg"])
+        #expect(try device.all(Transaction.self).map(\.title).sorted() == ["Vom Mitglied", "Weg"])
+    }
 }

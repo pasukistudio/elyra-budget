@@ -644,9 +644,15 @@ struct SyncEngine {
             guard Self.fingerprint(local) != synced else { return false }
             // Right after a switch back the upload has not asked yet whether
             // someone else changed the row since; if so, theirs counts.
-            if afterSwitch, !Self.isUnchanged(row, since: known.versions?["\(table.rawValue)/\(rowKey)"]) {
-                report.supersededLocally += 1
-                return false
+            if afterSwitch {
+                let key = "\(table.rawValue)/\(rowKey)"
+                guard Self.isUnchanged(row, since: known.versions?[key]) else {
+                    report.supersededLocally += 1
+                    return false
+                }
+                // Dated now: if the upload fails, a later change by someone
+                // else still wins over this one.
+                known.changedAt = (known.changedAt ?? [:]).merging([key: now()]) { old, _ in old }
             }
             return true
         }
