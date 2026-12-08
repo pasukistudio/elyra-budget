@@ -8,17 +8,13 @@ struct BudgetEntry: TimelineEntry {
 
 struct BudgetProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> BudgetEntry {
-        Self.sample
+        currentEntry(for: BudgetAreaIntent())
     }
 
+    /// Auch in der Auswahl nur der eigene Stand oder der Hinweis: Ein
+    /// Beispielbetrag sähe aus wie das eigene Budget.
     func snapshot(for configuration: BudgetAreaIntent, in context: Context) async -> BudgetEntry {
-        let entry = currentEntry(for: configuration)
-        // In der Auswahl die eigenen Zahlen zeigen, damit sich die Bereiche
-        // unterscheiden; ohne Stand ein Beispiel.
-        if context.isPreview, entry.content.state != .budget {
-            return Self.sample
-        }
-        return entry
+        currentEntry(for: configuration)
     }
 
     /// Die Uhr-App stößt die Aktualisierung an, sobald ein neuer Stand vom
@@ -45,13 +41,6 @@ struct BudgetProvider: AppIntentTimelineProvider {
         BudgetEntry(date: Date(), content: WatchComplicationContent(
             snapshot: WatchSharedStore().load(), areaID: configuration.area?.id
         ))
-    }
-
-    private static var sample: BudgetEntry {
-        BudgetEntry(date: Date(), content: WatchComplicationContent(snapshot: WatchSnapshot(
-            generatedAt: Date(), currencyCode: "EUR", hasPro: true, areaName: "Haushalt",
-            limit: 2600, spent: 1406.35, remaining: 1193.65, status: .green
-        )))
     }
 }
 
@@ -104,7 +93,8 @@ struct BudgetComplicationView: View {
         switch content.state {
         case .budget: budget
         case .locked: hint(symbol: "lock.fill", text: "Mit Pro")
-        case .empty: hint(symbol: "iphone", text: "iPhone öffnen")
+        // Erst die Uhr-App holt den Stand beim iPhone, die Complication nicht.
+        case .empty: hint(symbol: "applewatch", text: "Uhr-App öffnen", shortText: "Öffnen")
         }
     }
 
@@ -149,18 +139,29 @@ struct BudgetComplicationView: View {
         }
     }
 
+    /// `shortText` steht im Kreis, wo der ganze Satz nicht hineinpasst.
     @ViewBuilder
-    private func hint(symbol: String, text: LocalizedStringKey) -> some View {
+    private func hint(symbol: String, text: LocalizedStringKey, shortText: LocalizedStringKey? = nil) -> some View {
         switch family {
         case .accessoryInline:
             Text(text)
         case .accessoryRectangular:
             Label(text, systemImage: symbol)
+        case .accessoryCorner:
+            // Der Satz läuft am Rand entlang, in der Ecke bleibt das Zeichen.
+            Image(systemName: symbol)
+                .font(.title3)
+                .widgetLabel { Text(text) }
         default:
-            VStack {
+            VStack(spacing: 1) {
                 Image(systemName: symbol)
-                Text(text).font(.caption2).minimumScaleFactor(0.5)
+                Text(shortText ?? text)
+                    .font(.caption2)
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(1)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(text))
         }
     }
 }
