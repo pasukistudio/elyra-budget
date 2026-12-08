@@ -171,7 +171,7 @@ object BackupCodec {
                         "iconColorHex" to JsonPrimitive(r.str("icon_color_hex") ?: Repository.BRAND_HEX),
                         "sortOrder" to JsonPrimitive(r.int("sort_order") ?: 0),
                         "isArchived" to JsonPrimitive(r.bool("is_archived") ?: false),
-                        "createdAt" to exported,
+                        "createdAt" to (stamp(r.str("created_at")) ?: exported),
                         "updatedAt" to exported,
                         "standardMonthlyBudget" to number(r.dec("standard_monthly_budget") ?: BigDecimal.ZERO),
                         "greenBudgetThreshold" to JsonPrimitive(r.int("green_budget_threshold") ?: 70),
@@ -206,7 +206,7 @@ object BackupCodec {
                         "groupID" to r.str("household_id")?.let(::uuid),
                         "sortOrder" to JsonPrimitive(r.int("sort_order") ?: 0),
                         "isArchived" to JsonPrimitive(r.bool("is_archived") ?: false),
-                        "createdAt" to exported,
+                        "createdAt" to (stamp(r.str("created_at")) ?: exported),
                         "updatedAt" to exported,
                     )
                 },
@@ -408,6 +408,7 @@ object BackupCodec {
                 "orange_budget_threshold" to F.i(item.integer("orangeBudgetThreshold") ?: 100),
                 "round_up_enabled" to F.b(item.flag("roundUpTransactionsEnabled") ?: false),
                 "round_up_reserve_id" to F.s(item.uuid("roundUpReserveID")),
+                "created_at" to F.s(item.timestamp("createdAt")?.toString()),
             )
         }
         out.getValue(Table.ALLOCATIONS) += allocationRows.values
@@ -426,6 +427,7 @@ object BackupCodec {
                 "includes_fixed_costs" to F.b(item.flag("includesFixedCosts") ?: true),
                 "sort_order" to F.i(item.integer("sortOrder") ?: 0),
                 "is_archived" to F.b(item.flag("isArchived") ?: false),
+                "created_at" to F.s(item.timestamp("createdAt")?.toString()),
             )
         }
 

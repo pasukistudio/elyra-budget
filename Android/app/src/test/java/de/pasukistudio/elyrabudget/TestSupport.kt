@@ -55,6 +55,7 @@ class FakeServer {
 
     fun backend(user: String) = object : SyncBackend {
         override suspend fun householdIds() = members.filterValues { user in it }.keys.toList()
+        override suspend fun sharedHouseholds() = members.filterValues { user in it && it.size > 1 }.keys.toSet()
         override suspend fun sequence(household: String) = counters[household] ?: 0
         override suspend fun rows(table: Table, household: String, after: Long, upTo: Long) =
             tables.getValue(table).values.filter {

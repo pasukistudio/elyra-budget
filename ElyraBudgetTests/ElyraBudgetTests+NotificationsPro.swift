@@ -25,6 +25,40 @@ extension ElyraBudgetTests {
         #expect(options.contains(.sound))
     }
 
+    /// UIKit aborts the app when a notification delegate answers off the main
+    /// thread. A response cannot be created in a test, so both methods are
+    /// called through Objective-C with stand-ins, which they never read.
+    @Test func notificationDelegateAnswersOnTheMainThread() async {
+        typealias Answer = @convention(block) @Sendable () -> Void
+        typealias Options = @convention(block) @Sendable (UInt) -> Void
+        typealias DidReceive = @convention(c) (AnyObject, Selector, AnyObject, AnyObject, @escaping Answer) -> Void
+        typealias WillPresent = @convention(c) (AnyObject, Selector, AnyObject, AnyObject, @escaping Options) -> Void
+        let presenter = AppNotificationPresenter.shared
+
+        let didReceive = NSSelectorFromString(
+            "userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:"
+        )
+        let tapAnsweredOnMain = await withCheckedContinuation { continuation in
+            let call = unsafeBitCast(presenter.method(for: didReceive), to: DidReceive.self)
+            call(presenter, didReceive, NSObject(), NSObject()) {
+                continuation.resume(returning: Thread.isMainThread)
+            }
+        }
+        #expect(tapAnsweredOnMain)
+
+        let willPresent = NSSelectorFromString(
+            "userNotificationCenter:willPresentNotification:withCompletionHandler:"
+        )
+        let foregroundAnswer = await withCheckedContinuation { continuation in
+            let call = unsafeBitCast(presenter.method(for: willPresent), to: WillPresent.self)
+            call(presenter, willPresent, NSObject(), NSObject()) { options in
+                continuation.resume(returning: (onMain: Thread.isMainThread, options: options))
+            }
+        }
+        #expect(foregroundAnswer.onMain)
+        #expect(foregroundAnswer.options == AppNotificationPresenter.foregroundOptions.rawValue)
+    }
+
     // MARK: - E2 permission
 
     @Test func defaultSwitchesAskForPermission() {

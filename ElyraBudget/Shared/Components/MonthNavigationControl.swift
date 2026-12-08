@@ -19,8 +19,7 @@ struct MonthNavigationControl: View {
             monthButton
             nextButton
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 7)
+        .padding(.horizontal, 5)
     }
 
     // MARK: - Vorheriger Monat
@@ -31,8 +30,8 @@ struct MonthNavigationControl: View {
         ) {
             Image(systemName: "chevron.left")
                 .frame(
-                    width: 30,
-                    height: 30
+                    width: 44,
+                    height: 44
                 )
                 .contentShape(Rectangle())
         }
@@ -63,8 +62,8 @@ struct MonthNavigationControl: View {
         ) {
             Image(systemName: "chevron.right")
                 .frame(
-                    width: 30,
-                    height: 30
+                    width: 44,
+                    height: 44
                 )
                 .contentShape(Rectangle())
         }
