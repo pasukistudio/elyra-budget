@@ -254,8 +254,106 @@ extension ElyraBudgetTests {
     private final class FakeWatchTransport: WatchSessionTransport {
         var canSend = true
         var sent: [[String: Any]] = []
+        var replies: [[String: Any]] = []
+        var started = false
+        var onNeedsSnapshot: (() -> Void)?
+        var onExpense: ((WatchExpenseRequest, @escaping (WatchExpenseReply) -> Void) -> Void)?
+        func start() { started = true }
         func send(context: [String: Any]) throws { sent.append(context) }
-        func send(reply: [String: Any]) {}
+        func send(reply: [String: Any]) { replies.append(reply) }
+
+        var lastSnapshot: WatchSnapshot? {
+            sent.last.flatMap { try? WatchMessage.snapshot(from: $0) }
+        }
+    }
+
+    // MARK: - Uhr fragt, ohne dass eine Oberfläche läuft
+
+    @MainActor
+    private final class Background {
+        let container: ModelContainer
+        let transport = FakeWatchTransport()
+        let defaults: UserDefaults
+        let model: WatchSyncModel
+        let food: Budget
+
+        init(container: ModelContainer, pro: Bool) throws {
+            self.container = container
+            let context = container.mainContext
+            let first = BudgetGroup(name: "Privat")
+            let second = BudgetGroup(name: "Haushalt")
+            first.createdAt = Date(timeIntervalSince1970: 1_000)
+            second.createdAt = Date(timeIntervalSince1970: 2_000)
+            food = Budget(name: "Essen", limit: 300, group: second)
+            context.insert(first)
+            context.insert(second)
+            context.insert(food)
+            try context.save()
+            let name = "watch-background-\(UUID().uuidString)"
+            defaults = UserDefaults(suiteName: name)!
+            defaults.set(second.id.uuidString, forKey: WatchSyncModel.areaKey)
+            model = WatchSyncModel(
+                context: context, transport: transport, defaults: defaults,
+                checkPro: { pro }
+            )
+            model.start()
+        }
+
+        func ask() async {
+            transport.onNeedsSnapshot?()
+            await model.answering?.value
+        }
+    }
+
+    @Test @MainActor func watchGetsSnapshotWithoutInterface() async throws {
+        let phone = try Background(container: try watchContainer(), pro: true)
+        #expect(phone.transport.started)
+        await phone.ask()
+        let snapshot = try #require(phone.transport.lastSnapshot)
+        #expect(snapshot.hasPro)
+        #expect(snapshot.areaName == "Haushalt")
+        #expect(snapshot.areas.map(\.name) == ["Privat", "Haushalt"])
+    }
+
+    @Test @MainActor func watchGetsNoProHintWithoutInterface() async throws {
+        let phone = try Background(container: try watchContainer(), pro: false)
+        await phone.ask()
+        #expect(phone.transport.sent.isEmpty)
+
+        // Erst wenn die Oberfläche das Nein bestätigt, sieht die Uhr den Hinweis.
+        phone.model.scheduleRefresh(hasPro: false)
+        await phone.ask()
+        #expect(phone.transport.lastSnapshot?.hasPro == false)
+    }
+
+    @Test @MainActor func watchExpenseWithoutInterfaceIsBookedOnceAndAnswered() async throws {
+        let phone = try Background(container: try watchContainer(), pro: true)
+        let request = WatchExpenseRequest(amount: 12, budgetID: phone.food.id)
+        var outcomes: [WatchExpenseReply.Outcome] = []
+        phone.transport.onExpense?(request) { outcomes.append($0.outcome) }
+        phone.transport.onExpense?(request) { outcomes.append($0.outcome) }
+        await phone.model.answering?.value
+
+        #expect(outcomes == [.booked, .duplicate])
+        #expect(phone.transport.replies.count == 2)
+        #expect(try phone.container.mainContext.fetchCount(FetchDescriptor<Transaction>()) == 1)
+        #expect(phone.transport.lastSnapshot?.remaining == 288)
+    }
+
+    @Test @MainActor func watchExpenseWaitsWhileOwnDataIsStillMissing() async throws {
+        let phone = try Background(container: try watchContainer(), pro: true)
+        phone.defaults.set(true, forKey: SwitchMemory.restorePendingKey)
+        var outcomes: [WatchExpenseReply.Outcome] = []
+        phone.transport.onExpense?(WatchExpenseRequest(amount: 12, budgetID: phone.food.id)) {
+            outcomes.append($0.outcome)
+        }
+        await phone.ask()
+        #expect(outcomes.isEmpty && phone.transport.sent.isEmpty)
+
+        phone.defaults.set(false, forKey: SwitchMemory.restorePendingKey)
+        await phone.ask()
+        #expect(outcomes == [.booked])
+        #expect(phone.transport.lastSnapshot?.remaining == 288)
     }
 
     private func sampleSnapshot(

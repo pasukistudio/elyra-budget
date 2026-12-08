@@ -6,6 +6,7 @@ import UserNotifications
 @main
 struct ElyraBudgetApp: App {
     @State private var proAccess = ProAccessManager()
+    private let watchSync: WatchSyncModel
 
     private let containerResult: Result<ModelContainer, Error> = {
         let schema = Schema([
@@ -64,6 +65,10 @@ struct ElyraBudgetApp: App {
     }()
 
     init() {
+        // Hier und nicht erst mit der Oberfläche: weckt die Uhr das Telefon
+        // im Hintergrund, gibt es keine.
+        watchSync = WatchSyncModel(context: try? containerResult.get().mainContext)
+        watchSync.start()
         UNUserNotificationCenter.current().delegate = AppNotificationPresenter.shared
         let openAction = UNNotificationAction(
             identifier: "open",
@@ -126,7 +131,7 @@ struct ElyraBudgetApp: App {
             switch containerResult {
             case .success(let container):
                 rootView
-                    .syncsWithWatch()
+                    .syncsWithWatch(watchSync)
                     .dismissKeyboardOnTap()
                     .environment(proAccess)
                     .modelContainer(container)
