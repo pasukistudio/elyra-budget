@@ -408,26 +408,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         val user = auth.session?.userId ?: error("Nicht angemeldet.")
                         val owner = settings.dataOwner ?: error("Kein bisheriges Konto.")
                         ensureReceiptsLocal()
-                        val accountAreas = backend.householdIds().toSet()
-                        val plan = de.pasukistudio.elyrabudget.sync.AccountTakeover.plan(
-                            local = store.all(Table.HOUSEHOLDS).map { it.str("id").orEmpty() },
-                            oldAccountAreas = loadState(owner).households.keys,
-                            accountAreas = accountAreas,
+                        val (outcome, state) = de.pasukistudio.elyrabudget.sync.AccountTakeover.takeOver(
+                            repo, backend, receipts, user,
+                            old = loadState(owner),
+                            target = loadState(user),
+                            accounts = syncedAccounts() + owner + user,
                         )
-                        // Zurück bei einem Konto mit den Originalen: Die Kopie nimmt deren IDs wieder an.
-                        val originals = de.pasukistudio.elyrabudget.sync.AccountTakeover.originals(
-                            loadState(user), syncedAccounts() + owner + user, accountAreas,
-                        )
-                        val outcome = de.pasukistudio.elyrabudget.sync.AccountTakeover.copy(store, receipts, user, plan, originals)
-                        // Ein alter Stand dieses Kontos kennt Bereiche, die hier nicht liegen, und der Abgleich
-                        // holte sie nie: Nur diese vergessen (wie iOS), der Rest des Stands bleibt.
-                        if (stateFile(user).exists()) {
-                            val local = store.all(Table.HOUSEHOLDS).map { it.str("id").orEmpty() }.toSet()
-                            saveState(user, de.pasukistudio.elyrabudget.sync.AccountTakeover.forgetting(loadState(user), local))
-                        }
-                        // Ein „Persönlich“ des Kontos und die Kopie hier werden eins, auch bei Rückkehr zu einem Konto
-                        // mit altem Stand (sonst läge „Persönlich“ danach doppelt im Konto).
-                        runCatching { de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount(repo, backend, receipts) }
+                        saveState(user, state)
                         settings.dataOwner = user
                         switchQuestion.value = null
                         outcome
