@@ -45,7 +45,20 @@ class FakeServer {
         val merged = tables.getValue(table)[row.id()] ?: mutableMapOf()
         // Gelöschtes bleibt gelöscht, außer die App sagt es mit deleted_at = null.
         val wasDeleted = merged["deleted_at"].let { it != null && it !is JsonNull }
+        val wasArchived = merged["is_archived"] == JsonPrimitive(true)
+        val isNew = merged.isEmpty()
+        val dateBefore = merged["archived_at"]
         merged.putAll(row)
+        // Wie der Trigger `stamp_budget_archive` aus budget-archived-at.sql.
+        if (table == Table.BUDGETS) {
+            if (merged["is_archived"] != JsonPrimitive(true)) {
+                merged["archived_at"] = JsonNull
+            } else if (isNew && (merged["archived_at"] == null || merged["archived_at"] == JsonNull) ||
+                !isNew && !wasArchived && merged["archived_at"] == dateBefore
+            ) {
+                merged["archived_at"] = JsonPrimitive(clock.toString())
+            }
+        }
         if (wasDeleted && row["deleted_at"] == null) merged["deleted_at"] = tables.getValue(table)[row.id()]!!["deleted_at"]!!
         merged["change_seq"] = JsonPrimitive(seq)
         merged["updated_at"] = JsonPrimitive(clock.toString())

@@ -35,6 +35,8 @@ enum class Table(val raw: String, val columns: List<String>) {
         listOf(
             "id", "household_id", "name", "icon_name", "icon_color_hex", "spending_limit",
             "includes_fixed_costs", "sort_order", "is_archived",
+            // Wann archiviert wurde; leer bei aktiven Budgets und bei früher archivierten ohne Angabe.
+            "archived_at",
             "created_at",
         ),
     ),

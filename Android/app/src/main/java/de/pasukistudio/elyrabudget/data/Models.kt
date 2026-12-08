@@ -4,6 +4,7 @@ import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 
 /** Typisierte Sicht auf die Zeilen. Geschrieben wird immer über das `Repository`. */
 data class Household(
@@ -57,6 +58,7 @@ data class Budget(
     val includesFixedCosts: Boolean,
     val sortOrder: Int,
     val isArchived: Boolean,
+    val archivedAt: java.time.Instant? = null,
 ) {
     companion object {
         fun of(row: Row) = Budget(
@@ -69,6 +71,7 @@ data class Budget(
             includesFixedCosts = row.bool("includes_fixed_costs") ?: true,
             sortOrder = row.int("sort_order") ?: 0,
             isArchived = row.bool("is_archived") ?: false,
+            archivedAt = F.instant(row.str("archived_at")),
         )
     }
 }
@@ -358,12 +361,14 @@ data class Snapshot(
     }
 
     /**
-     * Ob das Limit eines Budgets in den Monat zählt. Ein archiviertes Budget zählt weiter
-     * in Monaten mit eigenen Buchungen, damit das Archivieren die Vergangenheit nicht verschiebt.
-     * (Anders als iOS kennt Android das Archivierungsdatum nicht und zählt nicht bis dahin.)
+     * Ob das Limit eines Budgets in den Monat zählt. Ein archiviertes Budget zählt weiter bis
+     * zu dem Monat, in dem es archiviert wurde, und in Monaten mit eigenen Buchungen, damit das
+     * Archivieren die Vergangenheit nicht verschiebt. Ohne Datum zählen nur die Buchungen.
      */
-    fun countsTowardsLimit(budget: Budget, month: YearMonth): Boolean =
-        !budget.isArchived || transactions.any { it.budgetId == budget.id && YearMonth.from(it.date) == month }
+    fun countsTowardsLimit(budget: Budget, month: YearMonth, zone: ZoneId = ZoneId.systemDefault()): Boolean =
+        !budget.isArchived ||
+            budget.archivedAt?.let { month <= YearMonth.from(it.atZone(zone)) } == true ||
+            transactions.any { it.budgetId == budget.id && YearMonth.from(it.date) == month }
 
     fun used(householdId: String?, month: YearMonth): BigDecimal =
         transactions.filter { (householdId == null || it.householdId == householdId) && YearMonth.from(it.date) == month }
