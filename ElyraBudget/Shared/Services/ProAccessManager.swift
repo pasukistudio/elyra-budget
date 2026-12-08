@@ -8,6 +8,7 @@
 import Foundation
 import Observation
 import StoreKit
+import Supabase
 
 enum ProProductPlan: String, CaseIterable, Identifiable {
     case monthly
@@ -297,6 +298,19 @@ final class ProAccessManager {
         return expires > now
     }
 
+    /// The signed-in account goes along with a new purchase, so Apple's later
+    /// messages to the server can be matched to it. Without a sign-in the
+    /// purchase is as it always was.
+    nonisolated static func purchaseOptions(account: UUID?) -> Set<Product.PurchaseOption> {
+        account.map { [.appAccountToken($0)] } ?? []
+    }
+
+    /// Reports the purchases to the account on the side; nothing waits for it.
+    @MainActor
+    private func linkPurchases(force: Bool = false) {
+        Task { await PurchaseLinker.shared.link(force: force) }
+    }
+
     @MainActor
     func listenForTransactionUpdates() async {
         for await result in StoreKit.Transaction.updates {
@@ -309,6 +323,7 @@ final class ProAccessManager {
             }
 
             await transaction.finish()
+            linkPurchases()
         }
     }
 
@@ -321,13 +336,16 @@ final class ProAccessManager {
         }
 
         do {
-            let result = try await product.purchase()
+            let result = try await product.purchase(
+                options: Self.purchaseOptions(account: BackendClient.shared.auth.currentSession?.user.id)
+            )
             switch result {
             case .success(let verification):
                 let transaction = try checkVerified(verification)
                 record("Kauf bestätigt: \(transaction.productID), bis \(transaction.expirationDate?.formatted() ?? "unbegrenzt")")
                 hasPro = true
                 await transaction.finish()
+                linkPurchases(force: true)
             case .userCancelled:
                 record("Kauf: abgebrochen")
             case .pending:
@@ -346,7 +364,10 @@ final class ProAccessManager {
     func restorePurchases() async {
         guard !isRestoringPurchases else { return }
         isRestoringPurchases = true
-        defer { isRestoringPurchases = false }
+        defer {
+            isRestoringPurchases = false
+            linkPurchases(force: true)
+        }
 
         do {
             try await AppStore.sync()

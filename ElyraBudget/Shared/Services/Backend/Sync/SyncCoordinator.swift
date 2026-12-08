@@ -209,6 +209,9 @@ final class SyncCoordinator {
                     ? ["\(report.skippedReceipts) Belege sind zu groß oder der Speicher ist voll."]
                     : []) + report.problems
                 lostAreas = report.lostAreas
+                SharingStatusStore.shared.note(report.pausedAreas)
+                // Rarely asks; see there. The sync does not wait for it.
+                Task { await SharingStatusStore.shared.refresh() }
                 heldDeletions = report.heldDeletions
                 let time = Date.now.formatted(date: .omitted, time: .standard)
                 lastSummary = (["\(time): hochgeladen \(report.uploaded), gelöscht \(report.deletedRemotely), empfangen \(report.received)"]

@@ -36,10 +36,22 @@ struct SupabaseSyncBackend: SyncBackend {
     }
 
     func sequence(of household: UUID) async throws -> Int {
-        try await client
-            .rpc("household_seq", params: ["household": SyncFormat.key(household)])
-            .execute()
-            .value
+        do {
+            return try await client
+                .rpc("household_seq", params: ["household": SyncFormat.key(household)])
+                .execute()
+                .value
+        } catch let error as PostgrestError where Self.refuses(error) {
+            throw SyncError.accessRefused(error.message)
+        }
+    }
+
+    func sharingStatus(of household: UUID) async throws -> SharingStatus? {
+        try await SharingStatus.fetch(household)
+    }
+
+    static func refuses(_ error: PostgrestError) -> Bool {
+        error.code == "42501"
     }
 
     func rows(_ table: SyncTable, household: UUID, after: Int, upTo: Int) async throws -> [SyncRow] {
@@ -85,6 +97,8 @@ struct SupabaseSyncBackend: SyncBackend {
                 .execute()
         } catch let error as PostgrestError where Self.lacksTable(error) {
             throw SyncError.tableMissing
+        } catch let error as PostgrestError where Self.refuses(error) {
+            throw SyncError.accessRefused(error.message)
         } catch let error as PostgrestError
             where table == .budgets && Self.lacksColumn(SyncMapping.archiveDateColumn, error) {
             // The server does not keep archive dates yet; the rest still goes.
@@ -124,10 +138,14 @@ struct SupabaseSyncBackend: SyncBackend {
 
     func markDeleted(_ ids: [String], in table: SyncTable) async throws {
         guard case .string(let now) = SyncFormat.timestamp(.now) else { return }
-        try await client.from(table.rawValue)
-            .update(["deleted_at": now], returning: .minimal)
-            .in("id", values: ids)
-            .execute()
+        do {
+            try await client.from(table.rawValue)
+                .update(["deleted_at": now], returning: .minimal)
+                .in("id", values: ids)
+                .execute()
+        } catch let error as PostgrestError where Self.refuses(error) {
+            throw SyncError.accessRefused(error.message)
+        }
     }
 }
 

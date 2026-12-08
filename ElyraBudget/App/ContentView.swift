@@ -192,6 +192,7 @@ struct ContentView: View {
             handleScenePhaseChange(newPhase)
         }
         .backendSync()
+        .proSharing()
         .accountTakeover()
         .modifier(WhatsNewModifier(
             ready: hasCompletedInitialStartup

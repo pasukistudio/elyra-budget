@@ -9,6 +9,8 @@ enum ServerMessage {
     private static let known: [(needles: [String], text: String)] = [
         (["row-level security", "permission denied", "not authorized", "forbidden"],
          "Dafür fehlt die Berechtigung."),
+        (["sharing paused"],
+         "Das Teilen dieses Bereichs pausiert gerade."),
         (["could not find the function"],
          "Das kann der Server noch nicht."),
         (["invitation invalid or expired"],

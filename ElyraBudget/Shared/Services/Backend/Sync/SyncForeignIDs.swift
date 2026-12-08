@@ -98,6 +98,9 @@ extension SyncEngine {
             held += try await backend.versions(of: new, in: table).keys.map { "\(table.rawValue)/\($0)" }
         }
         let shared = try await backend.sharedHouseholdIDs().contains(household)
+        // A paused area shows no rows, which would pass for the proof above.
+        // The counter refuses then, before anything here is changed.
+        _ = try await backend.sequence(of: household)
 
         if shared {
             let current = mapping.rows(for: group)

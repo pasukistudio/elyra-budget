@@ -76,6 +76,8 @@ struct AccountView: View {
     @Environment(\.authorizationController) private var authorizationController
     @AppStorage(SyncCoordinator.automaticKey) private var automaticSync = false
     @State private var coordinator = SyncCoordinator.shared
+    @State private var sharing = SharingStatusStore.shared
+    @Query private var areas: [BudgetGroup]
     @State private var confirmingSignOut = false
     @State private var confirmingDeletion = false
     @State private var showingJoin = false
@@ -104,6 +106,7 @@ struct AccountView: View {
             case .syncing:
                 identitySection
                 syncSection
+                sharingNoticeSection
                 heldDeletionSections
                 lostAreaSections
                 sharingSection
@@ -131,6 +134,7 @@ struct AccountView: View {
         .task {
             await account.observeSession()
         }
+        .task { await sharing.refresh(force: true) }
         // The note about replaced changes has been seen.
         .onDisappear { coordinator.supersededSeen() }
     }
@@ -173,6 +177,18 @@ struct AccountView: View {
         } footer: {
             if !automaticSync {
                 Text("Änderungen werden nur übertragen, wenn du auf „Jetzt abgleichen“ tippst.")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var sharingNoticeSection: some View {
+        let noted = areas.filter { sharing.notice(for: $0.id) != nil }
+        if !noted.isEmpty {
+            Section {
+                ForEach(noted) { area in
+                    AreaSharingNotice(household: area.id, area: area.name)
+                }
             }
         }
     }
