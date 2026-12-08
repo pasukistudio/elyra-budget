@@ -1,6 +1,6 @@
--- Archivdatum für Budgets (#231). NOCH NICHT AUSGEFÜHRT.
--- Vor der ersten App-Version ausführen, die das Feld sendet. Danach
--- check-budget-archived-at.sql laufen lassen.
+-- Archivdatum für Budgets (#231). Am 08.12.2026 in Produktion ausgeführt,
+-- check-budget-archived-at.sql: 6 von 6 Prüffällen erfüllt.
+-- Nicht erneut ausführen.
 --
 -- Ältere Apps kennen die Spalte nicht und schicken sie nicht mit; ein Upsert
 -- ohne die Spalte lässt den Wert stehen. Archivieren und Wiederherstellen aus
