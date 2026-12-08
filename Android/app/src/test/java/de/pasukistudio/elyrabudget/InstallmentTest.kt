@@ -188,3 +188,43 @@ class InstallmentTest {
         assertEquals(1, phone.store.all(Table.INSTALLMENT_PLANS).size)
     }
 }
+
+class InstallmentFormTest {
+    private fun form(total: String?, rate: String? = null, paid: Int = 0) = de.pasukistudio.elyrabudget.data.InstallmentForm(
+        total = total?.let(::BigDecimal), rateInput = rate?.let(::BigDecimal), paidBeforeCount = paid,
+    )
+
+    @Test fun namesWhatCannotBeSaved() {
+        assertNull(form(null, "10").problem)
+        assertEquals("Der Gesamtbetrag muss über null liegen.", form("0", "10").problem)
+        assertEquals("Die Rate muss über null liegen.", form("100", "0").problem)
+        assertEquals("Die Rate ist höher als der Gesamtbetrag.", form("100", "101").problem)
+        assertEquals("Damit wäre schon alles bezahlt.", form("100", "50", paid = 2).problem)
+        assertEquals("Das wären mehr als 600 Raten.", form("601", "1").problem)
+        assertTrue(form("600", "1").isComplete)
+    }
+
+    @Test fun theNumberOfRatesGivesTheRateAndTheStoredAmountStays() {
+        val byCount = form("1000").copy(mode = de.pasukistudio.elyrabudget.data.InstallmentForm.Mode.COUNT, countInput = 12)
+        assertEquals(BigDecimal("83.34"), byCount.rate)
+        val stored = form("1000", "120", paid = 2).copy(storedPaidBefore = 2 to BigDecimal("200"))
+        assertEquals(BigDecimal("200"), stored.paidBeforeAmount)
+        assertEquals(BigDecimal("360"), stored.copy(paidBeforeCount = 3).paidBeforeAmount)
+    }
+
+    @Test fun saysWhatSavingBooks() {
+        val today = LocalDate.of(2026, 12, 8)
+        val plan = InstallmentSchedule(
+            BigDecimal("300"), BigDecimal.ZERO, 0, 0, BigDecimal.ZERO, BigDecimal.ZERO,
+            listOf(de.pasukistudio.elyrabudget.data.PlannedPayment(today, BigDecimal("100"))),
+        )
+        val money = { value: BigDecimal -> "$value €" }
+
+        assertEquals(
+            "Die Rate von heute (100 €) wird beim Speichern gebucht, danach sind noch 200 € offen.",
+            de.pasukistudio.elyrabudget.data.InstallmentText.dueNotice(plan, true, true, money, today),
+        )
+        assertEquals("Eine Rate über 100 € ist sofort fällig.", de.pasukistudio.elyrabudget.data.InstallmentText.dueNotice(plan, false, true, money, today))
+        assertNull(de.pasukistudio.elyrabudget.data.InstallmentText.dueNotice(plan, true, true, money, today.minusDays(1)))
+    }
+}

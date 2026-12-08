@@ -73,6 +73,7 @@ fun EditorPage(
     deleteTitle: String = "Löschen",
     deleteText: String = "Wirklich löschen?",
     busy: Boolean = false,
+    saveTitle: String = "Speichern",
     content: @Composable () -> Unit,
 ) {
     var confirm by remember { mutableStateOf(false) }
@@ -87,7 +88,7 @@ fun EditorPage(
                 Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                     BarPill("Abbrechen", true, onClose, Modifier.align(Alignment.CenterStart))
                     Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    BarPill(if (busy) "Speichert …" else "Speichern", saveEnabled && !busy, onSave, Modifier.align(Alignment.CenterEnd))
+                    BarPill(if (busy) "Speichert …" else saveTitle, saveEnabled && !busy, onSave, Modifier.align(Alignment.CenterEnd))
                 }
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
@@ -209,7 +210,7 @@ fun BigAmount(text: String, autoFocus: Boolean = false, onChange: (String) -> Un
 /** Datum als graue Pille, tippen öffnet die Auswahl. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DatePill(date: LocalDate, onChange: (LocalDate) -> Unit) {
+fun DatePill(date: LocalDate, earliest: LocalDate? = null, latest: LocalDate? = null, onChange: (LocalDate) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Text(
         java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy").format(date),
@@ -217,7 +218,15 @@ fun DatePill(date: LocalDate, onChange: (LocalDate) -> Unit) {
         style = MaterialTheme.typography.bodyLarge,
     )
     if (open) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = date.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = date.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(),
+            selectableDates = object : androidx.compose.material3.SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                    val day = Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate()
+                    return (earliest == null || day >= earliest) && (latest == null || day <= latest)
+                }
+            },
+        )
         DatePickerDialog(
             onDismissRequest = { open = false },
             confirmButton = {
