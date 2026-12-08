@@ -1,9 +1,17 @@
 name: CI
 
+# Änderungen nur an der Android-App brauchen den iOS-Test nicht. Die
+# gemeinsamen Testfälle in shared-tests lösen ihn weiterhin aus.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "Android/**"
+      - ".github/workflows/android.yml"
   pull_request:
+    paths-ignore:
+      - "Android/**"
+      - ".github/workflows/android.yml"
 
 jobs:
   test:
