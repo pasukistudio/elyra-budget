@@ -60,8 +60,8 @@ struct InstallmentEditorSection: View {
             if form.mode == .rate {
                 row("Rate", text: $rateText, keyboard: .decimalPad)
                     .onChange(of: rateText) { _, text in
-                        form.rateInput = Decimal(
-                            string: text.replacingOccurrences(of: locale.decimalSeparator ?? ".", with: ".")
+                        form.rateInput = InstallmentForm.rate(
+                            from: text, decimalSeparator: locale.decimalSeparator ?? "."
                         )
                     }
             } else {

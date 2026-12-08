@@ -21,6 +21,14 @@ struct InstallmentForm: Equatable {
     /// paid before stays the same, also when the rate changes.
     var storedPaidBefore: (count: Int, amount: Decimal)?
 
+    /// A typed or pasted rate, to cents: the account keeps no more.
+    static func rate(from text: String, decimalSeparator: String) -> Decimal? {
+        guard var value = AmountParser.parse(text, typedDecimal: decimalSeparator.first) else { return nil }
+        var result = Decimal()
+        NSDecimalRound(&result, &value, 2, .plain)
+        return result
+    }
+
     var rate: Decimal? {
         switch mode {
         case .rate: return rateInput

@@ -3,7 +3,9 @@ import Foundation
 /// Reads amounts typed or exported in German ("1.234,56") or English
 /// ("1,234.56") notation.
 enum AmountParser {
-    nonisolated static func parse(_ text: String) -> Decimal? {
+    /// `typedDecimal` is the decimal separator of the keyboard: alone it
+    /// always means decimals, so a typed "33,335" is not read as thousands.
+    nonisolated static func parse(_ text: String, typedDecimal: Character? = nil) -> Decimal? {
         var value = text
         for noise in ["€", "$", "£", "EUR", "USD", "GBP", "CHF", " ", "\u{00A0}", "\u{202F}", "'", "’"] {
             value = value.replacingOccurrences(of: noise, with: "")
@@ -27,7 +29,8 @@ enum AmountParser {
             let parts = value.split(separator: only, omittingEmptySubsequences: false)
             let before = parts[0].filter(\.isNumber)
             // Amounts have at most two decimals, so "1.800" means 1800.
-            let groupsThousands = parts[1].count == 3 && !before.isEmpty && before != "0"
+            let groupsThousands = only != typedDecimal
+                && parts[1].count == 3 && !before.isEmpty && before != "0"
             decimalSeparator = groupsThousands ? nil : only
         }
 
