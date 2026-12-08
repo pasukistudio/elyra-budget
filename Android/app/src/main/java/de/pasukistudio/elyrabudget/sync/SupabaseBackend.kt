@@ -81,12 +81,22 @@ class SupabaseBackend(private val auth: AuthService) : SyncBackend {
 
     override suspend fun sharedHouseholds(): Set<String> {
         // Ein Mitglied sieht alle Mitglieder seiner Bereiche (Regel „members read members“).
-        val text = call {
-            Request.Builder().url(url("/rest/v1/household_members") {
-                addQueryParameter("select", "household_id")
-            }).get().build()
+        // Seitenweise: Der Server gibt nur eine begrenzte Zahl von Zeilen je Anfrage.
+        val members = mutableListOf<Row>()
+        while (true) {
+            val text = call {
+                Request.Builder().url(url("/rest/v1/household_members") {
+                    addQueryParameter("select", "household_id")
+                    addQueryParameter("order", "household_id,user_id")
+                    addQueryParameter("offset", members.size.toString())
+                    addQueryParameter("limit", pageSize.toString())
+                }).get().build()
+            }
+            val page = parseRows(text)
+            members += page
+            if (page.size < pageSize) break
         }
-        return parseRows(text).mapNotNull { it.str("household_id") }.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+        return members.mapNotNull { it.str("household_id") }.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
     }
 
     override suspend fun sequence(household: String): Long {

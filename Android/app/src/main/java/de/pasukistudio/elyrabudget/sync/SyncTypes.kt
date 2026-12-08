@@ -84,6 +84,14 @@ data class SyncState(
          * Stand bleibt bis dahin liegen: Scheitert der Abgleich, weiß das Gerät weiter, wem der Bereich gehört.
          */
         var pullFirst: Boolean = false,
+        /**
+         * Mit [pullFirst] nach einem Kontowechsel: was das Gerät direkt danach von den Zeilen des Kontos
+         * hatte ("tabelle/zeile" zu Fingerabdruck). Was später davon abweicht, hat die Person geändert
+         * oder gelöscht und darf dem ersten Holen nicht zum Opfer fallen.
+         */
+        var switched: MutableMap<String, String>? = null,
+        /** Die Belege dieser Zeilen, die damals auf dem Gerät waren. */
+        var switchedReceipts: MutableMap<String, String>? = null,
         /** Die Person hat bestätigt, dass bis zu so viele Löschungen auf einmal zum Server dürfen; der nächste Upload verbraucht es. */
         var allowedDeletions: Int? = null,
     )
