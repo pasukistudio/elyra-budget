@@ -20,3 +20,16 @@ Der kostenlose Workflow benötigt keinen E-Mail-Dienst:
 5. Für die Roadmap zusätzlich `status` auf `planned` oder `in_progress` setzen.
 
 Nicht freigegebene Beiträge bleiben für andere Nutzer unsichtbar. Eine Admin-Ansicht direkt in der öffentlichen App wird bewusst nicht eingebaut, weil sie ohne separates Admin-Login nicht sicher geschützt werden könnte.
+
+## Edge Functions (Budget-Projekt)
+
+| Funktion | Zweck | Einrichtung |
+|---|---|---|
+| `revoke-apple` | "Mit Apple anmelden" beim Konto-Löschen widerrufen | `design/apple-widerruf.md` |
+| `link-purchase` | Pro-Käufe aus der App mit dem Konto verknüpfen | `design/pro-pruefung-einrichtung.md` |
+| `apple-notifications` | Apples App Store Server Notifications V2 annehmen | `design/pro-pruefung-einrichtung.md` |
+
+`_shared` enthält gemeinsamen Code und wird nicht als eigene Funktion
+veröffentlicht. Tests für die Pro-Prüfung in `functions/_tests/pro.test.ts`
+(Aufruf im Kopf der Datei); Apples Bibliothek dafür außerhalb des Repos
+installieren.
