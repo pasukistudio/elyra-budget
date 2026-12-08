@@ -92,8 +92,15 @@ object AccountTakeover {
      *
      * - Jeder Bereich auf dem Gerät steht danach im Stand des neuen Kontos, auch vor dem ersten Abgleich.
      *   Wechselt die Person vorher wieder, gilt er so als dessen Bereich.
-     * - In Bereichen mit weiteren Mitgliedern gilt der Stand des Servers: Änderungen und Löschungen aus
-     *   der Kopie wirken dort nicht. Neu Angelegtes kommt hinzu.
+     * - Kommt ein geteilter Bereich oder einer über ein fremdes „Persönlich“ zurück, gilt zuerst der Stand
+     *   des Kontos: Änderungen und Löschungen aus der Kopie wirken dort nicht. Neu Angelegtes kommt hinzu.
+     * - Bei Bereichen, in denen beide Konten sind, gilt ebenfalls zuerst der Server; was das bisherige Konto
+     *   noch nicht gesendet hatte, geht mit.
+     * - In beiden Fällen merkt sich der Stand, wie die Zeilen gerade aussehen (`switched`): Was die Person
+     *   danach ändert oder löscht, geht nicht verloren, auch wenn der erste Abgleich erst später gelingt.
+     *
+     * [save] hält unterwegs fest, was zuerst aus dem Konto kommen muss: Endet die App mitten in der
+     * Übernahme, ließe sich das danach nicht mehr erkennen.
      */
     suspend fun takeOver(
         repo: Repository,
@@ -103,9 +110,11 @@ object AccountTakeover {
         old: SyncState,
         target: SyncState,
         accounts: Collection<String>,
+        save: (SyncState) -> Unit = {},
     ): Pair<Result, SyncState> {
         val store = repo.store
         fun local() = store.all(Table.HOUSEHOLDS).map { it.id() }.toSet()
+        val localBefore = local()
         val accountAreas = backend.householdIds().toSet()
         val shared = backend.sharedHouseholds()
         // Was in einem geteilten Bereich liegt, bekommt seine ID nur dort zurück: Aus der Kopie
@@ -113,21 +122,52 @@ object AccountTakeover {
         val anchored = target.households.filterKeys { it in shared }
             .flatMap { (area, known) -> known.fingerprints.keys.map { it.substringAfter('/') to area } }
             .toMap()
-        val plan = plan(local(), old.households.keys, accountAreas)
-        val outcome = copy(store, files, user, plan, originals(target, accounts, accountAreas), anchored)
-        val state = forgetting(target, local())
+        val plan = plan(localBefore, old.households.keys, accountAreas)
+        val originals = originals(target, accounts, accountAreas)
+        val returning = plan.renew.mapNotNull { originals[it] }.toSet()
+        val state = forgetting(target, localBefore + (returning - shared))
+        state.households.values.forEach { it.switched = null; it.switchedReceipts = null }
+        if (state.households.values.any { it.pullFirst }) save(state)
+
+        val outcome = copy(store, files, user, plan, originals, anchored)
         // Ein „Persönlich“ des Kontos und die Kopie hier werden eins, auch bei Rückkehr zu einem Konto
         // mit altem Stand (sonst läge „Persönlich“ danach doppelt im Konto).
         runCatching { mergeLocalPersonalIntoAccount(repo, backend, files) }
+
         for (area in local()) {
             val known = state.households[area]
-            if (known == null) {
-                state.households[area] = SyncState.HouseholdState(pullFirst = true)
-            } else if (area in shared) {
-                state.households[area] = known.copy(pullFirst = true)
+            val previous = old.households[area]?.takeIf { area in plan.alreadyInAccount && !it.detached }
+            state.households[area] = when {
+                previous != null -> (known ?: SyncState.HouseholdState()).copy(
+                    pullFirst = true,
+                    // War auch der alte Stand noch nicht abgeglichen, gilt dessen Merkzettel weiter.
+                    switched = if (previous.pullFirst) previous.switched else previous.fingerprints.toMutableMap(),
+                    switchedReceipts = if (previous.pullFirst) previous.switchedReceipts else previous.receipts.toMutableMap(),
+                    versions = previous.versions.toMutableMap(),
+                )
+                known == null -> SyncState.HouseholdState(pullFirst = true)
+                known.pullFirst -> noteSwitched(store, area, known)
+                else -> known
             }
         }
         return outcome to state
+    }
+
+    /** Wie die Zeilen des Kontos direkt nach dem Wechsel auf dem Gerät aussehen. */
+    private fun noteSwitched(store: RowStore, area: String, known: SyncState.HouseholdState): SyncState.HouseholdState {
+        val rows = mutableMapOf<String, String>()
+        val receipts = mutableMapOf<String, String>()
+        for (table in Table.entries) {
+            val current = if (table == Table.HOUSEHOLDS) listOfNotNull(store.get(table, area)) else store.all(table, area)
+            for (row in current) {
+                val key = "${table.raw}/${row.id()}"
+                if (key !in known.fingerprints) continue
+                rows[key] = SyncEngine.fingerprint(row)
+                val path = row.str(ReceiptPath.COLUMN)
+                if (table == Table.TRANSACTIONS && path != null && known.receipts[row.id()] == path) receipts[row.id()] = path
+            }
+        }
+        return known.copy(switched = rows, switchedReceipts = receipts)
     }
 
     /** Neue ID, aus der alten und dem Konto. */

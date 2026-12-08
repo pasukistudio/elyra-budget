@@ -68,6 +68,15 @@ class SyncEngine(
                 known = null
             }
             var fetched = false
+            // Was seit dem Wechsel geändert wurde, lässt sich vom Rest unterscheiden.
+            val restarting = before?.switched?.takeIf { isLocal }?.let { switched ->
+                SyncState.HouseholdState(
+                    fingerprints = switched.toMutableMap(),
+                    receipts = before.switchedReceipts.orEmpty().toMutableMap(),
+                    versions = before.versions.toMutableMap(),
+                    unsendable = before.unsendable.toMutableSet(),
+                )
+            }
             // Nur auf dem Server und schon einmal abgeglichen, lokal weg: bewusst
             // nicht wiederherstellen, ganze Bereiche löscht der Abgleich nie.
             if (!isLocal && known != null) continue
@@ -80,7 +89,8 @@ class SyncEngine(
                     // Erster Kontakt: erst die Zeilen des Servers holen, damit ein
                     // veralteter lokaler Stand sie nicht überschreibt.
                     if (id in remote) {
-                        pull(id, report)
+                        restarting?.let { state.households[id] = it }
+                        pull(id, report, afterSwitch = restarting != null)
                         fetched = true
                     }
                     push(id, id in remote, report)
@@ -376,7 +386,7 @@ class SyncEngine(
 
     // MARK: - Herunterladen
 
-    private suspend fun pull(household: String, report: SyncReport) {
+    private suspend fun pull(household: String, report: SyncReport, afterSwitch: Boolean = false) {
         val known = state.households.getOrPut(household) { SyncState.HouseholdState() }
         val upTo = backend.sequence(household)
         val lacksArchiveDates = !known.hasArchiveDates
@@ -392,8 +402,20 @@ class SyncEngine(
             val before = rowsOf(household)
             fun hasLocalChange(table: Table, row: Row): Boolean {
                 val synced = known.fingerprints["${table.raw}/${row.id()}"] ?: return false
+                val key = "${table.raw}/${row.id()}"
                 val local = before[table]?.get(row.id()) ?: return true
-                return fingerprint(local) != synced
+                if (fingerprint(local) == synced) return false
+                // Gleich nach einem Wechsel hat noch kein Upload gefragt, ob jemand anderes die Zeile
+                // inzwischen geändert hat; dann gilt dessen Stand.
+                if (afterSwitch) {
+                    if (!isUnchanged(row, known.versions[key])) {
+                        report.supersededLocally++
+                        return false
+                    }
+                    // Jetzt datiert: Scheitert der Upload, gewinnt eine spätere Änderung anderer trotzdem.
+                    known.changedAt.putIfAbsent(key, now().toEpochMilli())
+                }
+                return true
             }
             for (table in Table.entries) {
                 for (row in incoming.getValue(table)) {
@@ -654,6 +676,13 @@ class SyncEngine(
             // Derselbe Zeitpunkt in anderer Schreibweise ist keine Änderung.
             if (F.instant(base) == serverDate) return false
             return serverDate.isAfter(changedAt)
+        }
+
+        /** Ob die Zeile auf dem Server noch die Fassung ist, die dieses Gerät zuletzt gesehen hat. */
+        private fun isUnchanged(row: Row, version: String?): Boolean {
+            val current = row.str("updated_at")
+            if (version == null || current == null) return false
+            return version == current || F.instant(version)?.let { it == F.instant(current) } == true
         }
 
         fun now(): JsonElement = F.timestamp(Instant.now())
