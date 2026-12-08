@@ -170,7 +170,14 @@ data class FixedCost(
     val reminderEnabled: Boolean = true,
     /** Wann die Fixkosten angelegt wurden; null bei älteren Einträgen ohne Angabe. */
     val createdAt: Instant? = null,
+    /** Gesetzt bei einer Ratenzahlung: was insgesamt zu zahlen ist. [amount] ist dann die Rate. */
+    val installmentTotal: BigDecimal? = null,
+    /** Bezahlt, bevor die Ratenzahlung hier angelegt wurde. */
+    val paidBeforeAmount: BigDecimal = BigDecimal.ZERO,
+    val paidBeforeCount: Int = 0,
 ) {
+    val isInstallment: Boolean get() = installmentTotal != null
+
     /** Auf einen Monat umgerechnet, wie `FixedCost.monthlyEquivalent`. */
     val monthlyEquivalent: BigDecimal
         get() = when (frequency) {
@@ -228,6 +235,22 @@ data class FixedCost(
     fun nextOpenDue(booked: Set<LocalDate>): LocalDate? =
         nextDue(maxOf(anchorDate, effectiveDate ?: anchorDate), booked)
 
+    /**
+     * Geht die Termine durch, die weder gebucht noch übersprungen noch pausiert sind, früheste zuerst,
+     * bis [body] false liefert. Bei einer Pause ohne Ende gibt es keinen.
+     */
+    fun forEachOpenOccurrence(booked: Set<LocalDate>, body: (LocalDate) -> Boolean) {
+        if (isPaused && pauseUntil == null) return
+        val lower = maxOf(anchorDate, effectiveDate ?: anchorDate)
+        var occurrence = Recurrence.first(anchorDate, frequency, schedule, dayOfMonth)
+        repeat(5000) {
+            if (occurrence >= lower && isActive(occurrence) && !Skipped.contains(skipped, occurrence) &&
+                occurrence !in booked && !body(occurrence)
+            ) return
+            occurrence = Recurrence.next(occurrence, frequency, schedule, dayOfMonth)
+        }
+    }
+
     companion object {
         fun of(row: Row) = FixedCost(
             id = row.id(),
@@ -247,6 +270,9 @@ data class FixedCost(
             skipped = row.str("skipped_occurrences").orEmpty(),
             reminderEnabled = row.bool("reminder_enabled") ?: true,
             createdAt = F.instant(row.str("created_at")),
+            installmentTotal = row.dec("total_amount"),
+            paidBeforeAmount = row.dec("paid_before_amount") ?: BigDecimal.ZERO,
+            paidBeforeCount = row.int("paid_before_count") ?: 0,
         )
     }
 }
@@ -393,8 +419,14 @@ fun upcomingFixedCosts(
     booked: Set<Pair<String, LocalDate?>>,
     month: java.time.YearMonth,
     limit: Int = 3,
+    transactions: List<Tx> = emptyList(),
 ): List<Pair<FixedCost, LocalDate>> =
     // `occurrences` lässt Termine in einer laufenden Pause schon aus; eine abgelaufene Pause zählt nicht mehr.
     costs
-        .flatMap { c -> c.occurrences(month.atEndOfMonth(), month.atDay(1)).filter { (c.id to it) !in booked }.map { c to it } }
+        .flatMap { c ->
+            c.plannedPayments(month.atEndOfMonth(), transactions, month.atDay(1))
+                .filter { (c.id to it.date) !in booked }
+                // Mit dem Betrag dieses Termins: Die letzte Rate ist kleiner.
+                .map { c.copy(amount = it.amount) to it.date }
+        }
         .sortedBy { it.second }.take(limit)

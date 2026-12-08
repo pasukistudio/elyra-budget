@@ -86,6 +86,8 @@ data class SyncState(
         var pullFirst: Boolean = false,
         /** Die Archivdaten der Budgets sind einmal von vorn geholt; vorher stand der Zähler schon dahinter. */
         var hasArchiveDates: Boolean = false,
+        /** Ebenso die Ratenzahlungen. */
+        var hasPlans: Boolean = false,
         /**
          * Mit [pullFirst] nach einem Kontowechsel: was das Gerät direkt danach von den Zeilen des Kontos
          * hatte ("tabelle/zeile" zu Fingerabdruck). Was später davon abweicht, hat die Person geändert

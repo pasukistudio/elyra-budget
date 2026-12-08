@@ -58,7 +58,7 @@ object AccountSwitch {
 
     /** Liegen Buchungen, Budgets, Fixkosten oder Sparziele auf dem Gerät (wie `hasLocalData` in iOS)? */
     fun hasLocalData(store: RowStore): Boolean =
-        listOf(Table.TRANSACTIONS, Table.BUDGETS, Table.FIXED_COSTS, Table.SAVINGS_GOALS).any { store.all(it).isNotEmpty() }
+        listOf(Table.TRANSACTIONS, Table.BUDGETS, Table.FIXED_COSTS, Table.INSTALLMENT_PLANS, Table.SAVINGS_GOALS).any { store.all(it).isNotEmpty() }
 
     /** Bereiche hier, die das bisherige Konto kennt und dieses nicht (wie `foreignAreas` in iOS). */
     fun foreignAreas(local: Set<String>, others: Set<String>, own: Set<String>): Set<String> =

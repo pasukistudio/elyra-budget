@@ -13,6 +13,9 @@ import java.util.UUID
  * Alle Schreibzugriffe der App. Jede Zeile wird mit allen Spalten geschrieben,
  * damit der Abgleich stabile Fingerabdrücke bildet.
  */
+/** Was eine Ratenzahlung neben der Rate braucht. */
+data class Installment(val total: BigDecimal, val paidBeforeAmount: BigDecimal, val paidBeforeCount: Int)
+
 class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.systemDefault() }) {
 
     // MARK: - Lesen
@@ -22,7 +25,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         return Snapshot(
             households = store.all(Table.HOUSEHOLDS).map(Household::of).sortedWith(compareBy({ it.sortOrder }, { it.name })),
             budgets = store.all(Table.BUDGETS).map(Budget::of).sortedWith(compareBy({ it.sortOrder }, { it.name })),
-            fixedCosts = store.all(Table.FIXED_COSTS).map(FixedCost::of)
+            fixedCosts = allCosts()
                 // Wie iOS nach Anlegezeitpunkt; ältere Einträge ohne Angabe zuerst, dann nach Titel.
                 .sortedWith(compareBy({ it.createdAt ?: Instant.EPOCH }, { it.title.lowercase() })),
             goals = store.all(Table.SAVINGS_GOALS).map { Goal.of(it, contributions[it.id()].orEmpty()) }
@@ -36,6 +39,19 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
     }
 
     private fun newId(): String = F.key(UUID.randomUUID())
+
+    /** Fixkosten und Ratenzahlungen: Für Termine und Buchungen sind sie dasselbe. */
+    private fun allCosts(): List<FixedCost> = (store.all(Table.FIXED_COSTS) + store.all(Table.INSTALLMENT_PLANS)).map(FixedCost::of)
+
+    /** Die Zeile einer Fixkoste oder Ratenzahlung mit ihrer Tabelle. */
+    private fun costRow(id: String): Pair<Table, Row>? =
+        listOf(Table.FIXED_COSTS, Table.INSTALLMENT_PLANS).firstNotNullOfOrNull { table -> store.get(table, id)?.let { table to it } }
+
+    /** Merkt einen Termin als übersprungen. */
+    private fun skip(costId: String, day: LocalDate) {
+        val (table, row) = costRow(costId) ?: return
+        store.put(table, row + ("skipped_occurrences" to F.s(Skipped.adding(row.str("skipped_occurrences").orEmpty(), day))))
+    }
 
     private fun row(table: Table, vararg values: Pair<String, JsonElement>): Row {
         val given = values.toMap()
@@ -161,7 +177,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
 
     /** Löscht ein Budget; Buchungen und Fixkosten bleiben ohne Budget. */
     fun deleteBudget(id: String) = store.transaction {
-        for (table in listOf(Table.TRANSACTIONS, Table.FIXED_COSTS, Table.SAVINGS_GOALS)) {
+        for (table in listOf(Table.TRANSACTIONS, Table.FIXED_COSTS, Table.INSTALLMENT_PLANS, Table.SAVINGS_GOALS)) {
             for (row in store.all(table)) {
                 if (row.str("budget_id") == id) store.put(table, row + ("budget_id" to F.nul))
             }
@@ -195,6 +211,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
             date.atTime(java.time.LocalTime.now(zone())).atZone(zone()).toInstant().takeIf { date == LocalDate.now(zone()) }
                 ?: date.atTime(12, 0).atZone(zone()).toInstant()
         store.transaction {
+        val settled = settledPlan(old)
         val links = followLinks(old, amount.abs(), date, bookedAt, type)
         store.put(
             Table.TRANSACTIONS,
@@ -225,6 +242,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
             id, old?.dec("amount"), old?.dec("round_up_original_amount"),
             previousType = old?.str("type"), previousHousehold = old?.str("household_id"),
         )
+        if (old != null) keepPastClosed(settled, old)
         }
     }
 
@@ -275,9 +293,9 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         if (oldCost != null && oldCostDay != null &&
             !(links.str("fixed_cost_id")?.lowercase() == oldCost && F.date(links.str("fixed_cost_occurrence_date")) == oldCostDay)
         ) {
-            val cost = store.get(Table.FIXED_COSTS, oldCost)
+            val cost = costRow(oldCost)?.second
             if (cost != null && (old.bool("fixed_cost_booking_automatic") == true || cost.bool("automatic_booking") == true)) {
-                store.put(Table.FIXED_COSTS, cost + ("skipped_occurrences" to F.s(Skipped.adding(cost.str("skipped_occurrences").orEmpty(), oldCostDay))))
+                skip(oldCost, oldCostDay)
             }
         }
         val oldGoal = old.str("savings_goal_id")?.lowercase()
@@ -296,17 +314,18 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
     /** Löscht eine Buchung samt verknüpfter Einzahlung; ein automatischer Termin wird nicht neu gebucht, ein manueller wird wieder fällig. */
     fun deleteTransaction(id: String) = store.transaction {
         val row = store.get(Table.TRANSACTIONS, id) ?: return@transaction
+        val settled = settledPlan(row)
         for (key in listOf("savings_contribution_id", "round_up_contribution_id")) {
             row.str(key)?.let { store.delete(Table.CONTRIBUTIONS, it.lowercase()) }
         }
         row.str("fixed_cost_id")?.let { fixedCost ->
             val occurrence = F.date(row.str("fixed_cost_occurrence_date"))
-            val cost = store.get(Table.FIXED_COSTS, fixedCost.lowercase())
+            val cost = costRow(fixedCost.lowercase())?.second
             // Eine von Hand gebuchte Zahlung wird wieder fällig (so gewollt); nur bei Automatik
             // darf sie nicht beim nächsten Start neu entstehen.
             val stays = row.bool("fixed_cost_booking_automatic") == true || cost?.bool("automatic_booking") == true
             if (cost != null && occurrence != null && stays) {
-                store.put(Table.FIXED_COSTS, cost + ("skipped_occurrences" to F.s(Skipped.adding(cost.str("skipped_occurrences").orEmpty(), occurrence))))
+                skip(fixedCost.lowercase(), occurrence)
             }
         }
         row.str("savings_goal_id")?.let { goalId ->
@@ -317,7 +336,34 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
             }
         }
         store.delete(Table.TRANSACTIONS, id)
+        keepPastClosed(settled, row)
     }
+
+    /** Die Ratenzahlung dieser Buchung, wenn sie abbezahlt ist. */
+    private fun settledPlan(transaction: Row?): FixedCost? {
+        val id = transaction?.str("fixed_cost_id")?.lowercase() ?: return null
+        val plan = store.get(Table.INSTALLMENT_PLANS, id)?.let(FixedCost::of) ?: return null
+        return plan.takeIf { InstallmentSchedule.of(it, bookingsOf(id))?.isPaidOff == true }
+    }
+
+    /**
+     * Eine abbezahlte Ratenzahlung, die wieder offen ist, macht ab heute weiter. Sonst würden die Monate seit
+     * der letzten Rate auf einmal nachgebucht. [old] ist die Buchung vor der Änderung.
+     */
+    private fun keepPastClosed(plan: FixedCost?, old: Row) {
+        if (plan == null) return
+        val row = store.get(Table.INSTALLMENT_PLANS, plan.id) ?: return
+        // Eine frei gewordene Rate von Hand bleibt mit ihrem eigenen Termin fällig.
+        val stillLinked = store.get(Table.TRANSACTIONS, old.id())?.str("fixed_cost_id") != null
+        if (!plan.automatic && old.str("fixed_cost_occurrence_date") != null && !stillLinked) return
+        if (InstallmentSchedule.of(FixedCost.of(row), bookingsOf(plan.id))?.isPaidOff != false) return
+        val today = LocalDate.now(zone())
+        val effective = maxOf(F.date(row.str("configuration_effective_date")) ?: today, today)
+        store.put(Table.INSTALLMENT_PLANS, row + ("configuration_effective_date" to F.day(effective)))
+    }
+
+    private fun bookingsOf(costId: String): List<Tx> =
+        store.all(Table.TRANSACTIONS).map(Tx::of).filter { it.fixedCostId.equals(costId, ignoreCase = true) }
 
     /**
      * Legt alle Buchungen eines Imports an, ganz oder gar nicht. Betrag immer positiv,
@@ -362,43 +408,29 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         pauseUntil: LocalDate? = null,
         dayOfMonth: Int? = null,
         bookDue: Boolean = false,
+        installment: Installment? = null,
     ) {
         val id = existing?.id ?: newId()
-        val old = store.get(Table.FIXED_COSTS, id)
-        val today = LocalDate.now(zone())
-        // Eine Regeländerung (Rhythmus, Plan, Anker, Tag) gilt ab heute; Vergangenes bleibt unberührt.
-        val ruleChanged = existing != null && (
-            existing.frequency != frequency || existing.schedule != schedule ||
-                existing.anchorDate != anchor || existing.dayOfMonth != anchor.dayOfMonth
-            )
-        // Auch Pause und Erinnerung gehören dazu (wie in der iOS-App): Wer die Pause beendet,
-        // bucht die Zeit davor nicht nach, sondern macht ab heute weiter.
-        val newReminder = reminder ?: old?.bool("reminder_enabled") ?: true
-        val newPaused = paused ?: old?.bool("is_paused") ?: false
-        val newPauseUntil = if (paused != null) pauseUntil.takeIf { paused } else F.date(old?.str("pause_until"))
-        val configurationChanged = existing != null && (
-            ruleChanged || existing.amount.compareTo(amount) != 0 ||
-                existing.budgetId != budgetId || existing.automatic != automatic ||
-                existing.reminderEnabled != newReminder || existing.isPaused != newPaused ||
-                existing.pauseUntil != newPauseUntil || existing.householdId != household
-            )
-        // Offene, vergangene Termine bleiben bei einer reinen Änderung fällig.
-        // Der Wechsel von manuell auf automatisch bucht alte offene Termine nicht auf einmal nach (wie iOS).
-        val switchedToAutomatic = existing != null && !existing.automatic && automatic
-        val firstOpenPast = existing?.takeIf { !ruleChanged && !switchedToAutomatic }?.let { old ->
-            val booked = store.all(Table.TRANSACTIONS).map(Tx::of)
-                .filter { it.fixedCostId == old.id }.mapNotNull { it.fixedCostOccurrence }.toSet()
-            old.nextOpenDue(booked)?.takeIf { it < today }
-        }
-        val effective = when {
-            existing == null -> anchor
-            configurationChanged -> maxOf(firstOpenPast ?: today, anchor)
-            else -> existing.effectiveDate
-        }
+        // Aus einer Fixkoste wird keine Ratenzahlung und umgekehrt: Der Server führt beide getrennt.
+        val isPlan = existing?.isInstallment ?: (installment != null)
+        val table = if (isPlan) Table.INSTALLMENT_PLANS else Table.FIXED_COSTS
+        val old = store.get(table, id)
+        val effective = effectiveDate(
+            existing, household, budgetId, amount, frequency, schedule, anchor, automatic,
+            reminder ?: old?.bool("reminder_enabled") ?: true,
+            paused ?: old?.bool("is_paused") ?: false,
+            if (paused != null) pauseUntil.takeIf { paused } else F.date(old?.str("pause_until")),
+            installment,
+        )
+        val plan = if (!isPlan) emptyArray() else arrayOf(
+            "total_amount" to F.n(installment?.total?.abs() ?: existing?.installmentTotal ?: BigDecimal.ZERO),
+            "paid_before_amount" to F.n(installment?.paidBeforeAmount?.abs() ?: existing?.paidBeforeAmount ?: BigDecimal.ZERO),
+            "paid_before_count" to F.i(maxOf(installment?.paidBeforeCount ?: existing?.paidBeforeCount ?: 0, 0)),
+        )
         store.put(
-            Table.FIXED_COSTS,
+            table,
             row(
-                Table.FIXED_COSTS,
+                table,
                 "id" to F.s(id),
                 "household_id" to F.s(household),
                 "budget_id" to F.s(budgetId),
@@ -417,17 +449,75 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "skipped_occurrences" to F.s(old?.str("skipped_occurrences").orEmpty()),
                 // Beim Anlegen gesetzt, danach nie überschrieben.
                 "created_at" to (old?.get("created_at")?.takeIf { it != F.nul } ?: F.timestamp(Instant.now())),
+                *plan,
             ),
         )
         // Wie in iOS aus dem Editor: Automatisch gebuchte Fixkosten buchen fällige Termine beim Speichern, nicht erst beim nächsten Start.
         if (bookDue && automatic) processAutomaticBookings()
     }
 
+    /**
+     * Ab wann die gespeicherte Fixkoste Termine hat (`configuration_effective_date`). Die Vorschau im Editor
+     * fragt hier auch.
+     */
+    fun effectiveDate(
+        existing: FixedCost?, household: String, budgetId: String?, amount: BigDecimal, frequency: Frequency,
+        schedule: Schedule, anchor: LocalDate, automatic: Boolean, reminder: Boolean, paused: Boolean,
+        pauseUntil: LocalDate?, installment: Installment?,
+    ): LocalDate? {
+        if (existing == null) return anchor
+        val today = LocalDate.now(zone())
+        // Eine Regeländerung (Rhythmus, Plan, Anker, Tag) gilt ab heute; Vergangenes bleibt unberührt.
+        val ruleChanged = existing.frequency != frequency || existing.schedule != schedule ||
+            existing.anchorDate != anchor || existing.dayOfMonth != anchor.dayOfMonth
+        // Eine abbezahlte Ratenzahlung hat keine offenen Termine. Mehr zu zahlen darf die Monate dazwischen
+        // nicht zurückbringen.
+        val installmentChanged = installment != null && existing.isInstallment && (
+            existing.installmentTotal!!.compareTo(installment.total.abs()) != 0 ||
+                existing.paidBeforeAmount.compareTo(installment.paidBeforeAmount.abs()) != 0
+            )
+        // Auch Pause und Erinnerung gehören dazu (wie in der iOS-App): Wer die Pause beendet,
+        // bucht die Zeit davor nicht nach, sondern macht ab heute weiter.
+        val changed = installmentChanged || ruleChanged || existing.amount.compareTo(amount) != 0 ||
+            existing.budgetId != budgetId || existing.automatic != automatic ||
+            existing.reminderEnabled != reminder || existing.isPaused != paused ||
+            existing.pauseUntil != pauseUntil || existing.householdId != household
+        if (!changed) return existing.effectiveDate
+        // Offene, vergangene Termine bleiben bei einer reinen Änderung fällig.
+        // Der Wechsel von manuell auf automatisch bucht alte offene Termine nicht auf einmal nach (wie iOS).
+        val switchedToAutomatic = !existing.automatic && automatic
+        val firstOpenPast = if (ruleChanged || switchedToAutomatic) null else
+            existing.nextOpenDue(bookingsOf(existing.id))?.takeIf { it < today }
+        return maxOf(firstOpenPast ?: today, anchor)
+    }
+
+    /** Eine Sonderzahlung auf eine Ratenzahlung, höchstens in Höhe des Offenen. */
+    fun addSpecialPayment(planId: String, amount: BigDecimal, date: LocalDate) = store.transaction {
+        val plan = store.get(Table.INSTALLMENT_PLANS, planId)?.let(FixedCost::of)
+        val open = plan?.let { InstallmentSchedule.of(it, bookingsOf(planId)) }?.open
+        require(plan != null && open != null && amount.signum() > 0 && amount <= open) {
+            "Die Sonderzahlung muss über null liegen und darf nicht höher sein als der offene Betrag."
+        }
+        val at = date.atTime(java.time.LocalTime.now(zone())).atZone(zone()).toInstant().takeIf { date == LocalDate.now(zone()) }
+            ?: date.atTime(12, 0).atZone(zone()).toInstant()
+        store.put(
+            Table.TRANSACTIONS,
+            transactionRow(
+                newId(), plan.householdId, plan.budgetId?.takeIf { budgetBelongs(it, plan.householdId) },
+                "${plan.title} (Sonderzahlung)", amount, at, "",
+                // Ohne Termin: Sie ersetzt keine Rate.
+                "fixed_cost_id" to F.s(plan.id),
+                "fixed_cost_booking_automatic" to F.b(false),
+                "created_at" to F.timestamp(Instant.now()),
+            ),
+        )
+    }
+
     fun deleteFixedCost(id: String) = store.transaction {
         for (goal in store.all(Table.SAVINGS_GOALS)) {
             if (goal.str("fixed_cost_id") == id) store.put(Table.SAVINGS_GOALS, goal + ("fixed_cost_id" to F.nul))
         }
-        store.delete(Table.FIXED_COSTS, id)
+        costRow(id)?.let { (table, _) -> store.delete(table, id) }
     }
 
     // MARK: - Sparen
@@ -598,7 +688,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
     fun processAutomaticBookings(through: LocalDate = LocalDate.now(zone())): Int {
         var created = 0
         store.transaction {
-            val costs = store.all(Table.FIXED_COSTS).map(FixedCost::of)
+            val costs = allCosts()
             val transactions = store.all(Table.TRANSACTIONS).map(Tx::of)
             val goals = store.all(Table.SAVINGS_GOALS)
 
@@ -668,10 +758,10 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
             }.toMutableSet()
             for (cost in costs.filter { it.automatic }) {
                 if (!budgetBelongs(cost.budgetId, cost.householdId)) continue
-                for (due in cost.occurrences(through)) {
+                for ((due, amount) in cost.plannedPayments(through, transactions)) {
                     val marker = DeterministicId.marker(cost.id, due)
                     if (marker in existing) continue
-                    bookFixedCost(cost, due, automatic = true)
+                    bookFixedCost(cost, due, automatic = true, amount)
                     existing += marker
                     created++
                 }
@@ -689,7 +779,10 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 DeterministicId.marker(it.fixedCostId, it.fixedCostOccurrence) == marker
         }
         if (!already) {
-            bookFixedCost(cost, due, automatic = false)
+            // Eine Ratenzahlung bucht, was an diesem Termin offen ist, und nichts mehr, wenn sie abbezahlt ist.
+            val amount = if (!cost.isInstallment) cost.amount else
+                InstallmentSchedule.of(cost, bookingsOf(cost.id))?.upcoming?.firstOrNull { it.date == due }?.amount
+            if (amount != null) bookFixedCost(cost, due, automatic = false, amount)
         }
     }
 
@@ -700,8 +793,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
 
     /** Einen Termin überspringen, ohne zu buchen. */
     fun skipFixedCost(cost: FixedCost, due: LocalDate) {
-        val old = store.get(Table.FIXED_COSTS, cost.id) ?: return
-        store.put(Table.FIXED_COSTS, old + ("skipped_occurrences" to F.s(Skipped.adding(cost.skipped, due))))
+        skip(cost.id, due)
     }
 
     private fun budgetBelongs(budgetId: String?, household: String): Boolean =
@@ -718,7 +810,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         *extra,
     )
 
-    private fun bookFixedCost(cost: FixedCost, due: LocalDate, automatic: Boolean) {
+    private fun bookFixedCost(cost: FixedCost, due: LocalDate, automatic: Boolean, amount: BigDecimal) {
         val key = DeterministicId.marker(cost.id, due)
         // Frisch gelesen: Ein früherer Termin im selben Lauf hat den Sparstand schon verändert.
         val goals = store.all(Table.SAVINGS_GOALS)
@@ -731,7 +823,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
             contributions.filter { it.goalId == goal.id() && it.bookedAt.localDate() <= due }
                 .fold(BigDecimal.ZERO) { sum, c -> sum + c.amount }
         } ?: BigDecimal.ZERO
-        val covered = available.max(BigDecimal.ZERO).min(cost.amount)
+        val covered = available.max(BigDecimal.ZERO).min(amount)
 
         val bookingId = DeterministicId.uuid("fixedcost-booking|$key").toString().lowercase()
         var redemptionId: String? = null
@@ -753,7 +845,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         store.put(
             Table.TRANSACTIONS,
             transactionRow(
-                bookingId, cost.householdId, cost.budgetId, cost.title, cost.amount, startOfDay(due), cost.note,
+                bookingId, cost.householdId, cost.budgetId, cost.title, amount, startOfDay(due), cost.note,
                 "fixed_cost_id" to F.s(cost.id),
                 "fixed_cost_occurrence_date" to F.day(due),
                 "fixed_cost_booking_automatic" to F.b(automatic),
@@ -768,8 +860,9 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         val booked = store.all(Table.TRANSACTIONS).map(Tx::of).mapNotNull {
             if (it.fixedCostId != null && it.fixedCostOccurrence != null) DeterministicId.marker(it.fixedCostId, it.fixedCostOccurrence) else null
         }.toSet()
-        return store.all(Table.FIXED_COSTS).map(FixedCost::of).filter { !it.automatic }
-            .flatMap { cost -> cost.occurrences(through).filter { DeterministicId.marker(cost.id, it) !in booked }.map { cost to it } }
+        val transactions = store.all(Table.TRANSACTIONS).map(Tx::of)
+        return allCosts().filter { !it.automatic }
+            .flatMap { cost -> cost.plannedPayments(through, transactions).map { it.date }.filter { DeterministicId.marker(cost.id, it) !in booked }.map { cost to it } }
             .sortedBy { it.second }
     }
 

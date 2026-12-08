@@ -50,6 +50,19 @@ enum class Table(val raw: String, val columns: List<String>) {
             "created_at",
         ),
     ),
+    /**
+     * Fixkosten mit Gesamtbetrag. Eine eigene Tabelle, damit ältere Apps sie nicht für Fixkosten halten,
+     * die ewig weiterlaufen. `amount` ist die reguläre Rate.
+     */
+    INSTALLMENT_PLANS(
+        "installment_plans",
+        listOf(
+            "id", "household_id", "budget_id", "title", "amount", "frequency", "schedule",
+            "anchor_date", "configuration_effective_date", "day_of_month", "automatic_booking",
+            "reminder_enabled", "is_paused", "pause_until", "note", "skipped_occurrences", "created_at",
+            "total_amount", "paid_before_amount", "paid_before_count",
+        ),
+    ),
     SAVINGS_GOALS(
         "savings_goals",
         listOf(

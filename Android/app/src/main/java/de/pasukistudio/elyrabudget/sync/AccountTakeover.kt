@@ -319,7 +319,7 @@ object AccountTakeover {
             areasKept = kept,
             areasSkipped = skipped,
             budgets = rows.getValue(Table.BUDGETS).size,
-            fixedCosts = rows.getValue(Table.FIXED_COSTS).size,
+            fixedCosts = rows.getValue(Table.FIXED_COSTS).size + rows.getValue(Table.INSTALLMENT_PLANS).size,
             savingsGoals = rows.getValue(Table.SAVINGS_GOALS).size,
             transactions = rows.getValue(Table.TRANSACTIONS).size,
             contributions = rows.getValue(Table.CONTRIBUTIONS).size,

@@ -94,6 +94,8 @@ class BackupPlan(
     val rows: Map<Table, List<Row>>,
     val receipts: Map<String, ByteArray>,
     val profile: BackupProfile?,
+    /** Die Sicherung kennt keine Ratenzahlungen; die auf dem Gerät bleiben. */
+    val keepsPlans: Boolean = false,
 )
 
 /**
@@ -127,6 +129,30 @@ object BackupCodec {
 
         val groups = rows(Table.HOUSEHOLDS).sortedWith(compareBy({ it.int("sort_order") ?: 0 }, { it.str("name").orEmpty() }))
         val householdIds = groups.map { it.id() }.toSet()
+
+        fun cost(r: Row): JsonObject = obj(
+            "id" to uuid(r.id()),
+            "title" to JsonPrimitive(r.str("title").orEmpty()),
+            "amount" to number(r.dec("amount") ?: BigDecimal.ZERO),
+            "frequencyRawValue" to JsonPrimitive(r.str("frequency") ?: Frequency.MONTHLY.raw),
+            "scheduleRawValue" to JsonPrimitive(r.str("schedule") ?: Schedule.FIXED_DAY.raw),
+            "anchorDate" to (dayValue(r.str("anchor_date")) ?: exported),
+            "configurationEffectiveDate" to dayValue(r.str("configuration_effective_date")),
+            "dayOfMonth" to JsonPrimitive(r.int("day_of_month") ?: 1),
+            "automaticBooking" to JsonPrimitive(r.bool("automatic_booking") ?: true),
+            "reminderEnabled" to JsonPrimitive(r.bool("reminder_enabled") ?: true),
+            "isPaused" to JsonPrimitive(r.bool("is_paused") ?: false),
+            "pauseUntil" to dayValue(r.str("pause_until")),
+            "note" to JsonPrimitive(r.str("note").orEmpty()),
+            "budgetID" to r.str("budget_id")?.let(::uuid),
+            "groupID" to r.str("household_id")?.let(::uuid),
+            "createdAt" to (stamp(r.str("created_at")) ?: exported),
+            "updatedAt" to exported,
+            "skippedOccurrences" to JsonPrimitive(r.str("skipped_occurrences").orEmpty()),
+            "installmentTotal" to r.dec("total_amount")?.let(::number),
+            "installmentPaidBeforeAmount" to r.dec("paid_before_amount")?.let(::number),
+            "installmentPaidBeforeCount" to r.int("paid_before_count")?.let(::JsonPrimitive),
+        )
 
         val root = obj(
             "schemaVersion" to JsonPrimitive(SCHEMA_VERSION),
@@ -212,30 +238,9 @@ object BackupCodec {
                     )
                 },
             ),
-            "fixedCosts" to JsonArray(
-                rows(Table.FIXED_COSTS).map { r ->
-                    obj(
-                        "id" to uuid(r.id()),
-                        "title" to JsonPrimitive(r.str("title").orEmpty()),
-                        "amount" to number(r.dec("amount") ?: BigDecimal.ZERO),
-                        "frequencyRawValue" to JsonPrimitive(r.str("frequency") ?: Frequency.MONTHLY.raw),
-                        "scheduleRawValue" to JsonPrimitive(r.str("schedule") ?: Schedule.FIXED_DAY.raw),
-                        "anchorDate" to (dayValue(r.str("anchor_date")) ?: exported),
-                        "configurationEffectiveDate" to dayValue(r.str("configuration_effective_date")),
-                        "dayOfMonth" to JsonPrimitive(r.int("day_of_month") ?: 1),
-                        "automaticBooking" to JsonPrimitive(r.bool("automatic_booking") ?: true),
-                        "reminderEnabled" to JsonPrimitive(r.bool("reminder_enabled") ?: true),
-                        "isPaused" to JsonPrimitive(r.bool("is_paused") ?: false),
-                        "pauseUntil" to dayValue(r.str("pause_until")),
-                        "note" to JsonPrimitive(r.str("note").orEmpty()),
-                        "budgetID" to r.str("budget_id")?.let(::uuid),
-                        "groupID" to r.str("household_id")?.let(::uuid),
-                        "createdAt" to (stamp(r.str("created_at")) ?: exported),
-                        "updatedAt" to exported,
-                        "skippedOccurrences" to JsonPrimitive(r.str("skipped_occurrences").orEmpty()),
-                    )
-                },
-            ),
+            "fixedCosts" to JsonArray(rows(Table.FIXED_COSTS).map(::cost)),
+            // Unter eigenem Schlüssel, damit ältere Apps daraus keine Fixkosten ohne Ende machen.
+            "installmentPlans" to JsonArray(rows(Table.INSTALLMENT_PLANS).map(::cost)),
             "savingsGoals" to JsonArray(
                 rows(Table.SAVINGS_GOALS).map { r ->
                     obj(
@@ -341,6 +346,9 @@ object BackupCodec {
         val allocations = root.list("allocations")
         val budgets = root.list("budgets")
         val fixedCosts = root.list("fixedCosts")
+        // Fehlt der Schlüssel, weiß die Sicherung nichts von Ratenzahlungen.
+        val hasPlans = "installmentPlans" in root
+        val plans = if (hasPlans) root.list("installmentPlans") else emptyList()
         val goals = root.list("savingsGoals")
         val contributions = root.list("contributions")
         val transactions = root.list("transactions")
@@ -350,7 +358,7 @@ object BackupCodec {
             val ids = items.map { it.uuid("id") ?: throw BackupException.invalidFile() }
             if (ids.toSet().size != ids.size) throw BackupException.invalidFile()
         }
-        listOf(groups, budgets, fixedCosts, goals, contributions, transactions).forEach(::unique)
+        listOf(groups, budgets, fixedCosts + plans, goals, contributions, transactions).forEach(::unique)
 
         val groupIds = groups.map { it.uuid("id")!! }.toSet()
         val budgetIds = budgets.map { it.uuid("id")!! }.toSet()
@@ -376,7 +384,7 @@ object BackupCodec {
         // Nur echte Beziehungen werden geprüft, die reinen IDs an Buchungen sind Verlauf.
         fun ok(id: String?, known: Set<String>) = id == null || id in known
         if (!budgets.all { ok(it.uuid("groupID"), groupIds) } ||
-            !fixedCosts.all { ok(it.uuid("groupID"), groupIds) && ok(it.uuid("budgetID"), budgetIds) } ||
+            !(fixedCosts + plans).all { ok(it.uuid("groupID"), groupIds) && ok(it.uuid("budgetID"), budgetIds) } ||
             !goals.all { ok(it.uuid("groupID"), groupIds) && ok(it.uuid("budgetID"), budgetIds) && ok(it.uuid("fixedCostID"), fixedCostIds) } ||
             !contributions.all { ok(it.uuid("goalID"), goalIds) } ||
             !transactions.all { ok(it.uuid("groupID"), groupIds) && ok(it.uuid("budgetID"), budgetIds) }
@@ -437,13 +445,20 @@ object BackupCodec {
         /** Ein Budget des anderen Bereichs würde der Server ablehnen. */
         fun budgetRef(budget: String?, household: String) = budget?.takeIf { budgetHousehold[it] == household }
 
-        for (item in fixedCosts) {
+        val planIds = plans.map { it.uuid("id")!! }.toSet()
+        for (item in fixedCosts + plans) {
             val id = item.uuid("id")!!
             val household = item.uuid("groupID") ?: item.uuid("budgetID")?.let { budgetHousehold[it] } ?: fallback()
             costHousehold[id] = household
             val anchor = item.timestamp("anchorDate") ?: throw BackupException.invalidFile()
-            out.getValue(Table.FIXED_COSTS) += row(
-                Table.FIXED_COSTS,
+            val table = if (id in planIds) Table.INSTALLMENT_PLANS else Table.FIXED_COSTS
+            val extra = if (table != Table.INSTALLMENT_PLANS) emptyArray() else arrayOf(
+                "total_amount" to F.n(item.decimal("installmentTotal") ?: throw BackupException.invalidFile()),
+                "paid_before_amount" to F.n(item.decimal("installmentPaidBeforeAmount") ?: BigDecimal.ZERO),
+                "paid_before_count" to F.i(item.integer("installmentPaidBeforeCount") ?: 0),
+            )
+            out.getValue(table) += row(
+                table,
                 "id" to F.s(id), "household_id" to F.s(household),
                 "budget_id" to F.s(budgetRef(item.uuid("budgetID"), household)),
                 "title" to F.s(item.text("title") ?: throw BackupException.invalidFile()),
@@ -460,6 +475,7 @@ object BackupCodec {
                 "note" to F.s(item.text("note").orEmpty()),
                 "skipped_occurrences" to F.s(item.text("skippedOccurrences").orEmpty()),
                 "created_at" to F.s(item.timestamp("createdAt")?.toString()),
+                *extra,
             )
         }
 
@@ -576,7 +592,7 @@ object BackupCodec {
                 ),
             )
         }
-        return BackupPlan(out, receipts, profile)
+        return BackupPlan(out, receipts, profile, keepsPlans = !hasPlans)
     }
 
     /** Ersetzt alles im Speicher durch den Inhalt der Sicherung, ganz oder gar nicht. */
@@ -587,9 +603,18 @@ object BackupCodec {
             val keptReceipts = store.all(Table.TRANSACTIONS).mapNotNull { row ->
                 row.str("receipt_path")?.let { row.id().lowercase() to it }
             }.toMap()
+            // Ratenzahlungen auf dem Gerät, deren Bereich die Sicherung zurückbringt: Ohne sie würde der
+            // nächste Abgleich sie im Konto löschen.
+            val groups = plan.rows.getValue(Table.HOUSEHOLDS).map { it.id() }.toSet()
+            val budgets = plan.rows.getValue(Table.BUDGETS).map { it.id() }.toSet()
+            val taken = plan.rows.getValue(Table.FIXED_COSTS).map { it.id() }.toSet()
+            val kept = if (!plan.keepsPlans) emptyList() else store.all(Table.INSTALLMENT_PLANS)
+                .filter { it.str("household_id") in groups && it.id() !in taken }
+                .map { item -> if (item.str("budget_id")?.let { it in budgets } == false) item + ("budget_id" to F.nul) else item }
             for (table in Table.entries.reversed()) {
                 for (existing in store.all(table)) store.delete(table, existing.id())
             }
+            for (item in kept) store.put(Table.INSTALLMENT_PLANS, item)
             for (table in Table.entries) {
                 for (item in plan.rows.getValue(table)) {
                     val kept = if (table == Table.TRANSACTIONS && item.str("receipt_path") == null) keptReceipts[item.id().lowercase()] else null

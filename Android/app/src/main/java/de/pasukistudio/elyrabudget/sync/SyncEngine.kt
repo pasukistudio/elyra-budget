@@ -3,6 +3,7 @@ package de.pasukistudio.elyrabudget.sync
 import de.pasukistudio.elyrabudget.data.F
 import de.pasukistudio.elyrabudget.data.Row
 import de.pasukistudio.elyrabudget.data.RowStore
+import de.pasukistudio.elyrabudget.data.Skipped
 import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.bool
 import de.pasukistudio.elyrabudget.data.id
@@ -236,6 +237,13 @@ class SyncEngine(
                     if (row.bool("is_archived") != true || row.str(ARCHIVE_DATE) == null) row.remove(ARCHIVE_DATE)
                 }
             }
+            // Ein Sparziel kann auf dem Server nur auf eine Fixkoste zeigen, nicht auf eine Ratenzahlung.
+            if (table == Table.SAVINGS_GOALS) {
+                outgoing.values.forEach { row ->
+                    val cost = row.str("fixed_cost_id")
+                    if (cost != null && current[Table.INSTALLMENT_PLANS]?.containsKey(cost.lowercase()) == true) row["fixed_cost_id"] = JsonNull
+                }
+            }
             // Die Wahl der Person (Reihenfolge, Archiv) geht über user_area_prefs, nicht mit dem Bereich.
             if (table == Table.HOUSEHOLDS) outgoing.values.forEach { row -> PERSONAL_AREA_COLUMNS.forEach(row::remove) }
             val obsoleteFiles = mutableListOf<String>()
@@ -371,10 +379,13 @@ class SyncEngine(
         val known = state.households.getOrPut(household) { SyncState.HouseholdState() }
         val upTo = backend.sequence(household)
         val lacksArchiveDates = !known.hasArchiveDates
-        if (upTo <= known.cursor && !lacksArchiveDates) return
+        // Wer vor den Ratenzahlungen abgeglichen hat, steht mit dem Zähler schon hinter deren Zeilen.
+        val lacksPlans = !known.hasPlans
+        if (upTo <= known.cursor && !lacksArchiveDates && !lacksPlans) return
 
         val incoming = Table.entries.associateWith {
-            backend.rows(it, household, if (it == Table.BUDGETS && lacksArchiveDates) 0 else known.cursor, upTo)
+            val fromStart = (it == Table.BUDGETS && lacksArchiveDates) || (it == Table.INSTALLMENT_PLANS && lacksPlans)
+            backend.rows(it, household, if (fromStart) 0 else known.cursor, upTo)
         }
 
         // Lokal geänderte oder gelöschte Zeilen überschreibt der Abgleich nicht, der
@@ -427,6 +438,15 @@ class SyncEngine(
                     }
                 }
             }
+            // Automatisch gebuchte Raten, die ein anderes Gerät gelöscht hat. Eine App ohne Ratenzahlung merkt
+            // dabei keinen übersprungenen Termin.
+            val deletedRates = incoming.getValue(Table.TRANSACTIONS).filter { it.isDeleted() }.mapNotNull { gone ->
+                val local = before[Table.TRANSACTIONS]?.get(gone.id()) ?: return@mapNotNull null
+                if (local.bool("fixed_cost_booking_automatic") != true) return@mapNotNull null
+                val plan = local.str("fixed_cost_id")?.lowercase() ?: return@mapNotNull null
+                val day = F.date(local.str("fixed_cost_occurrence_date")) ?: return@mapNotNull null
+                plan to day
+            }
             for (table in Table.entries.reversed()) {
                 for (row in incoming.getValue(table)) {
                     if (!row.isDeleted()) continue
@@ -438,10 +458,19 @@ class SyncEngine(
                     if (table == Table.TRANSACTIONS) known.receipts.remove(row.id())
                 }
             }
+            // Nach den Fingerabdrücken, damit der nächste Upload die geänderte Ratenzahlung schickt.
+            for ((id, day) in deletedRates) {
+                val plan = store.get(Table.INSTALLMENT_PLANS, id) ?: continue
+                val skipped = plan.str("skipped_occurrences").orEmpty()
+                if (!Skipped.contains(skipped, day)) {
+                    store.put(Table.INSTALLMENT_PLANS, plan + ("skipped_occurrences" to F.s(Skipped.adding(skipped, day))))
+                }
+            }
         }
         report.received += incoming.values.sumOf { it.size }
         // Ohne die Spalte auf dem Server beim nächsten Mal wieder fragen.
         known.hasArchiveDates = incoming.getValue(Table.BUDGETS).all { it.containsKey(ARCHIVE_DATE) }
+        known.hasPlans = true
         known.cursor = upTo
         saveState(state)
     }
