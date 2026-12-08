@@ -305,6 +305,56 @@ extension ElyraBudgetTests {
         }
     }
 
+    @Test func sharedInstallmentCases() throws {
+        try runShared("installments") { input in
+            let zone = sharedCalendar(input["zone"] as? String ?? "UTC")
+            let anchorZone = sharedCalendar(input["anchorZone"] as? String ?? input["zone"] as? String ?? "UTC")
+            let total = sharedDecimal(input["total"])!
+            let rate = sharedDecimal(input["rate"])
+                ?? InstallmentSchedule.rate(total: total, count: input["count"] as! Int)
+            let anchor = sharedDay(input["anchor"] as! String, anchorZone)
+            let cost = FixedCost(
+                title: "Test", amount: rate, anchorDate: anchor,
+                dayOfMonth: input["dayOfMonth"] as! Int, automaticBooking: false
+            )
+            cost.installmentTotal = total
+            cost.installmentPaidBeforeAmount = sharedDecimal(input["paidBeforeAmount"]) ?? 0
+            cost.installmentPaidBeforeCount = input["paidBeforeCount"] as? Int ?? 0
+            if input["paused"] as? Bool == true {
+                cost.isPaused = true
+                cost.pauseUntil = (input["pauseUntil"] as? String).map { sharedDay($0, zone) }
+            }
+            for day in input["skipped"] as? [String] ?? [] {
+                cost.skippedOccurrences = SkippedOccurrences.adding(
+                    sharedDay(day, zone), to: cost.skippedOccurrences, calendar: zone
+                )
+            }
+            // A booking without `occurrence` is a special payment.
+            let transactions = (input["bookings"] as? [[String: Any]] ?? []).map { booking -> Transaction in
+                let occurrence = (booking["occurrence"] as? String).map { sharedDay($0, zone) }
+                let transaction = Transaction(
+                    title: "Test", amount: sharedDecimal(booking["amount"])!, date: occurrence ?? anchor,
+                    type: TransactionType(rawValue: booking["type"] as? String ?? "expense")!
+                )
+                transaction.fixedCostID = cost.id
+                transaction.fixedCostOccurrenceDate = occurrence
+                return transaction
+            }
+            let plan = try #require(InstallmentSchedule(cost, transactions: transactions, calendar: zone))
+            return [
+                "rate": sharedAmountText(rate),
+                "open": sharedAmountText(plan.open),
+                "overpaid": sharedAmountText(plan.overpaid),
+                "paidCount": plan.paidCount,
+                "totalCount": plan.totalCount.map { $0 as Any } ?? NSNull(),
+                "end": plan.endDate.map { sharedDayText($0, zone) as Any } ?? NSNull(),
+                "upcoming": plan.upcoming.map {
+                    ["date": sharedDayText($0.date, zone), "amount": sharedAmountText($0.amount)]
+                }
+            ]
+        }
+    }
+
     @Test func sharedSavingsCases() throws {
         try runShared("savings") { input in
             let zone = sharedCalendar(input["zone"] as? String ?? "UTC")

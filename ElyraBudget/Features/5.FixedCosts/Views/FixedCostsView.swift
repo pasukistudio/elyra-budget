@@ -64,7 +64,7 @@ struct FixedCostsView: View {
     private var pausedCosts: [FixedCost] { visibleFixedCosts.filter { $0.isCurrentlyPaused() } }
 
     private var monthlyAverage: Decimal {
-        visibleFixedCosts.filter { !$0.isCurrentlyPaused() }.reduce(.zero) { $0 + $1.monthlyEquivalent }
+        visibleFixedCosts.filter { !$0.isCurrentlyPaused() }.reduce(.zero) { $0 + $1.monthlyAmount(transactions: transactions) }
     }
 
     private var yearlyAverage: Decimal { monthlyAverage * 12 }
@@ -413,7 +413,7 @@ private struct FixedCostHistoryView: View {
                                 Text(transaction.amount, format: .currency(code: currencyCode))
                                     .font(.headline)
                             } else {
-                                Text(fixedCost.amount, format: .currency(code: currencyCode))
+                                Text(occurrence.amount, format: .currency(code: currencyCode))
                                     .font(.headline)
                                     .foregroundStyle(.secondary)
                             }

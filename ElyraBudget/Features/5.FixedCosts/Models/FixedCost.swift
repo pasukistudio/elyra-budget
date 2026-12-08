@@ -21,6 +21,12 @@ final class FixedCost {
     var note: String = ""
     /// See `SkippedOccurrences`.
     var skippedOccurrences: String = ""
+    /// Set for an installment plan: what is to be paid in all. `amount` is then
+    /// the regular rate. See `InstallmentSchedule`.
+    var installmentTotal: Decimal?
+    /// Paid before the plan was entered here.
+    var installmentPaidBeforeAmount: Decimal = 0
+    var installmentPaidBeforeCount: Int = 0
     var budget: Budget?
     @Relationship(
         deleteRule: .nullify,
@@ -154,6 +160,9 @@ final class FixedCost {
         through horizon: Date? = nil,
         calendar: Calendar = .autoupdatingCurrent
     ) -> Date? {
+        if let plan = InstallmentSchedule(self, transactions: transactions, calendar: calendar) {
+            return plan.upcoming.first?.date
+        }
         let booked = Set(
             transactions.compactMap { transaction -> String? in
                 guard transaction.fixedCostID == id,
@@ -161,6 +170,23 @@ final class FixedCost {
                 return FixedCostScheduler.marker(for: id, date: date, calendar: calendar)
             }
         )
+        var first: Date?
+        forEachOpenOccurrence(booked: booked, calendar: calendar) { date in
+            first = date
+            return false
+        }
+        return first
+    }
+
+    /// Walks the dates that are neither booked, skipped nor paused, soonest
+    /// first, until `body` returns false.
+    func forEachOpenOccurrence(
+        booked: Set<String>,
+        calendar: Calendar,
+        _ body: (Date) -> Bool
+    ) {
+        // Paused without an end: there is no next date.
+        guard !isPaused || pauseUntil != nil else { return }
         let lowerBound = OccurrenceDay.start(
             of: max(anchorDate, configurationEffectiveDate ?? anchorDate),
             calendar: calendar
@@ -172,14 +198,14 @@ final class FixedCost {
             if occurrence >= lowerBound,
                isActive(on: occurrence, calendar: calendar),
                !SkippedOccurrences.contains(occurrence, in: skippedOccurrences, calendar: calendar),
-               !booked.contains(FixedCostScheduler.marker(for: id, date: occurrence, calendar: calendar)) {
-                return occurrence
+               !booked.contains(FixedCostScheduler.marker(for: id, date: occurrence, calendar: calendar)),
+               !body(occurrence) {
+                return
             }
             guardCounter += 1
-            guard let next = nextOccurrence(after: occurrence, calendar: calendar) else { return nil }
+            guard let next = nextOccurrence(after: occurrence, calendar: calendar) else { return }
             occurrence = next
         }
-        return nil
     }
 
     private func nextOccurrence(after date: Date, calendar: Calendar) -> Date? {

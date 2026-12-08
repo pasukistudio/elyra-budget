@@ -1,0 +1,685 @@
+{
+  "cases": [
+    {
+      "description": "1000 in Raten zu 90: elf volle, dann 10",
+      "expected": {
+        "end": "2027-12-15",
+        "open": "1000",
+        "overpaid": "0",
+        "paidCount": 0,
+        "rate": "90",
+        "totalCount": 12,
+        "upcoming": [
+          {
+            "amount": "90",
+            "date": "2027-01-15"
+          },
+          {
+            "amount": "90",
+            "date": "2027-02-15"
+          },
+          {
+            "amount": "90",
+            "date": "2027-03-15"
+          },
+          {
+            "amount": "90",
+            "date": "2027-04-15"
+          },
+          {
+            "amount": "90",
+            "date": "2027-05-15"
+          },
+          {
+            "amount": "90",
+            "date": "2027-06-15"
+          },
+          {
+            "amount": "90",
+            "date": "2027-07-15"
+          },
+          {
+            "amount": "90",
+            "date": "2027-08-15"
+          },
+          {
+            "amount": "90",
+            "date": "2027-09-15"
+          },
+          {
+            "amount": "90",
+            "date": "2027-10-15"
+          },
+          {
+            "amount": "90",
+            "date": "2027-11-15"
+          },
+          {
+            "amount": "10",
+            "date": "2027-12-15"
+          }
+        ]
+      },
+      "input": {
+        "anchor": "2027-01-15",
+        "dayOfMonth": 15,
+        "rate": "90",
+        "total": "1000",
+        "zone": "Europe/Berlin"
+      },
+      "name": "letzte Rate mit Rest"
+    },
+    {
+      "description": "1000 in 12 Raten: aufgerundet, letzte kleiner",
+      "expected": {
+        "end": "2027-12-15",
+        "open": "1000",
+        "overpaid": "0",
+        "paidCount": 0,
+        "rate": "83.34",
+        "totalCount": 12,
+        "upcoming": [
+          {
+            "amount": "83.34",
+            "date": "2027-01-15"
+          },
+          {
+            "amount": "83.34",
+            "date": "2027-02-15"
+          },
+          {
+            "amount": "83.34",
+            "date": "2027-03-15"
+          },
+          {
+            "amount": "83.34",
+            "date": "2027-04-15"
+          },
+          {
+            "amount": "83.34",
+            "date": "2027-05-15"
+          },
+          {
+            "amount": "83.34",
+            "date": "2027-06-15"
+          },
+          {
+            "amount": "83.34",
+            "date": "2027-07-15"
+          },
+          {
+            "amount": "83.34",
+            "date": "2027-08-15"
+          },
+          {
+            "amount": "83.34",
+            "date": "2027-09-15"
+          },
+          {
+            "amount": "83.34",
+            "date": "2027-10-15"
+          },
+          {
+            "amount": "83.34",
+            "date": "2027-11-15"
+          },
+          {
+            "amount": "83.26",
+            "date": "2027-12-15"
+          }
+        ]
+      },
+      "input": {
+        "anchor": "2027-01-15",
+        "count": 12,
+        "dayOfMonth": 15,
+        "total": "1000",
+        "zone": "Europe/Berlin"
+      },
+      "name": "Rate aus der Anzahl"
+    },
+    {
+      "description": "Noch nichts extra gezahlt",
+      "expected": {
+        "end": "2027-12-15",
+        "open": "900",
+        "overpaid": "0",
+        "paidCount": 3,
+        "rate": "100",
+        "totalCount": 12,
+        "upcoming": [
+          {
+            "amount": "100",
+            "date": "2027-04-15"
+          },
+          {
+            "amount": "100",
+            "date": "2027-05-15"
+          },
+          {
+            "amount": "100",
+            "date": "2027-06-15"
+          },
+          {
+            "amount": "100",
+            "date": "2027-07-15"
+          },
+          {
+            "amount": "100",
+            "date": "2027-08-15"
+          },
+          {
+            "amount": "100",
+            "date": "2027-09-15"
+          },
+          {
+            "amount": "100",
+            "date": "2027-10-15"
+          },
+          {
+            "amount": "100",
+            "date": "2027-11-15"
+          },
+          {
+            "amount": "100",
+            "date": "2027-12-15"
+          }
+        ]
+      },
+      "input": {
+        "anchor": "2027-01-15",
+        "bookings": [
+          {
+            "amount": "100",
+            "occurrence": "2027-01-15"
+          },
+          {
+            "amount": "100",
+            "occurrence": "2027-02-15"
+          },
+          {
+            "amount": "100",
+            "occurrence": "2027-03-15"
+          }
+        ],
+        "dayOfMonth": 15,
+        "rate": "100",
+        "total": "1200",
+        "zone": "Europe/Berlin"
+      },
+      "name": "drei Raten bezahlt"
+    },
+    {
+      "description": "250 extra: sechs volle Raten und eine halbe",
+      "expected": {
+        "end": "2027-10-15",
+        "open": "650",
+        "overpaid": "0",
+        "paidCount": 3,
+        "rate": "100",
+        "totalCount": 10,
+        "upcoming": [
+          {
+            "amount": "100",
+            "date": "2027-04-15"
+          },
+          {
+            "amount": "100",
+            "date": "2027-05-15"
+          },
+          {
+            "amount": "100",
+            "date": "2027-06-15"
+          },
+          {
+            "amount": "100",
+            "date": "2027-07-15"
+          },
+          {
+            "amount": "100",
+            "date": "2027-08-15"
+          },
+          {
+            "amount": "100",
+            "date": "2027-09-15"
+          },
+          {
+            "amount": "50",
+            "date": "2027-10-15"
+          }
+        ]
+      },
+      "input": {
+        "anchor": "2027-01-15",
+        "bookings": [
+          {
+            "amount": "100",
+            "occurrence": "2027-01-15"
+          },
+          {
+            "amount": "100",
+            "occurrence": "2027-02-15"
+          },
+          {
+            "amount": "100",
+            "occurrence": "2027-03-15"
+          },
+          {
+            "amount": "250"
+          }
+        ],
+        "dayOfMonth": 15,
+        "rate": "100",
+        "total": "1200",
+        "zone": "Europe/Berlin"
+      },
+      "name": "Sonderzahlung verkürzt"
+    },
+    {
+      "description": "Kurze Monate nehmen den letzten Tag",
+      "expected": {
+        "end": "2027-03-31",
+        "open": "300",
+        "overpaid": "0",
+        "paidCount": 0,
+        "rate": "100",
+        "totalCount": 3,
+        "upcoming": [
+          {
+            "amount": "100",
+            "date": "2027-01-31"
+          },
+          {
+            "amount": "100",
+            "date": "2027-02-28"
+          },
+          {
+            "amount": "100",
+            "date": "2027-03-31"
+          }
+        ]
+      },
+      "input": {
+        "anchor": "2027-01-31",
+        "dayOfMonth": 31,
+        "rate": "100",
+        "total": "300",
+        "zone": "Europe/Berlin"
+      },
+      "name": "Tag 31"
+    },
+    {
+      "description": "Zwei bezahlt, Pause bis Ende April",
+      "expected": {
+        "end": "2027-08-01",
+        "open": "400",
+        "overpaid": "0",
+        "paidCount": 2,
+        "rate": "100",
+        "totalCount": 6,
+        "upcoming": [
+          {
+            "amount": "100",
+            "date": "2027-05-01"
+          },
+          {
+            "amount": "100",
+            "date": "2027-06-01"
+          },
+          {
+            "amount": "100",
+            "date": "2027-07-01"
+          },
+          {
+            "amount": "100",
+            "date": "2027-08-01"
+          }
+        ]
+      },
+      "input": {
+        "anchor": "2027-01-01",
+        "bookings": [
+          {
+            "amount": "100",
+            "occurrence": "2027-01-01"
+          },
+          {
+            "amount": "100",
+            "occurrence": "2027-02-01"
+          }
+        ],
+        "dayOfMonth": 1,
+        "pauseUntil": "2027-04-30",
+        "paused": true,
+        "rate": "100",
+        "total": "600",
+        "zone": "Europe/Berlin"
+      },
+      "name": "Pause mit Ende"
+    },
+    {
+      "description": "Kein Enddatum, Rest bleibt",
+      "expected": {
+        "end": null,
+        "open": "500",
+        "overpaid": "0",
+        "paidCount": 1,
+        "rate": "100",
+        "totalCount": null,
+        "upcoming": []
+      },
+      "input": {
+        "anchor": "2027-01-01",
+        "bookings": [
+          {
+            "amount": "100",
+            "occurrence": "2027-01-01"
+          }
+        ],
+        "dayOfMonth": 1,
+        "paused": true,
+        "rate": "100",
+        "total": "600",
+        "zone": "Europe/Berlin"
+      },
+      "name": "Pause ohne Ende"
+    },
+    {
+      "description": "Das Ende rückt einen Monat nach hinten",
+      "expected": {
+        "end": "2027-05-10",
+        "open": "400",
+        "overpaid": "0",
+        "paidCount": 0,
+        "rate": "100",
+        "totalCount": 4,
+        "upcoming": [
+          {
+            "amount": "100",
+            "date": "2027-01-10"
+          },
+          {
+            "amount": "100",
+            "date": "2027-03-10"
+          },
+          {
+            "amount": "100",
+            "date": "2027-04-10"
+          },
+          {
+            "amount": "100",
+            "date": "2027-05-10"
+          }
+        ]
+      },
+      "input": {
+        "anchor": "2027-01-10",
+        "dayOfMonth": 10,
+        "rate": "100",
+        "skipped": [
+          "2027-02-10"
+        ],
+        "total": "400",
+        "zone": "Europe/Berlin"
+      },
+      "name": "übersprungener Termin"
+    },
+    {
+      "description": "10 Raten vor der Erfassung",
+      "expected": {
+        "end": "2028-02-05",
+        "open": "1400",
+        "overpaid": "0",
+        "paidCount": 10,
+        "rate": "100",
+        "totalCount": 24,
+        "upcoming": [
+          {
+            "amount": "100",
+            "date": "2027-01-05"
+          },
+          {
+            "amount": "100",
+            "date": "2027-02-05"
+          },
+          {
+            "amount": "100",
+            "date": "2027-03-05"
+          },
+          {
+            "amount": "100",
+            "date": "2027-04-05"
+          },
+          {
+            "amount": "100",
+            "date": "2027-05-05"
+          },
+          {
+            "amount": "100",
+            "date": "2027-06-05"
+          },
+          {
+            "amount": "100",
+            "date": "2027-07-05"
+          },
+          {
+            "amount": "100",
+            "date": "2027-08-05"
+          },
+          {
+            "amount": "100",
+            "date": "2027-09-05"
+          },
+          {
+            "amount": "100",
+            "date": "2027-10-05"
+          },
+          {
+            "amount": "100",
+            "date": "2027-11-05"
+          },
+          {
+            "amount": "100",
+            "date": "2027-12-05"
+          },
+          {
+            "amount": "100",
+            "date": "2028-01-05"
+          },
+          {
+            "amount": "100",
+            "date": "2028-02-05"
+          }
+        ]
+      },
+      "input": {
+        "anchor": "2027-01-05",
+        "dayOfMonth": 5,
+        "paidBeforeAmount": "1000",
+        "paidBeforeCount": 10,
+        "rate": "100",
+        "total": "2400",
+        "zone": "Europe/Berlin"
+      },
+      "name": "vorher bezahlt"
+    },
+    {
+      "description": "120 statt 100: weniger offen",
+      "expected": {
+        "end": "2027-04-10",
+        "open": "280",
+        "overpaid": "0",
+        "paidCount": 1,
+        "rate": "100",
+        "totalCount": 4,
+        "upcoming": [
+          {
+            "amount": "100",
+            "date": "2027-02-10"
+          },
+          {
+            "amount": "100",
+            "date": "2027-03-10"
+          },
+          {
+            "amount": "80",
+            "date": "2027-04-10"
+          }
+        ]
+      },
+      "input": {
+        "anchor": "2027-01-10",
+        "bookings": [
+          {
+            "amount": "120",
+            "occurrence": "2027-01-10"
+          }
+        ],
+        "dayOfMonth": 10,
+        "rate": "100",
+        "total": "400",
+        "zone": "Europe/Berlin"
+      },
+      "name": "anderer Betrag gebucht"
+    },
+    {
+      "description": "Keine Termine mehr",
+      "expected": {
+        "end": null,
+        "open": "0",
+        "overpaid": "0",
+        "paidCount": 2,
+        "rate": "100",
+        "totalCount": 2,
+        "upcoming": []
+      },
+      "input": {
+        "anchor": "2027-01-10",
+        "bookings": [
+          {
+            "amount": "100",
+            "occurrence": "2027-01-10"
+          },
+          {
+            "amount": "100",
+            "occurrence": "2027-02-10"
+          }
+        ],
+        "dayOfMonth": 10,
+        "rate": "100",
+        "total": "200",
+        "zone": "Europe/Berlin"
+      },
+      "name": "genau abbezahlt"
+    },
+    {
+      "description": "Zwei Geräte offline: nichts wird geändert, nur angezeigt",
+      "expected": {
+        "end": null,
+        "open": "0",
+        "overpaid": "50",
+        "paidCount": 2,
+        "rate": "100",
+        "totalCount": 2,
+        "upcoming": []
+      },
+      "input": {
+        "anchor": "2027-01-10",
+        "bookings": [
+          {
+            "amount": "100",
+            "occurrence": "2027-01-10"
+          },
+          {
+            "amount": "100",
+            "occurrence": "2027-02-10"
+          },
+          {
+            "amount": "50"
+          }
+        ],
+        "dayOfMonth": 10,
+        "rate": "100",
+        "total": "200",
+        "zone": "Europe/Berlin"
+      },
+      "name": "zu viel gezahlt"
+    },
+    {
+      "description": "Eine zur Einnahme geänderte Buchung zahlt nichts ab",
+      "expected": {
+        "end": "2027-04-10",
+        "open": "300",
+        "overpaid": "0",
+        "paidCount": 0,
+        "rate": "100",
+        "totalCount": 3,
+        "upcoming": [
+          {
+            "amount": "100",
+            "date": "2027-02-10"
+          },
+          {
+            "amount": "100",
+            "date": "2027-03-10"
+          },
+          {
+            "amount": "100",
+            "date": "2027-04-10"
+          }
+        ]
+      },
+      "input": {
+        "anchor": "2027-01-10",
+        "bookings": [
+          {
+            "amount": "100",
+            "occurrence": "2027-01-10",
+            "type": "income"
+          }
+        ],
+        "dayOfMonth": 10,
+        "rate": "100",
+        "total": "300",
+        "zone": "Europe/Berlin"
+      },
+      "name": "Einnahme zählt nicht"
+    },
+    {
+      "description": "In Berlin angelegt, in New York gelesen",
+      "expected": {
+        "end": "2027-03-01",
+        "open": "300",
+        "overpaid": "0",
+        "paidCount": 0,
+        "rate": "100",
+        "totalCount": 3,
+        "upcoming": [
+          {
+            "amount": "100",
+            "date": "2027-01-01"
+          },
+          {
+            "amount": "100",
+            "date": "2027-02-01"
+          },
+          {
+            "amount": "100",
+            "date": "2027-03-01"
+          }
+        ]
+      },
+      "input": {
+        "anchor": "2027-01-01",
+        "anchorZone": "Europe/Berlin",
+        "dayOfMonth": 1,
+        "rate": "100",
+        "total": "300",
+        "zone": "America/New_York"
+      },
+      "name": "Zonenwechsel"
+    }
+  ],
+  "description": "Ratenzahlung: Rest, Raten, letzte Rate und Ende aus Gesamtbetrag und Buchungen. Ein Eintrag in bookings ohne occurrence ist eine Sonderzahlung.",
+  "version": 1
+}

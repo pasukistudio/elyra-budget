@@ -236,7 +236,7 @@ extension OverviewView {
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Text(item.fixedCost.amount, format: .currency(code: currencyCode))
+                        Text(item.amount, format: .currency(code: currencyCode))
                             .font(.subheadline.weight(.semibold))
                     }
                 }

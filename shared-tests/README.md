@@ -10,6 +10,7 @@ ist das Zielbild:** Die erwarteten Werte stammen aus dem iOS-Code
 | `roundup-fixed-costs.json` | Aufrunden gilt nur für selbst eingetragene Ausgaben: Fixkosten-Buchungen (manuell und automatisch) und Import bleiben ungerundet, gerundeter Bestand bleibt, auch nach dem Start-Lauf. Schritte: `create`, `enableRoundUp`, `bookFixedCost`, `import`, `legacyRoundedFixedCost`, `startup` |
 | `roundup-ids.json` | ID der Rücklagen-Buchung einer aufgerundeten Buchung, aus der Buchungs-ID abgeleitet (`roundup-contribution|` + Buchungs-ID in Großbuchstaben), damit zwei Geräte dieselbe ID erzeugen |
 | `fixed-costs.json` | Termine einer Fixkost im Fenster, Pause, übersprungene Termine, offene Termine, Wirksamkeitsdatum, Anker aus anderer Zone |
+| `installments.json` | Ratenzahlung: offener Betrag, verbleibende Raten mit letzter Teilrate, Ende; Sonderzahlung, Pause, übersprungene Termine, Tag 31, Zonenwechsel |
 | `savings.json` | Automatische Sparbuchungen bis zum Ziel, letzter Beitrag, Sparprognose |
 | `occurrence-markers.json` | Marker, Überspringen-Schlüssel und Buchungs-IDs aus einem gespeicherten Zeitpunkt bei Zonenwechsel |
 
