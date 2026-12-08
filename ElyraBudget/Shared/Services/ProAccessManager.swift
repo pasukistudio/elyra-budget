@@ -55,6 +55,19 @@ final class ProAccessManager {
     /// Gibt an, ob Elyra Budget Pro freigeschaltet ist.
     var hasPro: Bool
 
+    /// Ob StoreKit seit dem Start schon befragt wurde.
+    private(set) var hasCheckedEntitlement = false
+
+    /// `nil`, solange noch offen ist, ob es Pro gibt: beim Start steht
+    /// `hasPro` auf `false`, auch bei Nutzern mit Pro.
+    var knownHasPro: Bool? {
+        Self.knownHasPro(hasPro: hasPro, checked: hasCheckedEntitlement)
+    }
+
+    nonisolated static func knownHasPro(hasPro: Bool, checked: Bool) -> Bool? {
+        hasPro || checked ? hasPro : nil
+    }
+
     #if DEBUG
     private static let testingProKey = "elyraBudget.debug.proEnabled"
     /// Shows the app as a free user sees it, although debug builds have Pro.
@@ -213,6 +226,7 @@ final class ProAccessManager {
 
     @MainActor
     func refreshEntitlement() async {
+        defer { hasCheckedEntitlement = true }
         #if DEBUG
         if UserDefaults.standard.bool(forKey: Self.showFreeVersionKey) {
             hasPro = false
