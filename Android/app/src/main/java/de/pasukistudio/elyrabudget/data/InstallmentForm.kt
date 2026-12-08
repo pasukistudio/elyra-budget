@@ -1,6 +1,7 @@
 package de.pasukistudio.elyrabudget.data
 
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
 
 /** Was jemand für eine Ratenzahlung eingibt und was daraus folgt, wie `InstallmentForm` in iOS. */
@@ -13,12 +14,15 @@ data class InstallmentForm(
     val paidBeforeCount: Int = 0,
     /** Bei einem bestehenden Plan Anzahl und Betrag, wie gespeichert; gilt, solange die Anzahl gleich bleibt. */
     val storedPaidBefore: Pair<Int, BigDecimal>? = null,
+    /** In einem Betragsfeld steht etwas, das sich nicht als Betrag lesen lässt. */
+    val unreadable: Boolean = false,
 ) {
     enum class Mode(val title: String) { RATE("Rate"), COUNT("Anzahl") }
 
     val rate: BigDecimal?
         get() = when (mode) {
-            Mode.RATE -> rateInput
+            // Der Server rechnet in Cent (numeric(14,2)).
+            Mode.RATE -> rateInput?.cents()
             Mode.COUNT -> if (total == null || countInput == null || countInput <= 0) null else InstallmentSchedule.rate(total, countInput)
         }
 
@@ -29,6 +33,7 @@ data class InstallmentForm(
     /** Warum sich das nicht speichern lässt, oder null. Leere Felder werden hier nicht genannt. */
     val problem: String?
         get() {
+            if (unreadable) return "Bitte Beträge mit höchstens zwei Nachkommastellen eingeben."
             val total = total ?: return null
             val rate = rate ?: return null
             return when {
@@ -47,6 +52,30 @@ data class InstallmentForm(
         /** Mehr Raten sind ein Tippfehler. */
         const val MAXIMUM_RATES = 600
     }
+}
+
+/** Ein Betrag in ganzen Cent. */
+fun BigDecimal.cents(): BigDecimal = setScale(2, RoundingMode.HALF_UP)
+
+/**
+ * Ein getippter oder eingefügter Betrag, auch mit Tausendertrennzeichen („1.234,56“). Ein Punkt vor genau
+ * drei Ziffern trennt Tausender, sonst gilt er als Komma. Mehr als zwei Nachkommastellen ergeben null,
+ * statt still etwas abzuschneiden.
+ */
+fun parseTypedAmount(text: String): BigDecimal? {
+    val input = text.filterNot { it.isWhitespace() }
+    if (input.none { it.isDigit() } || !input.all { it.isDigit() || it == '.' || it == ',' }) return null
+    val thousandsOnly = Regex("[1-9]\\d{0,2}(\\.\\d{3})+")
+    val last = maxOf(input.lastIndexOf(','), input.lastIndexOf('.'))
+    if (last < 0) return input.toBigDecimal()
+    if (thousandsOnly.matches(input)) return input.replace(".", "").toBigDecimal()
+    val separator = input[last]
+    val whole = input.substring(0, last)
+    val decimals = input.substring(last + 1)
+    if (decimals.length > 2 || separator in whole) return null
+    val grouping = if (separator == ',') '.' else ','
+    if (grouping in whole && !Regex("\\d{1,3}(\\$grouping\\d{3})+").matches(whole)) return null
+    return "${whole.replace(grouping.toString(), "").ifEmpty { "0" }}.${decimals.ifEmpty { "0" }}".toBigDecimal()
 }
 
 /** Wie der Stand einer Ratenzahlung in Worten heißt, wie `InstallmentText` in iOS. */

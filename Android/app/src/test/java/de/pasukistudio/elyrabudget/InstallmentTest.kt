@@ -91,6 +91,16 @@ class InstallmentTest {
         assertTrue(plan().upcoming.first().date >= today)
     }
 
+    @Test fun amountsAreStoredInWholeCents() {
+        val id = add("1000.005", "33.335", anchor = today.plusMonths(1))
+        phone.repo.addSpecialPayment(id, BigDecimal("10.004"), today)
+
+        val row = phone.store.all(Table.INSTALLMENT_PLANS).single()
+        assertEquals(0, BigDecimal("33.34").compareTo(row.dec("amount")))
+        assertEquals(0, BigDecimal("1000.01").compareTo(row.dec("total_amount")))
+        assertEquals(0, BigDecimal("10.00").compareTo(phone.repo.snapshot().transactions.single().amount))
+    }
+
     @Test fun editingKeepsItAPlan() {
         add("1000", "100", anchor = today.plusMonths(1))
         val cost = phone.repo.snapshot().fixedCosts.single()
@@ -209,7 +219,29 @@ class InstallmentFormTest {
         assertEquals(BigDecimal("83.34"), byCount.rate)
         val stored = form("1000", "120", paid = 2).copy(storedPaidBefore = 2 to BigDecimal("200"))
         assertEquals(BigDecimal("200"), stored.paidBeforeAmount)
-        assertEquals(BigDecimal("360"), stored.copy(paidBeforeCount = 3).paidBeforeAmount)
+        assertEquals(BigDecimal("360.00"), stored.copy(paidBeforeCount = 3).paidBeforeAmount)
+    }
+
+    @Test fun readsAmountsWithThousandsSeparators() {
+        val read = { text: String -> de.pasukistudio.elyrabudget.data.parseTypedAmount(text)?.toPlainString() }
+        assertEquals("1234.56", read("1.234,56"))
+        assertEquals("1234.56", read("1,234.56"))
+        assertEquals("1234", read("1.234"))
+        assertEquals("1234567", read("1.234.567"))
+        assertEquals("1234.0", read("1.234,"))
+        assertEquals("12.50", read("12,50"))
+        assertEquals("12.50", read("12.50"))
+        assertNull(read("0,123"))
+        assertNull(read("1,234"))
+        assertNull(read("12.3456"))
+        assertNull(read("1.23,4,5"))
+        assertNull(read("12.34,56"))
+        assertNull(read(","))
+    }
+
+    @Test fun theRateIsKeptInWholeCents() {
+        assertEquals(BigDecimal("33.34"), form("100", "33.335").rate)
+        assertEquals("Bitte Beträge mit höchstens zwei Nachkommastellen eingeben.", form(null).copy(unreadable = true).problem)
     }
 
     @Test fun saysWhatSavingBooks() {

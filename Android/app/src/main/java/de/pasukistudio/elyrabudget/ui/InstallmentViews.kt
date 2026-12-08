@@ -26,7 +26,11 @@ import de.pasukistudio.elyrabudget.data.InstallmentSchedule
 import de.pasukistudio.elyrabudget.data.InstallmentText
 import de.pasukistudio.elyrabudget.data.Repository
 import de.pasukistudio.elyrabudget.data.Snapshot
+import de.pasukistudio.elyrabudget.data.parseTypedAmount
 import java.time.LocalDate
+
+/** Was in ein Betragsfeld der Ratenzahlung darf; was es bedeutet, sagt `parseTypedAmount`. */
+private fun isTypedAmount(text: String) = text.length <= 15 && text.all { it.isDigit() || it == '.' || it == ',' || it == ' ' }
 
 /** Beschriftung links, Eingabe rechts. */
 @Composable
@@ -66,7 +70,7 @@ fun InstallmentSection(
                 FormDivider()
             }
             if (form.mode == InstallmentForm.Mode.RATE) {
-                InputRow("Rate", rateText, "Eingeben", KeyboardType.Decimal) { if (isAmountInput(it)) onRate(normalizeAmountInput(it)) }
+                InputRow("Rate", rateText, "Eingeben", KeyboardType.Decimal) { if (isTypedAmount(it)) onRate(it) }
             } else {
                 InputRow("Anzahl Raten", countText, "Eingeben", KeyboardType.Number) { if (it.length <= 4 && it.all(Char::isDigit)) onCount(it) }
                 form.rate?.let { FormDivider(); ValueRow("Rate", money(it)) }
@@ -122,10 +126,11 @@ fun InstallmentSummary(cost: FixedCost, plan: InstallmentSchedule, onSpecialPaym
 fun SpecialPaymentEditor(cost: FixedCost, snapshot: Snapshot, repo: Repository, onClose: () -> Unit) {
     var text by remember { mutableStateOf("") }
     var date by remember { mutableStateOf(LocalDate.now()) }
-    val amount = parseAmount(text)
+    val amount = parseTypedAmount(text)
     val plan = InstallmentSchedule.of(cost, snapshot.transactions) ?: return
     val valid = amount != null && amount.signum() > 0 && amount <= plan.open
     val hint = when {
+        text.isNotBlank() && amount == null -> "Bitte einen Betrag mit höchstens zwei Nachkommastellen eingeben."
         amount == null || amount.signum() <= 0 -> "Noch offen: ${money(plan.open)}"
         amount > plan.open -> "Höchstens ${money(plan.open)}, mehr ist nicht offen."
         amount.compareTo(plan.open) == 0 -> "Damit ist alles bezahlt."
@@ -143,7 +148,7 @@ fun SpecialPaymentEditor(cost: FixedCost, snapshot: Snapshot, repo: Repository, 
             if (runCatching { repo.addSpecialPayment(cost.id, amount!!, date) }.isSuccess) onClose() else saved = false
         },
     ) {
-        FormSection(null, footer = hint) { BigAmount(text, autoFocus = true) { if (isAmountInput(it)) text = it } }
+        FormSection(null, footer = hint) { BigAmount(text, autoFocus = true, keepSeparators = true) { if (isTypedAmount(it)) text = it } }
         FormSection(null) { FormRow("Datum") { DatePill(date, latest = LocalDate.now()) { date = it } } }
     }
 }

@@ -62,6 +62,8 @@ import androidx.compose.ui.window.DialogProperties
 import de.pasukistudio.elyrabudget.data.Budget
 import de.pasukistudio.elyrabudget.data.FixedCost
 import de.pasukistudio.elyrabudget.data.Frequency
+import de.pasukistudio.elyrabudget.data.parseTypedAmount
+import de.pasukistudio.elyrabudget.data.cents
 import de.pasukistudio.elyrabudget.data.InstallmentText
 import de.pasukistudio.elyrabudget.data.InstallmentSchedule
 import de.pasukistudio.elyrabudget.data.InstallmentForm
@@ -411,11 +413,14 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
     var goalEditor by remember { mutableStateOf<Editor.Saving?>(null) }
     val costScope = androidx.compose.runtime.rememberCoroutineScope()
     var savingCost by remember { mutableStateOf(false) }
-    val value = parseAmount(amount)
+    // Bei einer Ratenzahlung auch mit Tausendertrennzeichen („1.234,56“).
+    val value = if (isPlan) parseTypedAmount(amount) else parseAmount(amount)
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     val today = LocalDate.now()
     val form = InstallmentForm(
-        total = value, mode = mode, rateInput = parseAmount(rateText), countInput = countText.toIntOrNull(),
+        total = value?.let { if (isPlan) it.cents() else it }, mode = mode, rateInput = parseTypedAmount(rateText), countInput = countText.toIntOrNull(),
+        unreadable = amount.isNotBlank() && value == null ||
+            mode == InstallmentForm.Mode.RATE && rateText.isNotBlank() && parseTypedAmount(rateText) == null,
         paidBeforeCount = paidText.toIntOrNull() ?: 0,
         storedPaidBefore = existing?.takeIf { it.isInstallment }?.let { it.paidBeforeCount to it.paidBeforeAmount },
     )
@@ -469,7 +474,7 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
             FormTextField(title, { title = it }, "Bezeichnung", autoCorrect = false)
             FormDivider()
             if (isPlan) Text("Gesamtbetrag", Modifier.fillMaxWidth().padding(top = 12.dp), style = MaterialTheme.typography.bodySmall, color = grey, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            BigAmount(amount) { amount = it }
+            BigAmount(amount, keepSeparators = isPlan) { amount = it }
         }
         FormSection("Budgetbereich", footer = if (existing != null && activeHouseholds(snapshot).size > 1) "Der Bereich lässt sich nur beim Anlegen wählen." else null) {
             Box(Modifier.padding(horizontal = 13.dp, vertical = 14.dp)) {
