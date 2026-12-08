@@ -7,6 +7,12 @@ import WatchConnectivity
 /// ohne gekoppelte Uhr testen lassen.
 @MainActor
 protocol WatchSessionTransport: AnyObject {
+    /// Wird gerufen, wenn die Sitzung bereit ist oder die Uhr nach dem Stand fragt.
+    var onNeedsSnapshot: (() -> Void)? { get set }
+    /// Wird gerufen, wenn die Uhr eine Ausgabe schickt.
+    /// Das zweite Argument beantwortet eine Nachricht der Uhr direkt (wenn sie so kam).
+    var onExpense: ((WatchExpenseRequest, @escaping (WatchExpenseReply) -> Void) -> Void)? { get set }
+    func start()
     /// Eine Uhr ist gekoppelt, die App darauf installiert und die Sitzung aktiv.
     var canSend: Bool { get }
     func send(context: [String: Any]) throws
@@ -117,10 +123,7 @@ extension WatchSyncService {
 /// Die echte Sitzung zur Uhr.
 @MainActor
 final class WCSessionTransport: NSObject, WatchSessionTransport, WCSessionDelegate {
-    /// Wird gerufen, wenn die Sitzung bereit ist oder die Uhr nach dem Stand fragt.
     var onNeedsSnapshot: (() -> Void)?
-    /// Wird gerufen, wenn die Uhr eine Ausgabe schickt.
-    /// Das zweite Argument beantwortet eine Nachricht der Uhr direkt (wenn sie so kam).
     var onExpense: ((WatchExpenseRequest, @escaping (WatchExpenseReply) -> Void) -> Void)?
 
     private var session: WCSession? {

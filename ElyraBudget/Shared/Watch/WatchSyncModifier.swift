@@ -1,24 +1,20 @@
 import SwiftData
 import SwiftUI
+import UIKit
 
-/// Hält die Uhr auf dem Stand des Telefons: bei jedem Speichern, beim
-/// Wechsel des Bereichs, bei Pro-Änderung und wenn die App aktiv wird.
-/// Solange Pro noch nicht geprüft ist, geht kein Stand raus, sonst sähe die
-/// Uhr beim Start kurz den Pro-Hinweis.
+/// Meldet der Uhr-Verbindung, was nur die Oberfläche weiß: den Pro-Stand und
+/// Änderungen, nach denen ein neuer Stand rausgehen soll (Speichern, Wechsel
+/// des Bereichs, die App wird aktiv). Die Verbindung selbst beginnt mit dem
+/// Start der App, siehe `WatchSyncModel`.
 struct WatchSyncModifier: ViewModifier {
-    @Environment(\.modelContext) private var modelContext
+    let model: WatchSyncModel
     @Environment(ProAccessManager.self) private var proAccess
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage("elyraBudget.selectedBudgetGroupID") private var selectedAreaID = ""
-
-    @State private var model = WatchSyncModel()
+    @AppStorage(WatchSyncModel.areaKey) private var selectedAreaID = ""
 
     func body(content: Content) -> some View {
         content
-            .task {
-                model.start()
-                refresh()
-            }
+            .task { refresh() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { refresh() }
             }
@@ -30,43 +26,113 @@ struct WatchSyncModifier: ViewModifier {
     }
 
     private func refresh() {
-        model.scheduleRefresh(
-            context: modelContext,
-            hasPro: proAccess.knownHasPro,
-            areaID: selectedAreaID
-        )
+        model.scheduleRefresh(hasPro: proAccess.knownHasPro)
     }
 }
 
-/// Bündelt schnelle Änderungen (eine halbe Sekunde) zu einer Sendung.
+/// Beantwortet die Uhr und hält sie auf dem Stand des Telefons. Entsteht beim
+/// Start der App: weckt die Uhr das Telefon im Hintergrund, gibt es keine
+/// Oberfläche.
+///
+/// Solange Pro nicht feststeht, geht kein Stand raus. Ohne Oberfläche zählt
+/// nur ein Ja der Prüfung, den Pro-Hinweis bekommt die Uhr erst, wenn die
+/// Oberfläche das Nein bestätigt hat.
 @MainActor
 final class WatchSyncModel {
-    private let transport = WCSessionTransport()
+    /// Der in der Hauptansicht gewählte Bereich.
+    static let areaKey = "elyraBudget.selectedBudgetGroupID"
+
+    private let transport: WatchSessionTransport
     private lazy var service = WatchSyncService(transport: transport)
+    /// `nil`, wenn der Speicher nicht geöffnet werden konnte: dann bleibt
+    /// alles unbeantwortet und die Uhr behält ihre Ausgaben.
+    private let context: ModelContext?
+    private let defaults: UserDefaults
+    private let checkPro: @MainActor () async -> Bool
+    private var interfaceHasPro: Bool?
     private var pending: Task<Void, Never>?
-    private var lastInput: (ModelContext, Bool?, String)?
     private var waitingExpenses: [(WatchExpenseRequest, (WatchExpenseReply) -> Void)] = []
+    /// Die laufende Antwort an die Uhr.
+    private(set) var answering: Task<Void, Never>?
+
+    init(
+        context: ModelContext?,
+        transport: WatchSessionTransport? = nil,
+        defaults: UserDefaults = .standard,
+        checkPro: @escaping @MainActor () async -> Bool = {
+            // Eine eigene Instanz: der Stand der Oberfläche bleibt unberührt.
+            let access = ProAccessManager()
+            await access.refreshEntitlement()
+            return access.hasPro
+        }
+    ) {
+        self.context = context
+        self.transport = transport ?? WCSessionTransport()
+        self.defaults = defaults
+        self.checkPro = checkPro
+    }
 
     func start() {
-        transport.onNeedsSnapshot = { [weak self] in
-            guard let self else { return }
-            if let (context, hasPro, areaID) = lastInput {
-                rebuild(context: context, hasPro: hasPro, areaID: areaID, force: true)
-            } else {
-                service.resend()
-            }
-        }
+        transport.onNeedsSnapshot = { [weak self] in self?.answerWatch() }
         transport.onExpense = { [weak self] request, answer in
             guard let self else { return }
             waitingExpenses.append((request, answer))
-            bookWaitingExpenses()
+            // Ohne Oberfläche meldet niemand das Speichern: der neue Stand
+            // geht von hier aus raus.
+            if bookWaitingExpenses() { answerWatch() }
         }
         transport.start()
     }
 
-    /// Bucht, was die Uhr geschickt hat, sobald der Speicher bekannt ist.
-    private func bookWaitingExpenses() {
-        guard let (context, _, _) = lastInput else { return }
+    /// Änderung in der Oberfläche; schnelle Folgen werden zu einer Sendung.
+    func scheduleRefresh(hasPro: Bool?) {
+        interfaceHasPro = hasPro
+        bookWaitingExpenses()
+        pending?.cancel()
+        pending = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, let self, let hasPro else { return }
+            rebuild(hasPro: hasPro, force: false)
+        }
+    }
+
+    /// Die Uhr wartet: den Stand auf jeden Fall senden. iOS hält die App so
+    /// lange wach, bis er raus ist.
+    private func answerWatch() {
+        var background = UIBackgroundTaskIdentifier.invalid
+        let end: @MainActor () -> Void = {
+            guard background != .invalid else { return }
+            UIApplication.shared.endBackgroundTask(background)
+            background = .invalid
+        }
+        background = UIApplication.shared.beginBackgroundTask { end() }
+        answering = Task { [weak self] in
+            await self?.sendCurrent()
+            end()
+        }
+    }
+
+    private func sendCurrent() async {
+        bookWaitingExpenses()
+        let checked = interfaceHasPro == nil ? await checkPro() : false
+        // Die Oberfläche kann sich während der Prüfung gemeldet haben.
+        guard let hasPro = interfaceHasPro ?? (checked ? true : nil) else {
+            service.resend()
+            return
+        }
+        rebuild(hasPro: hasPro, force: true)
+    }
+
+    /// Vor dem Holen der eigenen Daten nach einem Gerätewechsel ist der
+    /// Speicher leer: eine Ausgabe würde abgelehnt und ginge verloren.
+    private var readyContext: ModelContext? {
+        defaults.bool(forKey: SwitchMemory.restorePendingKey) ? nil : context
+    }
+
+    /// Bucht, was die Uhr geschickt hat. `false`, wenn nichts gebucht wurde.
+    @discardableResult
+    private func bookWaitingExpenses() -> Bool {
+        guard let context = readyContext, !waitingExpenses.isEmpty else { return false }
         let requests = waitingExpenses
         waitingExpenses = []
         for (request, answer) in requests {
@@ -76,22 +142,13 @@ final class WatchSyncModel {
                 transport.send(reply: userInfo)
             }
         }
+        return true
     }
 
-    func scheduleRefresh(context: ModelContext, hasPro: Bool?, areaID: String) {
-        lastInput = (context, hasPro, areaID)
-        bookWaitingExpenses()
-        pending?.cancel()
-        pending = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(500))
-            guard !Task.isCancelled else { return }
-            self?.rebuild(context: context, hasPro: hasPro, areaID: areaID, force: false)
-        }
-    }
-
-    private func rebuild(context: ModelContext, hasPro: Bool?, areaID: String, force: Bool) {
-        guard let hasPro, let snapshot = try? WatchSyncService.makeSnapshot(
-            context: context, hasPro: hasPro, persistedAreaID: areaID
+    private func rebuild(hasPro: Bool, force: Bool) {
+        guard let context = readyContext, let snapshot = try? WatchSyncService.makeSnapshot(
+            context: context, hasPro: hasPro,
+            persistedAreaID: defaults.string(forKey: Self.areaKey) ?? ""
         ) else { return }
         service.push(snapshot)
         if force { service.resend() }
@@ -99,7 +156,7 @@ final class WatchSyncModel {
 }
 
 extension View {
-    func syncsWithWatch() -> some View {
-        modifier(WatchSyncModifier())
+    func syncsWithWatch(_ model: WatchSyncModel) -> some View {
+        modifier(WatchSyncModifier(model: model))
     }
 }
