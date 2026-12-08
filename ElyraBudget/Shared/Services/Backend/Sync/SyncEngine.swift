@@ -49,6 +49,13 @@ struct SyncState: Codable, Equatable {
         /// Also set after switching back to an account (`AccountTakeover`):
         /// once it is there, its rows are taken first.
         var detached: Bool?
+        /// With `detached` after switching back: what the device held of the
+        /// account's rows right after the switch ("table/rowKey" to
+        /// fingerprint). What differs from it later was changed or deleted by
+        /// the person and must not be lost to the first download.
+        var switched: [String: String]?
+        /// The receipts of those rows that were on the device then.
+        var switchedReceipts: [String: String]?
         /// "table/rowKey" to the server's `updated_at` of the row as last seen.
         var versions: [String: String]?
         /// "table/rowKey" to when this device first noticed a local change that
@@ -224,6 +231,16 @@ struct SyncEngine {
                 // Back in the account: start over, taking its rows first.
                 state.households[key] = nil
             }
+            // Changes made since a switch back are told apart from the copy's.
+            var restarting: SyncState.Household?
+            if isLocal, let switched = parked?.switched {
+                var known = SyncState.Household()
+                known.fingerprints = switched
+                known.receipts = parked?.switchedReceipts
+                known.versions = parked?.versions
+                known.unsendable = parked?.unsendable
+                restarting = known
+            }
             if !isLocal && state.households[key] != nil { continue }
             if state.households[key] != nil && !remote.contains(id) {
                 let name = try mapping.groups().first { $0.id == id }?.name ?? "Unbekannt"
@@ -234,7 +251,8 @@ struct SyncEngine {
                 // First contact: take the server's rows first, so a stale
                 // local copy cannot overwrite them.
                 if state.households[key] == nil && remote.contains(id) {
-                    try await pull(id, state: &state, report: &report)
+                    state.households[key] = restarting
+                    try await pull(id, state: &state, report: &report, afterSwitch: restarting != nil)
                 }
                 if remote.contains(id) {
                     try await renewForeignIDs(in: id, remote: remote, others: others, state: &state)
@@ -252,8 +270,11 @@ struct SyncEngine {
                 report.problems.append("„\(name)“: \(ServerMessage.german(error))")
             }
             // Nothing arrived: the memory still has to know the area, also
-            // when something later saves it.
-            if let parked, state.households[key] == nil { state.households[key] = parked }
+            // when something later saves it. A download that went through has
+            // moved the cursor, or there was nothing to take.
+            if let parked, state.households[key] == nil || state.households[key] == restarting {
+                state.households[key] = parked
+            }
         }
         do {
             try await syncAreaPrefs(remote: remote, state: &state)
@@ -568,7 +589,8 @@ struct SyncEngine {
     private func pull(
         _ household: UUID,
         state: inout SyncState,
-        report: inout SyncReport
+        report: inout SyncReport,
+        afterSwitch: Bool = false
     ) async throws {
         let key = SyncFormat.key(household)
         var known = state.households[key] ?? SyncState.Household()
@@ -619,7 +641,20 @@ struct SyncEngine {
             guard let rowKey = row.string("id"),
                   let synced = known.fingerprints["\(table.rawValue)/\(rowKey)"] else { return false }
             guard let local = before[table]?[rowKey] else { return true }
-            return Self.fingerprint(local) != synced
+            guard Self.fingerprint(local) != synced else { return false }
+            // Right after a switch back the upload has not asked yet whether
+            // someone else changed the row since; if so, theirs counts.
+            if afterSwitch {
+                let key = "\(table.rawValue)/\(rowKey)"
+                guard Self.isUnchanged(row, since: known.versions?[key]) else {
+                    report.supersededLocally += 1
+                    return false
+                }
+                // Dated now: if the upload fails, a later change by someone
+                // else still wins over this one.
+                known.changedAt = (known.changedAt ?? [:]).merging([key: now()]) { old, _ in old }
+            }
+            return true
         }
 
         var applied: [(SyncTable, String)] = []
@@ -702,6 +737,15 @@ struct SyncEngine {
         known.cursor = upTo
         state.households[key] = known
         try saveState(state)
+    }
+
+    /// Whether a row on the server is still the version this device last saw.
+    private static func isUnchanged(_ row: SyncRow, since version: String?) -> Bool {
+        guard let version, let current = row.string("updated_at") else { return false }
+        if version == current { return true }
+        guard let old = SyncFormat.date(fromTimestamp: version),
+              let new = SyncFormat.date(fromTimestamp: current) else { return false }
+        return old == new
     }
 
     static func fingerprint(_ row: SyncRow) -> String {
