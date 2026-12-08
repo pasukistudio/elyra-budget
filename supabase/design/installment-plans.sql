@@ -1,6 +1,6 @@
--- Ratenzahlungen (#313). NOCH NICHT AUSGEFÜHRT.
--- Vor der ersten App-Version ausführen, die diese Tabelle abgleicht. Danach
--- check-installment-plans.sql laufen lassen.
+-- Ratenzahlungen (#313). Am 08.12.2026 in Produktion ausgeführt,
+-- check-installment-plans.sql: 11 von 11 Prüffällen erfüllt.
+-- Nicht erneut ausführen.
 --
 -- Eigene Tabelle statt neuer Spalten in fixed_costs: App 1.6 und ältere lesen
 -- sie nicht und buchen deshalb nichts über das Ende hinaus. Die Buchungen

@@ -23,6 +23,8 @@ final class FakeSyncServer: SyncBackend {
     var roundsAmounts = false
     /// On: the server has no table for installment plans yet.
     var lacksPlans = false
+    /// On: budgets have no column for the archive date yet.
+    var lacksArchiveDates = false
 
     struct Offline: Error {}
     /// What the database answers when a row of another account's area is written.
@@ -63,7 +65,11 @@ final class FakeSyncServer: SyncBackend {
         duringDownload = nil
         if failDownloads { throw Offline() }
         if lacksPlans && table == .installmentPlans { throw SyncError.tableMissing }
-        return (tables[table] ?? [:]).values.filter { row in
+        return (tables[table] ?? [:]).values.map { row in
+            // A select returns every column, empty ones too.
+            guard table == .budgets, !lacksArchiveDates, row["archived_at"] == nil else { return row }
+            return row.merging(["archived_at": .null]) { old, _ in old }
+        }.filter { row in
             let sequence = row.int("change_seq") ?? 0
             return row.string(table.householdColumn) == SyncFormat.key(household)
                 && sequence > after && sequence <= upTo

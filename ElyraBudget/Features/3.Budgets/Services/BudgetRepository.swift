@@ -57,6 +57,7 @@ struct SwiftDataBudgetRepository: BudgetRepository {
 
     func archive(_ budget: Budget, remaining: [Budget] = []) throws {
         budget.isArchived = true
+        budget.archivedAt = .now
         budget.updatedAt = .now
         renumber(remaining)
         try saveOrRollback()
@@ -64,6 +65,7 @@ struct SwiftDataBudgetRepository: BudgetRepository {
 
     func restore(_ budget: Budget, sortOrder: Int) throws {
         budget.isArchived = false
+        budget.archivedAt = nil
         budget.sortOrder = sortOrder
         budget.updatedAt = .now
         try saveOrRollback()

@@ -32,9 +32,11 @@
   Belegdateien danach (`delete-household.sql`, `delete-household.md`,
   `check-delete-household.sql`). Setzt `delete-account.sql` voraus. Die App
   nutzt es, sobald es da ist, und löscht bis dahin wie bisher.
-- Entwurf vom 07.12.2026, noch nicht ausgeführt: Ratenzahlungen
-  (`installment-plans.sql`, `check-installment-plans.sql`, 11 Prüffälle). Vor
-  der ersten App-Version ausführen, die sie abgleicht.
+- Ratenzahlungen (`installment-plans.sql`, `check-installment-plans.sql`):
+  seit dem 08.12.2026 angelegt, 11 Prüffälle erfüllt.
+- Archivdatum der Budgets (`budget-archived-at.sql`,
+  `check-budget-archived-at.sql`): seit dem 08.12.2026 angelegt, 6 Prüffälle
+  erfüllt.
 - `check-access.sql` wurde danach in Fall 10 angepasst und seither nicht erneut
   ausgeführt.
 - Die App verbindet sich noch nicht mit diesem Projekt.
