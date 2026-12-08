@@ -41,15 +41,18 @@ class AccountReturnTest {
         states[owner] = Json.encodeToString(SyncState.serializer(), engine.currentState)
     }
 
-    /** Derselbe Ablauf wie `keepDataForSwitch`. */
-    private suspend fun switchTo(user: String) {
-        val areas = server.backend(user).householdIds().toSet()
-        val local = { phone.store.all(Table.HOUSEHOLDS).map { it.id() } }
-        val plan = AccountTakeover.plan(local(), load(owner).households.keys, areas)
-        AccountTakeover.copy(phone.store, phone.receiptFiles, user, plan, AccountTakeover.originals(load(user), states.keys + owner + user, areas))
-        if (user in states) states[user] = Json.encodeToString(SyncState.serializer(), AccountTakeover.forgetting(load(user), local().toSet()))
-        mergeLocalPersonalIntoAccount(phone.repo, server.backend(user), phone.receiptFiles)
+    /** Wie `keepDataForSwitch`, ohne den Abgleich danach. */
+    private suspend fun takeOver(user: String) {
+        val (_, state) = AccountTakeover.takeOver(
+            phone.repo, server.backend(user), phone.receiptFiles, user,
+            old = load(owner), target = load(user), accounts = states.keys + owner + user,
+        )
+        states[user] = Json.encodeToString(SyncState.serializer(), state)
         owner = user
+    }
+
+    private suspend fun switchTo(user: String) {
+        takeOver(user)
         sync()
     }
 
