@@ -5,6 +5,7 @@ DAS BEKOMMST DU KOSTENLOS
 • Ausgaben, Einnahmen und Rückerstattungen erfassen
 • Eigene Budgets, etwa für Wohnen, Lebensmittel oder Freizeit
 • Fixkosten wie Miete, Versicherungen und Abos mit Erinnerung
+• Ratenzahlungen mit offenem Betrag, letzter Rate und Sonderzahlungen
 • Sparziele und Rücklagen, so viele du willst
 • Suche, Filter und Mitteilungen
 • Abgleich deiner Geräte mit einem kostenlosen Konto, wenn du möchtest, und eigene Datensicherung

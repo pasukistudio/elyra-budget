@@ -1,0 +1,6 @@
+Neu in 1.6.4:
+• Ratenzahlungen: unter Fixkosten anlegen, mit offenem Betrag, letzter Rate und Sonderzahlungen (kostenlos)
+• Apple Watch: Der neue Stand kommt auch an, wenn die App auf iPhone oder Uhr nicht geöffnet ist
+• Apple Watch: Die Komplikation zeigt ohne Daten keinen Beispielbetrag mehr, sondern „Uhr-App öffnen“
+• Behoben: Nach einem Kontowechsel hin und zurück liegt nichts mehr doppelt im Konto, Änderungen bleiben erhalten und hängende Bereiche gleichen wieder ab. In geteilten Bereichen kann dabei einmalig Gelöschtes wieder auftauchen.
+• Behoben: Archivierte Budgets zählen im Monatsrahmen nach ihrem Archivdatum
