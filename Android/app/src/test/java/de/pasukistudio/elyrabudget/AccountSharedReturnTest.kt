@@ -1,11 +1,13 @@
 package de.pasukistudio.elyrabudget
 
+import de.pasukistudio.elyrabudget.data.F
 import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.TransactionType
 import de.pasukistudio.elyrabudget.data.id
 import de.pasukistudio.elyrabudget.data.str
 import de.pasukistudio.elyrabudget.sync.AccountSwitch
 import de.pasukistudio.elyrabudget.sync.AccountTakeover
+import de.pasukistudio.elyrabudget.sync.ReceiptPath
 import de.pasukistudio.elyrabudget.sync.SyncBackend
 import de.pasukistudio.elyrabudget.sync.SyncEngine
 import de.pasukistudio.elyrabudget.sync.SyncState
@@ -94,6 +96,25 @@ class AccountSharedReturnTest {
         assertEquals(onServer(area).size, phone.repo.snapshot().transactions.size)
         // Kein zweiter „Haushalt“ im Konto.
         assertEquals(2, server.members.filterValues { "anna" in it }.size)
+    }
+
+    @Test fun aReceiptAttachedInTheCopyStaysOutOfTheSharedArea() = runTest {
+        val (area, _) = shared()
+        switchTo("ben")
+        val theirs = phone.store.all(Table.TRANSACTIONS).single { it.str("title") == "Doras Einkauf" }
+        val path = ReceiptPath.make(theirs.str("household_id")!!, theirs.id(), "beleg.jpg")
+        phone.files[path] = byteArrayOf(1, 2, 3)
+        phone.store.put(Table.TRANSACTIONS, theirs + ("receipt_path" to F.s(path)))
+        syncCleanly()
+        assertEquals(setOf(path), server.storage.keys)
+
+        switchTo("anna")
+
+        val rows = server.tables.getValue(Table.TRANSACTIONS).values.filter { it.str("household_id") == area }
+        assertTrue(rows.all { it.str("receipt_path") == null })
+        // Im Speicher liegt nur der Beleg der Kopie bei Ben, nichts unter dem geteilten Bereich.
+        assertEquals(setOf(path), server.storage.keys)
+        assertTrue(phone.store.all(Table.TRANSACTIONS, area).all { it.str("receipt_path") == null })
     }
 
     @Test fun movingAnEntryOutOfTheCopyDoesNotTakeItFromTheSharedArea() = runTest {
