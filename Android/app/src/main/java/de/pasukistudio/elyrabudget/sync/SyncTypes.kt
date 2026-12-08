@@ -96,8 +96,6 @@ data class SyncState(
         var switched: MutableMap<String, String>? = null,
         /** Die Belege dieser Zeilen, die damals auf dem Gerät waren. */
         var switchedReceipts: MutableMap<String, String>? = null,
-        /** Die Archivdaten der Budgets sind einmal von vorn geholt; vorher stand der Zähler schon dahinter. */
-        var hasArchiveDates: Boolean = false,
         /** Die Person hat bestätigt, dass bis zu so viele Löschungen auf einmal zum Server dürfen; der nächste Upload verbraucht es. */
         var allowedDeletions: Int? = null,
     )
