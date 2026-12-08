@@ -104,6 +104,8 @@ final class AccountService {
     private(set) var isSignedIn = false
     private(set) var isWorking = false
     var errorMessage: String?
+    /// The server refused a new invitation for lack of Pro.
+    var invitationNeedsPro = false
 
     private var nonce: String?
     private var client: SupabaseClient { BackendClient.shared }
@@ -186,15 +188,24 @@ final class AccountService {
             return nil
         }
         var code: String?
+        var needsPro = false
         let household = group.id
         await perform {
-            code = try await HouseholdInvitation.afterUpload(
-                of: household,
-                sync: { await SyncCoordinator.shared.syncAndWait(context) },
-                households: { try await SupabaseSyncBackend().householdIDs() },
-                create: HouseholdInvitation.create(for:)
+            code = try await HouseholdInvitation.unlessProIsNeeded(
+                create: {
+                    try await HouseholdInvitation.afterUpload(
+                        of: household,
+                        sync: { await SyncCoordinator.shared.syncAndWait(context) },
+                        households: { try await SupabaseSyncBackend().householdIDs() },
+                        create: HouseholdInvitation.create(for:)
+                    )
+                },
+                status: { try? await SharingStatus.fetch(household) },
+                link: { await PurchaseLinker.shared.link(force: true) }
             )
+            needsPro = code == nil && errorMessage == nil
         }
+        invitationNeedsPro = needsPro
         return code
     }
 

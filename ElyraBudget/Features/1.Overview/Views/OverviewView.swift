@@ -93,6 +93,7 @@ struct OverviewView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 greetingSection
+                SharingOverviewHints(areas: budgetGroups)
                 monthReviewHint
                 dashboardCard
                 periodOverviewCards

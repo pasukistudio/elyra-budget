@@ -7,6 +7,13 @@ enum AccountSharingText {
         "Ich lade dich in Elyra Budget zum Bereich „\(area)“ ein. Öffne in der App die Budgetbereiche, tippe auf „Bereich beitreten“ und gib diesen Code ein: \(code) (sieben Tage gültig)."
     }
 
+    /// In a pause a member's latest changes cannot be sent before leaving.
+    static func leaving(_ area: String, status: SharingStatus?) -> String {
+        let base = String(localized: "„\(area)“ wird von diesem iPhone entfernt. Zurück kommst du nur mit einem neuen Einladungscode.")
+        guard let status, status.enforced, !status.canSync else { return base }
+        return base + " " + String(localized: "Das Teilen pausiert: Was du seit der Pause geändert hast, kommt bei den anderen nicht mehr an.")
+    }
+
     /// The database answers in English and with its own terms.
     static func problem(_ message: String) -> String {
         if message.contains("row-level security") {
@@ -41,6 +48,7 @@ struct AccountSharingView: View {
     @State private var handingOver: AreaMember?
     @State private var confirmingLeave = false
     @State private var showingUpgrade = false
+    @State private var sharing = SharingStatusStore.shared
 
     private var me: AreaMember? { members.first(where: \.isMe) }
     /// An area the account does not have yet belongs to whoever shares it.
@@ -52,6 +60,9 @@ struct AccountSharingView: View {
                 if !account.isSignedIn {
                     SignInSections(account: account)
                 } else {
+                    if sharing.notice(for: group.id) != nil {
+                        Section { AreaSharingNotice(household: group.id) }
+                    }
                     if !members.isEmpty { memberSection }
                     if isOwner {
                         inviteSection
@@ -108,7 +119,7 @@ struct AccountSharingView: View {
                 }
                 Button("Abbrechen", role: .cancel) {}
             } message: {
-                Text("„\(group.name)“ wird von diesem iPhone entfernt. Zurück kommst du nur mit einem neuen Einladungscode.")
+                Text(AccountSharingText.leaving(group.name, status: sharing.statuses[group.id]))
             }
             .sheet(isPresented: $showingUpgrade) {
                 ProUpgradeView(feature: "Geteilte Budgetbereiche")
@@ -186,8 +197,14 @@ struct AccountSharingView: View {
                     Task {
                         problem = nil
                         code = await account.invite(to: group, context: modelContext)
+                        if account.invitationNeedsPro { showingUpgrade = true }
                         await load()
                     }
+                }
+            } footer: {
+                // Pro on this device, but not (yet) in the account.
+                if account.invitationNeedsPro, proAccess.hasPro {
+                    Text("Dein Kauf ist noch nicht in deinem Konto angekommen. Tippe auf der Pro-Seite auf „Käufe wiederherstellen“ und versuche es dann noch einmal.")
                 }
             }
         }
@@ -202,6 +219,7 @@ struct AccountSharingView: View {
         } catch {
             problem = ServerMessage.german(error)
         }
+        await sharing.refresh(force: true)
     }
 
     private func remove(_ member: AreaMember) async {

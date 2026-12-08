@@ -22,6 +22,21 @@
     "Ausgaben wie in der Übersicht: nach Abzug von Rückerstattungen und Anteilen aus Sparzielen, Fixkosten nur, wo das Budget sie anrechnet." : {
 
     },
+    "Das Teilen läuft wieder." : {
+
+    },
+    "Das Teilen pausiert: Was du seit der Pause geändert hast, kommt bei den anderen nicht mehr an." : {
+
+    },
+    "Dein Kauf ist noch nicht in deinem Konto angekommen. Tippe auf der Pro-Seite auf „Käufe wiederherstellen“ und versuche es dann noch einmal." : {
+
+    },
+    "Deine Geräte gleichen weiter ab. Mit den anderen geht es weiter, sobald eine Person im Bereich Pro hat." : {
+
+    },
+    "Deine Änderungen bleiben auf diesem Gerät und werden nachgeholt, sobald eine Person im Bereich Pro hat." : {
+
+    },
     "Gleicher Tag, gleicher Titel und gleicher Betrag wie eine vorhandene Buchung." : {
 
     },
@@ -37,13 +52,34 @@
     "Keine passenden Buchungen" : {
 
     },
+    "Mit Pro bei einer Person im Bereich läuft es für alle weiter." : {
+
+    },
     "Mögliche Doppelbuchung" : {
 
     },
     "Nicht angerechnet: %@ aus Fixkosten oder Sparzielen" : {
 
     },
+    "Niemand im Bereich hat Pro, das Teilen pausiert in %lld Tagen." : {
+
+    },
+    "Niemand im Bereich hat Pro, das Teilen pausiert spätestens morgen." : {
+
+    },
     "Ohne Budget" : {
+
+    },
+    "Pro ansehen" : {
+
+    },
+    "Pro ist abgelaufen, das Teilen pausiert in %lld Tagen." : {
+
+    },
+    "Pro ist abgelaufen, das Teilen pausiert spätestens morgen." : {
+
+    },
+    "Teilen pausiert. Deine Daten sind sicher." : {
 
     },
     "·" : {
@@ -1203,6 +1239,9 @@
 
     },
     "Zurück" : {
+
+    },
+    "„%@“ wird von diesem iPhone entfernt. Zurück kommst du nur mit einem neuen Einladungscode." : {
 
     }
   },

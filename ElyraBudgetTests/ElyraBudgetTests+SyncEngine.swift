@@ -26,6 +26,21 @@ final class FakeSyncServer: SyncBackend {
     /// On: budgets have no column for the archive date yet.
     var lacksArchiveDates = false
 
+    /// Households paused for the signed-in account, answering as the rules of
+    /// `pro-pruefung-scharf.sql` do: the counter and inserts refuse, reads and
+    /// updates find nothing and say nothing.
+    var paused: Set<String> = []
+    /// Households that refuse uploads although the account may sync.
+    var refusing: Set<String> = []
+    /// Run once right before the server takes deletions or a file.
+    var beforeDeletion: (() -> Void)?
+    var beforeReceipt: (() -> Void)?
+
+    func sharingStatus(of household: UUID) async throws -> SharingStatus? {
+        let isPaused = paused.contains(SyncFormat.key(household))
+        return SharingStatus(state: isPaused ? .paused : .active, canSync: !isPaused)
+    }
+
     struct Offline: Error {}
     /// What the database answers when a row of another account's area is written.
     struct RowLevelSecurity: Error {}
@@ -57,7 +72,8 @@ final class FakeSyncServer: SyncBackend {
     }
 
     func sequence(of household: UUID) async throws -> Int {
-        counters[SyncFormat.key(household)] ?? 0
+        if paused.contains(SyncFormat.key(household)) { throw SyncError.accessRefused("sharing paused") }
+        return counters[SyncFormat.key(household)] ?? 0
     }
 
     func rows(_ table: SyncTable, household: UUID, after: Int, upTo: Int) async throws -> [SyncRow] {
@@ -65,6 +81,7 @@ final class FakeSyncServer: SyncBackend {
         duringDownload = nil
         if failDownloads { throw Offline() }
         if lacksPlans && table == .installmentPlans { throw SyncError.tableMissing }
+        if paused.contains(SyncFormat.key(household)) { return [] }
         return (tables[table] ?? [:]).values.map { row in
             // A select returns every column, empty ones too.
             guard table == .budgets, !lacksArchiveDates, row["archived_at"] == nil else { return row }
@@ -88,6 +105,10 @@ final class FakeSyncServer: SyncBackend {
     func upsert(_ rows: [SyncRow], into table: SyncTable) async throws {
         if failUploadsOf == table { throw Offline() }
         if lacksPlans && table == .installmentPlans { throw SyncError.tableMissing }
+        let households = Set(rows.compactMap { $0.string(table.householdColumn) })
+        if !households.isDisjoint(with: paused.union(refusing)) {
+            throw SyncError.accessRefused("new row violates row-level security policy")
+        }
         upsertSizes.append(rows.count)
         for row in rows { try store(row, in: table) }
     }
@@ -116,7 +137,9 @@ final class FakeSyncServer: SyncBackend {
     }
 
     func uploadReceipt(_ data: Data, path: String) async throws {
-        if refusesReceipts { throw SyncError.receiptRefused }
+        beforeReceipt?()
+        beforeReceipt = nil
+        if refusesReceipts || paused.contains(String(path.prefix(36))) { throw SyncError.receiptRefused }
         files[path] = data
         fileUploads += 1
     }
@@ -140,6 +163,7 @@ final class FakeSyncServer: SyncBackend {
         for id in ids {
             // Row level security: rows of other areas are not seen.
             guard let row = tables[table]?[id], mayWrite(row.string(table.householdColumn) ?? ""),
+                  !paused.contains(row.string(table.householdColumn) ?? ""),
                   let version = row.string("updated_at") else { continue }
             result[id] = version
         }
@@ -174,9 +198,12 @@ final class FakeSyncServer: SyncBackend {
     }
 
     func markDeleted(_ ids: [String], in table: SyncTable) async throws {
+        beforeDeletion?()
+        beforeDeletion = nil
         markDeletedSizes.append(ids.count)
         for id in ids {
-            guard var row = tables[table]?[id] else { continue }
+            guard var row = tables[table]?[id],
+                  !paused.contains(row.string(table.householdColumn) ?? "") else { continue }
             row["deleted_at"] = .string("2026-11-30T12:00:00Z")
             try store(row, in: table)
         }

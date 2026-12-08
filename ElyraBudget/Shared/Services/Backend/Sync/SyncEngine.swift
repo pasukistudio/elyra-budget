@@ -33,6 +33,8 @@ protocol SyncBackend {
     func areaPrefs() async throws -> [SyncRow]?
     /// Writes the account's own rows; false if the server has no place for them yet.
     func saveAreaPrefs(_ rows: [SyncRow]) async throws -> Bool
+    /// Nil if the account is no member of the area.
+    func sharingStatus(of household: UUID) async throws -> SharingStatus?
 }
 
 /// What this device knows the server has.
@@ -117,6 +119,9 @@ struct SyncReport: Equatable {
     var lostAreas: [SyncLostArea] = []
     /// Local changes not uploaded because the server has a newer version.
     var supersededLocally = 0
+    /// Shared areas that are paused for this account and were left as they
+    /// are. Not a problem: the next sync after the pause catches up.
+    var pausedAreas: [UUID: SharingStatus] = [:]
 }
 
 /// Decides whom a change made here loses against: the server's newer version.
@@ -144,6 +149,9 @@ enum SyncError: Error, LocalizedError, Equatable {
     case receiptsNotRemoved
     /// The server does not have this table yet.
     case tableMissing
+    /// The server did not allow it (`42501`), with its own words. During a
+    /// pause this is expected, otherwise it is an error like any other.
+    case accessRefused(String)
 
     var errorDescription: String? {
         switch self {
@@ -155,6 +163,8 @@ enum SyncError: Error, LocalizedError, Equatable {
             return "Die Belege konnten nicht entfernt werden."
         case .tableMissing:
             return "Der Server kennt diese Daten noch nicht."
+        case .accessRefused(let message):
+            return message
         case .householdBelongsToSomeoneElse:
             return "Dieser Bereich wurde schon von jemand anderem angelegt. Lass dir einen Einladungscode geben und tritt bei."
         }
@@ -189,7 +199,14 @@ struct SyncEngine {
         guard mine.count == 1, let group = mine.first, !remote.contains(group.id) else { return }
         var candidates: [UUID] = []
         for id in remote {
-            let rows = try await backend.rows(.households, household: id, after: 0, upTo: try await backend.sequence(of: id))
+            let rows: [SyncRow]
+            do {
+                rows = try await backend.rows(.households, household: id, after: 0, upTo: try await backend.sequence(of: id))
+            } catch {
+                // A paused area is someone else's, so never the own "Persönlich".
+                if await pause(behind: error, in: id) != nil { continue }
+                throw error
+            }
             guard let row = rows.last(where: { $0.string("id") == SyncFormat.key(id) }),
                   row.string("deleted_at") == nil,
                   row.bool("is_archived") != true,
@@ -204,6 +221,15 @@ struct SyncEngine {
         }
         group.id = target
         try context.save()
+    }
+
+    /// The status of the area if this error comes from its pause. Only the
+    /// server can tell: a refusal while the account may sync is a real error.
+    private func pause(behind error: Error, in household: UUID) async -> SharingStatus? {
+        guard case SyncError.accessRefused = error,
+              let status = try? await backend.sharingStatus(of: household),
+              !status.canSync else { return nil }
+        return status
     }
 
     func sync() async throws -> SyncReport {
@@ -265,9 +291,13 @@ struct SyncEngine {
                 report.heldDeletions.append(SyncHeldDeletions(id: id, name: name, count: count))
                 report.problems.append(SyncError.tooManyDeletions(household: name, count: count).errorDescription ?? "")
             } catch {
-                // One failing area must not keep the others from syncing.
-                let name = (try? mapping.groups().first { $0.id == id }?.name) ?? "Unbekannt"
-                report.problems.append("„\(name)“: \(ServerMessage.german(error))")
+                if let status = await pause(behind: error, in: id) {
+                    report.pausedAreas[id] = status
+                } else {
+                    // One failing area must not keep the others from syncing.
+                    let name = (try? mapping.groups().first { $0.id == id }?.name) ?? "Unbekannt"
+                    report.problems.append("„\(name)“: \(ServerMessage.german(error))")
+                }
             }
             // Nothing arrived: the memory still has to know the area, also
             // when something later saves it. A download that went through has
@@ -397,6 +427,20 @@ struct SyncEngine {
                   current[table]?[parts[1]] == nil else { continue }
             deletions[table, default: []].append(parts[1])
         }
+        // Rows the server does not have like this.
+        var pending: [SyncTable: [String: SyncRow]] = [:]
+        for (table, rows) in current {
+            let changed = rows.filter { rowKey, row in
+                let key = "\(table.rawValue)/\(rowKey)"
+                return state.held?.contains(key) != true && known.fingerprints[key] != Self.fingerprint(row)
+            }
+            if !changed.isEmpty { pending[table] = changed }
+        }
+        // `household_seq` refuses while the area is paused. Asked before
+        // anything is sent or held back: a paused area stays as it is.
+        if existsRemotely, !deletions.isEmpty || !pending.isEmpty {
+            _ = try await backend.sequence(of: household)
+        }
         let deletionCount = deletions.values.reduce(0) { $0 + $1.count }
         // A wiped or half-loaded store must not empty the server, unless the
         // person confirmed these deletions (see `allowDeletions`).
@@ -406,11 +450,7 @@ struct SyncEngine {
 
         var exists = existsRemotely
         for table in SyncTable.allCases {
-            var changed = (current[table] ?? [:]).filter { rowKey, row in
-                let key = "\(table.rawValue)/\(rowKey)"
-                return state.held?.contains(key) != true
-                    && known.fingerprints[key] != Self.fingerprint(row)
-            }
+            var changed = pending[table] ?? [:]
             // A newer version on the server is not replaced by an older change.
             // The row counts as synced, so the download takes the server's.
             let superseded = changed.isEmpty
@@ -432,7 +472,7 @@ struct SyncEngine {
             var obsoleteFiles: [String] = []
             var receipts = known.receipts ?? [:]
             if table == .transactions {
-                try await uploadReceipts(&outgoing, known: &known, report: &report)
+                try await uploadReceipts(&outgoing, in: household, known: &known, report: &report)
                 for (rowKey, row) in outgoing where row[SyncReceipt.column] != nil {
                     let path = row.string(SyncReceipt.column)
                     if let old = receipts[rowKey], old != path { obsoleteFiles.append(old) }
@@ -501,6 +541,9 @@ struct SyncEngine {
             // portion is remembered.
             for portion in Self.portions(rowKeys.sorted(), of: Self.deletionPortion) {
                 try await backend.markDeleted(portion, in: table)
+                // In a pause the server changes nothing and says nothing. Only
+                // an area that is still open counts the deletion as sent.
+                _ = try await backend.sequence(of: household)
                 for rowKey in portion {
                     known.fingerprints["\(table.rawValue)/\(rowKey)"] = nil
                 }
@@ -563,6 +606,7 @@ struct SyncEngine {
     /// device without the receipt does not remove it elsewhere.
     private func uploadReceipts(
         _ rows: inout [String: SyncRow],
+        in household: UUID,
         known: inout SyncState.Household,
         report: inout SyncReport
     ) async throws {
@@ -583,6 +627,9 @@ struct SyncEngine {
                     try await backend.uploadReceipt(data, path: path)
                     continue
                 } catch SyncError.receiptRefused {
+                    // A pause refuses every file; this one is not to be given
+                    // up for it.
+                    _ = try await backend.sequence(of: household)
                     // The booking still has to arrive.
                 }
             }
@@ -643,6 +690,10 @@ struct SyncEngine {
             try data.write(to: url)
             files[rowKey] = url
         }
+
+        // A pause that began meanwhile answers with no rows instead of an
+        // error. The counter must not move past changes that did not arrive.
+        _ = try await backend.sequence(of: household)
 
         // Rows changed or deleted here since the last sync, for example while
         // this download was running, are not overwritten. The next upload

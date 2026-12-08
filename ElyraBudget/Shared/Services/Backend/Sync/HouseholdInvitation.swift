@@ -30,13 +30,40 @@ enum HouseholdInvitation {
     /// Valid for seven days and one person. Only the owner may create one.
     static func create(for household: UUID) async throws -> String {
         let code = makeCode()
-        try await BackendClient.shared.from("household_invitations")
-            .insert(
-                ["household_id": SyncFormat.key(household), "code_hash": hash(code)],
-                returning: .minimal
-            )
-            .execute()
+        do {
+            try await BackendClient.shared.from("household_invitations")
+                .insert(
+                    ["household_id": SyncFormat.key(household), "code_hash": hash(code)],
+                    returning: .minimal
+                )
+                .execute()
+        } catch let error as PostgrestError where SupabaseSyncBackend.refuses(error) {
+            throw SyncError.accessRefused(error.message)
+        }
         return code
+    }
+
+    /// An owner without Pro is refused once the server checks it. That is no
+    /// error to show but the occasion for the Pro page. The purchases are
+    /// reported first: with a purchase the server did not know yet, the second
+    /// try goes through. Nil means the server wants Pro.
+    static func unlessProIsNeeded(
+        create: () async throws -> String,
+        status: () async -> SharingStatus?,
+        link: () async -> Void
+    ) async throws -> String? {
+        do {
+            return try await create()
+        } catch let refusal as SyncError {
+            guard case .accessRefused = refusal, await status()?.refusesInvitations() == true else { throw refusal }
+            await link()
+            do {
+                return try await create()
+            } catch let again as SyncError {
+                guard case .accessRefused = again else { throw again }
+                return nil
+            }
+        }
     }
 
     /// Withdraws every code of the area that nobody has used yet. Only the

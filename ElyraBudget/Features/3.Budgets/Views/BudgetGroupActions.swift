@@ -89,6 +89,7 @@ struct BudgetGroupSharingSection: View {
             .sheet(isPresented: $inviting, onDismiss: { if left { remove(.leave) } }) {
                 AccountSharingView(group: group) { left = true }
             }
+            AreaSharingNotice(household: group.id)
         }
     }
 }

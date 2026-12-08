@@ -725,6 +725,39 @@ StoreKit-Daten der App, die Rechte-Voreinstellungen im echten Projekt.
    Schritt 3, damit Verlängerungen schon ankommen.
 4. **Google-Käufe** zählen weiter nicht (unverändert, siehe oben).
 
+## Schritt 3 gebaut: iOS-App (08.12.2026)
+
+Noch in keiner veröffentlichten Version. Solange `enforced = false` ist, sieht
+der Nutzer nichts davon.
+
+- **Kauf** mit `appAccountToken`, wenn angemeldet. **Verknüpfen**
+  (`PurchaseLinker`) nach Kauf, Wiederherstellen, Anmeldung, Start, Rückkehr in
+  die App und Kauf-Updates; je Start nur einmal für dasselbe Konto und dieselben
+  Käufe (Kauf und Wiederherstellen immer). Fehler still, beim nächsten Anlass
+  erneut.
+- **Status** (`SharingStatusStore`) höchstens stündlich, bei Kulanz oder Pause
+  alle zehn Minuten, außerdem beim Öffnen der Konto- und Teilen-Seite.
+  Hinweise: Übersicht (Beginn der Kulanz, noch einmal bei zwei Resttagen, "läuft
+  wieder"), Bereichsseite, Teilen-Seite, Konto-Seite.
+- **Abgleich:** Statt vor jedem Bereich den Status abzufragen, dient
+  `household_seq` als Probe (vor dem Senden, nach Löschungen, nach dem
+  Herunterladen, nach einem abgelehnten Beleg). Ein `42501` gilt nur dann als
+  Pause, wenn `sharing_status` für den Bereich `can_sync = false` meldet, sonst
+  bleibt es ein Fehler.
+- **Einladen:** Bei Ablehnung und fehlendem Pro laut Server werden die Käufe
+  gemeldet und es wird noch einmal versucht, dann kommt die Kaufseite.
+
+### Vor dem Scharfschalten offen
+
+1. **Android** braucht dasselbe: Pause statt Fehler, `household_seq` als Probe
+   nach `markDeleted` (die Regel trifft dort still 0 Zeilen) und nach
+   abgelehnten Belegen, Hinweise, Einladungsablehnung. Google-Käufe zählen noch
+   nicht.
+2. **Ältere iOS-Versionen** (bis 1.6.4) merken sich eine Löschung als gesendet,
+   wenn ein pausiertes Mitglied in einem Lauf nur löscht: Der Server ändert
+   nichts und meldet keinen Fehler. Der Eintrag bleibt bei den anderen erhalten
+   und fehlt nur auf diesem Gerät.
+
 ## Entscheidungen (03.12.2026)
 
 1. **Besitzer bei Pause:** Er gleicht seine eigenen Geräte weiter ab. Nur der
