@@ -13,6 +13,7 @@ struct FixedCostEditorView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.appCurrencyCode) private var currencyCode
 
     @Query(sort: [SortDescriptor<Transaction>(\.date)])
     private var transactions: [Transaction]
@@ -34,13 +35,25 @@ struct FixedCostEditorView: View {
     @State private var showingBudgetMenu = false
     @State private var showingSavingsGoalEditor = false
     @State private var saveErrorMessage: String?
+    /// Chosen when adding; it cannot be changed afterwards.
+    @State private var isInstallment: Bool
+    /// `total` is the amount field above.
+    @State private var installment: InstallmentForm
 
     init(fixedCost: FixedCost?, budgets: [Budget], group: BudgetGroup? = nil) {
         self.fixedCost = fixedCost
         self.budgets = budgets
         _group = State(initialValue: group ?? fixedCost?.group)
         _title = State(initialValue: fixedCost?.title ?? "")
-        _amount = State(initialValue: fixedCost?.amount)
+        _amount = State(initialValue: fixedCost?.installmentTotal ?? fixedCost?.amount)
+        _isInstallment = State(initialValue: fixedCost?.isInstallment ?? false)
+        var form = InstallmentForm()
+        if let fixedCost, fixedCost.isInstallment {
+            form.rateInput = fixedCost.amount
+            form.paidBeforeCount = fixedCost.installmentPaidBeforeCount
+            form.storedPaidBefore = (fixedCost.installmentPaidBeforeCount, fixedCost.installmentPaidBeforeAmount)
+        }
+        _installment = State(initialValue: form)
         _frequency = State(initialValue: fixedCost?.frequency ?? .monthly)
         _schedule = State(initialValue: fixedCost?.schedule ?? .fixedDay)
         _anchorDate = State(initialValue: fixedCost.map { OccurrenceDay.start(of: $0.anchorDate, calendar: .autoupdatingCurrent) } ?? .now)
@@ -80,6 +93,17 @@ struct FixedCostEditorView: View {
         NavigationStack {
             ZStack {
                 Form {
+                    if fixedCost == nil {
+                        Section {
+                            Picker("Art", selection: $isInstallment) {
+                                Text("Dauerhaft").tag(false)
+                                Text("Ratenzahlung").tag(true)
+                            }
+                            .pickerStyle(.segmented)
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                        }
+                    }
                     Section {
                         VStack(spacing: 0) {
                             TextField("Bezeichnung", text: $title)
@@ -89,6 +113,13 @@ struct FixedCostEditorView: View {
 
                             Divider()
                                 .padding(.horizontal, 17)
+
+                            if isInstallment {
+                                Text("Gesamtbetrag")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                    .padding(.top, 12)
+                            }
 
                             FixedCostEditorAmountSection(
                                 amount: $amount
@@ -123,16 +154,37 @@ struct FixedCostEditorView: View {
                         }
                     }
 
+                    if isInstallment {
+                        InstallmentEditorSection(
+                            form: $installment,
+                            offersCount: fixedCost == nil,
+                            preview: installmentPreview
+                        )
+                    }
+
                     Section("Intervall") {
-                        Picker("Häufigkeit", selection: $frequency) {
-                            ForEach(FixedCostFrequency.allCases) { Text($0.title).tag($0) }
+                        // Installment plans are monthly.
+                        if !isInstallment {
+                            Picker("Häufigkeit", selection: $frequency) {
+                                ForEach(FixedCostFrequency.allCases) { Text($0.title).tag($0) }
+                            }
                         }
-                        if frequency.months != nil {
+                        if isInstallment || frequency.months != nil {
                             Picker("Abbuchung", selection: $schedule) {
                                 ForEach(FixedCostSchedule.allCases) { Text($0.title).tag($0) }
                             }
                         }
-                        DatePicker("Startdatum", selection: $anchorDate, displayedComponents: .date)
+                        if isInstallment && fixedCost == nil {
+                            // Earlier rates are entered as already paid, not booked.
+                            DatePicker(
+                                "Nächste Rate am",
+                                selection: $anchorDate,
+                                in: Calendar.autoupdatingCurrent.startOfDay(for: .now)...,
+                                displayedComponents: .date
+                            )
+                        } else {
+                            DatePicker("Startdatum", selection: $anchorDate, displayedComponents: .date)
+                        }
                     }
 
                     Section("Zuordnung") {
@@ -165,7 +217,7 @@ struct FixedCostEditorView: View {
                         TextField("Notiz (optional)", text: $note, axis: .vertical)
                     }
 
-                    if fixedCost != nil {
+                    if fixedCost != nil && !isInstallment {
                         Section {
                             Button {
                                 showingSavingsGoalEditor = true
@@ -185,10 +237,12 @@ struct FixedCostEditorView: View {
                     }
 
                     Section("Pause") {
-                        Toggle("Fixkosten pausieren", isOn: $isPaused)
+                        Toggle(isInstallment ? "Ratenzahlung pausieren" : "Fixkosten pausieren", isOn: $isPaused)
                         if isPaused {
                             DatePicker("Pausiert bis", selection: $pauseUntil, displayedComponents: .date)
-                            Text("Nach diesem Datum wird die Fixkostenbuchung wieder fällig.")
+                            Text(isInstallment
+                                ? "Nach diesem Datum werden die Raten wieder fällig. Das Ende rückt nach hinten."
+                                : "Nach diesem Datum wird die Fixkostenbuchung wieder fällig.")
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
                     }
@@ -218,7 +272,7 @@ struct FixedCostEditorView: View {
                     .zIndex(2)
                 }
             }
-            .navigationTitle("Fixkosten")
+            .navigationTitle(isInstallment ? "Ratenzahlung" : "Fixkosten")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -228,7 +282,10 @@ struct FixedCostEditorView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Speichern") { save() }
-                        .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || amount == nil)
+                        .disabled(
+                            title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || amount == nil
+                                || (isInstallment && !enteredForm.isComplete)
+                        )
                 }
             }
             .saveErrorAlert(message: $saveErrorMessage)
@@ -242,6 +299,44 @@ struct FixedCostEditorView: View {
                 )
             }
         }
+    }
+
+    private var enteredForm: InstallmentForm {
+        var form = installment
+        form.total = amount
+        return form
+    }
+
+    /// "9 Raten, die letzte am …" for what is entered.
+    private var installmentPreview: String? {
+        let form = enteredForm
+        guard form.isComplete, let total = form.total, let rate = form.rate else { return nil }
+        let plan = FixedCost(
+            amount: rate,
+            schedule: schedule,
+            anchorDate: anchorDate,
+            dayOfMonth: Calendar.autoupdatingCurrent.component(.day, from: anchorDate)
+        )
+        plan.installmentTotal = total
+        plan.installmentPaidBeforeAmount = form.paidBeforeAmount
+        // Booked rates of an existing plan count too.
+        if let fixedCost {
+            plan.id = fixedCost.id
+            plan.configurationEffectiveDate = fixedCost.configurationEffectiveDate
+            plan.skippedOccurrences = fixedCost.skippedOccurrences
+        }
+        if isPaused {
+            plan.isPaused = true
+            plan.pauseUntil = pauseUntil
+        }
+        guard let result = InstallmentSchedule(plan, transactions: transactions) else { return nil }
+        if result.isPaidOff { return "Damit ist alles bezahlt." }
+        guard let end = result.endDate, let last = result.upcoming.last else { return nil }
+        let amount = last.amount.formatted(.currency(code: currencyCode))
+        let date = end.formatted(.dateTime.day().month().year())
+        return result.upcoming.count == 1
+            ? "Noch eine Rate über \(amount) am \(date)."
+            : "Noch \(result.upcoming.count) Raten, die letzte über \(amount) am \(date)."
     }
 
     private var cardBackground: Color {
@@ -262,10 +357,11 @@ struct FixedCostEditorView: View {
             saveErrorMessage = "Das ausgewählte Budget gehört zu einem anderen Budgetbereich."
             return
         }
+        let form = enteredForm
         let draft = FixedCostDraft(
             title: title,
-            amount: amount,
-            frequency: frequency,
+            amount: isInstallment ? (form.rate ?? 0) : amount,
+            frequency: isInstallment ? .monthly : frequency,
             schedule: schedule,
             anchorDate: anchorDate,
             automaticBooking: automaticBooking,
@@ -274,7 +370,10 @@ struct FixedCostEditorView: View {
             pauseUntil: pauseUntil,
             note: note,
             budget: selectedBudget,
-            group: effectiveGroup
+            group: effectiveGroup,
+            installment: isInstallment
+                ? .init(total: amount, paidBeforeAmount: form.paidBeforeAmount, paidBeforeCount: form.paidBeforeCount)
+                : nil
         )
         let repository: any FixedCostRepository = SwiftDataFixedCostRepository(modelContext: modelContext)
         do {

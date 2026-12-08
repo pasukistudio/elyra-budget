@@ -15,6 +15,14 @@ struct FixedCostDraft {
     var note: String
     var budget: Budget?
     var group: BudgetGroup?
+    /// Set for an installment plan; `amount` is then the rate.
+    var installment: Installment? = nil
+
+    struct Installment {
+        var total: Decimal
+        var paidBeforeAmount: Decimal
+        var paidBeforeCount: Int
+    }
 }
 
 /// All writes to fixed costs. Views depend on this instead of `ModelContext`
@@ -93,6 +101,13 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
             return open
         }
 
+        // A fixed cost does not become a plan or the other way round: the two
+        // are stored apart on the server.
+        if let installment = draft.installment, existing?.isInstallment ?? true {
+            value.installmentTotal = abs(installment.total)
+            value.installmentPaidBeforeAmount = abs(installment.paidBeforeAmount)
+            value.installmentPaidBeforeCount = max(installment.paidBeforeCount, 0)
+        }
         value.title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         value.amount = amount
         value.frequency = draft.frequency

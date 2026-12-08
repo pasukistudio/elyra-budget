@@ -107,3 +107,54 @@ struct RatenzahlungTests {
         #expect(cost.monthlyAmount(transactions: []) == 100)
     }
 }
+
+@MainActor
+struct RatenzahlungEingabeTests {
+    @Test func theNumberOfRatesGivesTheRate() {
+        var form = InstallmentForm(total: 1000, mode: .count, countInput: 12, paidBeforeCount: 3)
+        #expect(form.rate == Decimal(string: "83.34"))
+        #expect(form.paidBeforeAmount == Decimal(string: "250.02"))
+        #expect(form.isComplete)
+        form.countInput = nil
+        #expect(!form.isComplete && form.problem == nil)
+    }
+
+    @Test func impossibleValuesAreNamed() {
+        #expect(InstallmentForm(total: 100, rateInput: 150).problem != nil)
+        #expect(InstallmentForm(total: 100, rateInput: 0).problem != nil)
+        #expect(InstallmentForm(total: 100, rateInput: 50, paidBeforeCount: 2).problem != nil)
+        #expect(InstallmentForm(total: 10_000, rateInput: 1).problem != nil)
+        #expect(InstallmentForm(total: 100, rateInput: 50, paidBeforeCount: 1).isComplete)
+    }
+
+    /// A new rate must not change what was already paid.
+    @Test func aChangedRateKeepsWhatWasPaidBefore() {
+        var form = InstallmentForm(total: 1000, rateInput: 120, paidBeforeCount: 2, storedPaidBefore: (2, 200))
+        #expect(form.paidBeforeAmount == 200)
+        form.paidBeforeCount = 3
+        #expect(form.paidBeforeAmount == 360)
+    }
+
+    @Test func savingNeverTurnsAFixedCostIntoAPlan() throws {
+        let container = try ModelContainer(
+            for: UserSettings.self, BudgetGroup.self, BudgetGroupMonthlyAllocation.self,
+            Budget.self, Transaction.self, FixedCost.self, SavingsGoal.self,
+            SavingsContribution.self, SharedBudgetAreaTombstoneRecord.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let repository = SwiftDataFixedCostRepository(modelContext: container.mainContext)
+        var draft = FixedCostDraft(
+            title: "Sofa", amount: 100, frequency: .monthly, schedule: .fixedDay, anchorDate: .now,
+            automaticBooking: false, reminderEnabled: false, isPaused: false, pauseUntil: .now,
+            note: "", budget: nil, group: nil
+        )
+        let plain = try repository.save(draft, to: nil)
+        draft.installment = .init(total: 950, paidBeforeAmount: 200, paidBeforeCount: 2)
+        try repository.save(draft, to: plain)
+        #expect(!plain.isInstallment)
+
+        let plan = try repository.save(draft, to: nil)
+        #expect(plan.installmentTotal == 950 && plan.installmentPaidBeforeCount == 2)
+        withExtendedLifetime(container) {}
+    }
+}
