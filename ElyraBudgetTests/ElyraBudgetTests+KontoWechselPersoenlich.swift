@@ -9,7 +9,7 @@ import Testing
 extension ElyraBudgetTests {
     /// One phone that moves between two accounts of one server.
     @MainActor
-    private final class Wechsel {
+    final class Wechsel {
         let server = FakeSyncServer()
         let phone: FakeDevice
         let origins = CopyOrigins(url: URL.temporaryDirectory.appending(path: "copies-\(UUID().uuidString).json"))
@@ -55,10 +55,11 @@ extension ElyraBudgetTests {
             let user = try #require(users[account])
             let remote = Set(try await server.householdIDs())
             let others = areas(of: states.filter { $0.key != account }.values)
+            let shared = try await server.sharedHouseholdIDs()
             var memory = states[account] ?? SyncState()
             do {
                 try AccountTakeover.keepData(
-                    phone.context, user: user, foreign: others.subtracting(remote), knownAreas: remote, memory: memory,
+                    phone.context, user: user, foreign: others.subtracting(remote), knownAreas: remote, shared: shared, memory: memory,
                     saveMemory: { memory = $0; self.states[account] = $0 },
                     defaults: UserDefaults(suiteName: "Wechsel-\(UUID().uuidString)")!, origins: origins
                 ) { if interrupted { throw Beendet() } }

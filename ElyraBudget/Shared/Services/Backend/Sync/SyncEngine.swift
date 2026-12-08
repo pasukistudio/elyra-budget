@@ -7,6 +7,8 @@ import SwiftData
 protocol SyncBackend {
     /// Households the signed-in account is a member of.
     func householdIDs() async throws -> [UUID]
+    /// Those of them with further members.
+    func sharedHouseholdIDs() async throws -> Set<UUID>
     /// Current change number of a household.
     func sequence(of household: UUID) async throws -> Int
     /// Rows with `after < change_seq <= upTo`, including deleted ones.

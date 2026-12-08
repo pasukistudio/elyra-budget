@@ -133,11 +133,16 @@ enum AccountTakeover {
     /// Areas the next sync takes from the account first (see
     /// `AccountCopy.renew`) are marked `detached` there. The entry stays, so
     /// switching on before that sync still knows whose areas these are.
+    ///
+    /// `shared` are the account's areas with further members. There the
+    /// account's rows count: what was changed or deleted in the copy is
+    /// dropped, only what was added goes up.
     static func keepData(
         _ context: ModelContext,
         user: UUID,
         foreign: Set<UUID>,
         knownAreas: Set<UUID>? = nil,
+        shared: Set<UUID> = [],
         memory: SyncState? = nil,
         saveMemory: ((SyncState) throws -> Void)? = nil,
         defaults: UserDefaults = .standard,
@@ -155,7 +160,7 @@ enum AccountTakeover {
         // Marked before the IDs change: after an interruption the areas are no
         // longer foreign, and the mark could not be worked out again.
         try AccountCopy.renew(
-            foreign, for: user, held: held, in: context, defaults: defaults, origins: origins
+            foreign, for: user, held: held, shared: shared, in: context, defaults: defaults, origins: origins
         ) { restart in
             guard !restart.isEmpty else { return }
             for area in restart {
@@ -365,14 +370,15 @@ enum AccountCopy {
     /// that ID again; everything else gets a new one, also what was added in
     /// the other account, whose ID the server keeps for that one.
     ///
-    /// `restart` gets the areas that went through an account's own
-    /// "Persönlich", before anything changes. The sync takes them from the
-    /// account first: what is here may carry that other area's settings, which
-    /// must not replace the account's.
+    /// `restart` gets, before anything changes, the areas the sync takes from
+    /// the account first: those with further members (`shared`), whose data a
+    /// copy must not change or delete, and those that went through an account's
+    /// own "Persönlich", which may carry that other area's settings.
     static func renew(
         _ households: Set<UUID>,
         for user: UUID,
         held: [UUID: Set<UUID>] = [:],
+        shared: Set<UUID> = [],
         in context: ModelContext,
         defaults: UserDefaults = .standard,
         origins: CopyOrigins = .standard,
@@ -405,7 +411,7 @@ enum AccountCopy {
             let rows = area.flatMap { held[$0] } ?? []
             rowsByGroup[group.id] = rows
             map[group.id] = area ?? fresh(group.id)
-            if let area, origins.wasAdopted(family, in: stored) { restarting.insert(area) }
+            if let area, shared.contains(area) || origins.wasAdopted(family, in: stored) { restarting.insert(area) }
             for budget in group.budgets ?? [] { map[budget.id] = existing(budget.id, among: rows) ?? fresh(budget.id) }
             for cost in group.fixedCosts ?? [] { map[cost.id] = existing(cost.id, among: rows) ?? fresh(cost.id) }
             for goal in group.savingsGoals ?? [] { map[goal.id] = existing(goal.id, among: rows) ?? fresh(goal.id) }
@@ -452,6 +458,17 @@ enum AccountCopy {
         // IDs taken back from the account are known already.
         try origins.record(map.filter { !reused.contains($0.value) }, account: user)
         try restart(restarting)
+        // A receipt added or replaced in the copy would go up with the next
+        // sync; the account's own one comes back from there. One too large to
+        // ever be sent stays.
+        for group in groups where shared.contains(map[group.id] ?? group.id) {
+            for item in group.transactions ?? [] where reused.contains(map[item.id] ?? item.id) {
+                guard let data = item.receiptData, SyncReceipt.prepared(data).count <= SyncReceipt.sizeLimit else { continue }
+                item.receiptData = nil
+                item.receiptFilename = nil
+                item.receiptRecordName = nil
+            }
+        }
         try apply(map, groups: groups, transactions: transactions, contributions: contributions, in: context, defaults: defaults)
     }
 

@@ -48,6 +48,10 @@ final class FakeSyncServer: SyncBackend {
             .compactMap(UUID.init(uuidString:))
     }
 
+    func sharedHouseholdIDs() async throws -> Set<UUID> {
+        Set(try await householdIDs().filter { (members[SyncFormat.key($0)]?.count ?? 0) > 1 })
+    }
+
     func sequence(of household: UUID) async throws -> Int {
         counters[SyncFormat.key(household)] ?? 0
     }
