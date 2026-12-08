@@ -229,6 +229,13 @@ class SyncEngine(
             // created_at geht nur mit, wenn es einen Wert gibt: null verletzte die Spalte des Servers (not null, Vorgabe now()).
             outgoing.values.forEach { row -> if (row.containsKey("created_at") && row.str("created_at") == null) row.remove("created_at") }
             if (table.keepsCreationLocal) outgoing.values.forEach { it.remove("created_at") }
+            // Das Archivdatum geht nur mit, wenn es eines gibt, damit ein Gerät ohne Datum es nie leert.
+            // Beim Wiederherstellen leert es der Server selbst.
+            if (table == Table.BUDGETS) {
+                outgoing.values.forEach { row ->
+                    if (row.bool("is_archived") != true || row.str(ARCHIVE_DATE) == null) row.remove(ARCHIVE_DATE)
+                }
+            }
             // Die Wahl der Person (Reihenfolge, Archiv) geht über user_area_prefs, nicht mit dem Bereich.
             if (table == Table.HOUSEHOLDS) outgoing.values.forEach { row -> PERSONAL_AREA_COLUMNS.forEach(row::remove) }
             val obsoleteFiles = mutableListOf<String>()
@@ -363,9 +370,12 @@ class SyncEngine(
     private suspend fun pull(household: String, report: SyncReport, afterSwitch: Boolean = false) {
         val known = state.households.getOrPut(household) { SyncState.HouseholdState() }
         val upTo = backend.sequence(household)
-        if (upTo <= known.cursor) return
+        val lacksArchiveDates = !known.hasArchiveDates
+        if (upTo <= known.cursor && !lacksArchiveDates) return
 
-        val incoming = Table.entries.associateWith { backend.rows(it, household, known.cursor, upTo) }
+        val incoming = Table.entries.associateWith {
+            backend.rows(it, household, if (it == Table.BUDGETS && lacksArchiveDates) 0 else known.cursor, upTo)
+        }
 
         // Lokal geänderte oder gelöschte Zeilen überschreibt der Abgleich nicht, der
         // nächste Upload schickt sie. Eine Löschung vom Server gewinnt.
@@ -430,6 +440,8 @@ class SyncEngine(
             }
         }
         report.received += incoming.values.sumOf { it.size }
+        // Ohne die Spalte auf dem Server beim nächsten Mal wieder fragen.
+        known.hasArchiveDates = incoming.getValue(Table.BUDGETS).all { it.containsKey(ARCHIVE_DATE) }
         known.cursor = upTo
         saveState(state)
     }
@@ -619,6 +631,7 @@ class SyncEngine(
         }
 
         /** Spalten einer Bereichszeile, die jede Person für sich wählt. */
+        const val ARCHIVE_DATE = "archived_at"
         val PERSONAL_AREA_COLUMNS = setOf("sort_order", "is_archived")
 
         private fun isHouseholdRow(row: Row) = row.containsKey("green_budget_threshold")

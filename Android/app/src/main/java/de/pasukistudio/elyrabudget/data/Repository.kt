@@ -138,6 +138,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "includes_fixed_costs" to F.b(includesFixedCosts),
                 "sort_order" to F.i(old?.int("sort_order") ?: store.all(Table.BUDGETS, household).size),
                 "is_archived" to F.b(old?.bool("is_archived") ?: false),
+                "archived_at" to (old?.get("archived_at") ?: F.nul),
             ),
         )
     }
@@ -152,7 +153,10 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
 
     fun archiveBudget(id: String, archived: Boolean) {
         val old = store.get(Table.BUDGETS, id) ?: return
-        store.put(Table.BUDGETS, old + ("is_archived" to F.b(archived)))
+        store.put(
+            Table.BUDGETS,
+            old + ("is_archived" to F.b(archived)) + ("archived_at" to if (archived) F.timestamp(Instant.now()) else F.nul),
+        )
     }
 
     /** Löscht ein Budget; Buchungen und Fixkosten bleiben ohne Budget. */

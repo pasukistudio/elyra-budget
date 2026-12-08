@@ -208,6 +208,7 @@ object BackupCodec {
                         "isArchived" to JsonPrimitive(r.bool("is_archived") ?: false),
                         "createdAt" to (stamp(r.str("created_at")) ?: exported),
                         "updatedAt" to exported,
+                        "archivedAt" to stamp(r.str("archived_at")),
                     )
                 },
             ),
@@ -427,6 +428,8 @@ object BackupCodec {
                 "includes_fixed_costs" to F.b(item.flag("includesFixedCosts") ?: true),
                 "sort_order" to F.i(item.integer("sortOrder") ?: 0),
                 "is_archived" to F.b(item.flag("isArchived") ?: false),
+                // Fehlt in älteren Sicherungen.
+                "archived_at" to F.s(item.timestamp("archivedAt")?.toString()),
                 "created_at" to F.s(item.timestamp("createdAt")?.toString()),
             )
         }
