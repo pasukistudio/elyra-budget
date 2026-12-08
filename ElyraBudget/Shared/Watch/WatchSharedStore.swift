@@ -5,7 +5,13 @@ import Foundation
 /// Stand des Telefons hinein, die Complication liest ihn.
 nonisolated struct WatchSharedStore {
     static let appGroup = "group.de.pasukistudio.elyrabudget.watch"
-    static let snapshotKey = "complication.snapshot"
+    /// Dev- und Store-App teilen sich die App-Gruppe, wenn beide auf einer
+    /// Uhr liegen. Der Schlüssel hält ihre Stände auseinander.
+    static func key(bundleID: String?) -> String {
+        bundleID?.hasPrefix("de.pasukistudio.elyrabudget.dev.") == true
+            ? "complication.snapshot.dev" : "complication.snapshot"
+    }
+    static var snapshotKey: String { key(bundleID: Bundle.main.bundleIdentifier) }
 
     private let defaults: UserDefaults
 

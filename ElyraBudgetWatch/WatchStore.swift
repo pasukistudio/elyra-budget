@@ -146,6 +146,18 @@ final class WatchStore: NSObject, WCSessionDelegate {
         session.activate()
     }
 
+    /// watchOS hat die App für das Telefon geweckt. Wartet, bis alles gelesen
+    /// ist (höchstens zehn Sekunden), sonst schläft sie vorher wieder ein.
+    @MainActor
+    func receivePendingContent() async {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        for _ in 0..<20 {
+            try? await Task.sleep(for: .milliseconds(500))
+            if session.activationState == .activated, !session.hasContentPending { return }
+        }
+    }
+
     /// Fragt das Telefon nach dem aktuellen Stand, wenn es erreichbar ist.
     func requestRefresh() {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated,

@@ -619,4 +619,13 @@ extension ElyraBudgetTests {
         #expect(WatchComplicationContent(snapshot: locked, areaID: nil).state == .locked)
         #expect(WatchComplicationContent(snapshot: nil, areaID: nil).state == .empty)
     }
+
+    @Test func devAndStoreAppKeepSeparateComplicationData() {
+        let store = WatchSharedStore.key(bundleID: "de.pasukistudio.elyrabudget.watchkitapp.widgets")
+        // Der Schlüssel der Store-App darf sich nicht ändern.
+        #expect(store == "complication.snapshot")
+        #expect(WatchSharedStore.key(bundleID: "de.pasukistudio.elyrabudget.dev.watchkitapp") != store)
+        #expect(WatchSharedStore.key(bundleID: "de.pasukistudio.elyrabudget.dev.watchkitapp.widgets")
+            == WatchSharedStore.key(bundleID: "de.pasukistudio.elyrabudget.dev.watchkitapp"))
+    }
 }
