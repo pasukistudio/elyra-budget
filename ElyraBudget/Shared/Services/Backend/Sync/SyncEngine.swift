@@ -439,6 +439,18 @@ struct SyncEngine {
                     receipts[rowKey] = path
                 }
             }
+            // A budget archived before the date was recorded: for a new row the
+            // server would take today. The last change stands in, as it does
+            // here (`Budget.countsTowardsLimit`). An existing row keeps the
+            // account's date.
+            if table == .budgets {
+                for (rowKey, row) in outgoing where known.fingerprints["\(table.rawValue)/\(rowKey)"] == nil
+                    && row.bool("is_archived") == true && row[SyncMapping.archiveDateColumn] == nil {
+                    if let date = try mapping.lastChange(ofBudget: rowKey) {
+                        outgoing[rowKey]?[SyncMapping.archiveDateColumn] = SyncFormat.timestamp(date)
+                    }
+                }
+            }
             // The same ID may have been deleted before. What the person makes
             // again has to say so, or the server keeps it deleted.
             for rowKey in outgoing.keys where known.fingerprints["\(table.rawValue)/\(rowKey)"] == nil {
