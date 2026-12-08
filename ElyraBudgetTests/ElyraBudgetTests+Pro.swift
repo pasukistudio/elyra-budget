@@ -45,4 +45,11 @@ extension ElyraBudgetTests {
         #expect(grants(.lifetime, expiresIn: nil))
         #expect(!grants(.lifetime, revoked: true, expiresIn: nil))
     }
+
+    @Test func proStateIsOpenUntilChecked() {
+        #expect(ProAccessManager.knownHasPro(hasPro: false, checked: false) == nil)
+        #expect(ProAccessManager.knownHasPro(hasPro: false, checked: true) == false)
+        #expect(ProAccessManager.knownHasPro(hasPro: true, checked: false) == true)
+        #expect(ProAccessManager.knownHasPro(hasPro: true, checked: true) == true)
+    }
 }

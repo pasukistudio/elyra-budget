@@ -34,12 +34,11 @@ enum AreaRemoval {
                 case .delete:
                     try repository.delete(group)
                 case .leave:
-                    // A running sync must not write its memory back afterwards.
-                    while SyncCoordinator.shared.isRunning {
-                        try await Task.sleep(for: .milliseconds(200))
-                    }
                     let store = SyncStateStore(user: try await BackendClient.shared.auth.session.user.id)
-                    try AreaMembers.forget(group, context: context, loadState: store.load, saveState: store.save)
+                    // A running sync must not write its memory back afterwards.
+                    try await SyncCoordinator.shared.exclusively {
+                        try AreaMembers.forget(group, context: context, loadState: store.load, saveState: store.save)
+                    }
                 }
             } catch {
                 AppLogger.persistence.error("Bereich konnte nicht entfernt werden: \(error.localizedDescription)")

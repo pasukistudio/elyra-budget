@@ -113,7 +113,8 @@ struct OverviewView: View {
     }
 }
 
-/// Bereich nur für die Uhr wählen, oder wieder dem iPhone folgen.
+/// Bereich nur für die Uhr wählen. Ohne eigene Wahl ist der Bereich des
+/// iPhones angehakt, den die Uhr dann anzeigt.
 private struct AreaPickerView: View {
     let snapshot: WatchSnapshot
     let onDone: () -> Void
@@ -121,31 +122,25 @@ private struct AreaPickerView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                row(Text("Wie am iPhone"), id: nil)
-                ForEach(snapshot.areas) { area in
-                    row(Text(verbatim: area.name), id: area.id)
+            List(snapshot.areas) { area in
+                let isShown = area.id == snapshot.areaID
+                Button {
+                    store.selectArea(area.id)
+                    onDone()
+                } label: {
+                    HStack {
+                        Text(verbatim: area.name)
+                        Spacer(minLength: 4)
+                        if isShown {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(.green)
+                        }
+                    }
                 }
+                .accessibilityAddTraits(isShown ? .isSelected : [])
             }
             .navigationTitle("Bereich")
         }
-    }
-
-    private func row(_ title: Text, id: UUID?) -> some View {
-        Button {
-            store.selectArea(id)
-            onDone()
-        } label: {
-            HStack {
-                title
-                Spacer(minLength: 4)
-                if store.selectedAreaID == id {
-                    Image(systemName: "checkmark")
-                        .foregroundStyle(.green)
-                }
-            }
-        }
-        .accessibilityAddTraits(store.selectedAreaID == id ? .isSelected : [])
     }
 }
 

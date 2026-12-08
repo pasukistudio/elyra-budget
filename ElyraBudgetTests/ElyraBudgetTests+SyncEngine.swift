@@ -35,6 +35,9 @@ final class FakeSyncServer: SyncBackend {
     var upsertSizes: [Int] = []
     var markDeletedSizes: [Int] = []
 
+    /// The list of areas arrives, their rows do not.
+    var failDownloads = false
+
     /// Households the signed-in person has left.
     var left: Set<String> = []
 
@@ -45,6 +48,10 @@ final class FakeSyncServer: SyncBackend {
             .compactMap(UUID.init(uuidString:))
     }
 
+    func sharedHouseholdIDs() async throws -> Set<UUID> {
+        Set(try await householdIDs().filter { (members[SyncFormat.key($0)]?.count ?? 0) > 1 })
+    }
+
     func sequence(of household: UUID) async throws -> Int {
         counters[SyncFormat.key(household)] ?? 0
     }
@@ -52,6 +59,7 @@ final class FakeSyncServer: SyncBackend {
     func rows(_ table: SyncTable, household: UUID, after: Int, upTo: Int) async throws -> [SyncRow] {
         duringDownload?()
         duringDownload = nil
+        if failDownloads { throw Offline() }
         return (tables[table] ?? [:]).values.filter { row in
             let sequence = row.int("change_seq") ?? 0
             return row.string(table.householdColumn) == SyncFormat.key(household)
@@ -192,6 +200,9 @@ final class FakeDevice {
     let container: ModelContainer
     let server: FakeSyncServer
     var state = SyncState()
+    /// Only set by tests of switching accounts.
+    var account: UUID?
+    var origins = CopyOrigins.standard
     /// What this device's clock says; by default a moment after the server's.
     var clockOverride: Date?
     var clock: Date {
@@ -220,7 +231,9 @@ final class FakeDevice {
             backend: server,
             loadState: { self.state },
             saveState: { self.state = $0 },
-            now: { self.clock }
+            now: { self.clock },
+            account: account,
+            origins: origins
         ).sync()
     }
 
