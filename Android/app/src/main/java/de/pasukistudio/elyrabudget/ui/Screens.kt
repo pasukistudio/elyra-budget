@@ -61,6 +61,9 @@ import androidx.compose.ui.unit.dp
 import de.pasukistudio.elyrabudget.data.MonthlyBudgetStatus
 import de.pasukistudio.elyrabudget.data.Repository
 import de.pasukistudio.elyrabudget.data.Snapshot
+import de.pasukistudio.elyrabudget.data.monthlyAmount
+import de.pasukistudio.elyrabudget.data.nextOpenDue
+import de.pasukistudio.elyrabudget.data.yearlyAmount
 import de.pasukistudio.elyrabudget.data.Tx
 import de.pasukistudio.elyrabudget.data.TransactionType
 import java.math.BigDecimal
@@ -170,6 +173,7 @@ fun OverviewScreen(
     val booked = snapshot.transactions.mapNotNull { if (it.fixedCostId != null && it.fixedCostOccurrence != null) it.fixedCostId to it.fixedCostOccurrence else null }.toSet()
     val upcoming = de.pasukistudio.elyrabudget.data.upcomingFixedCosts(
         snapshot.fixedCosts.filter { c -> households.any { it.id == c.householdId } }, booked, month,
+        transactions = snapshot.transactions,
     )
 
     LazyColumn(Modifier.fillMaxSize()) {
@@ -666,17 +670,14 @@ fun BudgetsScreen(
 
 // MARK: - Fixkosten
 
-/** Bereits gebuchte Termine einer Fixkost. */
-private fun bookedDates(snapshot: Snapshot, cost: de.pasukistudio.elyrabudget.data.FixedCost): Set<LocalDate> =
-    snapshot.transactions.filter { it.fixedCostId == cost.id }.mapNotNull { it.fixedCostOccurrence }.toSet()
-
 @Composable
 fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, onEdit: (Editor) -> Unit) {
     val items = de.pasukistudio.elyrabudget.data.fixedCostsInDisplayOrder(snapshot.fixedCosts.filter { selected == null || it.householdId == selected })
     val today = LocalDate.now()
     val active = items.filter { !it.isCurrentlyPaused(today) }
     val paused = items.filter { it.isCurrentlyPaused(today) }
-    val monthly = active.fold(BigDecimal.ZERO) { sum, c -> sum + c.monthlyEquivalent }
+    val monthly = active.fold(BigDecimal.ZERO) { sum, c -> sum + c.monthlyAmount(snapshot.transactions) }
+    val yearly = active.fold(BigDecimal.ZERO) { sum, c -> sum + c.yearlyAmount(snapshot.transactions) }
     val pending = repo.pendingManualBookings().filter { (c, _) -> selected == null || c.householdId == selected }
     var menuFor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<de.pasukistudio.elyrabudget.data.FixedCost?>(null) }
     var historyFor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<de.pasukistudio.elyrabudget.data.FixedCost?>(null) }
@@ -707,7 +708,7 @@ fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, on
     @Composable
     fun costRow(cost: de.pasukistudio.elyrabudget.data.FixedCost) {
         val budget = snapshot.budget(cost.budgetId)
-        val next = cost.nextOpenDue(bookedDates(snapshot, cost)) // wie iOS: auch ein überfälliger, ungebuchter Termin
+        val next = cost.nextOpenDue(snapshot.transactions) // wie iOS: auch ein überfälliger, ungebuchter Termin
         val tint = budget?.let { hex(it.colorHex) } ?: accentColor
         val current by androidx.compose.runtime.rememberUpdatedState(cost)
         val dismiss = androidx.compose.material3.rememberSwipeToDismissBoxState(
@@ -775,7 +776,7 @@ fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, on
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text("Jährlich", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(money(monthly.multiply(BigDecimal(12))), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            Text(money(yearly), fontSize = 19.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

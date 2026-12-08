@@ -5,6 +5,7 @@ import de.pasukistudio.elyrabudget.data.F
 import de.pasukistudio.elyrabudget.data.FixedCost
 import de.pasukistudio.elyrabudget.data.Frequency
 import de.pasukistudio.elyrabudget.data.Goal
+import de.pasukistudio.elyrabudget.data.InstallmentSchedule
 import de.pasukistudio.elyrabudget.data.Contribution
 import de.pasukistudio.elyrabudget.data.OccurrenceDay
 import de.pasukistudio.elyrabudget.data.Repository
@@ -77,12 +78,55 @@ class SharedCasesTest {
 
     @Test
     fun everySharedFileHasATest() {
-        val covered = setOf("booking-scenarios", "fixed-costs", "occurrence-markers", "roundup", "roundup-fixed-costs", "roundup-ids", "savings")
-        // Auf Android noch nicht gebaut: die Ratenzahlung.
-        val notYetOnAndroid = setOf("installments")
+        val covered = setOf("booking-scenarios", "fixed-costs", "installments", "occurrence-markers", "roundup", "roundup-fixed-costs", "roundup-ids", "savings")
         val files = directory.listFiles { file -> file.extension == "json" }.orEmpty().map { it.nameWithoutExtension }.toSet()
         assertTrue(files.isNotEmpty())
-        assertEquals(emptySet<String>(), files - covered - notYetOnAndroid)
+        assertEquals(emptySet<String>(), files - covered)
+    }
+
+    // MARK: Ratenzahlung
+
+    @Test
+    fun installments() {
+        for (case in load("installments")) {
+            val input = case.input
+            val total = BigDecimal(input.text("total")!!)
+            val rate = input.text("rate")?.let(::BigDecimal) ?: InstallmentSchedule.rate(total, input.text("count")!!.toInt())
+            val anchor = input.anchorDay("anchor")!!
+            val cost = FixedCost(
+                id = "plan", householdId = "h", budgetId = null, title = "Rate", amount = rate,
+                frequency = Frequency.MONTHLY, schedule = Schedule.FIXED_DAY, anchorDate = anchor, effectiveDate = anchor,
+                dayOfMonth = input.text("dayOfMonth")!!.toInt(), automatic = true,
+                isPaused = input["paused"]?.jsonPrimitive?.boolean == true,
+                pauseUntil = input.text("pauseUntil")?.let(::day), note = "",
+                skipped = input.texts("skipped").joinToString(","), installmentTotal = total,
+                paidBeforeAmount = BigDecimal(input.text("paidBeforeAmount") ?: "0"),
+                paidBeforeCount = input.text("paidBeforeCount")?.toInt() ?: 0,
+            )
+            val bookings = (input["bookings"] as? JsonArray).orEmpty().mapIndexed { index, element ->
+                val booking = element.jsonObject
+                Tx.of(
+                    mapOf(
+                        "id" to JsonPrimitive("t$index"), "household_id" to JsonPrimitive("h"),
+                        "fixed_cost_id" to JsonPrimitive("plan"),
+                        "fixed_cost_occurrence_date" to F.s(booking.text("occurrence")),
+                        "amount" to JsonPrimitive(booking.text("amount")!!),
+                        "type" to JsonPrimitive(booking.text("type") ?: "expense"),
+                    ),
+                )
+            }
+            val plan = InstallmentSchedule.of(cost, bookings)!!
+            val want = case.expected.jsonObject
+            assertAmount("${case.name} Rate", want["rate"], rate)
+            assertAmount("${case.name} offen", want["open"], plan.open)
+            assertAmount("${case.name} zu viel", want["overpaid"], plan.overpaid)
+            assertEquals("${case.name} bezahlte Raten", want.text("paidCount")!!.toInt(), plan.paidCount)
+            assertEquals("${case.name} Raten insgesamt", want.text("totalCount")?.toInt(), plan.totalCount)
+            assertEquals("${case.name} Ende", want.text("end")?.let(::day), plan.endDate)
+            val upcoming = want.getValue("upcoming").jsonArray.map { it.jsonObject }
+            assertEquals("${case.name} Termine", upcoming.map { day(it.text("date")!!) }, plan.upcoming.map { it.date })
+            upcoming.zip(plan.upcoming).forEach { (w, got) -> assertAmount("${case.name} ${got.date}", w["amount"], got.amount) }
+        }
     }
 
     /**

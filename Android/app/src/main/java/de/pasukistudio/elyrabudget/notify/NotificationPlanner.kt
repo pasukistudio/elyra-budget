@@ -8,6 +8,7 @@ import de.pasukistudio.elyrabudget.data.Skipped
 import de.pasukistudio.elyrabudget.data.Snapshot
 import de.pasukistudio.elyrabudget.data.TransactionType
 import de.pasukistudio.elyrabudget.data.Tx
+import de.pasukistudio.elyrabudget.data.plannedPayments
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -313,7 +314,7 @@ object NotificationPlanner {
         val open = mutableListOf<Triple<de.pasukistudio.elyrabudget.data.FixedCost, LocalDate, String>>()
         for (cost in snapshot.fixedCosts) {
             if (cost.automatic || !cost.reminderEnabled) continue
-            for (due in cost.occurrences(today)) {
+            for ((due, _) in cost.plannedPayments(today, snapshot.transactions)) {
                 if (!due.isBefore(today) || DeterministicId.marker(cost.id, due) in booked) continue
                 val key = "overdue-fixed-cost.${cost.id}.${dayKey(due)}"
                 if (isDone(key)) continue
@@ -396,7 +397,7 @@ object NotificationPlanner {
         val result = mutableListOf<PlannedNotification>()
         for (cost in snapshot.fixedCosts) {
             if (cost.automatic || !cost.reminderEnabled) continue
-            for (occurrence in cost.occurrences(horizon, from = today)) {
+            for ((occurrence, _) in cost.plannedPayments(horizon, snapshot.transactions, today)) {
                 if (DeterministicId.marker(cost.id, occurrence) in booked) continue
                 val at = reminderDate(occurrence, now, config) ?: continue
                 result += PlannedNotification(
