@@ -16,6 +16,9 @@ import de.pasukistudio.elyrabudget.data.str
  * neue IDs. Die neuen IDs folgen aus den alten und dem Konto, also gibt ein
  * unterbrochener und wiederholter Durchgang dasselbe Ergebnis.
  *
+ * Kommt das Gerät zu einem Konto zurück, das das Original schon hat, nimmt die Kopie
+ * dessen IDs wieder an ([originals]); sonst läge danach alles doppelt darin.
+ *
  * Das alte Konto bleibt, wie es ist: Es wird nichts hochgeladen, geändert oder gelöscht.
  */
 object AccountTakeover {
@@ -86,11 +89,41 @@ object AccountTakeover {
         DeterministicId.uuid("account-copy|${user.lowercase()}|${id.lowercase()}").toString().lowercase()
 
     /**
+     * Kopie-ID zu der ID, unter der das Zielkonto den Eintrag schon hat. Die Kopien folgen
+     * aus Konto und alter ID ([fresh]), also lässt sich das ausrechnen und braucht keine
+     * eigene Liste; es gilt auch für Kopien, die vor diesem Stand entstanden sind.
+     *
+     * [target] ist der Abgleichstand des Zielkontos, [accounts] sind die Konten, mit denen das
+     * Gerät abgeglichen hat. Bereiche, die das Konto nicht mehr hat ([accountAreas]), zählen nicht.
+     * `depth` deckt auch den Weg über mehrere Konten ab (A, B, C, zurück zu A).
+     */
+    fun originals(target: SyncState, accounts: Collection<String>, accountAreas: Set<String>, depth: Int = 3): Map<String, String> {
+        val areas = accountAreas.map { it.lowercase() }.toSet()
+        var copies: Map<String, String> = target.households.filterKeys { it.lowercase() in areas }.values
+            .flatMap { it.fingerprints.keys }
+            .map { it.substringAfter('/') }
+            .associateWith { it }
+        val result = mutableMapOf<String, String>()
+        val users = accounts.map { it.lowercase() }.toSet()
+        repeat(depth) {
+            copies = buildMap { for ((id, original) in copies) for (user in users) put(fresh(user, id), original) }
+            copies.forEach { (copy, original) -> result.putIfAbsent(copy, original) }
+        }
+        return result
+    }
+
+    /**
      * Kopiert die Bereiche in `plan.renew` unter neuen IDs, samt Belegdateien. Erst werden
      * die Dateien abgelegt, dann die Zeilen in einem Schritt getauscht: Scheitert eine
      * Datei, ist an den Zeilen nichts geändert.
      */
-    fun copy(store: RowStore, files: ReceiptWriter, user: String, plan: Plan): Result {
+    fun copy(
+        store: RowStore,
+        files: ReceiptWriter,
+        user: String,
+        plan: Plan,
+        originals: Map<String, String> = emptyMap(),
+    ): Result {
         val groups = store.all(Table.HOUSEHOLDS).filter { it.id() in plan.renew }
         val skipped = plan.alreadyInAccount.size
         val local = store.all(Table.HOUSEHOLDS).map { it.id() }.toSet()
@@ -104,7 +137,11 @@ object AccountTakeover {
         }
 
         val map = mutableMapOf<String, String>()
-        for (table in Table.entries) for (row in rows.getValue(table)) map[row.id()] = fresh(user, row.id())
+        // Eine ID, die hier schon liegt, wird nicht ein zweites Mal vergeben.
+        val taken = Table.entries.flatMap { table -> store.all(table).map { it.id() } }.toMutableSet()
+        for (table in Table.entries) for (row in rows.getValue(table)) {
+            map[row.id()] = originals[row.id()]?.takeIf(taken::add) ?: fresh(user, row.id())
+        }
 
         // Feste IDs der Automatik zuerst: Sie gewinnen gegen die einfache Kopie.
         for (item in rows.getValue(Table.TRANSACTIONS)) {

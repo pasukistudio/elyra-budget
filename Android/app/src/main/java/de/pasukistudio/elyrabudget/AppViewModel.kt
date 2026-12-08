@@ -196,6 +196,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     internal fun stateFile(user: String) = File(getApplication<Application>().filesDir, "sync-state-$user.json")
 
+    /** Konten, deren Abgleichstand auf dem Gerät liegt. */
+    private fun syncedAccounts(): List<String> = getApplication<Application>().filesDir.list().orEmpty()
+        .filter { it.startsWith("sync-state-") && it.endsWith(".json") }
+        .map { it.removePrefix("sync-state-").removeSuffix(".json") }
+
     internal fun loadState(user: String): SyncState =
         runCatching { json.decodeFromString<SyncState>(stateFile(user).readText()) }.getOrDefault(SyncState())
 
@@ -403,12 +408,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         val user = auth.session?.userId ?: error("Nicht angemeldet.")
                         val owner = settings.dataOwner ?: error("Kein bisheriges Konto.")
                         ensureReceiptsLocal()
+                        val accountAreas = backend.householdIds().toSet()
                         val plan = de.pasukistudio.elyrabudget.sync.AccountTakeover.plan(
                             local = store.all(Table.HOUSEHOLDS).map { it.str("id").orEmpty() },
                             oldAccountAreas = loadState(owner).households.keys,
-                            accountAreas = backend.householdIds().toSet(),
+                            accountAreas = accountAreas,
                         )
-                        val outcome = de.pasukistudio.elyrabudget.sync.AccountTakeover.copy(store, receipts, user, plan)
+                        // Zurück bei einem Konto mit den Originalen: Die Kopie nimmt deren IDs wieder an.
+                        val originals = de.pasukistudio.elyrabudget.sync.AccountTakeover.originals(
+                            loadState(user), syncedAccounts() + owner + user, accountAreas,
+                        )
+                        val outcome = de.pasukistudio.elyrabudget.sync.AccountTakeover.copy(store, receipts, user, plan, originals)
                         // Ein alter Stand dieses Kontos kennt Bereiche, die hier nicht liegen, und der Abgleich
                         // holte sie nie: Nur diese vergessen (wie iOS), der Rest des Stands bleibt.
                         if (stateFile(user).exists()) {
