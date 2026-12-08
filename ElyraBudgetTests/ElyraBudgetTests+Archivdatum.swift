@@ -64,17 +64,48 @@ struct ArchivdatumTests {
         #expect(server.uploads == uploads)
     }
 
-    /// A device that does not know the date sends none.
-    @Test func aBudgetWithoutADateSendsNoColumn() async throws {
+    /// A device that does not know the date never replaces the account's.
+    @Test func aBudgetWithoutADateKeepsTheAccountsDate() async throws {
         let server = FakeSyncServer()
         let device = try FakeDevice(server: server)
-        let budget = try archived(on: device, at: .now)
+        let date = monthsAgo(4)
+        let budget = try archived(on: device, at: date)
+        try await device.sync()
         budget.archivedAt = nil
+        budget.name = "Umbenannt"
         try device.context.save()
+
         try await device.sync()
 
         let row = try #require(server.tables[.budgets]?[SyncFormat.key(budget.id)])
-        #expect(row["archived_at"] == nil)
+        let kept = try #require(SyncFormat.date(fromTimestamp: row.string("archived_at")))
+        #expect(abs(kept.timeIntervalSince(date)) < 1)
+    }
+
+    /// Archived before the date was recorded: uploaded for the first time (new
+    /// account, or new IDs after a switch), it must not count as archived today.
+    @Test func anOldArchivedBudgetKeepsItsPlaceInTimeWhenUploadedAnew() async throws {
+        let server = FakeSyncServer()
+        server.time = .now
+        let device = try FakeDevice(server: server)
+        let then = monthsAgo(4)
+        let budget = try archived(on: device, at: .now)
+        budget.archivedAt = nil
+        budget.updatedAt = then
+        budget.transactions?.forEach { $0.date = then }
+        try device.context.save()
+        #expect(!budget.countsTowardsLimit(in: .now))
+
+        try await device.sync()
+        try await device.sync()
+
+        #expect(!budget.countsTowardsLimit(in: .now))
+        let received = try #require(budget.archivedAt)
+        #expect(abs(received.timeIntervalSince(then)) < 1)
+        // And nothing goes back and forth.
+        let uploads = server.uploads
+        try await device.sync()
+        #expect(server.uploads == uploads)
     }
 
     /// As after the update: the budgets were downloaded before the app knew

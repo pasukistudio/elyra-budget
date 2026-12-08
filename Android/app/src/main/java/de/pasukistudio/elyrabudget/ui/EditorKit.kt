@@ -73,6 +73,7 @@ fun EditorPage(
     deleteTitle: String = "Löschen",
     deleteText: String = "Wirklich löschen?",
     busy: Boolean = false,
+    saveTitle: String = "Speichern",
     content: @Composable () -> Unit,
 ) {
     var confirm by remember { mutableStateOf(false) }
@@ -87,7 +88,7 @@ fun EditorPage(
                 Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                     BarPill("Abbrechen", true, onClose, Modifier.align(Alignment.CenterStart))
                     Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    BarPill(if (busy) "Speichert …" else "Speichern", saveEnabled && !busy, onSave, Modifier.align(Alignment.CenterEnd))
+                    BarPill(if (busy) "Speichert …" else saveTitle, saveEnabled && !busy, onSave, Modifier.align(Alignment.CenterEnd))
                 }
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
@@ -188,7 +189,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
 
 /** Betrag in der Mitte, groß, mit Währungszeichen. */
 @Composable
-fun BigAmount(text: String, autoFocus: Boolean = false, onChange: (String) -> Unit) {
+fun BigAmount(text: String, autoFocus: Boolean = false, keepSeparators: Boolean = false, onChange: (String) -> Unit) {
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     if (autoFocus) androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val size = (36 - (maxOf(0, text.count { it.isDigit() } - 5)) * 4).coerceIn(22, 36).sp
@@ -197,7 +198,7 @@ fun BigAmount(text: String, autoFocus: Boolean = false, onChange: (String) -> Un
         Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.padding(end = 4.dp)) {
             if (text.isEmpty()) Text("0,00", style = style, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
             BasicTextField(
-                text, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) onChange(normalizeAmountInput(t)) }, textStyle = style, singleLine = true,
+                text, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) onChange(if (keepSeparators) t else normalizeAmountInput(t)) }, textStyle = style, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 modifier = Modifier.width((maxOf(text.length, 1) * size.value * 0.58f + 18f).coerceIn(82f, 300f).dp).focusRequester(focus),
             )
@@ -209,7 +210,7 @@ fun BigAmount(text: String, autoFocus: Boolean = false, onChange: (String) -> Un
 /** Datum als graue Pille, tippen öffnet die Auswahl. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DatePill(date: LocalDate, onChange: (LocalDate) -> Unit) {
+fun DatePill(date: LocalDate, earliest: LocalDate? = null, latest: LocalDate? = null, onChange: (LocalDate) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Text(
         java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy").format(date),
@@ -217,7 +218,15 @@ fun DatePill(date: LocalDate, onChange: (LocalDate) -> Unit) {
         style = MaterialTheme.typography.bodyLarge,
     )
     if (open) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = date.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = date.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(),
+            selectableDates = object : androidx.compose.material3.SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                    val day = Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate()
+                    return (earliest == null || day >= earliest) && (latest == null || day <= latest)
+                }
+            },
+        )
         DatePickerDialog(
             onDismissRequest = { open = false },
             confirmButton = {

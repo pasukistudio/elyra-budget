@@ -61,6 +61,12 @@ import androidx.compose.ui.unit.dp
 import de.pasukistudio.elyrabudget.data.MonthlyBudgetStatus
 import de.pasukistudio.elyrabudget.data.Repository
 import de.pasukistudio.elyrabudget.data.Snapshot
+import de.pasukistudio.elyrabudget.data.plannedPayments
+import de.pasukistudio.elyrabudget.data.InstallmentText
+import de.pasukistudio.elyrabudget.data.InstallmentSchedule
+import de.pasukistudio.elyrabudget.data.monthlyAmount
+import de.pasukistudio.elyrabudget.data.nextOpenDue
+import de.pasukistudio.elyrabudget.data.yearlyAmount
 import de.pasukistudio.elyrabudget.data.Tx
 import de.pasukistudio.elyrabudget.data.TransactionType
 import java.math.BigDecimal
@@ -170,6 +176,7 @@ fun OverviewScreen(
     val booked = snapshot.transactions.mapNotNull { if (it.fixedCostId != null && it.fixedCostOccurrence != null) it.fixedCostId to it.fixedCostOccurrence else null }.toSet()
     val upcoming = de.pasukistudio.elyrabudget.data.upcomingFixedCosts(
         snapshot.fixedCosts.filter { c -> households.any { it.id == c.householdId } }, booked, month,
+        transactions = snapshot.transactions,
     )
 
     LazyColumn(Modifier.fillMaxSize()) {
@@ -666,17 +673,15 @@ fun BudgetsScreen(
 
 // MARK: - Fixkosten
 
-/** Bereits gebuchte Termine einer Fixkost. */
-private fun bookedDates(snapshot: Snapshot, cost: de.pasukistudio.elyrabudget.data.FixedCost): Set<LocalDate> =
-    snapshot.transactions.filter { it.fixedCostId == cost.id }.mapNotNull { it.fixedCostOccurrence }.toSet()
-
 @Composable
 fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, onEdit: (Editor) -> Unit) {
     val items = de.pasukistudio.elyrabudget.data.fixedCostsInDisplayOrder(snapshot.fixedCosts.filter { selected == null || it.householdId == selected })
     val today = LocalDate.now()
-    val active = items.filter { !it.isCurrentlyPaused(today) }
-    val paused = items.filter { it.isCurrentlyPaused(today) }
-    val monthly = active.fold(BigDecimal.ZERO) { sum, c -> sum + c.monthlyEquivalent }
+    val paidOff = items.filter { InstallmentSchedule.of(it, snapshot.transactions)?.isPaidOff == true }
+    val active = items.filter { it !in paidOff && !it.isCurrentlyPaused(today) }
+    val paused = items.filter { it !in paidOff && it.isCurrentlyPaused(today) }
+    val monthly = active.fold(BigDecimal.ZERO) { sum, c -> sum + c.monthlyAmount(snapshot.transactions) }
+    val yearly = active.fold(BigDecimal.ZERO) { sum, c -> sum + c.yearlyAmount(snapshot.transactions) }
     val pending = repo.pendingManualBookings().filter { (c, _) -> selected == null || c.householdId == selected }
     var menuFor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<de.pasukistudio.elyrabudget.data.FixedCost?>(null) }
     var historyFor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<de.pasukistudio.elyrabudget.data.FixedCost?>(null) }
@@ -696,18 +701,21 @@ fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, on
             text = {
                 Column {
                     TextButton(onClick = { menuFor = null; historyFor = cost }) { Text("Verlauf anzeigen") }
-                    TextButton(onClick = { menuFor = null; onEdit(Editor.Saving(null, null, cost)) }) { Text("Sparziel anlegen") }
+                    if (!cost.isInstallment) TextButton(onClick = { menuFor = null; onEdit(Editor.Saving(null, null, cost)) }) { Text("Sparziel anlegen") }
                 }
             },
             confirmButton = { TextButton(onClick = { menuFor = null }) { Text("Schließen") } },
         )
     }
-    historyFor?.let { FixedCostHistoryDialog(snapshot, it) { historyFor = null } }
+    var paying by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<de.pasukistudio.elyrabudget.data.FixedCost?>(null) }
+    historyFor?.let { cost -> FixedCostHistoryDialog(snapshot, cost, onSpecialPayment = { paying = cost }) { historyFor = null } }
+    paying?.let { SpecialPaymentEditor(it, snapshot, repo) { paying = null } }
     val accentColor = MaterialTheme.colorScheme.primary
     @Composable
     fun costRow(cost: de.pasukistudio.elyrabudget.data.FixedCost) {
         val budget = snapshot.budget(cost.budgetId)
-        val next = cost.nextOpenDue(bookedDates(snapshot, cost)) // wie iOS: auch ein überfälliger, ungebuchter Termin
+        val plan = InstallmentSchedule.of(cost, snapshot.transactions)
+        val next = cost.nextOpenDue(snapshot.transactions) // wie iOS: auch ein überfälliger, ungebuchter Termin
         val tint = budget?.let { hex(it.colorHex) } ?: accentColor
         val current by androidx.compose.runtime.rememberUpdatedState(cost)
         val dismiss = androidx.compose.material3.rememberSwipeToDismissBoxState(
@@ -734,11 +742,18 @@ fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, on
                 Icon(Icons2.of(budget?.iconName ?: "calendar"), null, tint = tint, modifier = Modifier.size(28.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(cost.title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Text(cost.frequency.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(cost.schedule.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (plan != null) {
+                        Text(InstallmentText.status(plan, ::money), style = MaterialTheme.typography.bodyMedium, color = if (plan.overpaid.signum() > 0) Ios.red() else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Bar(InstallmentText.progress(plan), accentColor, height = 4.dp)
+                    } else {
+                        Text(cost.frequency.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(cost.schedule.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(money(cost.amount), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    // Abbezahlt steht der Gesamtbetrag da, bei der letzten Rate ihr Rest.
+                    val shown = if (plan == null) cost.amount else plan.upcoming.firstOrNull()?.amount ?: if (plan.isPaidOff) plan.total else cost.amount
+                    Text(money(shown), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                     if (next != null) {
                         val (line, overdue) = dueLine(next)
                         Text(line, style = MaterialTheme.typography.bodySmall, color = if (overdue) Ios.red() else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -775,7 +790,7 @@ fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, on
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text("Jährlich", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(money(monthly.multiply(BigDecimal(12))), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            Text(money(yearly), fontSize = 19.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -811,6 +826,7 @@ fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, on
         }
         if (active.isNotEmpty()) item { costSection("Aktiv", active) }
         if (paused.isNotEmpty()) item { costSection("Pausiert", paused) }
+        if (paidOff.isNotEmpty()) item { costSection("Abbezahlt", paidOff) }
     }
 }
 
@@ -964,20 +980,34 @@ fun SavingsScreen(
 internal fun historyDates(booked: Collection<LocalDate>, scheduled: Collection<LocalDate>): List<LocalDate> =
     (booked + scheduled).toSortedSet().toList().reversed()
 
-/** Alle gebuchten und geplanten Termine einer Fixkost, neueste zuerst. */
+/** Alle gebuchten und geplanten Termine einer Fixkost, neueste zuerst; bei einer Ratenzahlung mit ihrem Stand. */
 @Composable
-private fun FixedCostHistoryDialog(snapshot: Snapshot, cost: de.pasukistudio.elyrabudget.data.FixedCost, onDismiss: () -> Unit) {
+private fun FixedCostHistoryDialog(snapshot: Snapshot, cost: de.pasukistudio.elyrabudget.data.FixedCost, onSpecialPayment: () -> Unit, onDismiss: () -> Unit) {
     val today = LocalDate.now()
-    val booked = snapshot.transactions.filter { it.fixedCostId == cost.id && it.fixedCostOccurrence != null }
-        .associateBy { it.fixedCostOccurrence!! }
-    val scheduled = cost.occurrences(cost.nextDue(today.plusDays(1), booked.keys) ?: today)
-    val dates = historyDates(booked.keys, scheduled)
+    val plan = InstallmentSchedule.of(cost, snapshot.transactions)
+    val own = snapshot.transactions.filter { it.fixedCostId == cost.id }
+    val booked = own.filter { it.fixedCostOccurrence != null }.associateBy { it.fixedCostOccurrence!! }
+    // Eine Ratenzahlung hat nach der letzten Rate keinen Termin mehr.
+    val next = if (plan != null) plan.upcoming.firstOrNull { it.date > today }?.date else cost.nextDue(today.plusDays(1), booked.keys)
+    val scheduled = cost.plannedPayments(next ?: today, snapshot.transactions)
+    val dates = historyDates(booked.keys, scheduled.map { it.date })
+    val special = if (plan == null) emptyList() else own.filter { it.fixedCostOccurrence == null }.sortedByDescending { it.date }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(cost.title) },
         text = {
-            if (dates.isEmpty()) Text("Für diese Fixkosten wurden noch keine Buchungen oder geplanten Termine gefunden.")
+            if (dates.isEmpty() && plan == null) Text("Für diese Fixkosten wurden noch keine Buchungen oder geplanten Termine gefunden.")
             else Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                if (plan != null) InstallmentSummary(cost, plan, onSpecialPayment)
+                if (special.isNotEmpty()) {
+                    Text("Sonderzahlungen", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    special.forEach { payment ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                            Text(day(payment.date), Modifier.weight(1f))
+                            Text(money(payment.amount))
+                        }
+                    }
+                }
                 dates.forEach { date ->
                     val tx = booked[date]
                     val status = when {
@@ -990,7 +1020,7 @@ private fun FixedCostHistoryDialog(snapshot: Snapshot, cost: de.pasukistudio.ely
                             Text(day(date), fontWeight = FontWeight.SemiBold)
                             Text(status, style = MaterialTheme.typography.bodySmall, color = if (tx != null) Ios.green() else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Text(money(tx?.amount ?: cost.amount), color = if (tx == null) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified)
+                        Text(money(tx?.amount ?: scheduled.firstOrNull { it.date == date }?.amount ?: cost.amount), color = if (tx == null) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified)
                     }
                 }
             }

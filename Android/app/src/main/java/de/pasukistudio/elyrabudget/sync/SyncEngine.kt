@@ -3,6 +3,7 @@ package de.pasukistudio.elyrabudget.sync
 import de.pasukistudio.elyrabudget.data.F
 import de.pasukistudio.elyrabudget.data.Row
 import de.pasukistudio.elyrabudget.data.RowStore
+import de.pasukistudio.elyrabudget.data.Skipped
 import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.bool
 import de.pasukistudio.elyrabudget.data.id
@@ -68,6 +69,15 @@ class SyncEngine(
                 known = null
             }
             var fetched = false
+            // Was seit dem Wechsel geändert wurde, lässt sich vom Rest unterscheiden.
+            val restarting = before?.switched?.takeIf { isLocal }?.let { switched ->
+                SyncState.HouseholdState(
+                    fingerprints = switched.toMutableMap(),
+                    receipts = before.switchedReceipts.orEmpty().toMutableMap(),
+                    versions = before.versions.toMutableMap(),
+                    unsendable = before.unsendable.toMutableSet(),
+                )
+            }
             // Nur auf dem Server und schon einmal abgeglichen, lokal weg: bewusst
             // nicht wiederherstellen, ganze Bereiche löscht der Abgleich nie.
             if (!isLocal && known != null) continue
@@ -80,7 +90,8 @@ class SyncEngine(
                     // Erster Kontakt: erst die Zeilen des Servers holen, damit ein
                     // veralteter lokaler Stand sie nicht überschreibt.
                     if (id in remote) {
-                        pull(id, report)
+                        restarting?.let { state.households[id] = it }
+                        pull(id, report, afterSwitch = restarting != null)
                         fetched = true
                     }
                     push(id, id in remote, report)
@@ -170,6 +181,17 @@ class SyncEngine(
 
     // MARK: - Hochladen
 
+    /**
+     * Wann ein ohne Datum archiviertes Budget spätestens noch in Gebrauch war: seine letzte Buchung, sonst
+     * seine Anlagezeit. Fehlt beides, ein Datum vor allem anderen; so zählt es wie bisher nur in Monaten
+     * mit Buchungen.
+     */
+    private fun archiveStandIn(budget: Row, transactions: Collection<Row>): Instant {
+        val lastBooking = transactions.filter { it.str("budget_id") == budget.id() }
+            .mapNotNull { F.instant(it.str("booked_at")) }.maxOrNull()
+        return (lastBooking ?: F.instant(budget.str("created_at")) ?: Instant.EPOCH).coerceAtMost(now())
+    }
+
     private fun rowsOf(household: String): Map<Table, Map<String, Row>> =
         Table.entries.associateWith { table ->
             if (table == Table.HOUSEHOLDS) {
@@ -221,9 +243,24 @@ class SyncEngine(
             if (table.keepsCreationLocal) outgoing.values.forEach { it.remove("created_at") }
             // Das Archivdatum geht nur mit, wenn es eines gibt, damit ein Gerät ohne Datum es nie leert.
             // Beim Wiederherstellen leert es der Server selbst.
+            // Ausnahme: Ein Budget, das der Server noch nicht kennt und das ohne Datum archiviert wurde (vor dem
+            // Update), bekäme dort „jetzt“ und zählte in allen Monaten bis heute. Es geht mit einem Ersatz hoch.
             if (table == Table.BUDGETS) {
+                for ((rowKey, row) in outgoing) {
+                    val archived = row.bool("is_archived") == true
+                    if (archived && row.str(ARCHIVE_DATE) != null) continue
+                    if (archived && known.fingerprints["${table.raw}/$rowKey"] == null) {
+                        row[ARCHIVE_DATE] = F.timestamp(archiveStandIn(changed.getValue(rowKey), current[Table.TRANSACTIONS].orEmpty().values))
+                    } else {
+                        row.remove(ARCHIVE_DATE)
+                    }
+                }
+            }
+            // Ein Sparziel kann auf dem Server nur auf eine Fixkoste zeigen, nicht auf eine Ratenzahlung.
+            if (table == Table.SAVINGS_GOALS) {
                 outgoing.values.forEach { row ->
-                    if (row.bool("is_archived") != true || row.str(ARCHIVE_DATE) == null) row.remove(ARCHIVE_DATE)
+                    val cost = row.str("fixed_cost_id")
+                    if (cost != null && current[Table.INSTALLMENT_PLANS]?.containsKey(cost.lowercase()) == true) row["fixed_cost_id"] = JsonNull
                 }
             }
             // Die Wahl der Person (Reihenfolge, Archiv) geht über user_area_prefs, nicht mit dem Bereich.
@@ -357,14 +394,17 @@ class SyncEngine(
 
     // MARK: - Herunterladen
 
-    private suspend fun pull(household: String, report: SyncReport) {
+    private suspend fun pull(household: String, report: SyncReport, afterSwitch: Boolean = false) {
         val known = state.households.getOrPut(household) { SyncState.HouseholdState() }
         val upTo = backend.sequence(household)
         val lacksArchiveDates = !known.hasArchiveDates
-        if (upTo <= known.cursor && !lacksArchiveDates) return
+        // Wer vor den Ratenzahlungen abgeglichen hat, steht mit dem Zähler schon hinter deren Zeilen.
+        val lacksPlans = !known.hasPlans
+        if (upTo <= known.cursor && !lacksArchiveDates && !lacksPlans) return
 
         val incoming = Table.entries.associateWith {
-            backend.rows(it, household, if (it == Table.BUDGETS && lacksArchiveDates) 0 else known.cursor, upTo)
+            val fromStart = (it == Table.BUDGETS && lacksArchiveDates) || (it == Table.INSTALLMENT_PLANS && lacksPlans)
+            backend.rows(it, household, if (fromStart) 0 else known.cursor, upTo)
         }
 
         // Lokal geänderte oder gelöschte Zeilen überschreibt der Abgleich nicht, der
@@ -373,8 +413,20 @@ class SyncEngine(
             val before = rowsOf(household)
             fun hasLocalChange(table: Table, row: Row): Boolean {
                 val synced = known.fingerprints["${table.raw}/${row.id()}"] ?: return false
+                val key = "${table.raw}/${row.id()}"
                 val local = before[table]?.get(row.id()) ?: return true
-                return fingerprint(local) != synced
+                if (fingerprint(local) == synced) return false
+                // Gleich nach einem Wechsel hat noch kein Upload gefragt, ob jemand anderes die Zeile
+                // inzwischen geändert hat; dann gilt dessen Stand.
+                if (afterSwitch) {
+                    if (!isUnchanged(row, known.versions[key])) {
+                        report.supersededLocally++
+                        return false
+                    }
+                    // Jetzt datiert: Scheitert der Upload, gewinnt eine spätere Änderung anderer trotzdem.
+                    known.changedAt.putIfAbsent(key, now().toEpochMilli())
+                }
+                return true
             }
             for (table in Table.entries) {
                 for (row in incoming.getValue(table)) {
@@ -405,6 +457,15 @@ class SyncEngine(
                     }
                 }
             }
+            // Automatisch gebuchte Raten, die ein anderes Gerät gelöscht hat. Eine App ohne Ratenzahlung merkt
+            // dabei keinen übersprungenen Termin.
+            val deletedRates = incoming.getValue(Table.TRANSACTIONS).filter { it.isDeleted() }.mapNotNull { gone ->
+                val local = before[Table.TRANSACTIONS]?.get(gone.id()) ?: return@mapNotNull null
+                if (local.bool("fixed_cost_booking_automatic") != true) return@mapNotNull null
+                val plan = local.str("fixed_cost_id")?.lowercase() ?: return@mapNotNull null
+                val day = F.date(local.str("fixed_cost_occurrence_date")) ?: return@mapNotNull null
+                plan to day
+            }
             for (table in Table.entries.reversed()) {
                 for (row in incoming.getValue(table)) {
                     if (!row.isDeleted()) continue
@@ -416,10 +477,19 @@ class SyncEngine(
                     if (table == Table.TRANSACTIONS) known.receipts.remove(row.id())
                 }
             }
+            // Nach den Fingerabdrücken, damit der nächste Upload die geänderte Ratenzahlung schickt.
+            for ((id, day) in deletedRates) {
+                val plan = store.get(Table.INSTALLMENT_PLANS, id) ?: continue
+                val skipped = plan.str("skipped_occurrences").orEmpty()
+                if (!Skipped.contains(skipped, day)) {
+                    store.put(Table.INSTALLMENT_PLANS, plan + ("skipped_occurrences" to F.s(Skipped.adding(skipped, day))))
+                }
+            }
         }
         report.received += incoming.values.sumOf { it.size }
         // Ohne die Spalte auf dem Server beim nächsten Mal wieder fragen.
         known.hasArchiveDates = incoming.getValue(Table.BUDGETS).all { it.containsKey(ARCHIVE_DATE) }
+        known.hasPlans = true
         known.cursor = upTo
         saveState(state)
     }
@@ -635,6 +705,13 @@ class SyncEngine(
             // Derselbe Zeitpunkt in anderer Schreibweise ist keine Änderung.
             if (F.instant(base) == serverDate) return false
             return serverDate.isAfter(changedAt)
+        }
+
+        /** Ob die Zeile auf dem Server noch die Fassung ist, die dieses Gerät zuletzt gesehen hat. */
+        private fun isUnchanged(row: Row, version: String?): Boolean {
+            val current = row.str("updated_at")
+            if (version == null || current == null) return false
+            return version == current || F.instant(version)?.let { it == F.instant(current) } == true
         }
 
         fun now(): JsonElement = F.timestamp(Instant.now())

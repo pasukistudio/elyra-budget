@@ -188,7 +188,18 @@ final class FakeSyncServer: SyncBackend {
         if let existing = merged.string(table.householdColumn), !mayWrite(existing) { throw RowLevelSecurity() }
         if !mayWrite(household) { throw RowLevelSecurity() }
         let deleted = merged["deleted_at"]
+        let old = tables[table]?[id]
         merged.merge(row) { _, new in new }
+        // As the trigger `stamp_budget_archive` does.
+        if table == .budgets && !lacksArchiveDates {
+            if merged.bool("is_archived") != true {
+                if merged["archived_at"] != nil { merged["archived_at"] = .null }
+            } else if old == nil {
+                if merged.string("archived_at") == nil { merged["archived_at"] = SyncFormat.timestamp(time) }
+            } else if old?.bool("is_archived") != true && merged["archived_at"] == old?["archived_at"] {
+                merged["archived_at"] = SyncFormat.timestamp(time)
+            }
+        }
         if roundsAmounts {
             for (key, value) in merged {
                 guard case .number(var number) = value else { continue }

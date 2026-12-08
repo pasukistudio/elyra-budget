@@ -15,6 +15,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
+import de.pasukistudio.elyrabudget.data.TransactionType
 import java.time.YearMonth
 import java.time.ZoneId
 
@@ -117,6 +119,59 @@ class ArchiveDateTest {
         assertTrue(snapshot.countsTowardsLimit(budget, YearMonth.of(2026, 2), zone))
         assertTrue(snapshot.countsTowardsLimit(budget, YearMonth.of(2026, 4), zone))
         assertFalse(snapshot.countsTowardsLimit(budget, YearMonth.of(2026, 5), zone))
+    }
+
+    /** Archiviert, bevor es das Datum gab. */
+    private fun Device.archivedWithoutDate(createdAt: String?): String {
+        val id = addBudget()
+        repo.archiveBudget(id, true)
+        val row = store.all(Table.BUDGETS).single()
+        store.put(Table.BUDGETS, row - "archived_at" + ("created_at" to F.s(createdAt)))
+        return id
+    }
+
+    private fun Device.book(budget: String, day: LocalDate) = repo.saveTransaction(
+        null, repo.snapshot().households.single().id, budget, "Einkauf", BigDecimal("2"), day, "", TransactionType.EXPENSE,
+    )
+
+    /** Sonst setzte der Server „jetzt“ ein, und das Budget zählte in allen Monaten bis heute. */
+    @Test
+    fun aNewRowWithoutADateGoesUpWithItsLastBooking() = runTest {
+        val server = FakeServer()
+        val phone = Device(server, "anna")
+        val budget = phone.archivedWithoutDate("2025-01-10T08:00:00Z")
+        phone.book(budget, LocalDate.of(2025, 3, 4))
+        phone.book(budget, LocalDate.of(2025, 2, 1))
+
+        phone.sync()
+
+        assertEquals(LocalDate.of(2025, 3, 4), server.date()!!.atZone(zone).toLocalDate())
+        assertEquals(server.date(), phone.date())
+    }
+
+    @Test
+    fun withoutBookingsTheCreationTimeStandsIn() = runTest {
+        val server = FakeServer()
+        val phone = Device(server, "anna")
+        phone.archivedWithoutDate("2025-01-10T08:00:00Z")
+
+        phone.sync()
+
+        assertEquals(Instant.parse("2025-01-10T08:00:00Z"), server.date())
+    }
+
+    /** Ohne jeden Anhaltspunkt zählt es wie bisher nur in Monaten mit Buchungen. */
+    @Test
+    fun withNothingToGoByItCountsInNoMonthOfItsOwn() = runTest {
+        val server = FakeServer()
+        val phone = Device(server, "anna")
+        phone.archivedWithoutDate(null)
+
+        phone.sync()
+
+        assertEquals(Instant.EPOCH, server.date())
+        val snapshot = phone.repo.snapshot()
+        assertFalse(snapshot.countsTowardsLimit(snapshot.budgets.single(), YearMonth.of(2026, 1), zone))
     }
 
     @Test

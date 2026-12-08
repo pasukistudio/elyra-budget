@@ -8,7 +8,7 @@ data class AreaContents(val transactions: Int, val budgets: Int, val fixedCosts:
 fun Repository.contentsOf(household: String): AreaContents = AreaContents(
     transactions = store.all(Table.TRANSACTIONS, household).size,
     budgets = store.all(Table.BUDGETS, household).size,
-    fixedCosts = store.all(Table.FIXED_COSTS, household).size,
+    fixedCosts = store.all(Table.FIXED_COSTS, household).size + store.all(Table.INSTALLMENT_PLANS, household).size,
     goals = store.all(Table.SAVINGS_GOALS, household).size,
 )
 

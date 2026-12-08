@@ -203,6 +203,10 @@ struct SyncMapping {
         try first(FetchDescriptor<SavingsContribution>(predicate: #Predicate { $0.id == id }))
     }
 
+    func lastChange(ofBudget rowKey: String) throws -> Date? {
+        try budget(UUID(uuidString: rowKey))?.updatedAt
+    }
+
     /// The bytes to upload for a transaction's receipt.
     func receiptData(rowKey: String) throws -> Data? {
         guard let id = UUID(uuidString: rowKey), let item = try transaction(id) else { return nil }
