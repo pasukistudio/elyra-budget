@@ -62,6 +62,10 @@ import androidx.compose.ui.window.DialogProperties
 import de.pasukistudio.elyrabudget.data.Budget
 import de.pasukistudio.elyrabudget.data.FixedCost
 import de.pasukistudio.elyrabudget.data.Frequency
+import de.pasukistudio.elyrabudget.data.InstallmentText
+import de.pasukistudio.elyrabudget.data.InstallmentSchedule
+import de.pasukistudio.elyrabudget.data.InstallmentForm
+import de.pasukistudio.elyrabudget.data.Installment
 import de.pasukistudio.elyrabudget.data.Goal
 import de.pasukistudio.elyrabudget.data.Household
 import de.pasukistudio.elyrabudget.data.Repository
@@ -387,7 +391,14 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
     val existing = editor.existing
     var household by remember { mutableStateOf(existing?.householdId ?: editor.household ?: activeHouseholds(snapshot).first().id) }
     var title by remember { mutableStateOf(existing?.title.orEmpty()) }
-    var amount by remember { mutableStateOf(existing?.amount?.let(::amountText).orEmpty()) }
+    // Bei einer Ratenzahlung ist das Betragsfeld oben der Gesamtbetrag, die Rate steht im Ratenplan.
+    var amount by remember { mutableStateOf((existing?.installmentTotal ?: existing?.amount)?.let(::amountText).orEmpty()) }
+    // Beim Anlegen gewählt, danach nicht mehr umschaltbar.
+    var isPlan by remember { mutableStateOf(existing?.isInstallment ?: false) }
+    var mode by remember { mutableStateOf(InstallmentForm.Mode.RATE) }
+    var rateText by remember { mutableStateOf(existing?.takeIf { it.isInstallment }?.amount?.let(::amountText).orEmpty()) }
+    var countText by remember { mutableStateOf("") }
+    var paidText by remember { mutableStateOf(existing?.paidBeforeCount?.takeIf { it > 0 }?.toString().orEmpty()) }
     var frequency by remember { mutableStateOf(existing?.frequency ?: Frequency.MONTHLY) }
     var schedule by remember { mutableStateOf(existing?.schedule ?: Schedule.FIXED_DAY) }
     var anchor by remember { mutableStateOf(existing?.anchorDate ?: LocalDate.now()) }
@@ -402,18 +413,47 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
     var savingCost by remember { mutableStateOf(false) }
     val value = parseAmount(amount)
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    val today = LocalDate.now()
+    val form = InstallmentForm(
+        total = value, mode = mode, rateInput = parseAmount(rateText), countInput = countText.toIntOrNull(),
+        paidBeforeCount = paidText.toIntOrNull() ?: 0,
+        storedPaidBefore = existing?.takeIf { it.isInstallment }?.let { it.paidBeforeCount to it.paidBeforeAmount },
+    )
+    // Frühere Raten gelten als bezahlt und werden nicht nachgebucht.
+    val start = if (isPlan && existing == null) maxOf(anchor, today) else anchor
+    val installment = if (isPlan && form.isComplete) Installment(value!!, form.paidBeforeAmount, form.paidBeforeCount) else null
+    // Der Plan, wie er nach dem Speichern stünde, bevor etwas gebucht ist.
+    val enteredPlan = installment?.let {
+        val rate = form.rate!!
+        val cost = FixedCost(
+            id = existing?.id ?: "vorschau", householdId = household, budgetId = budgetId, title = title, amount = rate,
+            frequency = Frequency.MONTHLY, schedule = schedule, anchorDate = start,
+            effectiveDate = repo.effectiveDate(
+                existing, household, budgetId, rate, Frequency.MONTHLY, schedule, start, automatic, reminder, paused,
+                pauseUntil.takeIf { paused }, it,
+            ),
+            dayOfMonth = start.dayOfMonth, automatic = automatic, isPaused = paused, pauseUntil = pauseUntil.takeIf { paused },
+            note = note, skipped = existing?.skipped.orEmpty(), installmentTotal = it.total,
+            paidBeforeAmount = it.paidBeforeAmount, paidBeforeCount = it.paidBeforeCount,
+        )
+        InstallmentSchedule.of(cost, snapshot.transactions)
+    }
     goalEditor?.let { GoalEditor(it, snapshot, repo) { goalEditor = null } }
     EditorPage(
-        title = "Fixkosten",
+        title = if (isPlan) "Raten" else "Fixkosten",
         onClose = onClose,
-        saveEnabled = title.isNotBlank() && value != null && value.signum() > 0,
+        saveEnabled = title.isNotBlank() && value != null && value.signum() > 0 && (!isPlan || form.isComplete),
         onSave = {
             // Ein automatischer Eintrag bucht beim Speichern fällige Termine; das gehört nicht auf den UI-Thread.
             if (!savingCost) {
                 savingCost = true
                 costScope.launch {
                     withContext(Dispatchers.IO) {
-                        repo.saveFixedCost(existing, household, budgetId, title, value!!, frequency, schedule, anchor, automatic, note, reminder, paused, pauseUntil, bookDue = true)
+                        repo.saveFixedCost(
+                            existing, household, budgetId, title, if (isPlan) form.rate!! else value!!,
+                            if (isPlan) Frequency.MONTHLY else frequency, schedule, start, automatic, note, reminder, paused, pauseUntil,
+                            bookDue = true, installment = installment,
+                        )
                     }
                     onClose()
                 }
@@ -424,9 +464,11 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
         deleteTitle = "Fixkosten löschen",
         deleteText = fixedCostDeletionText(existing?.title.orEmpty()),
     ) {
+        if (existing == null) Segmented(listOf(false to "Dauerhaft", true to "Ratenzahlung"), isPlan, { isPlan = it })
         FormSection("Grunddaten") {
             FormTextField(title, { title = it }, "Bezeichnung", autoCorrect = false)
             FormDivider()
+            if (isPlan) Text("Gesamtbetrag", Modifier.fillMaxWidth().padding(top = 12.dp), style = MaterialTheme.typography.bodySmall, color = grey, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             BigAmount(amount) { amount = it }
         }
         FormSection("Budgetbereich", footer = if (existing != null && activeHouseholds(snapshot).size > 1) "Der Bereich lässt sich nur beim Anlegen wählen." else null) {
@@ -434,14 +476,27 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
                 AreaRow(activeHouseholds(snapshot), household, locked = existing != null) { household = it; budgetId = null }
             }
         }
+        if (isPlan) {
+            InstallmentSection(
+                form = form, rateText = rateText, countText = countText, paidText = paidText, offersCount = existing == null,
+                preview = enteredPlan?.let { InstallmentText.preview(it, ::money, ::day) },
+                notice = enteredPlan?.let { InstallmentText.dueNotice(it, automatic, existing == null, ::money) },
+                state = enteredPlan.takeIf { existing != null },
+                onMode = { mode = it }, onRate = { rateText = it }, onCount = { countText = it }, onPaid = { paidText = it },
+            )
+        }
         FormSection("Intervall") {
-            FormRow("Häufigkeit") { MenuFormValue(Frequency.entries.map { it to it.title }, frequency) { frequency = it } }
-            if (frequency.months != null) {
+            // Ratenzahlungen sind monatlich.
+            if (!isPlan) {
+                FormRow("Häufigkeit") { MenuFormValue(Frequency.entries.map { it to it.title }, frequency) { frequency = it } }
                 FormDivider()
-                FormRow("Abbuchung") { MenuFormValue(Schedule.entries.map { it to it.title }, schedule) { schedule = it } }
             }
-            FormDivider()
-            FormRow("Startdatum") { DatePill(anchor) { anchor = it } }
+            if (isPlan || frequency.months != null) {
+                FormRow("Abbuchung") { MenuFormValue(Schedule.entries.map { it to it.title }, schedule) { schedule = it } }
+                FormDivider()
+            }
+            if (isPlan && existing == null) FormRow("Nächste Rate am") { DatePill(start, earliest = today) { anchor = it } }
+            else FormRow("Startdatum") { DatePill(anchor) { anchor = it } }
         }
         val budgets = snapshot.budgets.filter { it.householdId == household && !it.isArchived }
         FormSection("Zuordnung") {
@@ -459,7 +514,7 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
             FormDivider()
             FormTextField(note, { note = it }, "Notiz (optional)", singleLine = false)
         }
-        if (existing != null) {
+        if (existing != null && !isPlan) {
             val linked = snapshot.goals.firstOrNull { it.fixedCostId == existing.id && !it.isArchived }
             FormSection("Sparen", footer = if (linked == null) "Aus dieser Fixkostenposition wird ein vorausgefülltes Sparziel erstellt." else null) {
                 SettingsAction(Icons2.of("banknote"), if (linked != null) "Sparziel bearbeiten" else "Sparziel anlegen") {
@@ -468,11 +523,11 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
             }
         }
         FormSection("Pause") {
-            FormRow("Fixkosten pausieren") { Switch(checked = paused, onCheckedChange = { paused = it }) }
+            FormRow(if (isPlan) "Ratenzahlung pausieren" else "Fixkosten pausieren") { Switch(checked = paused, onCheckedChange = { paused = it }) }
             if (paused) {
                 FormDivider()
                 FormRow("Pausiert bis") { DatePill(pauseUntil) { pauseUntil = it } }
-                Text("Nach diesem Datum wird die Fixkostenbuchung wieder fällig.", Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
+                Text(if (isPlan) "Nach diesem Datum werden die Raten wieder fällig. Das Ende rückt nach hinten." else "Nach diesem Datum wird die Fixkostenbuchung wieder fällig.", Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
             }
         }
     }
@@ -562,7 +617,8 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
     var note by remember { mutableStateOf(existing?.note.orEmpty()) }
     var fixedCostId by remember { mutableStateOf(existing?.fixedCostId ?: fixed?.id) }
     var prefillFrom by remember { mutableStateOf<FixedCost?>(null) }
-    val availableFixed = snapshot.fixedCosts.filter { cost ->
+    // Ein Sparziel kann nicht auf eine Ratenzahlung zeigen.
+    val availableFixed = snapshot.fixedCosts.filter { !it.isInstallment }.filter { cost ->
         cost.id == fixedCostId || (
             cost.householdId == household &&
                 snapshot.goals.none { it.fixedCostId == cost.id && it.id != existing?.id && !it.isArchived }
