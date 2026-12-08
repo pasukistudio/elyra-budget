@@ -197,7 +197,8 @@ final class SyncCoordinator {
                     backend: SupabaseSyncBackend(),
                     loadState: store.load,
                     saveState: store.save,
-                    account: user
+                    account: user,
+                    otherStates: { AccountTakeover.otherAccountStates(besides: user) }
                 ).sync()
                 lastSuccess = .now
                 lastRunSucceeded = true

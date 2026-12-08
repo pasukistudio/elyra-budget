@@ -167,6 +167,8 @@ struct SyncEngine {
     /// The signed-in account and where copies made for accounts are noted.
     var account: UUID?
     var origins: CopyOrigins = .standard
+    /// The sync memory of the other accounts this device has synced with.
+    var otherStates: () -> [SyncState] = { [] }
 
     private var mapping: SyncMapping { SyncMapping(context: context) }
 
@@ -208,6 +210,7 @@ struct SyncEngine {
             try await adoptAccountPersonal(remote: remote)
         }
         let local = try mapping.groups().map(\.id)
+        let others = otherStates()
         // A household that is only local is new; one only remote is for a new
         // device. One that vanished locally is deliberately left alone: whole
         // areas are never deleted by the sync.
@@ -228,16 +231,15 @@ struct SyncEngine {
                 continue
             }
             do {
-                if state.households[key] == nil {
-                    // First contact: take the server's rows first, so a stale
-                    // local copy cannot overwrite them.
-                    if remote.contains(id) {
-                        try await pull(id, state: &state, report: &report)
-                    }
-                    try await push(id, existsRemotely: remote.contains(id), state: &state, report: &report)
-                } else {
-                    try await push(id, existsRemotely: true, state: &state, report: &report)
+                // First contact: take the server's rows first, so a stale
+                // local copy cannot overwrite them.
+                if state.households[key] == nil && remote.contains(id) {
+                    try await pull(id, state: &state, report: &report)
                 }
+                if remote.contains(id) {
+                    try await renewForeignIDs(in: id, remote: remote, others: others, state: &state)
+                }
+                try await push(id, existsRemotely: remote.contains(id), state: &state, report: &report)
                 try await pull(id, state: &state, report: &report)
             } catch let error as CancellationError {
                 throw error

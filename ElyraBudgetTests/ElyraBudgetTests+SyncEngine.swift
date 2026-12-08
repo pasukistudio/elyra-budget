@@ -138,7 +138,10 @@ final class FakeSyncServer: SyncBackend {
     func versions(of ids: [String], in table: SyncTable) async throws -> [String: String] {
         var result: [String: String] = [:]
         for id in ids {
-            if let version = tables[table]?[id]?.string("updated_at") { result[id] = version }
+            // Row level security: rows of other areas are not seen.
+            guard let row = tables[table]?[id], mayWrite(row.string(table.householdColumn) ?? ""),
+                  let version = row.string("updated_at") else { continue }
+            result[id] = version
         }
         return result
     }
@@ -213,6 +216,8 @@ final class FakeDevice {
     /// Only set by tests of switching accounts.
     var account: UUID?
     var origins = CopyOrigins.standard
+    /// The memory of other accounts this device synced with.
+    var otherStates: [SyncState] = []
     /// What this device's clock says; by default a moment after the server's.
     var clockOverride: Date?
     var clock: Date {
@@ -243,7 +248,8 @@ final class FakeDevice {
             saveState: { self.state = $0 },
             now: { self.clock },
             account: account,
-            origins: origins
+            origins: origins,
+            otherStates: { self.otherStates }
         ).sync()
     }
 
