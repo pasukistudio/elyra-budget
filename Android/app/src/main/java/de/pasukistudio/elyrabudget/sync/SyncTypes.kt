@@ -84,6 +84,8 @@ data class SyncState(
          * Stand bleibt bis dahin liegen: Scheitert der Abgleich, weiß das Gerät weiter, wem der Bereich gehört.
          */
         var pullFirst: Boolean = false,
+        /** Die Archivdaten der Budgets sind einmal von vorn geholt; vorher stand der Zähler schon dahinter. */
+        var hasArchiveDates: Boolean = false,
         /** Die Person hat bestätigt, dass bis zu so viele Löschungen auf einmal zum Server dürfen; der nächste Upload verbraucht es. */
         var allowedDeletions: Int? = null,
     )
