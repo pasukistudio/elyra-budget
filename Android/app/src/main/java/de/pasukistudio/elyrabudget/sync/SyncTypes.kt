@@ -7,6 +7,8 @@ import kotlinx.serialization.Serializable
 /** Was der Abgleich von einem Server braucht. */
 interface SyncBackend {
     suspend fun householdIds(): List<String>
+    /** Bereiche des Kontos mit weiteren Mitgliedern. */
+    suspend fun sharedHouseholds(): Set<String> = emptySet()
     suspend fun sequence(household: String): Long
     suspend fun rows(table: Table, household: String, after: Long, upTo: Long): List<Row>
     suspend fun createHousehold(row: Row)
@@ -77,6 +79,11 @@ data class SyncState(
         val changedAt: MutableMap<String, Long> = mutableMapOf(),
         /** Auf diesem Gerät behalten, aber nicht mehr abgleichen, bis der Server den Bereich wieder nennt. */
         var detached: Boolean = false,
+        /**
+         * Der nächste Abgleich holt den Bereich erst wie beim ersten Kontakt (Server vor Gerät). Der übrige
+         * Stand bleibt bis dahin liegen: Scheitert der Abgleich, weiß das Gerät weiter, wem der Bereich gehört.
+         */
+        var pullFirst: Boolean = false,
         /** Die Person hat bestätigt, dass bis zu so viele Löschungen auf einmal zum Server dürfen; der nächste Upload verbraucht es. */
         var allowedDeletions: Int? = null,
     )

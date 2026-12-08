@@ -10,14 +10,17 @@ final class AppNotificationPresenter: NSObject, UNUserNotificationCenterDelegate
     /// How a notification is shown while the app is open.
     nonisolated static let foregroundOptions: UNNotificationPresentationOptions = [.banner, .list, .sound]
 
-    nonisolated func userNotificationCenter(
+    // Both methods stay on the main actor: Swift calls the system's completion
+    // handler where the method ran, and UIKit aborts the app off the main thread.
+
+    func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
         Self.foregroundOptions
     }
 
-    nonisolated func userNotificationCenter(
+    func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {

@@ -27,6 +27,7 @@ enum class Table(val raw: String, val columns: List<String>) {
             "id", "name", "icon_name", "icon_color_hex", "sort_order", "is_archived",
             "standard_monthly_budget", "green_budget_threshold", "orange_budget_threshold",
             "round_up_enabled", "round_up_reserve_id",
+            "created_at",
         ),
     ),
     BUDGETS(
@@ -34,6 +35,7 @@ enum class Table(val raw: String, val columns: List<String>) {
         listOf(
             "id", "household_id", "name", "icon_name", "icon_color_hex", "spending_limit",
             "includes_fixed_costs", "sort_order", "is_archived",
+            "created_at",
         ),
     ),
     FIXED_COSTS(
@@ -53,6 +55,7 @@ enum class Table(val raw: String, val columns: List<String>) {
             "target_date", "contribution_amount", "frequency", "schedule", "anchor_date",
             "day_of_month", "automatic_booking", "note", "icon_name", "icon_color_hex",
             "sort_order", "is_archived", "skipped_occurrences",
+            "created_at",
         ),
     ),
     TRANSACTIONS(
@@ -78,6 +81,12 @@ enum class Table(val raw: String, val columns: List<String>) {
         "monthly_allocations",
         listOf("id", "household_id", "month", "amount"),
     );
+
+    /**
+     * Bei Bereichen, Budgets und Sparzielen bleibt `created_at` wie auf iOS Sache des Geräts (für die
+     * Sicherung): Der Abgleich schickt es nicht und überschreibt einen vorhandenen Wert nicht.
+     */
+    val keepsCreationLocal: Boolean get() = this == HOUSEHOLDS || this == BUDGETS || this == SAVINGS_GOALS
 
     /** Spalte, die den Haushalt einer Zeile nennt. */
     val householdColumn: String get() = if (this == HOUSEHOLDS) "id" else "household_id"
