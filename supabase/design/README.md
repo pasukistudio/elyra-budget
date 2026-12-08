@@ -39,6 +39,11 @@
   erfüllt.
 - `check-access.sql` wurde danach in Fall 10 angepasst und seither nicht erneut
   ausgeführt.
+- Entwurf vom 08.12.2026, noch nicht ausgeführt: Pro-Status auf dem Server,
+  Schritt 1 Schattenphase (`pro-pruefung.sql`, `check-pro-pruefung.sql`, 28
+  Prüffälle; lokal mit PGlite erfüllt). Ändert keine Zugriffsregel. Die
+  Scharfschaltung (`pro-pruefung-scharf.sql`, `check-pro-pruefung-scharf.sql`)
+  ist vorbereitet und **noch nicht auszuführen**. Siehe `pro-pruefung.md`.
 - Die App verbindet sich noch nicht mit diesem Projekt.
 
 ## Entscheidungen

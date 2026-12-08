@@ -1,7 +1,21 @@
 # Pro-Status auf dem Server prüfen (Entwurf)
 
-Stand 03.12.2026. Nur ein Entwurf: nichts davon ist gebaut, ausgeführt oder bei
-Apple oder Supabase eingerichtet.
+Stand 03.12.2026, nachgeführt am 08.12.2026. Nichts davon ist ausgeführt oder
+bei Apple oder Supabase eingerichtet.
+
+**Schritt 1 (Datenbank, Schattenphase) liegt seit dem 08.12.2026 als SQL vor**,
+noch nicht ausgeführt:
+
+| Datei | Inhalt |
+|---|---|
+| `pro-pruefung.sql` | Tabellen, "Pro bis", `household_sharing` mit Neuberechnung bei Ereignissen und jede Nacht, `sharing_status`, Tester-Liste. Keine Regeländerung, `enforce = false`. Wiederholbar. |
+| `check-pro-pruefung.sql` | 28 Prüffälle, bricht absichtlich ab |
+| `pro-pruefung-scharf.sql` | **Noch nicht ausführen.** Regeln, Einladungsregel, Zählerstand in der Pause, Rückweg |
+| `check-pro-pruefung-scharf.sql` | 14 Prüffälle für die Scharfschaltung, erst nach deren Teil A sinnvoll |
+
+Was beim Bauen vom Entwurf abweicht oder dazukam, steht unten unter
+"Nachgeführt am 08.12.2026"; die Abschnitte dazwischen sind an diesen Stellen
+angepasst.
 
 Ziel: Die Regel aus `PRO-KONZEPT.md` wirksam machen, nämlich "7 Tage Kulanz,
 dann pausiert das Teilen; jedes Mitglied darf zahlen; nichts wird gelöscht".
@@ -23,8 +37,10 @@ Regel schon, bekommt aber kein Datum vom Server.
    abgelaufen sind. Er fängt verpasste Meldungen ab.
 3. **Durchgesetzt wird in der Datenbank**, nicht in der App: Eine Tabelle
    `private.household_sharing` speichert je geteiltem Bereich, bis wann er offen
-   ist (`open_until`). Die Zugriffsregeln (RLS) der sieben Datentabellen prüfen
-   das. Kein Dauerauftrag nötig, weil ein absolutes Datum gespeichert wird.
+   ist (`open_until`). Die Zugriffsregeln (RLS) der sieben Datentabellen
+   (Stand 08.12.: `monthly_allocations`, `budgets`, `fixed_costs`,
+   `savings_goals`, `savings_contributions`, `transactions`,
+   `installment_plans`) prüfen das. Kein Dauerauftrag nötig, weil ein absolutes Datum gespeichert wird.
 4. **Erst beobachten, dann sperren:** Phase "Schatten" (Status wird berechnet und
    angezeigt, aber nichts gesperrt), danach ein Schalter in der Datenbank.
 5. Pause sperrt nur das Abgleichen mit **anderen Personen**; Daten bleiben
@@ -74,6 +90,10 @@ Projekt.
   lokal. Der Server ist nur für Teilen wichtig.
 
 ## Tabellen
+
+Ursprünglicher Entwurf; die gebaute Fassung in `pro-pruefung.sql` weicht in
+Kleinigkeiten ab (siehe "Nachgeführt am 08.12.2026"): `grace` statt
+`grace_days`, Tabelle `pro_testers`, zusätzliche Spalten.
 
 ```sql
 -- Ein Eintrag je Kauf (Abo oder Lifetime), unabhängig vom Konto.
@@ -194,18 +214,28 @@ language sql stable security definer set search_path = '' as $$
 $$;
 ```
 
-Die Richtlinie `members only` der sieben Datentabellen wird um
+Die Richtlinie `members only` der sieben Datentabellen (`monthly_allocations`,
+`budgets`, `fixed_costs`, `savings_goals`, `savings_contributions`,
+`transactions`, `installment_plans`) wird um
 `and private.sharing_open(household_id)` ergänzt, für Lesen und Schreiben. Für
-`households`, `household_members` und `profiles` bleibt alles wie bisher, damit
-Mitglieder ihren Bereich, die Mitgliederliste und den Pausen-Hinweis sehen und
-den Bereich verlassen können. Für Belege (`storage.objects`) gilt dieselbe
-Prüfung beim Hochladen, aber nur als Folge der Pause eines geteilten Bereichs.
+`households`, `household_members`, `profiles` und `user_area_prefs` (Wahl je
+Person, nicht geteilt) bleibt alles wie bisher, damit Mitglieder ihren Bereich,
+die Mitgliederliste und den Pausen-Hinweis sehen und den Bereich verlassen
+können. Für Belege (`storage.objects`) gilt dieselbe Prüfung beim Ablegen
+("members add receipts"), Ersetzen ("members replace receipts") und Entfernen
+("members or leavers remove receipts", seit `delete-account.sql`), aber nur als
+Folge der Pause eines geteilten Bereichs. Lesen ("members or leavers read
+receipts") bleibt offen, siehe offene Punkte.
+
+Dazu `household_seq` (neu, siehe "Nachgeführt"): In der Pause lehnt sie für
+Mitglieder mit `42501` ab, damit die App den Zählerstand nicht als erledigt
+merkt und die Änderungen des Besitzers aus der Pause später nachlädt.
 Ob jemand für Belege **ohne Teilen** Pro hat, erzwingt der Server vorerst nicht;
 das sperrt weiter nur die App (Entscheidung 7, später prüfen).
 
 **Neue Einladungen:** Die Richtlinie `owners manage invitations` verlangt beim
-Anlegen zusätzlich, dass der Besitzer selbst Pro hat
-(`private.has_pro(auth.uid())`, also `pro_until(Nutzer) > now()`). Bestehende
+Anlegen zusätzlich, dass der Besitzer selbst Pro hat (`private.may_invite()`:
+Schalter aus oder `pro_until(auth.uid()) > now()`). Bestehende
 Einladungen und Mitglieder bleiben davon unberührt; wer nicht zahlt, lädt nicht
 neu ein, der Bereich bleibt aber offen, solange irgendein Mitglied zahlt
 (Entscheidung 6). Das gilt erst mit `enforce = true`.
@@ -232,8 +262,11 @@ Was Pause **nicht** tut:
   Fehler dabei sind still und werden beim nächsten Start wiederholt; der Kauf
   selbst darf nie daran scheitern.
 - **Status:** neue Funktion `sharing_status(household)` liefert
-  `state` (`active|grace|paused`), `open_until`, `days_left`, `pro_until` und
-  ob die Sperre überhaupt scharf ist. `SharingAccess` bleibt für Vorschau und
+  `state` (`active|grace|paused`), `shared`, `enforced` (ob die Sperre
+  überhaupt scharf ist), `can_sync` (ob der Aufrufer gerade abgleichen darf,
+  der Besitzer immer), `open_until`, `days_left`, `pro_until` (spätestes aller
+  Mitglieder) und `my_pro_until` (eigenes, für Einladen). Für Nicht-Mitglieder
+  keine Zeile. `SharingAccess` bleibt für Vorschau und
   Test, die Anzeige nimmt den Serverwert. Lifetime kommt als `infinity` an und
   wird zu `.distantFuture`.
 - **Hinweise für alle Mitglieder** (nicht nur den Besitzer), damit jeder zahlen
@@ -245,7 +278,10 @@ Was Pause **nicht** tut:
 - **Abgleich:** Vor dem Abgleich eines geteilten Bereichs den Status prüfen.
   Pausierte Bereiche überspringen, ohne den Fehlerhinweis "Abgleich
   fehlgeschlagen" auszulösen. Sicherheitsnetz: Ein RLS-Fehler (`42501`) bei einem
-  geteilten Bereich gilt als Pause, nicht als Fehler. Der Fingerabdruck bleibt
+  geteilten Bereich gilt als Pause, nicht als Fehler; das betrifft auch
+  `household_seq`, die in der Pause mit `42501` ablehnt. Lesen liefert in der
+  Pause keinen Fehler, nur keine Zeilen; deshalb darf die App den Zählerstand
+  nur aus `household_seq` übernehmen, nie aus einer leeren Antwort ableiten. Der Fingerabdruck bleibt
   dabei unverändert, sodass später alles nachgeholt wird. Die bestehende
   Schutzregel gegen Massenlöschung greift beim Wiederaufleben nicht fälschlich,
   weil gelöschte Einträge nur markiert werden.
@@ -298,10 +334,12 @@ weiterer Grund, mit den ersten Abos auf Pro zu wechseln, wie schon beschlossen.
   freigegebene Tester** (Liste in der Datenbank), sonst könnte jeder
   TestFlight-Kauf Teilen freischalten. In Production zählen nur
   `Production`-Käufe.
-- 7 Tage Kulanz lassen sich nicht abwarten. `grace_days` ist deshalb
-  einstellbar; beim Test auf wenige Minuten stellen. Außerdem eine SQL-Datei
-  `check-pro-pruefung.sql` im Stil der anderen `check-*.sql` (läuft in einer
-  Transaktion, speichert nichts) mit etwa diesen Fällen:
+- 7 Tage Kulanz lassen sich nicht abwarten. `private.pro_config.grace` ist
+  deshalb ein Zeitraum (nicht ganze Tage); beim Test auf wenige Minuten stellen
+  (`update private.pro_config set grace = interval '5 minutes'`, danach wieder
+  `interval '7 days'`; jede Änderung rechnet alle Bereiche neu). Außerdem eine
+  SQL-Datei `check-pro-pruefung.sql` im Stil der anderen `check-*.sql` (läuft in
+  einer Transaktion, speichert nichts) mit etwa diesen Fällen:
   Lifetime nie gesperrt; Abo aktiv; Abo abgelaufen, Tag 3 / Tag 8; Zahlung durch
   zweites Mitglied hebt auf; Rückerstattung; Besitzer allein nie gesperrt;
   Schalter aus sperrt nie; Sandbox ohne Tester zählt nicht; zweites Mitglied
@@ -338,7 +376,8 @@ Fehlers auf "Teilen steht kurz still".
 1. **Datenbank (Schatten)**, 1,5 bis 2 Tage: Tabellen, `pro_until`,
    `household_sharing`, `sharing_status`, Ereignisse, SQL-Prüffälle, vorbereitete
    (noch nicht eingespielte) Regeln inklusive Einladungsregel. Noch keine
-   RLS-Änderung.
+   RLS-Änderung. **SQL liegt seit 08.12.2026 vor** (siehe oben), noch nicht
+   ausgeführt.
 2. **Edge Functions**, 2 Tage: `apple-notifications`, `link-purchase`, Tests in
    Node. Dazu Einrichtung bei Apple/Supabase (Pascal).
 3. **App**, 2 bis 3 Tage: Token beim Kauf, Verknüpfen, Statusabfrage, Hinweise,
@@ -350,8 +389,9 @@ Fehlers auf "Teilen steht kurz still".
 6. **Nächtlicher Abgleich mit Apple** (Server API), etwa 1 Tag, vor dem nächsten
    Schritt.
 7. **Scharfschalten**, erst mit Supabase Pro und den ersten Abos (Entscheidung
-   9): RLS-Änderung und Einladungsregel ausrollen, `enforce = true`,
-   `enforced_since` setzen. Mindestens eine App-Version mit den Hinweisen muss
+   9): `pro-pruefung-scharf.sql` Teil A (RLS-Änderung, Einladungsregel,
+   `household_seq`; ändert allein noch nichts), `check-pro-pruefung-scharf.sql`,
+   dann Teil B `enforce = true` (`enforced_since` setzt der Trigger). Mindestens eine App-Version mit den Hinweisen muss
    vorher breit verteilt sein.
 8. Danach: Beleg-Upload-Prüfung auf Nutzerebene später prüfen (Entscheidung 7).
    Die Datenschutzerklärung wird ergänzt, bevor Schritt 7 kommt.
@@ -364,6 +404,126 @@ Einladungsregel kostet einen halben Tag), plus Wartezeit der Schattenphase.
 Gespeichert werden Kennung des Kaufs, Produkt, Ablauf und Konto-Verknüpfung, keine
 Zahlungsdaten. Gehört in die Datenschutzerklärung (zusammen mit dem Eintrag zu
 den Namen in `profiles`), bevor es scharf wird.
+
+## Nachgeführt am 08.12.2026 (Schritt 1 gebaut)
+
+### Abweichungen vom Entwurf
+
+- **`grace` statt `grace_days`:** ein Zeitraum (`interval`, Vorgabe 7 Tage),
+  damit sich die Frist zum Testen auf Minuten stellen lässt, wie oben im
+  Abschnitt Sandbox verlangt. Mit ganzen Tagen ging das nicht.
+- **Tester-Liste** als eigene Tabelle `private.pro_testers (user_id, note)`.
+  Sandbox-Käufe zählen nur für Konten darin. Eintragen von Hand im Dashboard.
+- **`household_sharing`** hat zusätzlich `pro_until` (spätestes "Pro bis" der
+  Mitglieder, für `sharing_status` und die Auswertung der Schattenphase) und
+  `refreshed_at`.
+- **`shared_since`** wird nicht fortgeschrieben, sondern jedes Mal neu
+  bestimmt: der Beitritt (`household_members.created_at`) des zweitältesten
+  heutigen Mitglieds. So kommt der nächtliche Lauf immer zum selben Ergebnis.
+  Geht das zweite Mitglied und kommt später ein anderes, zählt dessen Beitritt.
+- **Untergrenze in der Schattenphase:** Solange `enforced_since` leer ist,
+  zählt nur `shared_since + grace`. Die Schattenphase zeigt also, was ohne
+  Übergangsfrist gelten würde; beim Scharfschalten hebt `enforced_since` jeden
+  geteilten Bereich auf mindestens 7 Tage (Entscheidung 3).
+- **`enforced_since`** setzt ein Trigger beim ersten `enforce = true`. Wird der
+  Notschalter gezogen und später wieder eingeschaltet, bleibt das erste Datum
+  (keine zweite Übergangsfrist). Soll es eine geben: `enforced_since` vor dem
+  Einschalten von Hand auf `null` setzen.
+- **Einladungsregel** ruft `private.may_invite()` statt
+  `private.has_pro(auth.uid())`. `may_invite` prüft den Schalter selbst, so
+  ändert die neue Regel nichts, solange `enforce = false`. `has_pro(uuid)`
+  bleibt für Clients gesperrt, sonst ließe sich das Pro anderer abfragen.
+- **`apple_notifications`** hat zusätzlich `environment`.
+- **`pro_overrides`** heben Pro nur an: Eine Ausnahme mit Datum in der
+  Vergangenheit senkt einen Kauf nicht.
+- **Trigger fangen Fehler ab:** Schlägt die Neuberechnung fehl, gibt es nur eine
+  Warnung im Log; Beitreten, Verlassen, Bereich anlegen, Konto und Bereich
+  löschen gehen durch. Der nächtliche Lauf (3:29 Uhr UTC, pg_cron
+  `refresh-household-sharing`) holt es nach. Im Zweifel ist ein Bereich offen:
+  fehlt seine Zeile in `household_sharing`, liefert `sharing_open` true.
+
+### Neu gefunden
+
+- **Zählerstand in der Pause:** Lesen liefert für ein pausiertes Mitglied
+  keinen Fehler, nur keine Zeilen; `household_seq` lieferte weiter den
+  aktuellen Zählerstand, weil der Besitzer abgleicht. Die Apps (iOS und
+  Android, auch alle veröffentlichten) merken sich diesen Stand nach dem
+  Herunterladen und hätten die Änderungen des Besitzers aus der Pause nach dem
+  Wiederaufleben nie geholt. Deshalb ersetzt `pro-pruefung-scharf.sql`
+  `household_seq`: In der Pause lehnt sie für Mitglieder mit `42501` ab. Ältere
+  Apps melden den Bereich dann als Problem ("Abgleich fehlgeschlagen" für diesen
+  einen Bereich, die anderen laufen weiter, Fehler sind je Bereich getrennt),
+  verlieren aber nichts.
+- **Belege entfernen:** Seit `delete-account.sql` heißen die Speicher-Regeln
+  "members or leavers read/remove receipts". Entfernen wird in der Pause mit
+  gesperrt, sonst könnte ein pausiertes Mitglied Belege im Bereich löschen. Wer
+  einen Bereich gerade gelöscht hat (Merkzettel in
+  `pending_receipt_deletions`), ist nicht betroffen: Für einen entfernten
+  Bereich gibt es keine Zeile, `sharing_open` ist dann true.
+- **`installment_plans`** (seit 08.12.2026) ist die siebte Datentabelle und
+  bekommt dieselbe Regel. `user_area_prefs` ist je Person und bleibt frei.
+
+### Wechselwirkungen, geprüft
+
+| Vorgang | Wirkung | Prüffall |
+|---|---|---|
+| Bereich anlegen | Besitzer wird per Trigger Mitglied, Zeile mit `shared = false` | 1, 13 |
+| Einladung annehmen (`accept_invitation`) | Neuberechnung, Frist ab Beitritt | 1, 25 |
+| Verlassen, entfernt werden | Neuberechnung, bei einem Mitglied nicht mehr geteilt | 27 |
+| Konto löschen (`delete_account`) | Mitgliedschaften gehen, Käufe bleiben mit `user_id = null`, Ausnahme und Tester-Eintrag gehen mit | 28 |
+| Bereich löschen (`delete_household`, `delete_household_noted`) | Zeile in `household_sharing` geht per Kaskade, kein Fehler | 28 |
+| Besitzerwechsel (`transfer_household`, beim Konto-Löschen) | `open_until` ändert sich nicht; die Ausnahme für den Besitzer gilt sofort für den neuen | (Regel liest die Rolle live) |
+| `purge-deleted`, `purge-unconfirmed` | keine; nie bestätigte Konten haben keine Mitgliedschaft | — |
+| `revive-deleted`, `stamp_change` | keine; `household_sharing` hat keinen Änderungszähler | — |
+| Kauf einem anderen Konto zuordnen | beide Seiten neu berechnet | 24 |
+| `pro_config` ändern | alle Bereiche neu berechnet | 10, 26 |
+
+### Getestet
+
+Am 08.12.2026 lokal mit PGlite 0.6.3 (Postgres 19 in Node, ohne Supabase) und
+nachgebauten Teilen von Supabase (`auth.users`, `auth.uid()`, Rollen,
+`storage.objects`, `cron.schedule`). Dort liefen alle bestehenden Dateien in
+der Reihenfolge ihrer Einführung, danach `pro-pruefung.sql` zweimal: 28 von 28
+Fällen, Scharfschaltung Teil A zweimal und Rückweg: 14 von 14, alle anderen
+`check-*.sql` danach unverändert erfüllt. Gegen die echte Datenbank ist nichts
+gelaufen. Abweichungen der echten Umgebung (Rechte-Voreinstellungen von
+Supabase im Schema `private`, `pg_cron`) zeigt erst der erste Lauf dort.
+
+### Auswertung der Schattenphase (Vorschlag)
+
+```sql
+-- Geteilte Bereiche und ihr Stand; ohne Namen der Personen.
+select s.household_id, s.shared_since, s.pro_until, s.open_until,
+       case when s.pro_until > now() then 'active'
+            when s.open_until > now() then 'grace' else 'paused' end as state
+from private.household_sharing s where s.shared order by s.open_until;
+
+-- Käufe je Umgebung und ob verknüpft.
+select environment, kind, user_id is not null as linked, count(*)
+from private.pro_purchases group by 1, 2, 3 order by 1, 2, 3;
+```
+
+### Offen, vom Eigentümer zu entscheiden
+
+1. **Anzeige in der Schattenphase:** `sharing_status` liefert `state` schon
+   jetzt, auch `paused`, mit `enforced = false`. Vorschlag: Die App zeigt
+   Hinweise erst bei `enforced = true` (sonst sähen Nutzer mit noch nicht
+   verknüpftem Kauf "pausiert"); in der Schattenphase nur intern auswerten.
+2. **Belege lesen in der Pause:** Der Entwurf sperrt nur das Hochladen. Gebaut:
+   Ablegen, Ersetzen, Entfernen gesperrt, Lesen offen. Ein pausiertes Mitglied
+   kann also Belege laden, deren Pfad es schon kennt.
+3. **Bereichsdaten in der Pause:** `households` bleibt laut Entwurf offen. Ein
+   pausiertes Mitglied kann damit weiter Name, Symbol, Standardbudget,
+   Ampelgrenzen und Aufrunden des Bereichs ändern. Wenn das nicht gewollt ist:
+   Ändern für Nicht-Besitzer in der Pause sperren, Lesen offen lassen
+   (wäre eine Ergänzung in `pro-pruefung-scharf.sql`).
+4. **Android-Käufe:** Wie im Issue vermerkt zählen Google-Käufe noch nicht. Ein
+   Haushalt, in dem nur ein Android-Mitglied zahlt, würde pausieren. Vor dem
+   Scharfschalten klären (Play-Meldungen oder `pro_overrides`).
+5. **Zweite Übergangsfrist** nach dem Notschalter: heute keine (siehe oben).
+6. **Wer schreibt Käufe:** Schritt 2 braucht für die Edge Functions eigene
+   Funktionen (nur `service_role`), weil das Schema `private` nicht über die API
+   erreichbar ist. Noch nicht gebaut.
 
 ## Entscheidungen (03.12.2026)
 
