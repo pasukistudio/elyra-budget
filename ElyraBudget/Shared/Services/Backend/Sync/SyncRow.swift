@@ -42,6 +42,9 @@ enum SyncTable: String, CaseIterable, Codable, Sendable {
     case households
     case budgets
     case fixedCosts = "fixed_costs"
+    /// Fixed costs with a total. A table of their own, so older apps do not
+    /// take them for fixed costs that repeat for ever.
+    case installmentPlans = "installment_plans"
     case savingsGoals = "savings_goals"
     case transactions
     case contributions = "savings_contributions"

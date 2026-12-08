@@ -21,6 +21,8 @@ final class FakeSyncServer: SyncBackend {
     var offline = false
     /// On: amounts keep two decimal places, as the columns `numeric(14,2)` do.
     var roundsAmounts = false
+    /// On: the server has no table for installment plans yet.
+    var lacksPlans = false
 
     struct Offline: Error {}
     /// What the database answers when a row of another account's area is written.
@@ -60,6 +62,7 @@ final class FakeSyncServer: SyncBackend {
         duringDownload?()
         duringDownload = nil
         if failDownloads { throw Offline() }
+        if lacksPlans && table == .installmentPlans { throw SyncError.tableMissing }
         return (tables[table] ?? [:]).values.filter { row in
             let sequence = row.int("change_seq") ?? 0
             return row.string(table.householdColumn) == SyncFormat.key(household)
@@ -78,6 +81,7 @@ final class FakeSyncServer: SyncBackend {
 
     func upsert(_ rows: [SyncRow], into table: SyncTable) async throws {
         if failUploadsOf == table { throw Offline() }
+        if lacksPlans && table == .installmentPlans { throw SyncError.tableMissing }
         upsertSizes.append(rows.count)
         for row in rows { try store(row, in: table) }
     }

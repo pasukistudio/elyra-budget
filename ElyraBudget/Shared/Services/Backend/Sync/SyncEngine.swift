@@ -57,6 +57,9 @@ struct SyncState: Codable, Equatable {
         /// The person confirmed that up to this many deletions may go to the
         /// server at once. Used up by the next upload.
         var allowedDeletions: Int?
+        /// The installment plans were downloaded from the start. An area synced
+        /// by an app without them has a cursor already past their rows.
+        var hasPlans: Bool?
     }
 
     var households: [String: Household] = [:]
@@ -129,6 +132,8 @@ enum SyncError: Error, LocalizedError, Equatable {
     case receiptRefused
     /// The server did not remove any of the files it was asked to remove.
     case receiptsNotRemoved
+    /// The server does not have this table yet.
+    case tableMissing
 
     var errorDescription: String? {
         switch self {
@@ -138,6 +143,8 @@ enum SyncError: Error, LocalizedError, Equatable {
             return "Der Beleg wurde nicht angenommen."
         case .receiptsNotRemoved:
             return "Die Belege konnten nicht entfernt werden."
+        case .tableMissing:
+            return "Der Server kennt diese Daten noch nicht."
         case .householdBelongsToSomeoneElse:
             return "Dieser Bereich wurde schon von jemand anderem angelegt. Lass dir einen Einladungscode geben und tritt bei."
         }
@@ -424,10 +431,15 @@ struct SyncEngine {
                 // One request must not mix rows with different columns, or the
                 // missing ones would be written as empty.
                 // Large areas go in portions, so no single request grows too big.
-                for batch in Dictionary(grouping: rows, by: { Set($0.keys) }).values {
-                    for portion in Self.portions(batch, of: Self.uploadPortion) {
-                        try await backend.upsert(portion, into: table)
+                do {
+                    for batch in Dictionary(grouping: rows, by: { Set($0.keys) }).values {
+                        for portion in Self.portions(batch, of: Self.uploadPortion) {
+                            try await backend.upsert(portion, into: table)
+                        }
                     }
+                } catch SyncError.tableMissing where table == .installmentPlans {
+                    // The plans wait here; the rest of the area still goes.
+                    continue
                 }
             }
             if table == .transactions {
@@ -556,11 +568,18 @@ struct SyncEngine {
         let key = SyncFormat.key(household)
         var known = state.households[key] ?? SyncState.Household()
         let upTo = try await backend.sequence(of: household)
-        guard upTo > known.cursor else { return }
+        let lacksPlans = known.hasPlans != true
+        guard upTo > known.cursor || lacksPlans else { return }
 
         var incoming: [SyncTable: [SyncRow]] = [:]
+        var hasPlans = true
         for table in SyncTable.allCases {
-            incoming[table] = try await backend.rows(table, household: household, after: known.cursor, upTo: upTo)
+            let after = table == .installmentPlans && lacksPlans ? 0 : known.cursor
+            do {
+                incoming[table] = try await backend.rows(table, household: household, after: after, upTo: upTo)
+            } catch SyncError.tableMissing where table == .installmentPlans {
+                hasPlans = false
+            }
         }
 
         // Fetch missing receipts first: writing below must not be interrupted.
@@ -597,6 +616,7 @@ struct SyncEngine {
 
         var applied: [(SyncTable, String)] = []
         var serverReceipts: [String: String] = [:]
+        var deletedRates: [(plan: UUID, date: Date)] = []
         do {
             for table in SyncTable.allCases {
                 for row in incoming[table] ?? [] where !row.isDeleted && !hasLocalChange(table, row) {
@@ -626,6 +646,9 @@ struct SyncEngine {
             for table in SyncTable.allCases.reversed() {
                 for row in incoming[table] ?? [] where row.isDeleted {
                     guard let rowKey = row.string("id") else { continue }
+                    if table == .transactions, let rate = try mapping.automaticRate(rowKey: rowKey) {
+                        deletedRates.append(rate)
+                    }
                     try mapping.delete(rowKey: rowKey, table: table, household: household)
                     known.fingerprints["\(table.rawValue)/\(rowKey)"] = nil
                     known.versions?["\(table.rawValue)/\(rowKey)"] = nil
@@ -659,7 +682,13 @@ struct SyncEngine {
                 }
             }
         }
+        // After the fingerprints, so the next upload sends the changed plan.
+        if !deletedRates.isEmpty {
+            for rate in deletedRates { try mapping.skip(rate.date, inPlan: rate.plan) }
+            try context.save()
+        }
         report.received += incoming.values.reduce(0) { $0 + $1.count }
+        known.hasPlans = hasPlans
         known.cursor = upTo
         state.households[key] = known
         try saveState(state)
