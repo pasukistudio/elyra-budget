@@ -170,6 +170,17 @@ class SyncEngine(
 
     // MARK: - Hochladen
 
+    /**
+     * Wann ein ohne Datum archiviertes Budget spätestens noch in Gebrauch war: seine letzte Buchung, sonst
+     * seine Anlagezeit. Fehlt beides, ein Datum vor allem anderen; so zählt es wie bisher nur in Monaten
+     * mit Buchungen.
+     */
+    private fun archiveStandIn(budget: Row, transactions: Collection<Row>): Instant {
+        val lastBooking = transactions.filter { it.str("budget_id") == budget.id() }
+            .mapNotNull { F.instant(it.str("booked_at")) }.maxOrNull()
+        return (lastBooking ?: F.instant(budget.str("created_at")) ?: Instant.EPOCH).coerceAtMost(now())
+    }
+
     private fun rowsOf(household: String): Map<Table, Map<String, Row>> =
         Table.entries.associateWith { table ->
             if (table == Table.HOUSEHOLDS) {
@@ -221,9 +232,17 @@ class SyncEngine(
             if (table.keepsCreationLocal) outgoing.values.forEach { it.remove("created_at") }
             // Das Archivdatum geht nur mit, wenn es eines gibt, damit ein Gerät ohne Datum es nie leert.
             // Beim Wiederherstellen leert es der Server selbst.
+            // Ausnahme: Ein Budget, das der Server noch nicht kennt und das ohne Datum archiviert wurde (vor dem
+            // Update), bekäme dort „jetzt“ und zählte in allen Monaten bis heute. Es geht mit einem Ersatz hoch.
             if (table == Table.BUDGETS) {
-                outgoing.values.forEach { row ->
-                    if (row.bool("is_archived") != true || row.str(ARCHIVE_DATE) == null) row.remove(ARCHIVE_DATE)
+                for ((rowKey, row) in outgoing) {
+                    val archived = row.bool("is_archived") == true
+                    if (archived && row.str(ARCHIVE_DATE) != null) continue
+                    if (archived && known.fingerprints["${table.raw}/$rowKey"] == null) {
+                        row[ARCHIVE_DATE] = F.timestamp(archiveStandIn(changed.getValue(rowKey), current[Table.TRANSACTIONS].orEmpty().values))
+                    } else {
+                        row.remove(ARCHIVE_DATE)
+                    }
                 }
             }
             // Die Wahl der Person (Reihenfolge, Archiv) geht über user_area_prefs, nicht mit dem Bereich.
