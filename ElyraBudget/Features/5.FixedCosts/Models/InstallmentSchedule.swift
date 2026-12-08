@@ -17,6 +17,10 @@ struct InstallmentSchedule {
     let paid: Decimal
     /// Booked rates plus the rates paid before. Special payments are no rate.
     let paidCount: Int
+    /// What the booked rates add up to, and how many there are.
+    let bookedCount: Int
+    let bookedAmount: Decimal
+    let specialAmount: Decimal
     /// The rates still to be booked, soonest first, overdue ones included. The
     /// last one is only what is left. Empty when the plan is paid off, and
     /// while it is paused without an end.
@@ -63,10 +67,17 @@ struct InstallmentSchedule {
             }
         }
 
+        let expenses = bookings.filter { $0.type == .expense }
+        let rates = expenses.filter { $0.fixedCostOccurrenceDate != nil }
+
         self.total = total
         self.paid = paid
-        self.paidCount = fixedCost.installmentPaidBeforeCount + bookings
-            .count { $0.type == .expense && $0.fixedCostOccurrenceDate != nil }
+        self.paidCount = fixedCost.installmentPaidBeforeCount + rates.count
+        self.bookedCount = rates.count
+        self.bookedAmount = rates.reduce(0) { $0 + abs($1.amount) }
+        self.specialAmount = expenses
+            .filter { $0.fixedCostOccurrenceDate == nil }
+            .reduce(0) { $0 + abs($1.amount) }
         self.upcoming = upcoming
     }
 
@@ -111,5 +122,14 @@ extension FixedCost {
             return monthlyEquivalent
         }
         return min(monthlyEquivalent, plan.open)
+    }
+
+    /// What the next twelve months take: for an installment plan at most what
+    /// is left of it.
+    func yearlyAmount(transactions: [Transaction]) -> Decimal {
+        guard let plan = InstallmentSchedule(self, transactions: transactions) else {
+            return monthlyEquivalent * 12
+        }
+        return min(monthlyEquivalent * 12, plan.open)
     }
 }
