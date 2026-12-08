@@ -413,7 +413,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                             old = loadState(owner),
                             target = loadState(user),
                             accounts = syncedAccounts() + owner + user,
-                        )
+                        ) { saveState(user, it) }
                         saveState(user, state)
                         settings.dataOwner = user
                         switchQuestion.value = null
