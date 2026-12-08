@@ -1,21 +1,27 @@
 # Pro-Status auf dem Server prüfen (Entwurf)
 
-Stand 03.12.2026, nachgeführt am 08.12.2026. Nichts davon ist ausgeführt oder
-bei Apple oder Supabase eingerichtet.
+Stand 03.12.2026, nachgeführt am 08.12.2026.
 
-**Schritt 1 (Datenbank, Schattenphase) liegt seit dem 08.12.2026 als SQL vor**,
-noch nicht ausgeführt:
+**Schritt 1 (Datenbank, Schattenphase)** ist seit dem 08.12.2026 in Produktion
+ausgeführt (`enforce = false`, keine Zugriffsregel geändert), die 28 Prüffälle
+waren dort erfüllt. **Schritt 2 (Edge Functions)** liegt seit dem 08.12.2026
+vor, noch nicht ausgeführt und nicht veröffentlicht. Bei Apple ist nichts
+eingerichtet.
 
 | Datei | Inhalt |
 |---|---|
-| `pro-pruefung.sql` | Tabellen, "Pro bis", `household_sharing` mit Neuberechnung bei Ereignissen und jede Nacht, `sharing_status`, Tester-Liste. Keine Regeländerung, `enforce = false`. Wiederholbar. |
+| `pro-pruefung.sql` | Tabellen, "Pro bis", `household_sharing` mit Neuberechnung bei Ereignissen und jede Nacht, `sharing_status`, Tester-Liste. Keine Regeländerung, `enforce = false`. Wiederholbar. **Ausgeführt.** |
 | `check-pro-pruefung.sql` | 28 Prüffälle, bricht absichtlich ab |
+| `pro-pruefung-kaeufe.sql` | Schritt 2: Schreibfunktionen für die Edge Functions, nur für `service_role`; drei Spalten mehr. Wiederholbar. |
+| `check-pro-pruefung-kaeufe.sql` | 30 Prüffälle zu Schritt 2, bricht absichtlich ab |
+| `pro-pruefung-einrichtung.md` | Einrichtung von Schritt 2 in Supabase und App Store Connect |
+| `../functions/link-purchase`, `../functions/apple-notifications`, `../functions/_shared` | Die beiden Edge Functions; Tests in `../functions/_tests` |
 | `pro-pruefung-scharf.sql` | **Noch nicht ausführen.** Regeln, Einladungsregel, Zählerstand in der Pause, Rückweg |
 | `check-pro-pruefung-scharf.sql` | 14 Prüffälle für die Scharfschaltung, erst nach deren Teil A sinnvoll |
 
 Was beim Bauen vom Entwurf abweicht oder dazukam, steht unten unter
-"Nachgeführt am 08.12.2026"; die Abschnitte dazwischen sind an diesen Stellen
-angepasst.
+"Nachgeführt am 08.12.2026" (Schritt 1) und "Schritt 2 gebaut"; die
+Abschnitte dazwischen sind an diesen Stellen angepasst.
 
 Ziel: Die Regel aus `PRO-KONZEPT.md` wirksam machen, nämlich "7 Tage Kulanz,
 dann pausiert das Teilen; jedes Mitglied darf zahlen; nichts wird gelöscht".
@@ -72,13 +78,15 @@ Die JWS-Prüfung verlangt keinen geheimen Schlüssel: Die Signatur wird gegen di
 mitgelieferte Zertifikatskette geprüft, die Kette gegen Apples öffentliches
 Root-Zertifikat. Verwendet wird Apples eigene Bibliothek
 `@apple/app-store-server-library` (in Deno per `npm:`; Entscheidung 10), statt
-die Prüfung selbst zu schreiben wie bei `revoke-apple`. Das Wurzelzertifikat (öffentlich) kommt ins
-Projekt.
+die Prüfung selbst zu schreiben wie bei `revoke-apple`. Das Wurzelzertifikat
+(öffentlich, Apple Root CA - G3) liegt in `functions/_shared/apple-root.ts`.
 
 ## Verknüpfung Kauf und Konto
 
 - Bei neuen Käufen setzt die App `appAccountToken` = Supabase-Nutzer-ID. Das
-  steht dann in jeder Meldung und ordnet sie dem Konto zu.
+  steht dann in jeder Meldung und ordnet sie dem Konto zu, **aber nur, solange
+  der Kauf noch mit keinem Konto verknüpft ist** (siehe "Schritt 2 gebaut").
+  Was die App über `link-purchase` verknüpft, hat immer Vorrang.
 - Bestehende Käufe (viele Nutzer haben Pro schon, oft ohne Konto) haben kein
   Token. Hier verknüpft `link-purchase` über die von der App geschickte
   `originalTransactionId`. Der Nutzer muss nichts tun, nur angemeldet sein.
@@ -308,8 +316,8 @@ Nichts davon passiert ohne Absprache, Schlüssel tippe ich nicht ein.
    einmal), **Key ID** und **Issuer ID** notieren. Ein eigener Schlüssel, nicht
    der von "Mit Apple anmelden".
 3. Familienfreigabe bei den Abos prüfen (aus lassen).
-4. Die numerische **Apple ID** der App (App-Informationen) notieren; die
-   Bibliothek braucht sie für die Production-Prüfung.
+4. Die numerische **Apple ID** der App: 6800257447 (laut App Store Connect
+   und App-Store-Link), steht in `functions/_shared/apple-store.ts`.
 
 **Supabase**
 
@@ -318,8 +326,11 @@ Nichts davon passiert ohne Absprache, Schlüssel tippe ich nicht ein.
 2. Edge Functions `link-purchase` (mit Aufruferprüfung beim Auth-Server wie
    `revoke-apple`) und `apple-notifications` (**Verify JWT aus**, weil Apple
    keinen Token schickt; die Echtheit kommt aus der Signatur) anlegen.
-3. Secrets: `APPLE_APP_ID`, `APPLE_BUNDLE_ID`; später `APPLE_IAP_KEY_ID`,
+3. Secrets: für Schritt 2 keine (Bundle-ID und Apple-ID stehen im Code, siehe
+   "Schritt 2 gebaut"); später für den nächtlichen Abgleich `APPLE_IAP_KEY_ID`,
    `APPLE_IAP_ISSUER_ID`, `APPLE_IAP_PRIVATE_KEY`.
+
+Schritt für Schritt: `pro-pruefung-einrichtung.md`.
 
 Hinweis: Der kostenlose Tarif pausiert das Projekt nach einer Woche ohne
 Zugriff. Dann kämen Apples Meldungen nicht an. Apple wiederholt, doch das ist ein
@@ -376,10 +387,11 @@ Fehlers auf "Teilen steht kurz still".
 1. **Datenbank (Schatten)**, 1,5 bis 2 Tage: Tabellen, `pro_until`,
    `household_sharing`, `sharing_status`, Ereignisse, SQL-Prüffälle, vorbereitete
    (noch nicht eingespielte) Regeln inklusive Einladungsregel. Noch keine
-   RLS-Änderung. **SQL liegt seit 08.12.2026 vor** (siehe oben), noch nicht
-   ausgeführt.
+   RLS-Änderung. **Seit 08.12.2026 in Produktion ausgeführt.**
 2. **Edge Functions**, 2 Tage: `apple-notifications`, `link-purchase`, Tests in
-   Node. Dazu Einrichtung bei Apple/Supabase (Pascal).
+   Node. Dazu Einrichtung bei Apple/Supabase (Pascal). **Gebaut am 08.12.2026**
+   (siehe "Schritt 2 gebaut"), noch nicht ausgeführt und nicht veröffentlicht;
+   Einrichtung in `pro-pruefung-einrichtung.md`.
 3. **App**, 2 bis 3 Tage: Token beim Kauf, Verknüpfen, Statusabfrage, Hinweise,
    Abgleich überspringt pausierte Bereiche. Als Teil einer normalen Version.
 4. **Test in TestFlight/Sandbox**, 1 bis 2 Tage.
@@ -521,9 +533,197 @@ from private.pro_purchases group by 1, 2, 3 order by 1, 2, 3;
    Haushalt, in dem nur ein Android-Mitglied zahlt, würde pausieren. Vor dem
    Scharfschalten klären (Play-Meldungen oder `pro_overrides`).
 5. **Zweite Übergangsfrist** nach dem Notschalter: heute keine (siehe oben).
-6. **Wer schreibt Käufe:** Schritt 2 braucht für die Edge Functions eigene
-   Funktionen (nur `service_role`), weil das Schema `private` nicht über die API
-   erreichbar ist. Noch nicht gebaut.
+6. **Wer schreibt Käufe:** gelöst mit Schritt 2 (`pro-pruefung-kaeufe.sql`).
+
+## Schritt 2 gebaut (08.12.2026)
+
+Dateien: `functions/link-purchase`, `functions/apple-notifications`,
+gemeinsam `functions/_shared` (Prüfung, Wurzelzertifikat, Datenbank),
+`pro-pruefung-kaeufe.sql` mit `check-pro-pruefung-kaeufe.sql`, Tests in
+`functions/_tests`, Einrichtung in `pro-pruefung-einrichtung.md`.
+
+### Ablauf
+
+**`link-purchase`** (Aufruf durch die App, Schritt 3):
+
+- `POST {"transactions": ["<jwsRepresentation>", …]}` mit dem Token des
+  angemeldeten Kontos; höchstens 10 Einträge zu je höchstens 16 000 Zeichen.
+- Wer anfragt, fragt die Funktion beim Auth-Server nach (wie `revoke-apple`);
+  ohne gültige Anmeldung 401, anonyme Konten 403.
+- Antwort `200 {"results": [...]}` je Eintrag in derselben Reihenfolge:
+  `linked`, `updated`, `unchanged`, `stale`, `conflict`, `ignored` (kein
+  Pro-Produkt), `invalid` (Prüfung gescheitert). Sonst 400 (falsche Form), 413
+  (zu groß), 500 (Datenbank), 503 (Auth-Server nicht erreichbar). Alles ist
+  wiederholbar; die App wiederholt Fehler still beim nächsten Start.
+
+**`apple-notifications`** (Apple, App Store Server Notifications V2):
+
+- `POST {"signedPayload": "…"}`, höchstens 64 000 Zeichen. Geprüft werden die
+  Meldung und die darin signierte Transaktion und Verlängerungsinfo, jede für
+  sich.
+- 200: verarbeitet, schon bekannt oder nicht für Pro (etwa `TEST`, fremdes
+  Produkt). 400: keine gültige Meldung für diese App. 500: Datenbank, 503:
+  Sperrlisten-Abfrage bei Apple gescheitert; in beiden Fällen schickt Apple
+  die Meldung später noch einmal.
+- Alles in einer Datenbank-Transaktion: Scheitert das Speichern, bleibt auch
+  `notification_uuid` ungespeichert, damit die Wiederholung wirkt.
+
+### Was geprüft wird
+
+| Prüfung | Wo |
+|---|---|
+| Signatur, Kette bis **Apple Root CA - G3** (nur diese Wurzel, die mitgeschickte wird nicht benutzt), Apples Kennzeichen (OIDs) im Zwischen- und Blattzertifikat | Bibliothek |
+| Bundle-ID `de.pasukistudio.elyrabudget` (nur die Store-App) | Bibliothek, für Meldung und Transaktion |
+| Apple-ID der App 6800257447 | Bibliothek in Production; in der Sandbox die Funktion, wenn die Meldung eine mitbringt |
+| Umgebung nur `Production` oder `Sandbox`; `Xcode` und `LocalTesting` (nicht von Apple signiert) werden abgelehnt. Je Umgebung ein eigener Prüfer, die Transaktion muss zur Umgebung der Meldung passen | Funktion und Bibliothek |
+| Produkt: nur `…pro.monthly`, `…pro.yearly` (Typ Abo), `…pro.lifetime.v1` (Typ einmalig); anderes wird nicht gespeichert | Funktion |
+| Form: Kennungen nur Ziffern, Zeiten plausibel, Abo mit Ablaufdatum | Funktion und Datenbank |
+| Sperrliste (OCSP) bei Apple | nur `apple-notifications` (Notschalter `APPLE_OCSP=off`) |
+
+`link-purchase` prüft die Kette zum Zeitpunkt der Signatur und ohne
+Sperrliste: Die App schickt Käufe, die StoreKit auf dem Gerät gespeichert hat;
+deren Signatur kann älter sein als die Laufzeit von Apples Signierzertifikat,
+und ein zahlender Nutzer soll daran nicht scheitern. Fälschen lässt sich damit
+nichts, es fehlt nur der Abgleich mit Apples Sperrliste.
+
+### Reihenfolge und Wiederholungen
+
+- **Dieselbe Meldung** (`notification_uuid`) wirkt nur einmal; eine
+  Wiederholung bekommt 200.
+- **Welcher Stand gilt** (Abweichung vom Entwurf, dort nur `last_signed_at`):
+  zuerst das Kaufdatum der Transaktion (`purchased_at`, neue Spalte), dann
+  das Signaturdatum. Jede Abo-Verlängerung ist eine eigene Transaktion; eine
+  ältere, aber frisch signierte (etwa aus dem Verlauf eines Geräts) setzt den
+  Ablauf so nie zurück. Rückerstattung und deren Rücknahme betreffen dieselbe
+  Transaktion und entscheiden sich am Signaturdatum.
+- **Verlängerungsinfo** (verlängert sich, Apples Zahlungs-Kulanz) kommt nur
+  mit Meldungen und hat ihr eigenes Signaturdatum (`renewal_signed_at`, neue
+  Spalte).
+- **Widerruf bei Abo-Wechsel:** Wechselt jemand auf ein höheres Abo, widerruft
+  Apple die alte Transaktion (`isUpgraded`). Das zählt nicht als Verlust.
+- Eine Rückerstattung einer älteren Abo-Periode ändert nichts, solange eine
+  jüngere Transaktion gilt.
+
+### Verknüpfung und `appAccountToken`
+
+- **Die App verknüpft** (`link-purchase`): immer mit dem anfragenden Konto,
+  auch wenn der Kauf schon einem anderen gehört und auch mit einem älteren
+  Stand (Entscheidung 5, der letzte gewinnt). Der Token im Kauf spielt dabei
+  keine Rolle.
+- **Apples Meldung** verknüpft über `appAccountToken` nur einen Kauf, der noch
+  mit keinem Konto verknüpft ist, und nur, wenn es das Konto gibt. Sie nimmt
+  nie einem Konto einen Kauf weg. Grund: Der Token stammt vom Kaufzeitpunkt;
+  wer den Kauf danach in der App unter einem anderen Konto verknüpft hat, soll
+  ihn nicht durch die nächste Verlängerungsmeldung verlieren.
+- Konto gelöscht: Der Kauf bleibt ohne Konto (Schritt 1); ein Token, der auf das
+  gelöschte Konto zeigt, verknüpft nichts mehr. Das nächste Verknüpfen aus der
+  App holt ihn zurück.
+- Sandbox-Käufe werden gespeichert und verknüpft, zählen aber nur für Tester
+  (Schritt 1). Gleiche Kennung in anderer Umgebung, anderer Art oder mit
+  Familienfreigabe ändert einen gespeicherten Kauf nie (`conflict`).
+
+### Logs
+
+Nur Art und Ergebnis (`apple-notifications: Production DID_RENEW: updated`,
+`link-purchase: linked,ignored`) und Fehlergründe ohne Inhalt. Nie signierte
+Daten, Kauf- oder Transaktionskennungen, Token, Konto-IDs oder die
+Fehlermeldung der Datenbank (nur deren Code). Der Test prüft das.
+
+### Abweichungen vom Entwurf
+
+- **Keine Secrets `APPLE_APP_ID`, `APPLE_BUNDLE_ID`:** Bundle-ID, Apple-ID und
+  Produkte stehen als Konstanten im Code. Sie sind öffentlich, und so kann sie
+  niemand im Dashboard falsch setzen. Ändern heißt neu veröffentlichen.
+- **Reihenfolge** über Kaufdatum und Signatur statt nur `last_signed_at`
+  (siehe oben), dazu drei Spalten in `pro_purchases` und `outcome` in
+  `apple_notifications`.
+- **Schreibfunktionen im Schema `public`** (`pro_link_purchase`,
+  `pro_apply_apple_notification`), weil die Edge Functions über die API
+  schreiben und `private` dort nicht erreichbar ist. Ausführen darf sie nur
+  `service_role`; die eigentliche Arbeit machen `private.store_apple_purchase`
+  und `private.store_apple_renewal`, die niemand direkt aufrufen darf.
+- **OCSP** nur für Apples Meldungen, nicht für die App (siehe oben).
+- **Wurzelzertifikat** aus dem Zertifikatsspeicher von macOS übernommen statt
+  von apple.com geladen; byte-gleich mit der Kopie in Apples Bibliothek, der
+  Fingerabdruck ist im Code vermerkt und wird im Test geprüft. Nachprüfen mit
+  dem Befehl in `apple-root.ts`.
+- **Test-App:** Ihre lokalen StoreKit-Käufe haben die Umgebung `Xcode` und
+  werden abgelehnt (Entscheidung 8: Prüfung nur über Sandbox und TestFlight der
+  Store-App).
+
+### Missbrauchswege, die die Entscheidungen offen lassen
+
+1. **Weitergereichter Kauf** (Entscheidung 5): Eine signierte Transaktion ist
+   wie ein Inhaberpapier. Wer sie hat, kann sie unter seinem Konto verknüpfen
+   und nimmt dem bisherigen Konto damit das Pro dieses Kaufs, bis dessen App
+   beim nächsten Start wieder verknüpft (dann hin und her). Zu bekommen ist sie
+   nur vom Gerät des Käufers, praktisch also nur, wenn er sie selbst
+   herausgibt. Freischalten kann ein Kauf immer nur ein Konto zur Zeit.
+   Möglich, falls gewollt: Neu-Verknüpfen ablehnen, wenn der Kauf einen Token
+   eines anderen bestehenden Kontos trägt (trifft aber auch den gewollten
+   Kontowechsel derselben Person), oder höchstens ein Wechsel je Tag.
+2. **Pro verleihen** (Entscheidung 6): Ein Mitglied mit Pro hält jeden seiner
+   Bereiche offen. Wer Lifetime hat, kann so beliebigen Bereichen beitreten
+   und sie offen halten. Gewollt, solange "irgendein Mitglied zahlt" gilt.
+3. **Fremder Token beim Kauf:** Eine veränderte App kann beim Kauf einen
+   beliebigen `appAccountToken` setzen. Das verknüpft den eigenen, bezahlten
+   Kauf mit einem fremden Konto, solange er sonst unverknüpft ist: ein
+   Geschenk, kein Schaden; weggenommen wird dadurch nichts.
+4. **Alte Daten wiederholen:** Ein alter, echter Kauf kann nichts zurücksetzen
+   (Reihenfolge), nur verknüpfen (Punkt 1). Eine alte Meldung wirkt nur einmal.
+5. **Last auf die Funktionen:** `apple-notifications` ist ohne Anmeldung
+   erreichbar. Gefälschte Meldungen werden abgelehnt, bevor die Datenbank
+   gefragt wird; mit einer kopierten echten Apple-Kette kostet eine Fälschung
+   höchstens eine OCSP-Abfrage bei Apple (15 Minuten zwischengespeichert).
+   Jede kostet aber einen Aufruf (Kontingent des Supabase-Tarifs). `link-purchase` nur für angemeldete Konten, höchstens 10
+   Prüfungen je Aufruf. Eine eigene Drosselung gibt es nicht.
+6. **Sandbox:** TestFlight-Käufe kosten nichts. Sie werden gespeichert, zählen
+   aber nur für Konten in `pro_testers`.
+
+### Für die App (Schritt 3)
+
+- Beim Kauf `appAccountToken` = Konto-ID (UUID), wenn angemeldet.
+- Nach Kauf, Wiederherstellen, Anmeldung und beim Start: alle
+  `Transaction.currentEntitlements` der Pro-Produkte als `jwsRepresentation` in
+  einem Aufruf an `link-purchase`. Fehler still, beim nächsten Start
+  wiederholen.
+- Die Antwort braucht die App nicht auszuwerten; `invalid` deutet auf eine
+  Test-App oder lokale StoreKit-Datei hin.
+
+### Getestet
+
+- **SQL** am 08.12.2026 lokal mit PGlite wie in Schritt 1: alle bestehenden
+  Dateien, `pro-pruefung.sql`, dann `pro-pruefung-kaeufe.sql` zweimal:
+  30 von 30 Fällen, `check-pro-pruefung.sql` davor und danach 28 von 28,
+  Scharfschaltung Teil A danach 14 von 14. Gegenprobe: Mit absichtlich
+  eingebauten Fehlern (Recht für `authenticated`, Reihenfolge abgeschaltet)
+  schlagen 8 bzw. 6 Fälle an.
+- **Edge Functions** mit Apples Bibliothek 3.1.0 und einer selbst erzeugten
+  Kette (`_tests/chain.ts`), in Node 26 und Deno 2.9: 21 Tests, unter anderem
+  fremde App und Apple-ID, Xcode-Umgebung, falsche Signatur, Kette ohne
+  Apples Kennzeichen, fremde Wurzel, falsches Produkt, Größe, Anmeldung,
+  Antworten für Apples Wiederholung, OCSP (gut, widerrufen, Dienst gestört,
+  mit einem kleinen OCSP-Dienst im Test) und dass die Logs nichts preisgeben.
+  `deno check` für beide Funktionen ohne Fehler.
+- **Zusammenspiel** einmalig: Handler, Bibliothek und PGlite mit den
+  SQL-Dateien (Parameternamen und Typen passen; verknüpfen, Meldung,
+  Wiederholung, Rückerstattung, TEST, der letzte gewinnt).
+
+**Nicht getestet:** die Laufzeit von Supabase (älteres Deno), die echte
+Veröffentlichung, Apples echte Meldungen und OCSP-Antworten, echte
+StoreKit-Daten der App, die Rechte-Voreinstellungen im echten Projekt.
+
+### Offen, vom Eigentümer zu entscheiden
+
+1. **Neu-Verknüpfen begrenzen?** (Missbrauchsweg 1) Heute gilt ohne
+   Einschränkung "der letzte gewinnt".
+2. **Aufbewahrung** von `apple_notifications`: wächst mit jeder Meldung (klein,
+   ohne Personenbezug außer der Kaufkennung). Vorschlag: nach einem Jahr
+   löschen, später.
+3. **Wann die Production-URL eintragen:** Vorschlag zuerst Sandbox, nach einem
+   erfolgreichen TestFlight-Kauf Production; beides vor der App-Version mit
+   Schritt 3, damit Verlängerungen schon ankommen.
+4. **Google-Käufe** zählen weiter nicht (unverändert, siehe oben).
 
 ## Entscheidungen (03.12.2026)
 

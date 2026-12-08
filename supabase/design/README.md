@@ -39,11 +39,16 @@
   erfüllt.
 - `check-access.sql` wurde danach in Fall 10 angepasst und seither nicht erneut
   ausgeführt.
-- Entwurf vom 08.12.2026, noch nicht ausgeführt: Pro-Status auf dem Server,
-  Schritt 1 Schattenphase (`pro-pruefung.sql`, `check-pro-pruefung.sql`, 28
-  Prüffälle; lokal mit PGlite erfüllt). Ändert keine Zugriffsregel. Die
+- Pro-Status auf dem Server, Schritt 1 Schattenphase (`pro-pruefung.sql`,
+  `check-pro-pruefung.sql`): seit dem 08.12.2026 angelegt, 28 Prüffälle
+  erfüllt. Ändert keine Zugriffsregel, `enforce = false`. Die
   Scharfschaltung (`pro-pruefung-scharf.sql`, `check-pro-pruefung-scharf.sql`)
   ist vorbereitet und **noch nicht auszuführen**. Siehe `pro-pruefung.md`.
+- Entwurf vom 08.12.2026, noch nicht ausgeführt: Pro-Status Schritt 2, Käufe
+  schreiben (`pro-pruefung-kaeufe.sql`, `check-pro-pruefung-kaeufe.sql`, 30
+  Prüffälle; lokal mit PGlite erfüllt) für die Edge Functions `link-purchase`
+  und `apple-notifications` (`supabase/functions`, nicht veröffentlicht).
+  Einrichtung: `pro-pruefung-einrichtung.md`.
 - Die App verbindet sich noch nicht mit diesem Projekt.
 
 ## Entscheidungen
