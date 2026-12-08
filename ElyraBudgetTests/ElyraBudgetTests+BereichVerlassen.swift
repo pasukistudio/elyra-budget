@@ -1,4 +1,5 @@
 import Foundation
+import Supabase
 import SwiftData
 import Testing
 @testable import ElyraBudget
@@ -37,6 +38,11 @@ extension ElyraBudgetTests {
         #expect(steps == ["sync", "remove"])
         #expect(removedPair?.0 == member)
         #expect(removedPair?.1 == area)
+    }
+
+    @Test func testsNeverTalkToTheRealServer() {
+        #expect(BackendClient.url.host() == "tests.invalid")
+        #expect(BackendClient.shared.auth.currentSession == nil)
     }
 
     @Test func syncAndWaitReportsFailureWithoutASession() async throws {
