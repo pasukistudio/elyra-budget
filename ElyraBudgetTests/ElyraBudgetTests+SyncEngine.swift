@@ -192,6 +192,9 @@ final class FakeDevice {
     let container: ModelContainer
     let server: FakeSyncServer
     var state = SyncState()
+    /// Only set by tests of switching accounts.
+    var account: UUID?
+    var origins = CopyOrigins.standard
     /// What this device's clock says; by default a moment after the server's.
     var clockOverride: Date?
     var clock: Date {
@@ -220,7 +223,9 @@ final class FakeDevice {
             backend: server,
             loadState: { self.state },
             saveState: { self.state = $0 },
-            now: { self.clock }
+            now: { self.clock },
+            account: account,
+            origins: origins
         ).sync()
     }
 

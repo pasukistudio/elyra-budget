@@ -150,6 +150,9 @@ struct SyncEngine {
     var saveState: (SyncState) throws -> Void
     /// The device clock; only used to tell when a local change was made.
     var now: () -> Date = { .now }
+    /// The signed-in account and where copies made for accounts are noted.
+    var account: UUID?
+    var origins: CopyOrigins = .standard
 
     private var mapping: SyncMapping { SyncMapping(context: context) }
 
@@ -171,6 +174,11 @@ struct SyncEngine {
             candidates.append(id)
         }
         guard candidates.count == 1, let target = candidates.first else { return }
+        // A copy made by "Daten übernehmen" takes another ID here: noted, so
+        // the way back to the original is still known.
+        if let account, origins.load().values.contains(group.id) {
+            try origins.record([group.id: target], account: account)
+        }
         group.id = target
         try context.save()
     }

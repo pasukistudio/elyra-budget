@@ -85,7 +85,7 @@ extension ElyraBudgetTests {
         )
         let defaults = UserDefaults(suiteName: "KontoZurueck-\(UUID().uuidString)")!
         try AccountTakeover.keepData(
-            device.context, user: UUID(), foreign: foreign, knownAreas: areaKeys(stateA),
+            device.context, user: UUID(), foreign: foreign, knownAreas: areaKeys(stateA), memory: stateA,
             defaults: defaults, origins: scratchOrigins()
         ) {}
         device.state = AccountTakeover.forgetting(stateA, missingFrom: Set(try device.all(BudgetGroup.self).map(\.id)))
@@ -106,7 +106,7 @@ extension ElyraBudgetTests {
         )
         let defaults = UserDefaults(suiteName: "KontoZurueck-\(UUID().uuidString)")!
         try AccountTakeover.keepData(
-            device.context, user: user, foreign: foreign, knownAreas: areaKeys(own),
+            device.context, user: user, foreign: foreign, knownAreas: areaKeys(own), memory: own,
             defaults: defaults, origins: origins
         ) {}
         device.state = AccountTakeover.forgetting(own, missingFrom: Set(try device.all(BudgetGroup.self).map(\.id)))

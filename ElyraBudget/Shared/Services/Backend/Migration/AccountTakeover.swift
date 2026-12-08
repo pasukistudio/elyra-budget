@@ -125,29 +125,41 @@ enum AccountTakeover {
     ///
     /// `rememberAccount` writes the sync memory of the new account. Without it
     /// the next sync would take the account for new again and ask once more.
+    ///
+    /// Coming back to an account, `memory` (what this device last synced with
+    /// it) tells which entries it already holds: their copies take its IDs
+    /// again, so both merge instead of standing side by side.
+    ///
+    /// Returns the areas the next sync takes from the account first (see
+    /// `AccountCopy.renew`).
+    @discardableResult
     static func keepData(
         _ context: ModelContext,
         user: UUID,
         foreign: Set<UUID>,
         knownAreas: Set<UUID>? = nil,
+        memory: SyncState? = nil,
         defaults: UserDefaults = .standard,
         origins: CopyOrigins = .standard,
         rememberAccount: () throws -> Void
-    ) throws {
-        // Coming back to an account that already holds the original of an
-        // area: the copy takes its IDs again, so both merge instead of
-        // standing side by side.
+    ) throws -> Set<UUID> {
+        let memory = memory ?? SyncStateStore(user: user).load()
         let known = knownAreas
-            ?? Set(SyncStateStore(user: user).load().households.keys.compactMap(UUID.init(uuidString:)))
-        let restored = try AccountCopy.restore(
-            foreign, for: user, known: known, in: context, defaults: defaults, origins: origins
+            ?? Set(memory.households.keys.compactMap(UUID.init(uuidString:)))
+        var held: [UUID: Set<UUID>] = [:]
+        for area in known {
+            let rows = memory.households[SyncFormat.key(area)]?.fingerprints.keys ?? [:].keys
+            held[area] = Set(rows.compactMap { $0.split(separator: "/").last.flatMap { UUID(uuidString: String($0)) } })
+        }
+        let restart = try AccountCopy.renew(
+            foreign, for: user, held: held, in: context, defaults: defaults, origins: origins
         )
-        try AccountCopy.renew(foreign.subtracting(restored), for: user, in: context, defaults: defaults, origins: origins)
         try rememberAccount()
         // An account the device knew: its own areas are not here any more (they
         // were copied away earlier) and come back with the next sync.
-        try forgetMissingAreas(of: user, in: context)
+        try forgetMissingAreas(of: user, in: context, local: try localAreaIDs(context).subtracting(restart))
         defaults.removeObject(forKey: pendingKey)
+        return restart
     }
 
     /// Writes an empty sync memory for `user` if there is none yet.
@@ -280,14 +292,46 @@ nonisolated struct CopyOrigins {
         try JSONEncoder().encode(stored).write(to: url, options: .atomic)
     }
 
-    /// Copy to original, for every account.
-    func originals() -> [UUID: UUID] {
-        var result: [UUID: UUID] = [:]
-        for (key, copy) in load() {
-            guard let original = key.split(separator: "|").last, let id = UUID(uuidString: String(original)) else { continue }
-            result[copy] = id
+    /// What each ID was copied from or to. Built once, an area may hold
+    /// thousands of entries.
+    func links(_ stored: [String: UUID]) -> [UUID: Set<UUID>] {
+        var result: [UUID: Set<UUID>] = [:]
+        for (key, copy) in stored {
+            guard let original = Self.original(of: key) else { continue }
+            result[original, default: []].insert(copy)
+            result[copy, default: []].insert(original)
         }
         return result
+    }
+
+    /// Every ID one entry has had on this device: itself, what it was copied
+    /// from and its copies.
+    func family(of id: UUID, in links: [UUID: Set<UUID>]) -> Set<UUID> {
+        var result: Set<UUID> = [id]
+        var open = [id]
+        while let next = open.popLast() {
+            for other in links[next] ?? [] where result.insert(other).inserted { open.append(other) }
+        }
+        return result
+    }
+
+    /// Whether an area of this family was joined with an account's own
+    /// "Persönlich" (`SyncEngine.adoptAccountPersonal`): such a link is not
+    /// the ID a plain copy gets.
+    @MainActor func wasAdopted(_ family: Set<UUID>, in stored: [String: UUID]) -> Bool {
+        stored.contains { key, copy in
+            guard family.contains(copy), let original = Self.original(of: key),
+                  let account = key.split(separator: "|").first else { return false }
+            return copy != Self.copyID(of: original, account: String(account))
+        }
+    }
+
+    @MainActor static func copyID(of id: UUID, account: String) -> UUID {
+        DeterministicID.uuid(for: "account-copy|\(account)|\(SyncFormat.key(id))")
+    }
+
+    private static func original(of key: String) -> UUID? {
+        key.split(separator: "|").last.flatMap { UUID(uuidString: String($0)) }
     }
 }
 
@@ -308,86 +352,54 @@ enum AccountCopy {
         return (transactions, contributions)
     }
 
-    /// The areas come back under the IDs they had before they were copied into
-    /// another account, where `user` already holds that original (`known`).
-    /// Returns the areas (by their current ID) that were taken back; the rest
-    /// still has to be copied.
+    /// Gives the areas the IDs they are uploaded with. What the account
+    /// already holds (`held`: its areas and the entries in them, by ID) takes
+    /// that ID again; everything else gets a new one, also what was added in
+    /// the other account, whose ID the server keeps for that one.
+    ///
+    /// Returns the areas that went through an account's own "Persönlich". The
+    /// sync takes them from the account first: what is here may carry that
+    /// other area's settings, which must not replace the account's.
     @discardableResult
-    static func restore(
+    static func renew(
         _ households: Set<UUID>,
         for user: UUID,
-        known: Set<UUID>,
+        held: [UUID: Set<UUID>] = [:],
         in context: ModelContext,
         defaults: UserDefaults = .standard,
         origins: CopyOrigins = .standard
     ) throws -> Set<UUID> {
         let groups = try context.fetch(FetchDescriptor<BudgetGroup>()).filter { households.contains($0.id) }
         guard !groups.isEmpty else { return [] }
+        let account = SyncFormat.key(user)
         let stored = origins.load()
-        let back = origins.originals()
-        let account = SyncFormat.key(user)
-
-        var restored = Set<UUID>()
-        var map: [UUID: UUID] = [:]
-        for group in groups {
-            // Back to an original this account holds: possibly through several copies.
-            var steps = 0
-            var current = group.id
-            while !known.contains(current), let original = back[current], steps < 8 {
-                current = original
-                steps += 1
-            }
-            let direction: (UUID) -> UUID
-            if known.contains(current), steps > 0 {
-                direction = { id in
-                    var value = id
-                    for _ in 0..<steps { value = back[value] ?? value }
-                    return value
-                }
-            } else if let copy = stored["\(account)|\(SyncFormat.key(group.id))"], known.contains(copy) {
-                // Forward: this account's own copy of the area is the one it holds.
-                direction = { id in stored["\(account)|\(SyncFormat.key(id))"] ?? id }
-            } else {
-                continue
-            }
-            restored.insert(group.id)
-            map[group.id] = direction(group.id)
-            for budget in group.budgets ?? [] { map[budget.id] = direction(budget.id) }
-            for cost in group.fixedCosts ?? [] { map[cost.id] = direction(cost.id) }
-            for goal in group.savingsGoals ?? [] { map[goal.id] = direction(goal.id) }
-            for item in group.transactions ?? [] { map[item.id] = direction(item.id) }
-            for goal in group.savingsGoals ?? [] {
-                for item in goal.contributions ?? [] { map[item.id] = direction(item.id) }
-            }
-        }
-        guard !restored.isEmpty else { return [] }
-        let chosen = groups.filter { restored.contains($0.id) }
-        let (transactions, contributions) = entries(of: chosen)
-        try apply(map, groups: chosen, transactions: transactions, contributions: contributions, in: context, defaults: defaults)
-        return restored
-    }
-
-    static func renew(
-        _ households: Set<UUID>,
-        for user: UUID,
-        in context: ModelContext,
-        defaults: UserDefaults = .standard,
-        origins: CopyOrigins = .standard
-    ) throws {
-        let groups = try context.fetch(FetchDescriptor<BudgetGroup>()).filter { households.contains($0.id) }
-        guard !groups.isEmpty else { return }
-        let account = SyncFormat.key(user)
-        func fresh(_ id: UUID) -> UUID {
-            DeterministicID.uuid(for: "account-copy|\(account)|\(SyncFormat.key(id))")
-        }
+        let links = origins.links(stored)
+        func fresh(_ id: UUID) -> UUID { CopyOrigins.copyID(of: id, account: account) }
 
         var map: [UUID: UUID] = [:]
+        var reused = Set<UUID>()
+        var restart = Set<UUID>()
         let (transactions, contributions) = entries(of: groups)
+        // The ID the account holds this entry under, given out only once.
+        func existing(_ id: UUID, among rows: Set<UUID>) -> UUID? {
+            guard !rows.isEmpty else { return nil }
+            let match = origins.family(of: id, in: links)
+                .filter { rows.contains($0) && !reused.contains($0) }
+                .min { $0.uuidString < $1.uuidString }
+            if let match { reused.insert(match) }
+            return match
+        }
+        var rowsByGroup: [UUID: Set<UUID>] = [:]
         for group in groups {
-            map[group.id] = fresh(group.id)
-            for budget in group.budgets ?? [] { map[budget.id] = fresh(budget.id) }
-            for cost in group.fixedCosts ?? [] { map[cost.id] = fresh(cost.id) }
-            for goal in group.savingsGoals ?? [] { map[goal.id] = fresh(goal.id) }
+            let family = origins.family(of: group.id, in: links)
+            let area = existing(group.id, among: Set(held.keys))
+            let rows = area.flatMap { held[$0] } ?? []
+            rowsByGroup[group.id] = rows
+            map[group.id] = area ?? fresh(group.id)
+            if let area, origins.wasAdopted(family, in: stored) { restart.insert(area) }
+            for budget in group.budgets ?? [] { map[budget.id] = existing(budget.id, among: rows) ?? fresh(budget.id) }
+            for cost in group.fixedCosts ?? [] { map[cost.id] = existing(cost.id, among: rows) ?? fresh(cost.id) }
+            for goal in group.savingsGoals ?? [] { map[goal.id] = existing(goal.id, among: rows) ?? fresh(goal.id) }
         }
 
         // Derived IDs first, so they win over the plain copy.
@@ -416,12 +428,22 @@ enum AccountCopy {
                 }
             }
         }
-        for item in transactions { map[item.id] = derived[item.id] ?? fresh(item.id) }
-        for item in contributions { map[item.id] = derived[item.id] ?? fresh(item.id) }
+        for group in groups {
+            let rows = rowsByGroup[group.id] ?? []
+            let own = entries(of: [group])
+            for item in own.transactions {
+                map[item.id] = existing(item.id, among: rows) ?? derived[item.id] ?? fresh(item.id)
+            }
+            for item in own.contributions {
+                map[item.id] = existing(item.id, among: rows) ?? derived[item.id] ?? fresh(item.id)
+            }
+        }
 
         // Written first: an interrupted run still knows what the copies are.
-        try origins.record(map, account: user)
+        // IDs taken back from the account are known already.
+        try origins.record(map.filter { !reused.contains($0.value) }, account: user)
         try apply(map, groups: groups, transactions: transactions, contributions: contributions, in: context, defaults: defaults)
+        return restart
     }
 
     /// Changes the IDs by `map` and the references to them.
