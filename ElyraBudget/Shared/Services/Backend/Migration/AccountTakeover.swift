@@ -182,19 +182,21 @@ enum AccountTakeover {
         try store.save(SyncState())
     }
 
-    /// Areas the earlier accounts of this device synced. Read from their sync
-    /// memory, which stays when signing out.
+    /// Areas the earlier accounts of this device synced.
     static func otherAccountsHouseholds(besides user: UUID) -> Set<UUID> {
+        Set(otherAccountStates(besides: user).flatMap(\.households.keys).compactMap(UUID.init(uuidString:)))
+    }
+
+    /// The sync memory of the earlier accounts, which stays when signing out.
+    static func otherAccountStates(besides user: UUID) -> [SyncState] {
         let own = SyncStateStore(user: user).url
         let folder = own.deletingLastPathComponent()
         let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        var result = Set<UUID>()
-        for file in files where file.hasPrefix("sync-state-") && file.hasSuffix(".json") && file != own.lastPathComponent {
-            guard let data = try? Data(contentsOf: folder.appending(path: file)),
-                  let state = try? JSONDecoder().decode(SyncState.self, from: data) else { continue }
-            result.formUnion(state.households.keys.compactMap(UUID.init(uuidString:)))
+        return files.compactMap { file in
+            guard file.hasPrefix("sync-state-"), file.hasSuffix(".json"), file != own.lastPathComponent,
+                  let data = try? Data(contentsOf: folder.appending(path: file)) else { return nil }
+            return try? JSONDecoder().decode(SyncState.self, from: data)
         }
-        return result
     }
 
     /// A copy of everything on this device, written before it is removed.
@@ -418,31 +420,7 @@ enum AccountCopy {
         }
 
         // Derived IDs first, so they win over the plain copy.
-        var derived: [UUID: UUID] = [:]
-        for item in transactions {
-            if let cost = item.fixedCostID, let newCost = map[cost], let day = item.fixedCostOccurrenceDate {
-                let old = FixedCostScheduler.marker(for: cost, date: day)
-                let new = FixedCostScheduler.marker(for: newCost, date: day)
-                if item.id == DeterministicID.uuid(for: "fixedcost-booking|" + old) {
-                    derived[item.id] = DeterministicID.uuid(for: "fixedcost-booking|" + new)
-                }
-                if let redemption = item.savingsContributionID,
-                   redemption == DeterministicID.uuid(for: "fixedcost-redemption|" + old) {
-                    derived[redemption] = DeterministicID.uuid(for: "fixedcost-redemption|" + new)
-                }
-            }
-            if let goal = item.savingsGoalID, let newGoal = map[goal], let day = item.savingsGoalOccurrenceDate {
-                let old = SavingsGoalScheduler.marker(for: goal, date: day)
-                let new = SavingsGoalScheduler.marker(for: newGoal, date: day)
-                if item.id == DeterministicID.uuid(for: "savings-booking|" + old) {
-                    derived[item.id] = DeterministicID.uuid(for: "savings-booking|" + new)
-                }
-                if let contribution = item.savingsContributionID,
-                   contribution == DeterministicID.uuid(for: "savings-contribution|" + old) {
-                    derived[contribution] = DeterministicID.uuid(for: "savings-contribution|" + new)
-                }
-            }
-        }
+        let derived = derivedIDs(transactions) { id in map[id].map { ([id], $0) } }
         for group in groups {
             let rows = rowsByGroup[group.id] ?? []
             let own = entries(of: [group])
@@ -472,8 +450,42 @@ enum AccountCopy {
         try apply(map, groups: groups, transactions: transactions, contributions: contributions, in: context, defaults: defaults)
     }
 
+    /// New IDs for bookings and contributions whose ID follows from a fixed
+    /// cost or savings goal and the day. `renamed` gives, for the ID such an
+    /// entry points to, the IDs it may have been derived from and the one to
+    /// derive it from now.
+    static func derivedIDs(
+        _ transactions: [Transaction],
+        renamed: (UUID) -> (old: Set<UUID>, new: UUID)?
+    ) -> [UUID: UUID] {
+        var result: [UUID: UUID] = [:]
+        func note(_ id: UUID?, kind: String, old: String, new: String) {
+            guard let id, id == DeterministicID.uuid(for: kind + old) else { return }
+            result[id] = DeterministicID.uuid(for: kind + new)
+        }
+        for item in transactions {
+            if let cost = item.fixedCostID, let day = item.fixedCostOccurrenceDate, let names = renamed(cost) {
+                let new = FixedCostScheduler.marker(for: names.new, date: day)
+                for candidate in names.old {
+                    let old = FixedCostScheduler.marker(for: candidate, date: day)
+                    note(item.id, kind: "fixedcost-booking|", old: old, new: new)
+                    note(item.savingsContributionID, kind: "fixedcost-redemption|", old: old, new: new)
+                }
+            }
+            if let goal = item.savingsGoalID, let day = item.savingsGoalOccurrenceDate, let names = renamed(goal) {
+                let new = SavingsGoalScheduler.marker(for: names.new, date: day)
+                for candidate in names.old {
+                    let old = SavingsGoalScheduler.marker(for: candidate, date: day)
+                    note(item.id, kind: "savings-booking|", old: old, new: new)
+                    note(item.savingsContributionID, kind: "savings-contribution|", old: old, new: new)
+                }
+            }
+        }
+        return result
+    }
+
     /// Changes the IDs by `map` and the references to them.
-    private static func apply(
+    static func apply(
         _ map: [UUID: UUID],
         groups: [BudgetGroup],
         transactions: [Transaction],
