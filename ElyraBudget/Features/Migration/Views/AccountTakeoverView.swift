@@ -52,11 +52,14 @@ private struct AccountTakeoverModifier: ViewModifier {
         Task {
             do {
                 // Areas the new account already has keep their IDs.
-                let remote = Set(try await SupabaseSyncBackend().householdIDs())
+                let backend = SupabaseSyncBackend()
+                let remote = Set(try await backend.householdIDs())
+                // Without knowing who else is in them, nothing is taken over.
+                let shared = try await backend.sharedHouseholdIDs()
                 let foreign = AccountTakeover.otherAccountsHouseholds(besides: user).subtracting(remote)
                 // No sync may upload while the IDs change.
                 try await SyncCoordinator.shared.exclusively {
-                    try AccountTakeover.keepData(modelContext, user: user, foreign: foreign, knownAreas: remote) {
+                    try AccountTakeover.keepData(modelContext, user: user, foreign: foreign, knownAreas: remote, shared: shared) {
                         try AccountTakeover.rememberAccount(user)
                     }
                 }

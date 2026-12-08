@@ -80,7 +80,10 @@ struct ArchivedSavingsView: View {
             } label: {
                 Image(systemName: "ellipsis.circle")
                     .imageScale(.large)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
+            .accessibilityLabel("Aktionen für \(goal.name)")
         }
     }
 

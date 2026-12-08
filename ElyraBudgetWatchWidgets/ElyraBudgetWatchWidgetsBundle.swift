@@ -5,6 +5,5 @@ import WidgetKit
 struct ElyraBudgetWatchWidgetsBundle: WidgetBundle {
     var body: some Widget {
         BudgetRemainingWidget()
-        BudgetAreaWidget()
     }
 }

@@ -13,7 +13,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * Erster Kontakt eines noch keinem Konto zugeordneten Geräts: Hat das Konto schon
  * einen Bereich „Persönlich“ und das Gerät auch einen (mit anderer Id), würde der
  * Abgleich beide behalten. Dann zieht der Inhalt des lokalen Bereichs in den des
- * Kontos um und der leere lokale Bereich entfällt. Es geht nichts verloren.
+ * Kontos um, der Bereich bekommt dessen Kennung. Es geht nichts verloren.
  *
  * Das passiert nicht, wenn es nicht eindeutig ist: mehrere „Persönlich“ im Konto,
  * mehrere lokal, oder ein Beleg, dessen Datei hier fehlt (der Pfad nennt den Bereich,
@@ -62,6 +62,9 @@ suspend fun mergeLocalPersonalIntoAccount(repo: Repository, backend: SyncBackend
                 store.put(table, moved)
             }
         }
+        // Der Bereich bleibt unter der Kennung des Kontos hier, auch wenn der Abgleich gleich scheitert;
+        // beim ersten Holen gewinnt die Zeile des Servers.
+        store.get(Table.HOUSEHOLDS, mine.id)?.let { store.put(Table.HOUSEHOLDS, it + ("id" to F.s(target))) }
         store.delete(Table.HOUSEHOLDS, mine.id)
     }
     return true

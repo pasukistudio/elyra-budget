@@ -1,7 +1,9 @@
 package de.pasukistudio.elyrabudget.sync
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.net.Uri
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
@@ -58,8 +60,12 @@ suspend fun OkHttpClient.run(request: Request): Response = suspendCancellableCor
 }
 
 /** Anmeldung und Sitzung. */
-class AuthService(context: Context, val http: OkHttpClient = defaultClient()) {
-    private val prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
+class AuthService internal constructor(private val prefs: SharedPreferences, val http: OkHttpClient) {
+    constructor(context: Context, http: OkHttpClient = defaultClient()) :
+        this(context.getSharedPreferences("session", Context.MODE_PRIVATE), http)
+
+    /** Wahr, wenn eine Sitzung nicht auf dem Gerät gespeichert werden konnte; sie gilt dann nur bis zum Neustart. */
+    val saveFailed = MutableStateFlow(false)
     private val json = Json { ignoreUnknownKeys = true }
     private val refreshLock = Mutex()
     private val jsonType = "application/json".toMediaType()
@@ -76,15 +82,17 @@ class AuthService(context: Context, val http: OkHttpClient = defaultClient()) {
 
     private fun store(value: Session?) {
         session = value
-        prefs.edit().apply {
-            if (value == null) clear() else {
-                putString("access", value.accessToken)
-                putString("refresh", value.refreshToken)
-                putLong("expires", value.expiresAt)
-                putString("user", value.userId)
-                putString("email", value.email)
-            }
-        }.apply()
+        val editor = prefs.edit()
+        if (value == null) editor.clear() else editor
+            .putString("access", value.accessToken)
+            .putString("refresh", value.refreshToken)
+            .putLong("expires", value.expiresAt)
+            .putString("user", value.userId)
+            .putString("email", value.email)
+        // `commit` statt `apply`: Nur so erfahren wir, ob das Schreiben gelungen ist.
+        val saved = editor.commit()
+        if (!saved) android.util.Log.e("Anmeldung", "Sitzung konnte nicht gespeichert werden")
+        saveFailed.value = value != null && !saved
     }
 
     private fun base(path: String) = Backend.URL + path

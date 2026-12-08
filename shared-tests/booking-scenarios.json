@@ -1,0 +1,1017 @@
+{
+  "cases" : [
+    {
+      "description" : "Der echte Betrag kommt zurück, die Einzahlung verlässt die Rücklage; die Buchung bekommt eine neue ID",
+      "expected" : {
+        "bookings" : [
+          {
+            "amount" : "4.3",
+            "area" : "B",
+            "covered" : null,
+            "fixedCost" : false,
+            "goal" : false,
+            "monthsAgo" : 0,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Einkauf",
+            "type" : "expense"
+          }
+        ],
+        "costs" : [
+
+        ],
+        "goals" : [
+          {
+            "area" : "A",
+            "name" : "Aufrundungs-Rücklage",
+            "saved" : "0"
+          }
+        ],
+        "movedBookingKeptID" : false
+      },
+      "input" : {
+        "steps" : [
+          {
+            "action" : "enableRoundUp",
+            "area" : "A"
+          },
+          {
+            "action" : "addTransaction",
+            "amount" : "4.30",
+            "area" : "A",
+            "monthsAgo" : 0,
+            "title" : "Einkauf"
+          },
+          {
+            "action" : "editTransaction",
+            "area" : "B",
+            "title" : "Einkauf"
+          }
+        ]
+      },
+      "name" : "Bereichswechsel in Bereich ohne Aufrunden"
+    },
+    {
+      "description" : "Neu gerundet nach den Regeln des neuen Bereichs, Einzahlung in dessen Rücklage",
+      "expected" : {
+        "bookings" : [
+          {
+            "amount" : "5",
+            "area" : "B",
+            "covered" : null,
+            "fixedCost" : false,
+            "goal" : false,
+            "monthsAgo" : 0,
+            "original" : "4.3",
+            "roundUp" : "0.7",
+            "title" : "Einkauf",
+            "type" : "expense"
+          }
+        ],
+        "costs" : [
+
+        ],
+        "goals" : [
+          {
+            "area" : "A",
+            "name" : "Aufrundungs-Rücklage",
+            "saved" : "0"
+          },
+          {
+            "area" : "B",
+            "name" : "Aufrundungs-Rücklage",
+            "saved" : "0.7"
+          }
+        ],
+        "movedBookingKeptID" : false
+      },
+      "input" : {
+        "steps" : [
+          {
+            "action" : "enableRoundUp",
+            "area" : "A"
+          },
+          {
+            "action" : "enableRoundUp",
+            "area" : "B"
+          },
+          {
+            "action" : "addTransaction",
+            "amount" : "4.30",
+            "area" : "A",
+            "monthsAgo" : 0,
+            "title" : "Einkauf"
+          },
+          {
+            "action" : "editTransaction",
+            "area" : "B",
+            "title" : "Einkauf"
+          }
+        ]
+      },
+      "name" : "Bereichswechsel in Bereich mit Aufrunden"
+    },
+    {
+      "description" : "Die alte Differenz fällt weg",
+      "expected" : {
+        "bookings" : [
+          {
+            "amount" : "6.2",
+            "area" : "A",
+            "covered" : null,
+            "fixedCost" : false,
+            "goal" : false,
+            "monthsAgo" : 0,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Einkauf",
+            "type" : "expense"
+          }
+        ],
+        "costs" : [
+
+        ],
+        "goals" : [
+          {
+            "area" : "A",
+            "name" : "Aufrundungs-Rücklage",
+            "saved" : "0"
+          }
+        ]
+      },
+      "input" : {
+        "steps" : [
+          {
+            "action" : "enableRoundUp",
+            "area" : "A"
+          },
+          {
+            "action" : "addTransaction",
+            "amount" : "4.30",
+            "area" : "A",
+            "monthsAgo" : 0,
+            "title" : "Einkauf"
+          },
+          {
+            "action" : "disableRoundUp",
+            "area" : "A"
+          },
+          {
+            "action" : "editTransaction",
+            "amount" : "6.20",
+            "title" : "Einkauf"
+          }
+        ]
+      },
+      "name" : "Aufrunden aus, dann Betrag ändern"
+    },
+    {
+      "description" : "Rundung und Einzahlung bleiben",
+      "expected" : {
+        "bookings" : [
+          {
+            "amount" : "5",
+            "area" : "A",
+            "covered" : null,
+            "fixedCost" : false,
+            "goal" : false,
+            "monthsAgo" : 0,
+            "original" : "4.3",
+            "roundUp" : "0.7",
+            "title" : "Markt",
+            "type" : "expense"
+          }
+        ],
+        "costs" : [
+
+        ],
+        "goals" : [
+          {
+            "area" : "A",
+            "name" : "Aufrundungs-Rücklage",
+            "saved" : "0.7"
+          }
+        ]
+      },
+      "input" : {
+        "steps" : [
+          {
+            "action" : "enableRoundUp",
+            "area" : "A"
+          },
+          {
+            "action" : "addTransaction",
+            "amount" : "4.30",
+            "area" : "A",
+            "monthsAgo" : 0,
+            "title" : "Einkauf"
+          },
+          {
+            "action" : "disableRoundUp",
+            "area" : "A"
+          },
+          {
+            "action" : "editTransaction",
+            "newTitle" : "Markt",
+            "title" : "Einkauf"
+          }
+        ]
+      },
+      "name" : "Aufrunden aus, nur Titel ändern"
+    },
+    {
+      "description" : "Einnahme ohne Rundung",
+      "expected" : {
+        "bookings" : [
+          {
+            "amount" : "5",
+            "area" : "A",
+            "covered" : null,
+            "fixedCost" : false,
+            "goal" : false,
+            "monthsAgo" : 0,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Einkauf",
+            "type" : "income"
+          }
+        ],
+        "costs" : [
+
+        ],
+        "goals" : [
+          {
+            "area" : "A",
+            "name" : "Aufrundungs-Rücklage",
+            "saved" : "0"
+          }
+        ]
+      },
+      "input" : {
+        "steps" : [
+          {
+            "action" : "enableRoundUp",
+            "area" : "A"
+          },
+          {
+            "action" : "addTransaction",
+            "amount" : "4.30",
+            "area" : "A",
+            "monthsAgo" : 0,
+            "title" : "Einkauf"
+          },
+          {
+            "action" : "disableRoundUp",
+            "area" : "A"
+          },
+          {
+            "action" : "editTransaction",
+            "title" : "Einkauf",
+            "type" : "income"
+          }
+        ]
+      },
+      "name" : "Aufrunden aus, dann Art ändern"
+    },
+    {
+      "description" : "Alte offene Termine werden nicht auf einmal nachgebucht. Jährlich, damit nie ein Termin auf den heutigen Tag fällt",
+      "expected" : {
+        "bookings" : [
+
+        ],
+        "costs" : [
+          {
+            "open" : [
+
+            ],
+            "skipped" : [
+
+            ],
+            "title" : "Strom"
+          }
+        ],
+        "goals" : [
+
+        ]
+      },
+      "input" : {
+        "steps" : [
+          {
+            "action" : "addFixedCost",
+            "amount" : "20",
+            "automatic" : false,
+            "frequency" : "yearly",
+            "monthsAgo" : 13,
+            "title" : "Strom"
+          },
+          {
+            "action" : "editFixedCost",
+            "automatic" : true,
+            "title" : "Strom"
+          },
+          {
+            "action" : "runAutomatic"
+          }
+        ]
+      },
+      "name" : "manuell auf automatisch"
+    },
+    {
+      "expected" : {
+        "bookings" : [
+          {
+            "amount" : "20",
+            "area" : "A",
+            "covered" : null,
+            "fixedCost" : true,
+            "goal" : false,
+            "monthsAgo" : 3,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Strom",
+            "type" : "expense"
+          }
+        ],
+        "costs" : [
+          {
+            "open" : [
+              0,
+              1,
+              2
+            ],
+            "skipped" : [
+
+            ],
+            "title" : "Strom"
+          }
+        ],
+        "goals" : [
+
+        ]
+      },
+      "input" : {
+        "steps" : [
+          {
+            "action" : "addFixedCost",
+            "amount" : "20",
+            "automatic" : false,
+            "monthsAgo" : 3,
+            "title" : "Strom"
+          },
+          {
+            "action" : "bookDue",
+            "monthsAgo" : 3,
+            "title" : "Strom"
+          },
+          {
+            "action" : "editFixedCost",
+            "amount" : "25",
+            "title" : "Strom"
+          }
+        ]
+      },
+      "name" : "Betrag ändern lässt offene Termine fällig"
+    },
+    {
+      "description" : "50 sind gespart, 80 werden fällig",
+      "expected" : {
+        "bookings" : [
+          {
+            "amount" : "80",
+            "area" : "A",
+            "covered" : "50",
+            "fixedCost" : true,
+            "goal" : false,
+            "monthsAgo" : 1,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Strom",
+            "type" : "expense"
+          },
+          {
+            "amount" : "50",
+            "area" : "A",
+            "covered" : null,
+            "fixedCost" : false,
+            "goal" : true,
+            "monthsAgo" : 3,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Urlaub",
+            "type" : "expense"
+          }
+        ],
+        "costs" : [
+          {
+            "open" : [
+              0
+            ],
+            "skipped" : [
+
+            ],
+            "title" : "Strom"
+          }
+        ],
+        "goals" : [
+          {
+            "area" : "A",
+            "name" : "Urlaub",
+            "saved" : "0"
+          }
+        ]
+      },
+      "input" : {
+        "steps" : [
+          {
+            "action" : "addFixedCost",
+            "amount" : "80",
+            "automatic" : false,
+            "monthsAgo" : 1,
+            "title" : "Strom"
+          },
+          {
+            "action" : "addGoal",
+            "covers" : "Strom",
+            "name" : "Urlaub",
+            "target" : "500"
+          },
+          {
+            "action" : "deposit",
+            "amount" : "50",
+            "monthsAgo" : 3,
+            "name" : "Urlaub"
+          },
+          {
+            "action" : "bookDue",
+            "monthsAgo" : 1,
+            "title" : "Strom"
+          }
+        ]
+      },
+      "name" : "Deckung aus dem Sparziel"
+    },
+    {
+      "description" : "Die Entnahme folgt dem neuen Betrag",
+      "expected" : {
+        "bookings" : [
+          {
+            "amount" : "30",
+            "area" : "A",
+            "covered" : "30",
+            "fixedCost" : true,
+            "goal" : false,
+            "monthsAgo" : 1,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Strom",
+            "type" : "expense"
+          },
+          {
+            "amount" : "50",
+            "area" : "A",
+            "covered" : null,
+            "fixedCost" : false,
+            "goal" : true,
+            "monthsAgo" : 3,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Urlaub",
+            "type" : "expense"
+          }
+        ],
+        "costs" : [
+          {
+            "open" : [
+              0
+            ],
+            "skipped" : [
+
+            ],
+            "title" : "Strom"
+          }
+        ],
+        "goals" : [
+          {
+            "area" : "A",
+            "name" : "Urlaub",
+            "saved" : "20"
+          }
+        ]
+      },
+      "input" : {
+        "steps" : [
+          {
+            "action" : "addFixedCost",
+            "amount" : "80",
+            "automatic" : false,
+            "monthsAgo" : 1,
+            "title" : "Strom"
+          },
+          {
+            "action" : "addGoal",
+            "covers" : "Strom",
+            "name" : "Urlaub",
+            "target" : "500"
+          },
+          {
+            "action" : "deposit",
+            "amount" : "50",
+            "monthsAgo" : 3,
+            "name" : "Urlaub"
+          },
+          {
+            "action" : "bookDue",
+            "monthsAgo" : 1,
+            "title" : "Strom"
+          },
+          {
+            "action" : "editTransaction",
+            "amount" : "30",
+            "title" : "Strom"
+          }
+        ]
+      },
+      "name" : "Deckung, Buchung kleiner ändern"
+    },
+    {
+      "description" : "Die Entnahme geht mit, der Termin ist wieder fällig",
+      "expected" : {
+        "bookings" : [
+          {
+            "amount" : "50",
+            "area" : "A",
+            "covered" : null,
+            "fixedCost" : false,
+            "goal" : true,
+            "monthsAgo" : 3,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Urlaub",
+            "type" : "expense"
+          }
+        ],
+        "costs" : [
+          {
+            "open" : [
+              0,
+              1
+            ],
+            "skipped" : [
+
+            ],
+            "title" : "Strom"
+          }
+        ],
+        "goals" : [
+          {
+            "area" : "A",
+            "name" : "Urlaub",
+            "saved" : "50"
+          }
+        ]
+      },
+      "input" : {
+        "steps" : [
+          {
+            "action" : "addFixedCost",
+            "amount" : "80",
+            "automatic" : false,
+            "monthsAgo" : 1,
+            "title" : "Strom"
+          },
+          {
+            "action" : "addGoal",
+            "covers" : "Strom",
+            "name" : "Urlaub",
+            "target" : "500"
+          },
+          {
+            "action" : "deposit",
+            "amount" : "50",
+            "monthsAgo" : 3,
+            "name" : "Urlaub"
+          },
+          {
+            "action" : "bookDue",
+            "monthsAgo" : 1,
+            "title" : "Strom"
+          },
+          {
+            "action" : "deleteTransaction",
+            "monthsAgo" : 1,
+            "title" : "Strom"
+          }
+        ]
+      },
+      "name" : "Deckung, Buchung löschen"
+    },
+    {
+      "description" : "Die Käufe bekommen ihren echten Betrag zurück",
+      "expected" : {
+        "bookings" : [
+          {
+            "amount" : "4.3",
+            "area" : "A",
+            "covered" : null,
+            "fixedCost" : false,
+            "goal" : false,
+            "monthsAgo" : 0,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Einkauf",
+            "type" : "expense"
+          },
+          {
+            "amount" : "2.1",
+            "area" : "A",
+            "covered" : null,
+            "fixedCost" : false,
+            "goal" : false,
+            "monthsAgo" : 0,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Markt",
+            "type" : "expense"
+          }
+        ],
+        "costs" : [
+
+        ],
+        "goals" : [
+
+        ]
+      },
+      "input" : {
+        "steps" : [
+          {
+            "action" : "enableRoundUp",
+            "area" : "A"
+          },
+          {
+            "action" : "addTransaction",
+            "amount" : "4.30",
+            "area" : "A",
+            "monthsAgo" : 0,
+            "title" : "Einkauf"
+          },
+          {
+            "action" : "addTransaction",
+            "amount" : "2.10",
+            "area" : "A",
+            "monthsAgo" : 0,
+            "title" : "Markt"
+          },
+          {
+            "action" : "deleteGoal",
+            "name" : "Aufrundungs-Rücklage"
+          }
+        ]
+      },
+      "name" : "Rücklage löschen"
+    },
+    {
+      "expected" : {
+        "bookings" : [
+          {
+            "amount" : "50",
+            "area" : "A",
+            "covered" : null,
+            "fixedCost" : false,
+            "goal" : false,
+            "monthsAgo" : 3,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Urlaub",
+            "type" : "expense"
+          }
+        ],
+        "costs" : [
+
+        ],
+        "goals" : [
+
+        ]
+      },
+      "input" : {
+        "steps" : [
+          {
+            "action" : "addGoal",
+            "name" : "Urlaub",
+            "target" : "500"
+          },
+          {
+            "action" : "deposit",
+            "amount" : "50",
+            "monthsAgo" : 3,
+            "name" : "Urlaub"
+          },
+          {
+            "action" : "deleteGoal",
+            "name" : "Urlaub"
+          }
+        ]
+      },
+      "name" : "Sparziel löschen behält die Buchungen"
+    },
+    {
+      "description" : "Wird nicht neu gebucht",
+      "expected" : {
+        "bookings" : [
+          {
+            "amount" : "20",
+            "area" : "A",
+            "covered" : null,
+            "fixedCost" : true,
+            "goal" : false,
+            "monthsAgo" : 0,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Strom",
+            "type" : "expense"
+          },
+          {
+            "amount" : "20",
+            "area" : "A",
+            "covered" : null,
+            "fixedCost" : true,
+            "goal" : false,
+            "monthsAgo" : 2,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Strom",
+            "type" : "expense"
+          }
+        ],
+        "costs" : [
+          {
+            "open" : [
+
+            ],
+            "skipped" : [
+              1
+            ],
+            "title" : "Strom"
+          }
+        ],
+        "goals" : [
+
+        ]
+      },
+      "input" : {
+        "steps" : [
+          {
+            "action" : "addFixedCost",
+            "amount" : "20",
+            "automatic" : true,
+            "monthsAgo" : 2,
+            "title" : "Strom"
+          },
+          {
+            "action" : "runAutomatic"
+          },
+          {
+            "action" : "deleteTransaction",
+            "monthsAgo" : 1,
+            "title" : "Strom"
+          },
+          {
+            "action" : "runAutomatic"
+          }
+        ]
+      },
+      "name" : "automatisch gebuchten Termin löschen"
+    },
+    {
+      "description" : "Wird wieder fällig",
+      "expected" : {
+        "bookings" : [
+          {
+            "amount" : "20",
+            "area" : "A",
+            "covered" : null,
+            "fixedCost" : true,
+            "goal" : false,
+            "monthsAgo" : 2,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Strom",
+            "type" : "expense"
+          }
+        ],
+        "costs" : [
+          {
+            "open" : [
+              0,
+              1
+            ],
+            "skipped" : [
+
+            ],
+            "title" : "Strom"
+          }
+        ],
+        "goals" : [
+
+        ]
+      },
+      "input" : {
+        "steps" : [
+          {
+            "action" : "addFixedCost",
+            "amount" : "20",
+            "automatic" : false,
+            "monthsAgo" : 2,
+            "title" : "Strom"
+          },
+          {
+            "action" : "bookDue",
+            "monthsAgo" : 2,
+            "title" : "Strom"
+          },
+          {
+            "action" : "bookDue",
+            "monthsAgo" : 1,
+            "title" : "Strom"
+          },
+          {
+            "action" : "deleteTransaction",
+            "monthsAgo" : 1,
+            "title" : "Strom"
+          }
+        ]
+      },
+      "name" : "manuell gebuchten Termin löschen"
+    },
+    {
+      "description" : "Verknüpfung gelöst, automatischer Termin übersprungen",
+      "expected" : {
+        "bookings" : [
+          {
+            "amount" : "20",
+            "area" : "A",
+            "covered" : null,
+            "fixedCost" : true,
+            "goal" : false,
+            "monthsAgo" : 0,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Strom",
+            "type" : "expense"
+          },
+          {
+            "amount" : "20",
+            "area" : "A",
+            "covered" : null,
+            "fixedCost" : false,
+            "goal" : false,
+            "monthsAgo" : 1,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Strom",
+            "type" : "income"
+          }
+        ],
+        "costs" : [
+          {
+            "open" : [
+
+            ],
+            "skipped" : [
+              1
+            ],
+            "title" : "Strom"
+          }
+        ],
+        "goals" : [
+
+        ]
+      },
+      "input" : {
+        "steps" : [
+          {
+            "action" : "addFixedCost",
+            "amount" : "20",
+            "automatic" : true,
+            "monthsAgo" : 1,
+            "title" : "Strom"
+          },
+          {
+            "action" : "runAutomatic"
+          },
+          {
+            "action" : "editTransaction",
+            "monthsAgo" : 1,
+            "title" : "Strom",
+            "type" : "income"
+          },
+          {
+            "action" : "runAutomatic"
+          }
+        ]
+      },
+      "name" : "Fixkosten-Buchung zur Einnahme ändern"
+    },
+    {
+      "description" : "Der Sparstand folgt",
+      "expected" : {
+        "bookings" : [
+          {
+            "amount" : "70",
+            "area" : "A",
+            "covered" : null,
+            "fixedCost" : false,
+            "goal" : true,
+            "monthsAgo" : 3,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Urlaub",
+            "type" : "expense"
+          }
+        ],
+        "costs" : [
+
+        ],
+        "goals" : [
+          {
+            "area" : "A",
+            "name" : "Urlaub",
+            "saved" : "70"
+          }
+        ]
+      },
+      "input" : {
+        "steps" : [
+          {
+            "action" : "addGoal",
+            "name" : "Urlaub",
+            "target" : "500"
+          },
+          {
+            "action" : "deposit",
+            "amount" : "50",
+            "monthsAgo" : 3,
+            "name" : "Urlaub"
+          },
+          {
+            "action" : "editTransaction",
+            "amount" : "70",
+            "title" : "Urlaub"
+          }
+        ]
+      },
+      "name" : "Einzahlung: Betrag ändern"
+    },
+    {
+      "description" : "Die Einzahlung verlässt das Sparziel",
+      "expected" : {
+        "bookings" : [
+          {
+            "amount" : "50",
+            "area" : "A",
+            "covered" : null,
+            "fixedCost" : false,
+            "goal" : false,
+            "monthsAgo" : 3,
+            "original" : null,
+            "roundUp" : null,
+            "title" : "Urlaub",
+            "type" : "income"
+          }
+        ],
+        "costs" : [
+
+        ],
+        "goals" : [
+          {
+            "area" : "A",
+            "name" : "Urlaub",
+            "saved" : "0"
+          }
+        ]
+      },
+      "input" : {
+        "steps" : [
+          {
+            "action" : "addGoal",
+            "name" : "Urlaub",
+            "target" : "500"
+          },
+          {
+            "action" : "deposit",
+            "amount" : "50",
+            "monthsAgo" : 3,
+            "name" : "Urlaub"
+          },
+          {
+            "action" : "editTransaction",
+            "title" : "Urlaub",
+            "type" : "income"
+          }
+        ]
+      },
+      "name" : "Einzahlung zur Einnahme ändern"
+    }
+  ],
+  "description" : "Abläufe über mehrere Schritte. Tage sind der Erste eines Monats, gezählt als monthsAgo vom laufenden Monat. Bereiche A und B.",
+  "version" : 1
+}
