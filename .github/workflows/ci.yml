@@ -1,9 +1,22 @@
 name: CI
 
+# Änderungen nur an der Android-App brauchen den iOS-Test nicht. Die
+# gemeinsamen Testfälle in shared-tests lösen ihn weiterhin aus.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "Android/**"
+      - ".github/workflows/android.yml"
   pull_request:
+    paths-ignore:
+      - "Android/**"
+      - ".github/workflows/android.yml"
+
+concurrency:
+  # Ein neuer Stand eines PRs bricht den überholten Lauf ab.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -61,4 +74,14 @@ jobs:
             -scheme ElyraBudget \
             -destination "id=${{ steps.simulator.outputs.udid }}" \
             -only-testing:ElyraBudgetTests \
+            CODE_SIGNING_ALLOWED=NO
+      # Der Test baut nur Debug; so fällt ein Fehler im Release-Build nicht
+      # erst beim Archivieren auf.
+      - name: Release-Build
+        run: |
+          xcodebuild build \
+            -project ElyraBudget.xcodeproj \
+            -scheme ElyraBudget \
+            -configuration Release \
+            -destination "generic/platform=iOS Simulator" \
             CODE_SIGNING_ALLOWED=NO
