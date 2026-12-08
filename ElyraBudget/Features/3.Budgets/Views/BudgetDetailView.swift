@@ -139,8 +139,8 @@ struct BudgetDetailView: View {
                 )
                 .foregroundStyle(effectiveAccentColor)
                 .frame(
-                    width: 30,
-                    height: 30
+                    width: 44,
+                    height: 44
                 )
                 .contentShape(Rectangle())
         }

@@ -62,7 +62,7 @@ struct AccountSettingsSection: View {
             }
         } footer: {
             // Quiet note, no pressure: only for whoever has data and no account.
-            if !account.isSignedIn, AccountTakeover.hasLocalData(modelContext) {
+            if !account.isSignedIn, (try? AccountTakeover.hasLocalData(modelContext)) != false {
                 Text(AccountPageState.localOnlyHint)
             }
         }
@@ -131,6 +131,8 @@ struct AccountView: View {
         .task {
             await account.observeSession()
         }
+        // The note about replaced changes has been seen.
+        .onDisappear { coordinator.supersededSeen() }
     }
 
     private func introSection(_ text: String) -> some View {
@@ -161,7 +163,8 @@ struct AccountView: View {
             }
             .disabled(coordinator.isRunning)
             Toggle("Automatisch abgleichen", isOn: $automaticSync)
-            ForEach(coordinator.problems, id: \.self) { problem in
+            let notes = coordinator.problems + SyncCoordinator.supersededNote(coordinator.superseded)
+            ForEach(notes, id: \.self) { problem in
                 Label(problem, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
             }
