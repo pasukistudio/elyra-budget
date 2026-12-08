@@ -116,7 +116,7 @@ struct FixedCostsView: View {
             )
         }
         .sheet(item: $historyFixedCost) { fixedCost in
-            FixedCostHistoryView(fixedCost: fixedCost, transactions: transactions)
+            FixedCostHistoryView(fixedCost: fixedCost)
         }
         .alert(
             "Fixkosten löschen?",
@@ -384,13 +384,23 @@ private struct FixedCostRowView: View {
 
 private struct FixedCostHistoryView: View {
     let fixedCost: FixedCost
-    let transactions: [Transaction]
+
+    // Its own query: a special payment shows up while the sheet is open.
+    @Query(sort: [SortDescriptor<Transaction>(\.date)])
+    private var transactions: [Transaction]
+    @State private var showingSpecialPayment = false
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appCurrencyCode) private var currencyCode
 
     private var occurrences: [FixedCostOccurrence] {
         FixedCostScheduler.history(for: fixedCost, transactions: transactions)
+    }
+
+    private var specialPayments: [Transaction] {
+        transactions
+            .filter { $0.fixedCostID == fixedCost.id && $0.fixedCostOccurrenceDate == nil }
+            .sorted { $0.date > $1.date }
     }
 
     var body: some View {
@@ -406,6 +416,17 @@ private struct FixedCostHistoryView: View {
                     List {
                         if let plan = InstallmentSchedule(fixedCost, transactions: transactions) {
                             summary(of: plan)
+                        }
+                        if !specialPayments.isEmpty {
+                            Section("Sonderzahlungen") {
+                                ForEach(specialPayments) { payment in
+                                    LabeledContent {
+                                        Text(payment.amount, format: .currency(code: currencyCode))
+                                    } label: {
+                                        Text(payment.date, format: .dateTime.day().month().year())
+                                    }
+                                }
+                            }
                         }
                         ForEach(occurrences) { occurrence in
                         HStack(spacing: 12) {
@@ -437,6 +458,9 @@ private struct FixedCostHistoryView: View {
                     .listStyle(.insetGrouped)
                 }
             }
+            .sheet(isPresented: $showingSpecialPayment) {
+                SpecialPaymentView(fixedCost: fixedCost)
+            }
             .navigationTitle(fixedCost.title)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -461,6 +485,9 @@ private struct FixedCostHistoryView: View {
             }
             if plan.overpaid > 0 {
                 LabeledContent("Zu viel gezahlt") { Text(plan.overpaid, format: .currency(code: currencyCode)) }
+            }
+            if !plan.isPaidOff {
+                Button("Sonderzahlung", systemImage: "plus.circle") { showingSpecialPayment = true }
             }
         }
     }

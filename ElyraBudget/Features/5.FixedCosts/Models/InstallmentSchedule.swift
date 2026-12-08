@@ -33,17 +33,19 @@ struct InstallmentSchedule {
         isPaidOff || !upcoming.isEmpty ? paidCount + upcoming.count : nil
     }
 
-    /// `nil` for a fixed cost without a total.
+    /// `nil` for a fixed cost without a total. `additionalPayment` shows what a
+    /// special payment would change.
     init?(
         _ fixedCost: FixedCost,
         transactions: [Transaction],
+        additionalPayment: Decimal = 0,
         calendar: Calendar = .autoupdatingCurrent
     ) {
         guard let total = fixedCost.installmentTotal else { return nil }
         let bookings = transactions.filter { $0.fixedCostID == fixedCost.id }
         let paid = bookings
             .filter { $0.type == .expense }
-            .reduce(fixedCost.installmentPaidBeforeAmount) { $0 + abs($1.amount) }
+            .reduce(fixedCost.installmentPaidBeforeAmount + additionalPayment) { $0 + abs($1.amount) }
         let booked = Set(bookings.compactMap { booking -> String? in
             booking.fixedCostOccurrenceDate.map {
                 FixedCostScheduler.marker(for: fixedCost.id, date: $0, calendar: calendar)

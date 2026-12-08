@@ -25,6 +25,14 @@ struct FixedCostDraft {
     }
 }
 
+enum FixedCostRepositoryError: LocalizedError {
+    case specialPaymentTooHigh
+
+    var errorDescription: String? {
+        "Die Sonderzahlung muss über null liegen und darf nicht höher sein als der offene Betrag."
+    }
+}
+
 /// All writes to fixed costs. Views depend on this instead of `ModelContext`
 /// so the storage behind it can be replaced later.
 @MainActor
@@ -35,6 +43,8 @@ protocol FixedCostRepository {
     func insert(_ fixedCost: FixedCost) throws
     func delete(_ fixedCost: FixedCost) throws
     func book(_ item: FixedCostDueItem, savingsGoals: [SavingsGoal]) throws
+    /// An extra payment on an installment plan, at most what is open.
+    func addSpecialPayment(_ amount: Decimal, on date: Date, to fixedCost: FixedCost) throws
     func processAutomaticBookings(
         for fixedCost: FixedCost,
         savingsGoals: [SavingsGoal],
@@ -148,6 +158,30 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
 
     func delete(_ fixedCost: FixedCost) throws {
         modelContext.delete(fixedCost)
+        try saveOrRollback()
+    }
+
+    func addSpecialPayment(_ amount: Decimal, on date: Date, to fixedCost: FixedCost) throws {
+        let id = fixedCost.id
+        let bookings = try modelContext.fetch(
+            FetchDescriptor<Transaction>(predicate: #Predicate { $0.fixedCostID == id })
+        )
+        guard let plan = InstallmentSchedule(fixedCost, transactions: bookings, calendar: calendar),
+              amount > 0, amount <= plan.open else {
+            throw FixedCostRepositoryError.specialPaymentTooHigh
+        }
+        let payment = Transaction(
+            title: "\(fixedCost.title) (Sonderzahlung)",
+            amount: amount,
+            date: date,
+            type: .expense,
+            budget: fixedCost.budget,
+            group: fixedCost.group ?? fixedCost.budget?.group
+        )
+        // No occurrence date: it takes no rate's place.
+        payment.fixedCostID = fixedCost.id
+        payment.fixedCostBookingAutomatic = false
+        modelContext.insert(payment)
         try saveOrRollback()
     }
 
