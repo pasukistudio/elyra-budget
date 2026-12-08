@@ -46,11 +46,17 @@ import org.junit.Test
 class SharedCasesTest {
     private class Case(val name: String, val input: JsonObject, val expected: JsonElement, val knownIssue: String?)
 
-    private fun load(file: String): List<Case> {
+    private val directory: File by lazy {
         var dir: File? = File(System.getProperty("user.dir")).absoluteFile
-        while (dir != null && !File(dir, "shared-tests/$file.json").exists()) dir = dir.parentFile
-        val text = (dir ?: error("shared-tests/ nicht gefunden")).resolve("shared-tests/$file.json").readText()
-        val cases = Json.parseToJsonElement(text).jsonObject.getValue("cases").jsonArray
+        while (dir != null && !File(dir, "shared-tests").isDirectory) dir = dir.parentFile
+        (dir ?: error("shared-tests/ nicht gefunden")).resolve("shared-tests")
+    }
+
+    private fun load(file: String): List<Case> {
+        val root = Json.parseToJsonElement(directory.resolve("$file.json").readText()).jsonObject
+        // Eine neue Version heißt neues Format: erst den Test anpassen, dann lesen.
+        assertEquals("shared-tests/$file.json: version", 1, root.getValue("version").jsonPrimitive.int)
+        val cases = root.getValue("cases").jsonArray
         assertTrue("shared-tests/$file.json ist leer", cases.isNotEmpty())
         return cases.map {
             val o = it.jsonObject
@@ -67,6 +73,26 @@ class SharedCasesTest {
         val want = expected?.takeIf { it !is JsonNull }?.jsonPrimitive?.content
         if (want == null) assertEquals(label, null, actual?.let { amountText(it) })
         else assertEquals(label, 0, BigDecimal(want).compareTo(actual ?: BigDecimal("-999")))
+    }
+
+    @Test
+    fun everySharedFileHasATest() {
+        val covered = setOf("booking-scenarios", "fixed-costs", "occurrence-markers", "roundup", "roundup-fixed-costs", "roundup-ids", "savings")
+        // Auf Android noch nicht gebaut: die Ratenzahlung.
+        val notYetOnAndroid = setOf("installments")
+        val files = directory.listFiles { file -> file.extension == "json" }.orEmpty().map { it.nameWithoutExtension }.toSet()
+        assertTrue(files.isNotEmpty())
+        assertEquals(emptySet<String>(), files - covered - notYetOnAndroid)
+    }
+
+    /**
+     * Ein Anker liegt auf iOS als Mitternacht der Zone, in der er gesetzt wurde (`anchorZone`). Android liest
+     * daraus in `zone` den Kalendertag, so wie beim Abgleich.
+     */
+    private fun JsonObject.anchorDay(key: String): LocalDate? = text(key)?.let {
+        val zone = ZoneId.of(text("zone") ?: "UTC")
+        val anchorZone = ZoneId.of(text("anchorZone") ?: text("zone") ?: "UTC")
+        OccurrenceDay.of(day(it).atStartOfDay(anchorZone).toInstant(), zone)
     }
 
     // MARK: Rücklagen-IDs
@@ -199,7 +225,7 @@ class SharedCasesTest {
             val i = case.input
             val cost = FixedCost(
                 "c", "h", null, "Test", BigDecimal.TEN, Frequency.from(i.text("frequency")), Schedule.from(i.text("schedule")),
-                day(i.text("anchor")!!), i.text("effective")?.let(::day), i["dayOfMonth"]?.jsonPrimitive?.int ?: 1, false,
+                i.anchorDay("anchor")!!, i.anchorDay("effective"), i["dayOfMonth"]?.jsonPrimitive?.int ?: 1, false,
                 i["paused"]?.jsonPrimitive?.boolean == true, i.text("pauseUntil")?.let(::day), "", i.texts("skipped").sorted().joinToString(","),
             )
             val through = day(i.text("through")!!)
@@ -235,7 +261,7 @@ class SharedCasesTest {
         // Erst von Hand anlegen, damit das Speichern nicht schon bucht; dann den Plan einschalten.
         repo.saveGoal(
             null, household, "Ziel", target == null, target, null, BigDecimal(i.text("contribution")!!), "banknote", "#34C759",
-            false, day(i.text("anchor")!!), Frequency.from(i.text("frequency")), Schedule.FIXED_DAY,
+            false, i.anchorDay("anchor")!!, Frequency.from(i.text("frequency")), Schedule.FIXED_DAY,
         )
         val goalRow = store.all(Table.SAVINGS_GOALS).single()
         store.put(
@@ -271,7 +297,7 @@ class SharedCasesTest {
         val booked = i["contributions"]?.jsonArray.orEmpty().mapNotNull { it.jsonObject.text("occurrence")?.let(::day) }.toSet()
         val goal = Goal(
             "g", "h", null, null, "Ziel", false, i.text("target")?.let { BigDecimal(it) }, i.text("targetDate")?.let(::day),
-            BigDecimal(i.text("contribution") ?: "0"), automatic, Frequency.from(i.text("frequency")), day(i.text("anchor")!!), "banknote", "#34C759",
+            BigDecimal(i.text("contribution") ?: "0"), automatic, Frequency.from(i.text("frequency")), i.anchorDay("anchor")!!, "banknote", "#34C759",
             0, false, contributions, Schedule.FIXED_DAY, i["dayOfMonth"]?.jsonPrimitive?.int ?: 1, i.texts("skipped").sorted().joinToString(","),
         )
         val result = SavingsForecast.calculate(goal, day(i.text("asOf")!!), zone, booked)
@@ -279,6 +305,134 @@ class SharedCasesTest {
         assertEquals("${case.name} Abschluss", want.text("completion"), result.estimatedCompletionDate?.toString())
         assertEquals("${case.name} im Plan", want["onTrack"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.boolean, result.isOnTrack)
         assertEquals("${case.name} Erklärung", want["hasExplanation"]!!.jsonPrimitive.boolean, result.explanation != null)
+    }
+
+    // MARK: Abläufe
+
+    @Test
+    fun bookingScenarios() {
+        for (case in load("booking-scenarios")) {
+            val scenario = Scenario()
+            for (step in case.input.getValue("steps").jsonArray) scenario.run(step.jsonObject)
+            var want = case.expected.jsonObject
+            // BEKANNTER UNTERSCHIED: Beim Bereichswechsel legt iOS die Buchung unter neuer ID an, Android
+            // behält die alte. Fällt weg, sobald Android das angleicht.
+            if ("movedBookingKeptID" in want) {
+                assertEquals("${case.name}: Android behält die ID noch", true, scenario.movedBookingKeptId())
+                want = JsonObject(want - "movedBookingKeptID")
+            }
+            assertEquals(case.name, canonical(want), canonical(scenario.state()))
+        }
+    }
+
+    /** Beträge als Zahl vergleichen, Reihenfolge der Schlüssel egal. */
+    private fun canonical(value: JsonElement): Any? = when (value) {
+        is JsonNull -> null
+        is JsonObject -> value.mapValues { canonical(it.value) }.toSortedMap()
+        is JsonArray -> value.map(::canonical)
+        is JsonPrimitive -> value.content.toBigDecimalOrNull()?.stripTrailingZeros()?.toPlainString() ?: value.content
+    }
+
+    private inner class Scenario {
+        private val zone = ZoneId.systemDefault()
+        private val store = MemoryStore()
+        private val repo = Repository(store) { zone }
+        private val areas: Map<String, String> = listOf("A", "B").associateWith {
+            repo.saveHousehold(null, it, "house.fill", "#34C759", BigDecimal.ZERO)
+        }
+        private var moved: Pair<String, String>? = null
+
+        private fun day(monthsAgo: Int): LocalDate = LocalDate.now(zone).withDayOfMonth(1).minusMonths(monthsAgo.toLong())
+        private fun monthsAgo(date: LocalDate) =
+            java.time.temporal.ChronoUnit.MONTHS.between(date.withDayOfMonth(1), day(0)).toInt()
+        private fun areaName(id: String) = areas.entries.first { it.value.equals(id, ignoreCase = true) }.key
+        private fun transactions() = repo.snapshot().transactions
+        private fun booking(title: String, ago: Int?) = transactions().first { it.title == title && (ago == null || monthsAgo(it.date) == ago) }
+        private fun cost(title: String) = repo.snapshot().fixedCosts.first { it.title == title }
+        private fun goal(name: String) = repo.snapshot().goals.first { it.name == name }
+
+        fun run(s: JsonObject) {
+            val title = s.text("title").orEmpty()
+            val name = s.text("name").orEmpty()
+            val ago = s["monthsAgo"]?.jsonPrimitive?.int
+            val area = areas.getValue(s.text("area") ?: "A")
+            val amount = s.text("amount")?.let { BigDecimal(it) }
+            val automatic = s["automatic"]?.jsonPrimitive?.boolean
+            when (s.text("action")) {
+                "enableRoundUp" -> repo.saveAreaOptions(area, 70, 100, true)
+                "disableRoundUp" -> repo.saveAreaOptions(area, 70, 100, false)
+                "addTransaction" -> repo.saveTransaction(null, area, null, title, amount!!, day(ago ?: 0), "", TransactionType.EXPENSE)
+                "editTransaction" -> {
+                    val old = booking(title, ago)
+                    val target = s.text("area")?.let { areas.getValue(it) } ?: old.householdId
+                    val newTitle = s.text("newTitle") ?: old.title
+                    if (target != old.householdId) moved = newTitle to old.id
+                    repo.saveTransaction(
+                        old, target, null, newTitle, amount ?: old.amount, old.date, old.note,
+                        s.text("type")?.let(TransactionType::from) ?: old.type,
+                    )
+                }
+                "deleteTransaction" -> repo.deleteTransaction(booking(title, ago).id)
+                "addFixedCost" -> repo.saveFixedCost(
+                    null, area, null, title, amount!!, if (s.text("frequency") == "yearly") Frequency.YEARLY else Frequency.MONTHLY,
+                    Schedule.FIXED_DAY, day(ago!!), automatic == true, "",
+                )
+                "editFixedCost" -> {
+                    val old = cost(title)
+                    repo.saveFixedCost(
+                        old, old.householdId, null, old.title, amount ?: old.amount, old.frequency, old.schedule,
+                        old.anchorDate, automatic ?: old.automatic, old.note,
+                    )
+                }
+                "bookDue" -> repo.bookFixedCostNow(cost(title), day(ago!!))
+                "runAutomatic" -> repo.processAutomaticBookings()
+                "addGoal" -> repo.saveGoal(
+                    null, area, name, false, BigDecimal(s.text("target")!!), null, BigDecimal.ZERO, "banknote", "#34C759",
+                    false, day(3), Frequency.MONTHLY, Schedule.FIXED_DAY, fixedCostId = s.text("covers")?.let { cost(it).id },
+                )
+                "deposit" -> repo.addContribution(goal(name), amount!!, day(ago!!), "")
+                "deleteGoal" -> repo.deleteGoal(goal(name).id)
+                else -> error("Unbekannter Schritt ${s.text("action")}")
+            }
+        }
+
+        fun movedBookingKeptId(): Boolean = moved!!.let { (title, id) -> booking(title, null).id == id }
+
+        fun state(): JsonObject {
+            val snapshot = repo.snapshot()
+            val contributions = store.all(Table.CONTRIBUTIONS)
+            fun amountJson(value: BigDecimal?): JsonElement = value?.let { JsonPrimitive(it.toPlainString()) } ?: JsonNull
+            val bookings = snapshot.transactions.sortedWith(compareBy({ it.title }, { monthsAgo(it.date) })).map { t ->
+                val roundUp = t.roundUpContributionId?.let { store.get(Table.CONTRIBUTIONS, it.lowercase()) }
+                JsonObject(
+                    mapOf(
+                        "title" to JsonPrimitive(t.title), "area" to JsonPrimitive(areaName(t.householdId)),
+                        "type" to JsonPrimitive(t.type.raw), "monthsAgo" to JsonPrimitive(monthsAgo(t.date)),
+                        "amount" to amountJson(t.amount), "original" to amountJson(t.roundUpOriginal),
+                        "roundUp" to amountJson(roundUp?.dec("amount")), "covered" to amountJson(t.goalCovered),
+                        "fixedCost" to JsonPrimitive(t.fixedCostId != null), "goal" to JsonPrimitive(t.savingsGoalId != null),
+                    ),
+                )
+            }
+            val goals = snapshot.goals.sortedWith(compareBy({ it.name }, { areaName(it.householdId) })).map { g ->
+                val saved = contributions.filter { it.str("savings_goal_id").equals(g.id, ignoreCase = true) }
+                    .fold(BigDecimal.ZERO) { sum, c -> sum + (c.dec("amount") ?: BigDecimal.ZERO) }
+                JsonObject(mapOf("name" to JsonPrimitive(g.name), "area" to JsonPrimitive(areaName(g.householdId)), "saved" to amountJson(saved)))
+            }
+            val booked = snapshot.transactions.mapNotNull { t -> t.fixedCostId?.let { it.lowercase() to t.fixedCostOccurrence } }.toSet()
+            val costs = snapshot.fixedCosts.sortedBy { it.title }.map { c ->
+                val open = if (c.automatic) emptyList() else
+                    c.occurrences(LocalDate.now(zone)).filter { (c.id.lowercase() to it) !in booked }.map(::monthsAgo).sorted()
+                JsonObject(
+                    mapOf(
+                        "title" to JsonPrimitive(c.title),
+                        "skipped" to JsonArray((0..6).filter { de.pasukistudio.elyrabudget.data.Skipped.contains(c.skipped, day(it)) }.map { JsonPrimitive(it) }),
+                        "open" to JsonArray(open.map { JsonPrimitive(it) }),
+                    ),
+                )
+            }
+            return JsonObject(mapOf("bookings" to JsonArray(bookings), "goals" to JsonArray(goals), "costs" to JsonArray(costs)))
+        }
     }
 
     // MARK: Marker

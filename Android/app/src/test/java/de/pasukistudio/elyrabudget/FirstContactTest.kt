@@ -131,4 +131,33 @@ class FirstContactTest {
         phone.repo.saveTransaction(null, localId, null, "Kasse", BigDecimal("5"), java.time.LocalDate.of(2026, 12, 1), "", de.pasukistudio.elyrabudget.data.TransactionType.EXPENSE, old, txId)
         assertFalse(mergeLocalPersonalIntoAccount(phone.repo, server.backend("anna"), phone.receiptFiles))
     }
+
+    @Test
+    fun untouchedPersonalJoinsTheAccountsOne() = runTest {
+        val server = FakeServer()
+        val serverId = accountWithPersonal(server).repo.snapshot().households.single().id
+        val phone = Device(server, "anna")
+        phone.repo.ensureDefaultHousehold()
+
+        assertTrue(mergeLocalPersonalIntoAccount(phone.repo, server.backend("anna")))
+        phone.sync()
+
+        assertEquals(listOf(serverId), phone.repo.snapshot().households.map { it.id })
+        assertEquals(1, server.tables.getValue(Table.HOUSEHOLDS).size)
+    }
+
+    @Test
+    fun untouchedPersonalStaysWhenTheAccountHasNone() = runTest {
+        val server = FakeServer()
+        val other = Device(server, "anna")
+        other.repo.saveHousehold(null, "Haushalt", "house.fill", "#1D5C43", BigDecimal.ZERO)
+        other.sync()
+        val phone = Device(server, "anna")
+        phone.repo.ensureDefaultHousehold()
+
+        assertFalse(mergeLocalPersonalIntoAccount(phone.repo, server.backend("anna")))
+        phone.sync()
+
+        assertEquals(setOf("Haushalt", "Persönlich"), phone.repo.snapshot().households.map { it.name }.toSet())
+    }
 }

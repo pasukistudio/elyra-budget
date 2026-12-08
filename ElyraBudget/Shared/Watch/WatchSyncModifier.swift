@@ -3,6 +3,8 @@ import SwiftUI
 
 /// Hält die Uhr auf dem Stand des Telefons: bei jedem Speichern, beim
 /// Wechsel des Bereichs, bei Pro-Änderung und wenn die App aktiv wird.
+/// Solange Pro noch nicht geprüft ist, geht kein Stand raus, sonst sähe die
+/// Uhr beim Start kurz den Pro-Hinweis.
 struct WatchSyncModifier: ViewModifier {
     @Environment(\.modelContext) private var modelContext
     @Environment(ProAccessManager.self) private var proAccess
@@ -21,7 +23,7 @@ struct WatchSyncModifier: ViewModifier {
                 if phase == .active { refresh() }
             }
             .onChange(of: selectedAreaID) { refresh() }
-            .onChange(of: proAccess.hasPro) { refresh() }
+            .onChange(of: proAccess.knownHasPro) { refresh() }
             .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
                 refresh()
             }
@@ -30,7 +32,7 @@ struct WatchSyncModifier: ViewModifier {
     private func refresh() {
         model.scheduleRefresh(
             context: modelContext,
-            hasPro: proAccess.hasPro,
+            hasPro: proAccess.knownHasPro,
             areaID: selectedAreaID
         )
     }
@@ -42,7 +44,7 @@ final class WatchSyncModel {
     private let transport = WCSessionTransport()
     private lazy var service = WatchSyncService(transport: transport)
     private var pending: Task<Void, Never>?
-    private var lastInput: (ModelContext, Bool, String)?
+    private var lastInput: (ModelContext, Bool?, String)?
     private var waitingExpenses: [(WatchExpenseRequest, (WatchExpenseReply) -> Void)] = []
 
     func start() {
@@ -76,7 +78,7 @@ final class WatchSyncModel {
         }
     }
 
-    func scheduleRefresh(context: ModelContext, hasPro: Bool, areaID: String) {
+    func scheduleRefresh(context: ModelContext, hasPro: Bool?, areaID: String) {
         lastInput = (context, hasPro, areaID)
         bookWaitingExpenses()
         pending?.cancel()
@@ -87,8 +89,8 @@ final class WatchSyncModel {
         }
     }
 
-    private func rebuild(context: ModelContext, hasPro: Bool, areaID: String, force: Bool) {
-        guard let snapshot = try? WatchSyncService.makeSnapshot(
+    private func rebuild(context: ModelContext, hasPro: Bool?, areaID: String, force: Bool) {
+        guard let hasPro, let snapshot = try? WatchSyncService.makeSnapshot(
             context: context, hasPro: hasPro, persistedAreaID: areaID
         ) else { return }
         service.push(snapshot)

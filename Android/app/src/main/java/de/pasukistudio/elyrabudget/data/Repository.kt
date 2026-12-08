@@ -42,6 +42,9 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         return table.columns.associateWith { given[it] ?: F.nul }
     }
 
+    /** Nur eine neue Zeile bekommt die Anlagezeit; eine ältere ohne Wert erfindet keine. */
+    private fun creation(old: Row?): JsonElement = if (old == null) F.timestamp(Instant.now()) else old["created_at"] ?: F.nul
+
     private fun startOfDay(day: LocalDate): Instant = day.atStartOfDay(zone()).toInstant()
 
     // MARK: - Bereiche
@@ -72,6 +75,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "orange_budget_threshold" to F.i(old?.int("orange_budget_threshold") ?: 100),
                 "round_up_enabled" to F.b(old?.bool("round_up_enabled") ?: false),
                 "round_up_reserve_id" to F.s(old?.str("round_up_reserve_id")),
+                "created_at" to creation(old),
             ),
         )
         return id
@@ -124,6 +128,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
             Table.BUDGETS,
             row(
                 Table.BUDGETS,
+                "created_at" to creation(old),
                 "id" to F.s(id),
                 "household_id" to F.s(household),
                 "name" to F.s(name.trim()),
@@ -461,6 +466,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
             Table.SAVINGS_GOALS,
             row(
                 Table.SAVINGS_GOALS,
+                "created_at" to creation(old),
                 "id" to F.s(id),
                 "household_id" to F.s(household),
                 "budget_id" to F.s(if (setBudget) budgetId else old?.str("budget_id")),
@@ -774,10 +780,6 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
 
     /** Noch nichts angelegt oder nur der unberührte Standardbereich. */
     fun isFresh(): Boolean = store.all(Table.HOUSEHOLDS).isEmpty() && Table.entries.all { store.all(it).isEmpty() } || isPristine()
-
-    fun removePristineHousehold() = store.transaction {
-        store.all(Table.HOUSEHOLDS).forEach { store.delete(Table.HOUSEHOLDS, it.id()) }
-    }
 
     companion object {
         const val BRAND_HEX = "#1D5C43"

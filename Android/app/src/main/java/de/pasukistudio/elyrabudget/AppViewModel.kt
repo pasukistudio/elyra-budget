@@ -1,5 +1,11 @@
 package de.pasukistudio.elyrabudget
 
+import de.pasukistudio.elyrabudget.sync.Backend
+import de.pasukistudio.elyrabudget.sync.LiveChanges
+import de.pasukistudio.elyrabudget.sync.RealtimeProtocol
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.CancellationException
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
@@ -45,6 +51,8 @@ import java.time.YearMonth
 /** Wie iOS `LiveSync`: kurz nach einer Änderung und sonst in diesem Abstand. */
 private const val SYNC_SETTLE_MS = 800L
 private const val SYNC_INTERVAL_MS = 15_000L
+/** Wartezeit, bevor der Live-Kanal neu aufgebaut wird. */
+private const val LIVE_RETRY_MS = 10_000L
 
 /** Was die Oberfläche über den Abgleich anzeigt. */
 data class SyncStatus(
@@ -129,11 +137,49 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // Das Intervall läuft nur, solange die App zu sehen ist; im Hintergrund kostet es sonst Akku.
         viewModelScope.launch {
             visible.collectLatest { active ->
-                while (active) {
-                    delay(SYNC_INTERVAL_MS)
-                    if (auth.session != null && settings.autoSync) syncNow()
+                if (!active) return@collectLatest
+                coroutineScope {
+                    launch { listenForServerChanges() }
+                    // Deckt verpasste Meldungen und einen nicht erreichbaren Live-Kanal ab.
+                    while (true) {
+                        delay(SYNC_INTERVAL_MS)
+                        if (auth.session != null && settings.autoSync) syncNow()
+                    }
                 }
             }
+        }
+    }
+
+    private val liveChanges by lazy {
+        LiveChanges(AuthService.defaultClient(), RealtimeProtocol.url(Backend.URL, Backend.KEY))
+    }
+
+    /** Gleicht kurz nach einer Meldung des Servers ab, solange angemeldet und „Automatisch abgleichen“ an ist. */
+    private suspend fun listenForServerChanges() = coroutineScope {
+        val signals = Channel<Unit>(Channel.CONFLATED)
+        launch {
+            for (signal in signals) {
+                // Mehrere Meldungen hintereinander werden ein Abgleich.
+                delay(SYNC_SETTLE_MS)
+                if (auth.session != null && settings.autoSync) syncNow()
+            }
+        }
+        while (true) {
+            val user = auth.session?.userId
+            if (user != null && settings.autoSync) {
+                try {
+                    liveChanges.listen(
+                        token = { auth.accessToken() },
+                        wanted = { auth.session?.userId == user && settings.autoSync },
+                        changed = { signals.trySend(Unit) },
+                    )
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    android.util.Log.w("LiveSync", "Live-Abgleich nicht verfügbar", error)
+                }
+            }
+            delay(LIVE_RETRY_MS)
         }
     }
 
@@ -149,6 +195,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // MARK: - Abgleich
 
     internal fun stateFile(user: String) = File(getApplication<Application>().filesDir, "sync-state-$user.json")
+
+    /** Konten, deren Abgleichstand auf dem Gerät liegt. */
+    private fun syncedAccounts(): List<String> = getApplication<Application>().filesDir.list().orEmpty()
+        .filter { it.startsWith("sync-state-") && it.endsWith(".json") }
+        .map { it.removePrefix("sync-state-").removeSuffix(".json") }
 
     internal fun loadState(user: String): SyncState =
         runCatching { json.decodeFromString<SyncState>(stateFile(user).readText()) }.getOrDefault(SyncState())
@@ -283,8 +334,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * Vor dem ersten Abgleich eines Kontos: Gehört der Speicher einem anderen
      * Konto, wird er geleert (die Daten liegen dort auf dem Server). Ist darin
      * etwas, das für das alte Konto nicht hochgeladen war, wird nichts entfernt,
-     * bis die Person entschieden hat. Ein unberührter Standardbereich weicht den
-     * Bereichen des Kontos. Gibt false zurück, wenn der Abgleich warten muss.
+     * bis die Person entschieden hat. Gibt false zurück, wenn der Abgleich warten muss.
      */
     private suspend fun prepareStoreFor(user: String): Boolean {
         val owner = settings.dataOwner
@@ -302,9 +352,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 return false
             }
             clearDevice(owner, user)
-        } else if (owner == null && repo.isPristine() && backend.householdIds().isNotEmpty()) {
-            repo.removePristineHousehold()
         } else if (owner == null) {
+            // Wie iOS: Ein „Persönlich“ des Kontos und das hiesige werden eins, auch wenn hier noch nichts
+            // angelegt ist. Hat das Konto keins, bleibt das hiesige und geht mit hoch.
             de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount(repo, backend, receipts)
         }
         switchQuestion.value = null
@@ -358,21 +408,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         val user = auth.session?.userId ?: error("Nicht angemeldet.")
                         val owner = settings.dataOwner ?: error("Kein bisheriges Konto.")
                         ensureReceiptsLocal()
-                        val plan = de.pasukistudio.elyrabudget.sync.AccountTakeover.plan(
-                            local = store.all(Table.HOUSEHOLDS).map { it.str("id").orEmpty() },
-                            oldAccountAreas = loadState(owner).households.keys,
-                            accountAreas = backend.householdIds().toSet(),
+                        val (outcome, state) = de.pasukistudio.elyrabudget.sync.AccountTakeover.takeOver(
+                            repo, backend, receipts, user,
+                            old = loadState(owner),
+                            target = loadState(user),
+                            accounts = syncedAccounts() + owner + user,
                         )
-                        val outcome = de.pasukistudio.elyrabudget.sync.AccountTakeover.copy(store, receipts, user, plan)
-                        // Ein alter Stand dieses Kontos kennt Bereiche, die hier nicht liegen, und der Abgleich
-                        // holte sie nie: Nur diese vergessen (wie iOS), der Rest des Stands bleibt.
-                        if (stateFile(user).exists()) {
-                            val local = store.all(Table.HOUSEHOLDS).map { it.str("id").orEmpty() }.toSet()
-                            saveState(user, de.pasukistudio.elyrabudget.sync.AccountTakeover.forgetting(loadState(user), local))
-                        }
-                        // Ein „Persönlich“ des Kontos und die Kopie hier werden eins, auch bei Rückkehr zu einem Konto
-                        // mit altem Stand (sonst läge „Persönlich“ danach doppelt im Konto).
-                        runCatching { de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount(repo, backend, receipts) }
+                        saveState(user, state)
                         settings.dataOwner = user
                         switchQuestion.value = null
                         outcome

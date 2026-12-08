@@ -83,6 +83,19 @@ enum AccountDeletion {
     }
 }
 
+/// The server accepted the sign-in, but the device could not keep it (keychain).
+/// The library only logs that, so without this check nothing happens on screen
+/// and a second try with the same code ends in "wrong or expired".
+struct SessionNotStored: LocalizedError {
+    var errorDescription: String? {
+        "Die Anmeldung ließ sich auf diesem Gerät nicht speichern. Starte das Gerät neu und melde dich noch einmal an. Bei der Anmeldung per E-Mail brauchst du dann einen neuen Code."
+    }
+
+    static func check(stored: Bool) throws {
+        guard stored else { throw SessionNotStored() }
+    }
+}
+
 /// Sign-in against the backend.
 @MainActor
 @Observable
@@ -132,6 +145,7 @@ final class AccountService {
                 try await client.auth.signInWithIdToken(
                     credentials: .init(provider: .apple, idToken: token, nonce: nonce)
                 )
+                try SessionNotStored.check(stored: client.auth.currentSession != nil)
             }
         }
     }
@@ -145,6 +159,7 @@ final class AccountService {
     func verify(code: String, email: String) async {
         await perform {
             try await client.auth.verifyOTP(email: email, token: code, type: .email)
+            try SessionNotStored.check(stored: client.auth.currentSession != nil)
         }
     }
 
@@ -193,17 +208,45 @@ final class AccountService {
 
     func join(code: String, context: ModelContext) async -> Bool {
         let joined = await perform {
-            let household = try await HouseholdInvitation.accept(code)
-            // Someone who was a member before gets the area anew.
-            let store = SyncStateStore(user: try await client.auth.session.user.id)
-            var state = store.load()
-            state.households[SyncFormat.key(household)] = nil
-            try store.save(state)
+            try await Self.redeem(
+                accept: { try await HouseholdInvitation.accept(code) },
+                memory: { SyncStateStore(user: try await client.auth.session.user.id) }
+            )
         }
         if joined {
             await SyncCoordinator.shared.sync(context)
         }
         return joined
+    }
+
+    /// Redeems an invitation and drops what the sync remembers about that area:
+    /// someone who was a member before gets it anew. No sync runs meanwhile.
+    /// One running would write its older memory back, one starting in between
+    /// would take the old memory for deletions made here.
+    static func redeem(
+        accept: () async throws -> UUID,
+        memory: () async throws -> SyncStateStore,
+        coordinator: SyncCoordinator? = nil
+    ) async throws {
+        try await (coordinator ?? .shared).exclusively {
+            let household = try await accept()
+            let store = try await memory()
+            var state = store.load()
+            state.households[SyncFormat.key(household)] = nil
+            try store.save(state)
+        }
+    }
+
+    /// Runs `work` with no sync beside it: none running, none starting. A sync
+    /// still running while the account goes could write its memory again.
+    static func withoutSync(
+        coordinator: SyncCoordinator? = nil,
+        defaults: UserDefaults = .standard,
+        _ work: () async throws -> Void
+    ) async throws {
+        try await AutomaticSyncPause.during(defaults) {
+            try await (coordinator ?? .shared).exclusively(work)
+        }
     }
 
     /// Removes the account and its own data on the server. Data on this device
@@ -233,7 +276,7 @@ final class AccountService {
             return
         }
         let defaults = UserDefaults.standard
-        let deleted = await perform { try await AutomaticSyncPause.during(defaults) {
+        let deleted = await perform { try await Self.withoutSync(defaults: defaults) {
             let user = try await client.auth.session.user.id
             let backend = SupabaseSyncBackend()
             let rememberedKey = "elyraBudget.account.deletionHouseholds.\(SyncFormat.key(user))"
