@@ -430,7 +430,9 @@ class AccountTakeoverForgettingTest {
         state.households["a"] = de.pasukistudio.elyrabudget.sync.SyncState.HouseholdState(cursor = 5)
         state.households["b"] = de.pasukistudio.elyrabudget.sync.SyncState.HouseholdState(cursor = 7)
         val trimmed = AccountTakeover.forgetting(state, setOf("a", "c"))
-        assertEquals(setOf("a"), trimmed.households.keys)
+        assertEquals(setOf("a", "b"), trimmed.households.keys)
+        assertFalse(trimmed.households.getValue("a").pullFirst)
+        assertTrue(trimmed.households.getValue("b").pullFirst)
         assertEquals(5L, trimmed.households.getValue("a").cursor)
     }
 }

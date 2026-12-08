@@ -201,7 +201,7 @@ struct BudgetManagementView: View {
                 if shouldHideMenu {
                     Color.clear
                         .frame(
-                            width: 38,
+                            width: 44,
                             height: 44
                         )
                 } else {
@@ -259,7 +259,7 @@ struct BudgetManagementView: View {
         )
         .foregroundStyle(.tertiary)
         .frame(
-            width: 32,
+            width: 44,
             height: 52
         )
         .contentShape(Rectangle())
@@ -485,7 +485,7 @@ struct BudgetManagementView: View {
             .font(.title3)
             .foregroundStyle(.secondary)
             .frame(
-                width: 38,
+                width: 44,
                 height: 44
             )
             .contentShape(Rectangle())

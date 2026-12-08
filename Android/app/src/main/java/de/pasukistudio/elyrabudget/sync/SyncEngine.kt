@@ -61,6 +61,13 @@ class SyncEngine(
                 state.households.remove(id)
                 known = null
             }
+            // „Zuerst holen“: wie ein erster Kontakt. Klappt schon das Holen nicht, bleibt der alte Stand.
+            val before = known?.takeIf { it.pullFirst }
+            if (before != null) {
+                state.households.remove(id)
+                known = null
+            }
+            var fetched = false
             // Nur auf dem Server und schon einmal abgeglichen, lokal weg: bewusst
             // nicht wiederherstellen, ganze Bereiche löscht der Abgleich nie.
             if (!isLocal && known != null) continue
@@ -72,7 +79,10 @@ class SyncEngine(
                 if (known == null) {
                     // Erster Kontakt: erst die Zeilen des Servers holen, damit ein
                     // veralteter lokaler Stand sie nicht überschreibt.
-                    if (id in remote) pull(id, report)
+                    if (id in remote) {
+                        pull(id, report)
+                        fetched = true
+                    }
                     push(id, id in remote, report)
                 } else {
                     push(id, true, report)
@@ -81,11 +91,13 @@ class SyncEngine(
                 // Wie in iOS kommen die Belege mit dem Abgleich aufs Gerät, nicht erst beim Öffnen.
                 fetchMissingReceipts(store, backend, files, id)
             } catch (error: CancellationException) {
+                if (before != null && !fetched) keep(id, before)
                 throw error
             } catch (error: TooManyDeletions) {
                 report.heldDeletions += HeldDeletions(id, error.name, error.count)
                 report.problems += error.message ?: ""
             } catch (error: Exception) {
+                if (before != null && !fetched) keep(id, before)
                 // Ein fehlschlagender Bereich hält die anderen nicht auf.
                 val name = store.get(Table.HOUSEHOLDS, id)?.str("name") ?: "Unbekannt"
                 report.problems += "„$name“: ${error.message ?: error.javaClass.simpleName}"
@@ -108,6 +120,11 @@ class SyncEngine(
         return report
     }
 
+    private fun keep(household: String, before: SyncState.HouseholdState) {
+        state.households[household] = before
+        saveState(state)
+    }
+
     /**
      * Datiert die lokalen Änderungen, ohne den Server zu fragen, etwa gleich nach
      * dem Speichern bei ausgeschaltetem „Automatisch abgleichen“. Sonst bekäme eine
@@ -117,7 +134,7 @@ class SyncEngine(
     fun noteChanges() {
         var touched = false
         for ((household, known) in state.households) {
-            if (known.detached) continue
+            if (known.detached || known.pullFirst) continue
             val current = rowsOf(household)
             for ((key, synced) in known.fingerprints.toMap()) {
                 val parts = key.split("/")
@@ -201,6 +218,7 @@ class SyncEngine(
             val outgoing = changed.mapValues { it.value.toMutableMap() }.toMutableMap()
             // created_at geht nur mit, wenn es einen Wert gibt: null verletzte die Spalte des Servers (not null, Vorgabe now()).
             outgoing.values.forEach { row -> if (row.containsKey("created_at") && row.str("created_at") == null) row.remove("created_at") }
+            if (table.keepsCreationLocal) outgoing.values.forEach { it.remove("created_at") }
             // Die Wahl der Person (Reihenfolge, Archiv) geht über user_area_prefs, nicht mit dem Bereich.
             if (table == Table.HOUSEHOLDS) outgoing.values.forEach { row -> PERSONAL_AREA_COLUMNS.forEach(row::remove) }
             val obsoleteFiles = mutableListOf<String>()
@@ -352,6 +370,9 @@ class SyncEngine(
                 for (row in incoming.getValue(table)) {
                     if (row.isDeleted() || hasLocalChange(table, row)) continue
                     var clean = clean(table, row)
+                    if (table.keepsCreationLocal) {
+                        before[table]?.get(row.id())?.get("created_at")?.takeIf { it != JsonNull }?.let { clean = clean + ("created_at" to it) }
+                    }
                     if (table == Table.HOUSEHOLDS) {
                         // Reihenfolge und Archiv bleiben, wie die Person sie hier gewählt hat; neu ist beides ungesetzt.
                         val mine = before[table]?.get(row.id())
@@ -423,7 +444,7 @@ class SyncEngine(
         for (household in store.all(Table.HOUSEHOLDS)) {
             val key = household.id()
             val synced = state.households[key]
-            if (key !in remote || synced == null || synced.detached) continue
+            if (key !in remote || synced == null || synced.detached || synced.pullFirst) continue
             val local = AreaPref(household.int("sort_order") ?: 0, household.bool("is_archived") ?: false)
             val last = known[key]
             val server = theirs[key]

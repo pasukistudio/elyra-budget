@@ -17,6 +17,24 @@ struct SupabaseSyncBackend: SyncBackend {
         return rows.compactMap { $0.uuid("household_id") }
     }
 
+    func sharedHouseholdIDs() async throws -> Set<UUID> {
+        // The access rules show the members of one's own areas only.
+        var rows: [SyncRow] = []
+        while true {
+            let page: [SyncRow] = try await client.from("household_members")
+                .select("household_id, user_id")
+                .order("household_id")
+                .order("user_id")
+                .range(from: rows.count, to: rows.count + pageSize - 1)
+                .execute()
+                .value
+            rows += page
+            if page.count < pageSize { break }
+        }
+        let members = Dictionary(grouping: rows.compactMap { $0.uuid("household_id") }) { $0 }
+        return Set(members.filter { $0.value.count > 1 }.keys)
+    }
+
     func sequence(of household: UUID) async throws -> Int {
         try await client
             .rpc("household_seq", params: ["household": SyncFormat.key(household)])

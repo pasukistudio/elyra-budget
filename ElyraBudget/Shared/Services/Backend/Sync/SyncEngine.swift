@@ -7,6 +7,8 @@ import SwiftData
 protocol SyncBackend {
     /// Households the signed-in account is a member of.
     func householdIDs() async throws -> [UUID]
+    /// Those of them with further members.
+    func sharedHouseholdIDs() async throws -> Set<UUID>
     /// Current change number of a household.
     func sequence(of household: UUID) async throws -> Int
     /// Rows with `after < change_seq <= upTo`, including deleted ones.
@@ -44,6 +46,8 @@ struct SyncState: Codable, Equatable {
         /// Paths that cannot be uploaded, so they are not tried every time.
         var unsendable: Set<String>?
         /// The account no longer has this area and the user keeps the copy.
+        /// Also set after switching back to an account (`AccountTakeover`):
+        /// once it is there, its rows are taken first.
         var detached: Bool?
         /// "table/rowKey" to the server's `updated_at` of the row as last seen.
         var versions: [String: String]?
@@ -160,6 +164,9 @@ struct SyncEngine {
     var saveState: (SyncState) throws -> Void
     /// The device clock; only used to tell when a local change was made.
     var now: () -> Date = { .now }
+    /// The signed-in account and where copies made for accounts are noted.
+    var account: UUID?
+    var origins: CopyOrigins = .standard
 
     private var mapping: SyncMapping { SyncMapping(context: context) }
 
@@ -181,6 +188,11 @@ struct SyncEngine {
             candidates.append(id)
         }
         guard candidates.count == 1, let target = candidates.first else { return }
+        // A copy made by "Daten übernehmen" takes another ID here: noted, so
+        // the way back to the original is still known.
+        if let account, origins.load().values.contains(group.id) {
+            try origins.record([group.id: target], account: account)
+        }
         group.id = target
         try context.save()
     }
@@ -202,8 +214,10 @@ struct SyncEngine {
         for id in Set(local).union(remote) {
             let key = SyncFormat.key(id)
             let isLocal = local.contains(id)
+            var parked: SyncState.Household?
             if state.households[key]?.detached == true {
                 guard remote.contains(id) else { continue }
+                parked = state.households[key]
                 // Back in the account: start over, taking its rows first.
                 state.households[key] = nil
             }
@@ -235,6 +249,9 @@ struct SyncEngine {
                 let name = (try? mapping.groups().first { $0.id == id }?.name) ?? "Unbekannt"
                 report.problems.append("„\(name)“: \(ServerMessage.german(error))")
             }
+            // Nothing arrived: the memory still has to know the area, also
+            // when something later saves it.
+            if let parked, state.households[key] == nil { state.households[key] = parked }
         }
         do {
             try await syncAreaPrefs(remote: remote, state: &state)

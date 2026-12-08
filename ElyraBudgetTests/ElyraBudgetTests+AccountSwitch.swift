@@ -502,7 +502,7 @@ extension ElyraBudgetTests {
         let defaults = try scratchDefaults()
 
         try AccountTakeover.resetDevice(device.context, backupDirectory: folder, defaults: defaults)
-        #expect(!AccountTakeover.hasLocalData(device.context))
+        #expect(try !AccountTakeover.hasLocalData(device.context))
 
         let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
         #expect(files.count == 1)
@@ -516,7 +516,7 @@ extension ElyraBudgetTests {
         #expect(throws: (any Error).self) {
             try AccountTakeover.resetDevice(device.context, backupDirectory: blocked, defaults: defaults)
         }
-        #expect(AccountTakeover.hasLocalData(device.context))
+        #expect(try AccountTakeover.hasLocalData(device.context))
     }
 }
 

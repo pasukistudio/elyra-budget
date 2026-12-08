@@ -25,7 +25,7 @@ Elyra Budget is a native personal-finance app designed to make everyday budgetin
 
 The app combines transactions, monthly budgets, category limits, fixed costs and savings goals in one modern interface.
 
-Elyra Budget is a native Apple app for iPhone and iPad. macOS support is paused; the code for the desktop layout is still in the project.
+Elyra Budget is a native app for iPhone and iPad, with a companion app for Apple Watch and a version for Android.
 
 ---
 
@@ -70,21 +70,20 @@ Elyra Budget is a native Apple app for iPhone and iPad. macOS support is paused;
 ### Data and Sync
 
 - Local data storage with SwiftData
-- Private iCloud synchronization through CloudKit
-- Automatic synchronization across supported Apple devices
+- Optional account with synchronization across devices
+- Share budget areas with other people
 - JSON backup and restore support
 
 ---
 
 ## Technology
 
-Elyra Budget is built entirely with native Apple technologies:
+Elyra Budget is built with native technologies; the Apple app uses:
 
 - Swift
 - SwiftUI
 - SwiftData
-- CloudKit
-- iCloud
+- Supabase (account and synchronization)
 - Xcode
 - Git and GitHub
 
@@ -98,7 +97,8 @@ The project focuses on a modern SwiftUI architecture that can be reused across i
 |---|---|
 | iPhone | Active development |
 | iPad | Supported |
-| macOS | Paused |
+| Apple Watch | In development |
+| Android | In development |
 
 ---
 
@@ -133,7 +133,7 @@ Example for later:
 
 Elyra Budget is designed with privacy in mind.
 
-Personal financial information is stored locally using SwiftData and synchronized through the user's private iCloud database. Financial data is not intended to be stored in a publicly accessible database.
+Personal financial information is stored locally using SwiftData. Without an account it stays on the device. With an account it is synchronized with the app's server, where it is accessible only to the account holder and to the people an area is shared with.
 
 ---
 
