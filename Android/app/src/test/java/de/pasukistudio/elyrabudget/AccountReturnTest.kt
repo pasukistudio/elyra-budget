@@ -1,5 +1,7 @@
 package de.pasukistudio.elyrabudget
 
+import de.pasukistudio.elyrabudget.data.Frequency
+import de.pasukistudio.elyrabudget.data.Schedule
 import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.TransactionType
 import de.pasukistudio.elyrabudget.data.id
@@ -112,5 +114,52 @@ class AccountReturnTest {
         switchTo("carl")
         switchTo("anna")
         check("anna", "Brot")
+    }
+
+    private fun live(user: String): Map<Table, Int> {
+        val areas = server.members.filterValues { user in it }.keys
+        return Table.entries.associateWith { table ->
+            server.tables.getValue(table).values.count { it.str(table.householdColumn) in areas && it.str("deleted_at") == null }
+        }
+    }
+
+    /** Wie in der App: erst abgleichen, dann die Automatik, dann noch einmal. */
+    private suspend fun settle() {
+        phone.repo.processAutomaticBookings(LocalDate.of(2026, 12, 8))
+        sync()
+    }
+
+    @Test fun otherAccountWithItsOwnPersonalAreaAndEveryKindOfEntry() = runTest {
+        val other = Device(server, "ben")
+        other.repo.ensureDefaultHousehold()
+        val bens = other.repo.snapshot().households.first().id
+        other.repo.saveBudget(null, bens, "Freizeit", "cart.fill", "#FF9500", BigDecimal("100"), true)
+        book("Kino", other)
+        other.sync()
+
+        phone.repo.ensureDefaultHousehold()
+        val annas = phone.repo.snapshot().households.first().id
+        phone.repo.saveBudget(null, annas, "Essen", "cart.fill", "#FF9500", BigDecimal("200"), true)
+        phone.repo.saveFixedCost(
+            null, annas, null, "Miete", BigDecimal("700"), Frequency.MONTHLY, Schedule.FIXED_DAY, LocalDate.of(2026, 10, 1), true, "",
+        )
+        phone.repo.saveGoal(
+            null, annas, "Urlaub", false, BigDecimal("1000"), null, BigDecimal("50"), "airplane", "#34C759",
+            true, LocalDate.of(2026, 10, 1), Frequency.MONTHLY, Schedule.FIXED_DAY,
+        )
+        phone.repo.setMonthlyBudget(annas, java.time.YearMonth.of(2026, 12), BigDecimal("999"))
+        book("Brot")
+        phone.repo.processAutomaticBookings(LocalDate.of(2026, 12, 8))
+        sync()
+
+        // Nach dem Zusammenführen hat jedes Konto die Einträge beider, jeden einmal.
+        val expected = Table.entries.associateWith { live("anna").getValue(it) + live("ben").getValue(it) }.toMutableMap()
+        expected[Table.HOUSEHOLDS] = 1
+        for (user in listOf("ben", "anna", "ben", "anna")) {
+            switchTo(user)
+            settle()
+            assertEquals(user, expected, live(user))
+            assertEquals(listOf("Essen", "Freizeit"), titles(user, Table.BUDGETS))
+        }
     }
 }
