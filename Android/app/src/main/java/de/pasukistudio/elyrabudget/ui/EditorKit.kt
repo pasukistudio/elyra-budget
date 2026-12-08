@@ -189,7 +189,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
 
 /** Betrag in der Mitte, groß, mit Währungszeichen. */
 @Composable
-fun BigAmount(text: String, autoFocus: Boolean = false, onChange: (String) -> Unit) {
+fun BigAmount(text: String, autoFocus: Boolean = false, keepSeparators: Boolean = false, onChange: (String) -> Unit) {
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     if (autoFocus) androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val size = (36 - (maxOf(0, text.count { it.isDigit() } - 5)) * 4).coerceIn(22, 36).sp
@@ -198,7 +198,7 @@ fun BigAmount(text: String, autoFocus: Boolean = false, onChange: (String) -> Un
         Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.padding(end = 4.dp)) {
             if (text.isEmpty()) Text("0,00", style = style, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
             BasicTextField(
-                text, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) onChange(normalizeAmountInput(t)) }, textStyle = style, singleLine = true,
+                text, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) onChange(if (keepSeparators) t else normalizeAmountInput(t)) }, textStyle = style, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 modifier = Modifier.width((maxOf(text.length, 1) * size.value * 0.58f + 18f).coerceIn(82f, 300f).dp).focusRequester(focus),
             )

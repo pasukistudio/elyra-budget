@@ -411,6 +411,9 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         installment: Installment? = null,
     ) {
         val id = existing?.id ?: newId()
+        // Eine Ratenzahlung rechnet in ganzen Cent wie der Server.
+        val installment = installment?.let { Installment(it.total.cents(), it.paidBeforeAmount.cents(), it.paidBeforeCount) }
+        val amount = if (existing?.isInstallment ?: (installment != null)) amount.cents() else amount
         // Aus einer Fixkoste wird keine Ratenzahlung und umgekehrt: Der Server führt beide getrennt.
         val isPlan = existing?.isInstallment ?: (installment != null)
         val table = if (isPlan) Table.INSTALLMENT_PLANS else Table.FIXED_COSTS
@@ -493,6 +496,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
 
     /** Eine Sonderzahlung auf eine Ratenzahlung, höchstens in Höhe des Offenen. */
     fun addSpecialPayment(planId: String, amount: BigDecimal, date: LocalDate) = store.transaction {
+        val amount = amount.cents()
         val plan = store.get(Table.INSTALLMENT_PLANS, planId)?.let(FixedCost::of)
         val open = plan?.let { InstallmentSchedule.of(it, bookingsOf(planId)) }?.open
         require(plan != null && open != null && amount.signum() > 0 && amount <= open) {
