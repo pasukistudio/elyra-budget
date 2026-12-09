@@ -1,5 +1,7 @@
 package de.pasukistudio.elyrabudget.sync
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import de.pasukistudio.elyrabudget.data.Row
 import de.pasukistudio.elyrabudget.data.str
 import kotlinx.serialization.json.JsonPrimitive
@@ -18,8 +20,8 @@ data class AreaMember(
 ) {
     val title: String
         get() {
-            val base = name.ifEmpty { "Ohne Namen" }
-            return if (isMe) "$base (du)" else base
+            val base = name.ifEmpty { Texts.s(R.string.sync_no_name) }
+            return if (isMe) Texts.s(R.string.sync_member_you, base) else base
         }
 }
 
@@ -52,12 +54,12 @@ sealed interface AccountAreaStatus {
 /** Die Wörter der Datenbank in verständliches Deutsch (`AccountSharingText.problem`). */
 object SharingText {
     fun invitation(area: String, code: String): String =
-        "Ich lade dich in Elyra Budget zum Bereich „$area“ ein. Öffne in der App die Budgetbereiche, tippe auf „Bereich beitreten“ und gib diesen Code ein: $code (sieben Tage gültig)."
+        Texts.s(R.string.sync_invitation, area, code)
 
     fun problem(message: String): String = when {
-        message.contains("row-level security") -> "Einladen kann nur, wer den Bereich verwaltet."
-        message.contains("Could not find the function") -> "Das kann der Server noch nicht."
-        message.contains("invitation invalid or expired") -> "Der Code stimmt nicht oder ist abgelaufen. Lass dir einen neuen geben."
+        message.contains("row-level security") -> Texts.s(R.string.sync_problem_invite_owner)
+        message.contains("Could not find the function") -> Texts.s(R.string.sync_problem_server_missing)
+        message.contains("invitation invalid or expired") -> Texts.s(R.string.sync_problem_code_invalid)
         else -> message
     }
 }
@@ -67,28 +69,27 @@ data class AccountRemovalText(val button: String, val confirm: String, val messa
     companion object {
         /** Null, wo es von hier aus nichts zu entfernen gibt. */
         fun of(status: AccountAreaStatus, name: String, contents: String): AccountRemovalText? {
-            val lost = "Das lässt sich nicht rückgängig machen."
+            val lost = Texts.s(R.string.sync_cannot_undo)
             return when (status) {
                 AccountAreaStatus.Checking, AccountAreaStatus.Member -> null
                 is AccountAreaStatus.Owner -> {
-                    val shared = if (status.others == 0) "" else
-                        " Die anderen Mitglieder (${status.others}) verlieren den Zugang; was schon auf ihren Geräten liegt, bleibt dort."
+                    val shared = if (status.others == 0) "" else " " + Texts.s(R.string.sync_removal_others, status.others)
                     AccountRemovalText(
-                        "Bereich überall löschen", "Überall löschen",
-                        "„$name“ wird aus deinem Konto und von diesem Gerät gelöscht, samt Belegen: $contents.$shared $lost",
+                        Texts.s(R.string.sync_removal_everywhere_button), Texts.s(R.string.sync_removal_everywhere_confirm),
+                        Texts.s(R.string.sync_removal_owner, name, contents) + "$shared $lost",
                     )
                 }
                 AccountAreaStatus.NotInAccount -> AccountRemovalText(
-                    "Bereich löschen", "Löschen",
-                    "„$name“ ist nicht in deinem Konto. Von diesem Gerät werden endgültig gelöscht: $contents. $lost",
+                    Texts.s(R.string.sync_removal_button), Texts.s(R.string.sync_removal_confirm),
+                    Texts.s(R.string.sync_removal_not_in_account, name, contents) + " $lost",
                 )
                 AccountAreaStatus.SignedOut -> AccountRemovalText(
-                    "Bereich löschen", "Löschen",
-                    "Von diesem Gerät werden endgültig gelöscht: $contents. $lost",
+                    Texts.s(R.string.sync_removal_button), Texts.s(R.string.sync_removal_confirm),
+                    Texts.s(R.string.sync_removal_signed_out, contents) + " $lost",
                 )
                 AccountAreaStatus.Unknown -> AccountRemovalText(
-                    "Von diesem Gerät löschen", "Löschen",
-                    "Ob „$name“ in deinem Konto liegt, lässt sich gerade nicht prüfen. Von diesem Gerät werden gelöscht: $contents. Was nicht abgeglichen wurde, ist dann verloren. Im Konto ändert sich nichts.",
+                    Texts.s(R.string.sync_removal_device_button), Texts.s(R.string.sync_removal_confirm),
+                    Texts.s(R.string.sync_removal_unknown, name, contents),
                 )
             }
         }
@@ -215,9 +216,9 @@ object AreaDeletionOrder {
     }
 }
 
-class AreaMemberError : Exception("Das hat nicht geklappt. Entfernen kann nur, wer den Bereich verwaltet.")
+class AreaMemberError : Exception(Texts.s(R.string.sync_member_error))
 
-class AreaOwnershipError : Exception("Das darf nur, wer den Bereich verwaltet.")
+class AreaOwnershipError : Exception(Texts.s(R.string.sync_ownership_error))
 
 object AreaMembersMapping {
     fun members(rows: List<Row>, profiles: List<Row>, me: String): List<AreaMember> {

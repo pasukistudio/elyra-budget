@@ -1,5 +1,7 @@
 package de.pasukistudio.elyrabudget.sync
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
@@ -143,8 +145,8 @@ class AuthService internal constructor(private val prefs: SharedPreferences, val
                 part.split("=", limit = 2).takeIf { it.size == 2 }?.let { it[0] to Uri.decode(it[1]) }
             }.toMap()
         params["error_description"]?.let { throw SyncException(it) }
-        val access = params["access_token"] ?: throw SyncException("Die Anmeldung wurde nicht abgeschlossen.")
-        val refresh = params["refresh_token"] ?: throw SyncException("Die Anmeldung wurde nicht abgeschlossen.")
+        val access = params["access_token"] ?: throw SyncException(Texts.s(R.string.sync_login_incomplete))
+        val refresh = params["refresh_token"] ?: throw SyncException(Texts.s(R.string.sync_login_incomplete))
         // Den Benutzer fragt der Server, dem Token allein vertrauen wir nicht.
         val user = withContext(Dispatchers.IO) {
             http.run(
@@ -166,7 +168,7 @@ class AuthService internal constructor(private val prefs: SharedPreferences, val
     }
 
     private fun parseSession(obj: JsonObject): Session {
-        val user = obj["user"]?.jsonObject ?: throw SyncException("Antwort ohne Benutzer")
+        val user = obj["user"]?.jsonObject ?: throw SyncException(Texts.s(R.string.sync_no_user))
         val expires = obj["expires_at"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
             ?: (System.currentTimeMillis() / 1000 + (obj["expires_in"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 3600))
         return Session(
@@ -180,14 +182,14 @@ class AuthService internal constructor(private val prefs: SharedPreferences, val
 
     /** Ein gültiges Zugriffstoken; erneuert es kurz vor dem Ablauf. */
     suspend fun accessToken(): String {
-        val current = session ?: throw SyncException("Nicht angemeldet.")
+        val current = session ?: throw SyncException(Texts.s(R.string.sync_not_signed_in))
         if (current.expiresAt - 60 > System.currentTimeMillis() / 1000) return current.accessToken
         return refresh(current).accessToken
     }
 
     suspend fun refresh(stale: Session? = session): Session = refreshLock.withLock {
         // Hat ein anderer Aufruf schon erneuert, reicht dessen Ergebnis.
-        val current = session ?: throw SyncException("Nicht angemeldet.")
+        val current = session ?: throw SyncException(Texts.s(R.string.sync_not_signed_in))
         if (stale != null && current.accessToken != stale.accessToken) return current
         val result = try {
             send(post("/auth/v1/token?grant_type=refresh_token", buildJsonObject {
@@ -214,7 +216,7 @@ class AuthService internal constructor(private val prefs: SharedPreferences, val
         val message = obj?.get("msg")?.jsonPrimitive?.contentOrNull
             ?: obj?.get("message")?.jsonPrimitive?.contentOrNull
             ?: obj?.get("error_description")?.jsonPrimitive?.contentOrNull
-            ?: "Serverfehler ($status)"
+            ?: Texts.s(R.string.sync_server_error, status)
         val code = obj?.get("code")?.jsonPrimitive?.contentOrNull
             ?: obj?.get("error_code")?.jsonPrimitive?.contentOrNull
         return HttpFailure(status, code, message)

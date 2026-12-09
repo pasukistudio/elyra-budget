@@ -1,5 +1,7 @@
 package de.pasukistudio.elyrabudget.sync
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import de.pasukistudio.elyrabudget.data.Row
 import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.id
@@ -53,7 +55,7 @@ class SupabaseBackend(private val auth: AuthService) : SyncBackend {
                     throw HttpFailure(
                         response.code,
                         obj?.get("code")?.jsonPrimitive?.contentOrNull,
-                        obj?.get("message")?.jsonPrimitive?.contentOrNull ?: "Serverfehler (${response.code})",
+                        obj?.get("message")?.jsonPrimitive?.contentOrNull ?: Texts.s(R.string.sync_server_error, response.code),
                     )
                 }
                 return@withContext bytes
@@ -69,7 +71,7 @@ class SupabaseBackend(private val auth: AuthService) : SyncBackend {
     internal fun body(value: JsonElement) = json.encodeToString(JsonElement.serializer(), value).toRequestBody(jsonType)
 
     override suspend fun householdIds(): List<String> {
-        val user = auth.session?.userId ?: throw SyncException("Nicht angemeldet.")
+        val user = auth.session?.userId ?: throw SyncException(Texts.s(R.string.sync_not_signed_in))
         val text = call {
             Request.Builder().url(url("/rest/v1/household_members") {
                 addQueryParameter("select", "household_id")
@@ -178,7 +180,7 @@ class SupabaseBackend(private val auth: AuthService) : SyncBackend {
     }
 
     override suspend fun accountRow(table: AccountTable): Row? {
-        val user = auth.session?.userId ?: throw SyncException("Nicht angemeldet.")
+        val user = auth.session?.userId ?: throw SyncException(Texts.s(R.string.sync_not_signed_in))
         val text = call {
             Request.Builder().url(url("/rest/v1/${table.raw}") {
                 addQueryParameter("select", "*")
@@ -189,7 +191,7 @@ class SupabaseBackend(private val auth: AuthService) : SyncBackend {
     }
 
     override suspend fun saveAccountRow(values: Map<String, String>, table: AccountTable) {
-        val user = auth.session?.userId ?: throw SyncException("Nicht angemeldet.")
+        val user = auth.session?.userId ?: throw SyncException(Texts.s(R.string.sync_not_signed_in))
         val row = buildJsonObject {
             put("id", JsonPrimitive(user))
             for ((key, value) in values) put(key, JsonPrimitive(value))
@@ -213,7 +215,7 @@ class SupabaseBackend(private val auth: AuthService) : SyncBackend {
     }
 
     override suspend fun saveAreaPrefs(rows: List<Row>): Boolean {
-        val user = auth.session?.userId ?: throw SyncException("Nicht angemeldet.")
+        val user = auth.session?.userId ?: throw SyncException(Texts.s(R.string.sync_not_signed_in))
         val full = rows.map { row -> JsonObject(row + ("user_id" to JsonPrimitive(user))) }
         return try {
             call {
@@ -295,7 +297,7 @@ class SupabaseBackend(private val auth: AuthService) : SyncBackend {
             }
             // Dateien, die der Server nicht entfernen lässt, meldet er nicht als Fehler;
             // ohne Fortschritt würde das nie enden.
-            if (parseRows(removed).isEmpty()) throw SyncException("Die Belege konnten nicht entfernt werden.")
+            if (parseRows(removed).isEmpty()) throw SyncException(Texts.s(R.string.sync_receipts_not_removed))
         }
     }
 
@@ -388,5 +390,5 @@ object Invitation {
 
 /** Der Bereich ist noch nicht im Konto, wie `InvitationError.notUploaded` in der iOS-App. */
 class InvitationNotUploaded : IllegalStateException(
-    "Der Bereich ist noch nicht in deinem Konto. Gleiche zuerst ab und versuche es danach erneut.",
+    Texts.s(R.string.sync_invitation_not_uploaded),
 )

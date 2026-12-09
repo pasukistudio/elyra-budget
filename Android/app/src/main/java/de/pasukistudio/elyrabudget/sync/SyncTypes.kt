@@ -1,5 +1,7 @@
 package de.pasukistudio.elyrabudget.sync
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import de.pasukistudio.elyrabudget.data.Row
 import de.pasukistudio.elyrabudget.data.Table
 import kotlinx.serialization.Serializable
@@ -120,7 +122,7 @@ data class SyncReport(
 )
 
 /** Der Server nimmt diese Datei nicht, etwa weil der Bereich keinen Platz für Belege mehr hat. */
-class ReceiptRefused : Exception("Der Beleg wurde nicht angenommen.")
+class ReceiptRefused : Exception(Texts.s(R.string.sync_receipt_refused))
 
 /** Belegdateien auf dem Gerät. */
 interface ReceiptFiles {
@@ -169,7 +171,7 @@ object ReceiptPath {
 class SyncException(message: String) : Exception(message)
 
 class TooManyDeletions(val household: String, val name: String, val count: Int) :
-    Exception("Abgleich von „$name“ angehalten: $count Einträge würden auf einmal gelöscht.")
+    Exception(Texts.s(R.string.sync_too_many_deletions, name, count))
 
 class HouseholdBelongsToSomeoneElse :
-    Exception("Dieser Bereich wurde schon von jemand anderem angelegt. Lass dir einen Einladungscode geben und tritt bei.")
+    Exception(Texts.s(R.string.sync_area_taken))

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_not_signed_in">Not signed in.</string>
+    <string name="sync_no_connection">No connection to the server.</string>
+    <string name="sync_personal_permanent">“Personal” always stays and can be neither archived nor deleted.</string>
+    <string name="sync_archived_not_shareable">An archived area can’t be shared or invited to. Restore it first.</string>
+    <string name="sync_no_name">No Name</string>
+    <string name="sync_member_you">%1$s (you)</string>
+    <string name="sync_invitation">I’m inviting you to the area “%1$s” in Elyra Budget. In the app, open Areas, tap “Join Area”, and enter this code: %2$s (valid for seven days).</string>
+    <string name="sync_problem_invite_owner">Only whoever manages the area can invite people.</string>
+    <string name="sync_problem_server_missing">The server can’t do this yet.</string>
+    <string name="sync_problem_code_invalid">The code is incorrect or has expired. Ask for a new one.</string>
+    <string name="sync_cannot_undo">This can’t be undone.</string>
+    <string name="sync_removal_others">The other members (%1$d) will lose access; what’s already on their devices stays there.</string>
+    <string name="sync_removal_everywhere_button">Delete Area Everywhere</string>
+    <string name="sync_removal_everywhere_confirm">Delete Everywhere</string>
+    <string name="sync_removal_owner">“%1$s” will be deleted from your account and from this device, including receipts: %2$s.</string>
+    <string name="sync_removal_button">Delete Area</string>
+    <string name="sync_removal_confirm">Delete</string>
+    <string name="sync_removal_not_in_account">“%1$s” isn’t in your account. These will be permanently deleted from this device: %2$s.</string>
+    <string name="sync_removal_signed_out">These will be permanently deleted from this device: %1$s.</string>
+    <string name="sync_removal_device_button">Delete from This Device</string>
+    <string name="sync_removal_unknown">Can’t check right now whether “%1$s” is in your account. These will be deleted from this device: %2$s. Anything that wasn’t synced will be lost. Nothing changes in your account.</string>
+    <string name="sync_member_error">That didn’t work. Only someone who manages the area can remove members.</string>
+    <string name="sync_ownership_error">Only someone who manages the area can do that.</string>
+    <string name="sync_login_incomplete">Sign-in wasn’t completed.</string>
+    <string name="sync_no_user">Response without a user</string>
+    <string name="sync_server_error">Server error (%1$d)</string>
+    <string name="sync_receipts_not_removed">The receipts couldn’t be removed.</string>
+    <string name="sync_invitation_not_uploaded">The area isn’t in your account yet. Sync first, then try again.</string>
+    <string name="sync_receipt_refused">The receipt wasn’t accepted.</string>
+    <string name="sync_too_many_deletions">Sync of “%1$s” paused: %2$d entries would be deleted at once.</string>
+    <string name="sync_area_taken">Someone else has already created this area. Ask for an invitation code and join.</string>
+    <string name="sync_problem_area">“%1$s”: %2$s</string>
+    <string name="sync_problem_area_order">Area order: %1$s</string>
+    <string name="sync_problem_settings">Settings: %1$s</string>
+    <string name="sync_unknown">Unknown</string>
+    <string name="sync_backup_dir_failed">The folder for the backup can’t be created.</string>
+    <string name="sync_backup_write_failed">The backup couldn’t be written.</string>
+    <string name="sync_backup_incomplete">The backup is incomplete.</string>
+</resources>

@@ -1,5 +1,7 @@
 package de.pasukistudio.elyrabudget.sync
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import de.pasukistudio.elyrabudget.data.F
 import de.pasukistudio.elyrabudget.data.Row
 import de.pasukistudio.elyrabudget.data.RowStore
@@ -82,7 +84,7 @@ class SyncEngine(
             // nicht wiederherstellen, ganze Bereiche löscht der Abgleich nie.
             if (!isLocal && known != null) continue
             if (known != null && id !in remote) {
-                report.lostAreas += LostArea(id, store.get(Table.HOUSEHOLDS, id)?.str("name") ?: "Unbekannt")
+                report.lostAreas += LostArea(id, store.get(Table.HOUSEHOLDS, id)?.str("name") ?: Texts.s(R.string.sync_unknown))
                 continue
             }
             try {
@@ -110,8 +112,8 @@ class SyncEngine(
             } catch (error: Exception) {
                 if (before != null && !fetched) keep(id, before)
                 // Ein fehlschlagender Bereich hält die anderen nicht auf.
-                val name = store.get(Table.HOUSEHOLDS, id)?.str("name") ?: "Unbekannt"
-                report.problems += "„$name“: ${error.message ?: error.javaClass.simpleName}"
+                val name = store.get(Table.HOUSEHOLDS, id)?.str("name") ?: Texts.s(R.string.sync_unknown)
+                report.problems += Texts.s(R.string.sync_problem_area, name, error.message ?: error.javaClass.simpleName)
             }
         }
         try {
@@ -119,14 +121,14 @@ class SyncEngine(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            report.problems += "Reihenfolge der Bereiche: ${error.message ?: error.javaClass.simpleName}"
+            report.problems += Texts.s(R.string.sync_problem_area_order, error.message ?: error.javaClass.simpleName)
         }
         try {
             syncSettings()
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            report.problems += "Einstellungen: ${error.message ?: error.javaClass.simpleName}"
+            report.problems += Texts.s(R.string.sync_problem_settings, error.message ?: error.javaClass.simpleName)
         }
         return report
     }
