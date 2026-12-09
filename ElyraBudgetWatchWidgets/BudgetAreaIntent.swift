@@ -40,7 +40,7 @@ nonisolated struct BudgetAreaQuery: EntityQuery {
         let known = Self.areas()
         return identifiers.map { id in
             known.first { $0.id == id }
-                ?? BudgetAreaEntity(id: id, name: known.first?.name ?? "Rest im Monat")
+                ?? BudgetAreaEntity(id: id, name: known.first?.name ?? String(localized: "Rest im Monat"))
         }
     }
 

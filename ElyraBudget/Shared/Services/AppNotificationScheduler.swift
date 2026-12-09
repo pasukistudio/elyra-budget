@@ -181,8 +181,8 @@ enum AppNotificationScheduler {
         quietHours: QuietHours
     ) async {
         let content = UNMutableNotificationContent()
-        content.title = "Neuer Monat, neues Budget"
-        content.body = "Vergiss nicht, dein Monatsbudget für diesen Monat festzulegen."
+        content.title = String(localized: "Neuer Monat, neues Budget")
+        content.body = String(localized: "Vergiss nicht, dein Monatsbudget für diesen Monat festzulegen.")
         content.sound = .default
         content.threadIdentifier = "budget"
         content.categoryIdentifier = "budget"
@@ -223,7 +223,7 @@ enum AppNotificationScheduler {
 
         let identifier = "\(failurePrefix)\(dayKey(for: now, calendar: .autoupdatingCurrent))"
         let content = UNMutableNotificationContent()
-        content.title = "Automatische Buchung fehlgeschlagen"
+        content.title = String(localized: "Automatische Buchung fehlgeschlagen")
         content.body = message
         content.sound = .default
         content.threadIdentifier = "bookings"
@@ -263,11 +263,11 @@ enum AppNotificationScheduler {
 
         // Several budgets at once give one notification, not a burst.
         let content = UNMutableNotificationContent()
-        content.title = "Budgetwarnung"
+        content.title = String(localized: "Budgetwarnung")
         if let warning = warnings.first, warnings.count == 1 {
-            content.body = "\(warning.budgetName) hat \(warning.threshold) % des Monatsbudgets erreicht."
+            content.body = String(localized: "\(warning.budgetName) hat \(warning.threshold) % des Monatsbudgets erreicht.")
         } else {
-            content.body = "\(NotificationPlanning.listed(warnings.map(\.budgetName))) haben ihre Warnschwelle erreicht."
+            content.body = String(localized: "\(NotificationPlanning.listed(warnings.map(\.budgetName))) haben ihre Warnschwelle erreicht.")
         }
         content.sound = .default
         content.threadIdentifier = "budget"
@@ -307,10 +307,10 @@ enum AppNotificationScheduler {
             reminderHour: reminderHour
         ).map { entry in
             let content = UNMutableNotificationContent()
-            content.title = "Sparbeitrag steht an"
+            content.title = String(localized: "Sparbeitrag steht an")
             content.body = entry.goal.name.isEmpty
-                ? "Ein automatischer Sparbeitrag wird heute gebucht."
-                : "Der Sparbeitrag für \(entry.goal.name) wird heute gebucht."
+                ? String(localized: "Ein automatischer Sparbeitrag wird heute gebucht.")
+                : String(localized: "Der Sparbeitrag für \(entry.goal.name) wird heute gebucht.")
             content.sound = .default
             content.threadIdentifier = "savings"
             content.categoryIdentifier = "savings"
@@ -336,10 +336,10 @@ enum AppNotificationScheduler {
             guard !UserDefaults.standard.bool(forKey: key) else { continue }
 
             let content = UNMutableNotificationContent()
-            content.title = "Sparziel erreicht"
+            content.title = String(localized: "Sparziel erreicht")
             content.body = goal.name.isEmpty
-                ? "Du hast dein Sparziel erreicht."
-                : "Du hast dein Sparziel \(goal.name) erreicht."
+                ? String(localized: "Du hast dein Sparziel erreicht.")
+                : String(localized: "Du hast dein Sparziel \(goal.name) erreicht.")
             content.sound = .default
             content.threadIdentifier = "savings"
             content.categoryIdentifier = "savings"
@@ -385,9 +385,10 @@ enum AppNotificationScheduler {
             .reduce(Decimal.zero) { $0 + $1.absoluteNotificationAmount }
 
         let content = UNMutableNotificationContent()
-        content.title = "Dein Monatsüberblick"
-        content.body = "Letzten Monat: Ausgaben \(NotificationPlanning.formatted(expenses, currencyCode: currencyCode)), "
-            + "Einnahmen \(NotificationPlanning.formatted(income, currencyCode: currencyCode))."
+        content.title = String(localized: "Dein Monatsüberblick")
+        let expensesText = NotificationPlanning.formatted(expenses, currencyCode: currencyCode)
+        let incomeText = NotificationPlanning.formatted(income, currencyCode: currencyCode)
+        content.body = String(localized: "Letzten Monat: Ausgaben \(expensesText), Einnahmen \(incomeText).")
         content.sound = .default
         content.threadIdentifier = "summary"
         content.categoryIdentifier = "summary"
@@ -419,10 +420,10 @@ enum AppNotificationScheduler {
             guard !UserDefaults.standard.bool(forKey: key) else { continue }
 
             let content = UNMutableNotificationContent()
-            content.title = "Sparziel-Prognose prüfen"
+            content.title = String(localized: "Sparziel-Prognose prüfen")
             content.body = goal.name.isEmpty
-                ? "Dein Sparziel wird voraussichtlich nicht rechtzeitig erreicht."
-                : "\(goal.name) wird voraussichtlich nicht rechtzeitig erreicht."
+                ? String(localized: "Dein Sparziel wird voraussichtlich nicht rechtzeitig erreicht.")
+                : String(localized: "\(goal.name) wird voraussichtlich nicht rechtzeitig erreicht.")
             content.sound = .default
             content.threadIdentifier = "savings"
             do {
@@ -468,15 +469,15 @@ enum AppNotificationScheduler {
 
         // Several open bookings give one notification, not one each.
         let content = UNMutableNotificationContent()
-        content.title = "Fixkosten überfällig"
+        content.title = String(localized: "Fixkosten überfällig")
         let identifier: String
         if due.count == 1 {
             content.body = first.item.fixedCost.title.isEmpty
-                ? "Eine manuelle Fixkostenbuchung ist noch offen."
-                : "\(first.item.fixedCost.title) ist noch nicht gebucht."
+                ? String(localized: "Eine manuelle Fixkostenbuchung ist noch offen.")
+                : String(localized: "\(first.item.fixedCost.title) ist noch nicht gebucht.")
             identifier = "\(overduePrefix)\(first.item.fixedCost.id.uuidString)-\(dayKey(for: first.item.dueDate, calendar: calendar))"
         } else {
-            content.body = "\(due.count) manuelle Fixkostenbuchungen sind noch offen."
+            content.body = String(localized: "\(due.count) manuelle Fixkostenbuchungen sind noch offen.")
             identifier = "\(overduePrefix)several-\(dayKey(for: now, calendar: calendar))"
         }
         content.sound = .default
@@ -515,10 +516,10 @@ enum AppNotificationScheduler {
         guard let first = due.first else { return }
 
         let content = UNMutableNotificationContent()
-        content.title = "Ungewöhnlich hohe Ausgabe"
+        content.title = String(localized: "Ungewöhnlich hohe Ausgabe")
         content.body = due.count == 1
-            ? "\(first.transaction.title) ist deutlich höher als deine üblichen Ausgaben."
-            : "\(due.count) Ausgaben sind deutlich höher als deine üblichen Ausgaben."
+            ? String(localized: "\(first.transaction.title) ist deutlich höher als deine üblichen Ausgaben.")
+            : String(localized: "\(due.count) Ausgaben sind deutlich höher als deine üblichen Ausgaben.")
         content.sound = .default
         content.threadIdentifier = "transactions"
         content.categoryIdentifier = "transactions"
@@ -556,9 +557,10 @@ enum AppNotificationScheduler {
 
         let expenses = NotificationPlanning.netExpenses(todayTransactions)
         let content = UNMutableNotificationContent()
-        content.title = "Dein Tagesüberblick"
-        content.body = "Heute: \(NotificationPlanning.bookingCount(todayTransactions.count)), "
-            + "Ausgaben \(NotificationPlanning.formatted(expenses, currencyCode: currencyCode))."
+        content.title = String(localized: "Dein Tagesüberblick")
+        let countText = NotificationPlanning.bookingCount(todayTransactions.count)
+        let expensesText = NotificationPlanning.formatted(expenses, currencyCode: currencyCode)
+        content.body = String(localized: "Heute: \(countText), Ausgaben \(expensesText).")
         content.sound = .default
         content.threadIdentifier = "summary"
         content.categoryIdentifier = "summary"

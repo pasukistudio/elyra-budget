@@ -31,7 +31,7 @@ enum BudgetGroupRepositoryError: Error {
 extension BudgetGroup {
     /// The personal area as the app creates it.
     static func personal() -> BudgetGroup {
-        BudgetGroup(name: "Persönlich", iconName: "person.fill", iconColorHex: BrandColor.lightHex, sortOrder: 0)
+        BudgetGroup(name: String(localized: "Persönlich"), iconName: "person.fill", iconColorHex: BrandColor.lightHex, sortOrder: 0)
     }
 
     /// "Persönlich" stays for good. Only a surplus second one, or the copy of

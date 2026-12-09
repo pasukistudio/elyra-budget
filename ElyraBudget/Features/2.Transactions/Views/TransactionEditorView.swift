@@ -240,7 +240,7 @@ struct TransactionEditorView: View {
                 Text("Wer „\(effectiveGroup?.name ?? "")“ mit dir teilt, sieht die Buchung dann samt Notiz und Beleg. Aus „\(leftArea?.name ?? "")“ verschwindet sie.")
             }
             .sheet(isPresented: $showingProUpgrade) {
-                ProUpgradeView(feature: "Belege an Buchungen")
+                ProUpgradeView(feature: String(localized: "Belege an Buchungen"))
             }
             #if os(iOS)
             .sheet(isPresented: $showingReceiptPreview) {
@@ -309,7 +309,7 @@ struct TransactionEditorView: View {
     private func attachReceipt(_ filename: String, data: Data?) {
         // With an account the receipt has to fit on the server.
         if let data, data.count > SyncReceipt.sizeLimit {
-            saveErrorMessage = "Der Beleg ist zu groß. PDFs dürfen höchstens 2 MB haben."
+            saveErrorMessage = String(localized: "Der Beleg ist zu groß. PDFs dürfen höchstens 2 MB haben.")
             return
         }
         receiptFilename = filename
@@ -317,7 +317,7 @@ struct TransactionEditorView: View {
     }
 
     private func receiptFailed() {
-        saveErrorMessage = "Der Beleg konnte nicht gespeichert werden."
+        saveErrorMessage = String(localized: "Der Beleg konnte nicht gespeichert werden.")
     }
 
     // MARK: - Editor-Inhalt
@@ -438,13 +438,13 @@ struct TransactionEditorView: View {
     private var budgetFooterText: String {
         switch selectedType {
         case .expense:
-            return "Ausgaben erhöhen den verwendeten Betrag des ausgewählten Budgets."
+            return String(localized: "Ausgaben erhöhen den verwendeten Betrag des ausgewählten Budgets.")
 
         case .refund:
-            return "Rückerstattungen reduzieren den verwendeten Betrag des ausgewählten Budgets."
+            return String(localized: "Rückerstattungen reduzieren den verwendeten Betrag des ausgewählten Budgets.")
 
         case .income:
-            return "Einnahmen beeinflussen das Budget nicht."
+            return String(localized: "Einnahmen beeinflussen das Budget nicht.")
         }
     }
 
@@ -591,12 +591,12 @@ struct TransactionEditorView: View {
             }
             dismiss()
         } catch TransactionRepositoryError.roundUpFailed {
-            saveErrorMessage = "Die Buchung konnte nicht aufgerundet werden."
+            saveErrorMessage = String(localized: "Die Buchung konnte nicht aufgerundet werden.")
         } catch {
             AppLogger.persistence.error(
                 "Buchung konnte nicht gespeichert werden: \(error)"
             )
-            saveErrorMessage = "Die Buchung konnte nicht gespeichert werden."
+            saveErrorMessage = String(localized: "Die Buchung konnte nicht gespeichert werden.")
         }
     }
 

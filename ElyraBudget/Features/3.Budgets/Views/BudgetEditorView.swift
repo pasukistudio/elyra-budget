@@ -88,8 +88,8 @@ struct BudgetEditorView: View {
             }
             .navigationTitle(
                 budget == nil
-                    ? "Neues Budget"
-                    : "Budget"
+                    ? String(localized: "Neues Budget")
+                    : String(localized: "Budget")
             )
 
             #if os(iOS)
@@ -383,7 +383,7 @@ struct BudgetEditorView: View {
             AppLogger.persistence.error(
                 "Budget konnte nicht gespeichert werden: \(error)"
             )
-            saveErrorMessage = "Das Budget konnte nicht gespeichert werden."
+            saveErrorMessage = String(localized: "Das Budget konnte nicht gespeichert werden.")
         }
     }
 

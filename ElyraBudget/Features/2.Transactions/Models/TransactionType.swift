@@ -25,13 +25,13 @@ enum TransactionType:
     var title: String {
         switch self {
         case .expense:
-            return "Ausgabe"
+            return String(localized: "Ausgabe")
 
         case .income:
-            return "Einnahme"
+            return String(localized: "Einnahme")
 
         case .refund:
-            return "Rückerstattung"
+            return String(localized: "Rückerstattung")
         }
     }
 

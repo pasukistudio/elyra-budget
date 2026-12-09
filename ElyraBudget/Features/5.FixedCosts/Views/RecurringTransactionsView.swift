@@ -30,7 +30,7 @@ struct RecurringTransactionsView: View {
         NavigationStack {
             Group {
                 if !proAccess.hasPro {
-                    ProUpgradeView(feature: "Wiederkehrende Buchungen")
+                    ProUpgradeView(feature: String(localized: "Wiederkehrende Buchungen"))
                 } else if candidates.isEmpty {
                     ContentUnavailableView(
                         "Keine Muster gefunden",
@@ -74,7 +74,7 @@ struct RecurringTransactionsView: View {
             }
             .saveErrorAlert(message: $saveErrorMessage)
             .sheet(isPresented: $showingUpgrade) {
-                ProUpgradeView(feature: "Wiederkehrende Buchungen")
+                ProUpgradeView(feature: String(localized: "Wiederkehrende Buchungen"))
             }
         }
     }

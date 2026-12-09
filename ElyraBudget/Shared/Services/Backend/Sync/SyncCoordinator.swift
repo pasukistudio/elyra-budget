@@ -168,8 +168,8 @@ final class SyncCoordinator {
     static func supersededNote(_ count: Int) -> [String] {
         switch count {
         case ..<1: []
-        case 1: ["Eine Änderung von diesem Gerät wurde nicht übernommen, weil es im Konto einen neueren Stand gab."]
-        default: ["\(count) Änderungen von diesem Gerät wurden nicht übernommen, weil es im Konto einen neueren Stand gab."]
+        case 1: [String(localized: "Eine Änderung von diesem Gerät wurde nicht übernommen, weil es im Konto einen neueren Stand gab.")]
+        default: [String(localized: "\(count) Änderungen von diesem Gerät wurden nicht übernommen, weil es im Konto einen neueren Stand gab.")]
         }
     }
 
@@ -206,7 +206,7 @@ final class SyncCoordinator {
                 superseded += report.supersededLocally
                 let replaced = Self.supersededNote(report.supersededLocally)
                 problems = (report.skippedReceipts > 0
-                    ? ["\(report.skippedReceipts) Belege sind zu groß oder der Speicher ist voll."]
+                    ? [String(localized: "\(report.skippedReceipts) Belege sind zu groß oder der Speicher ist voll.")]
                     : []) + report.problems
                 lostAreas = report.lostAreas
                 SharingStatusStore.shared.note(report.pausedAreas)
@@ -214,16 +214,16 @@ final class SyncCoordinator {
                 Task { await SharingStatusStore.shared.refresh() }
                 heldDeletions = report.heldDeletions
                 let time = Date.now.formatted(date: .omitted, time: .standard)
-                lastSummary = (["\(time): hochgeladen \(report.uploaded), gelöscht \(report.deletedRemotely), empfangen \(report.received)"]
-                    + (report.skippedReceipts > 0 ? ["Nicht abgeglichen (zu groß oder Speicher voll): \(report.skippedReceipts) Belege"] : [])
+                lastSummary = ([String(localized: "\(time): hochgeladen \(report.uploaded), gelöscht \(report.deletedRemotely), empfangen \(report.received)")]
+                    + (report.skippedReceipts > 0 ? [String(localized: "Nicht abgeglichen (zu groß oder Speicher voll): \(report.skippedReceipts) Belege")] : [])
                     + report.problems
                     + replaced
-                    + report.lostAreas.map { "„\($0.name)“ ist nicht mehr im Konto." })
+                    + report.lostAreas.map { String(localized: "„\($0.name)“ ist nicht mehr im Konto.") })
                     .joined(separator: "\n")
             } catch {
                 AppLogger.persistence.error("Abgleich fehlgeschlagen: \(error.localizedDescription)")
-                lastSummary = "Abgleich fehlgeschlagen: \(ServerMessage.german(error))"
-                problems = ["Der Abgleich ist fehlgeschlagen. Prüfe deine Internetverbindung."]
+                lastSummary = String(localized: "Abgleich fehlgeschlagen: \(ServerMessage.german(error))")
+                problems = [String(localized: "Der Abgleich ist fehlgeschlagen. Prüfe deine Internetverbindung.")]
             }
         } while runAgain
     }

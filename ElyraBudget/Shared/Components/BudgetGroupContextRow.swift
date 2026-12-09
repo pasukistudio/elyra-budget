@@ -22,7 +22,7 @@ struct BudgetGroupContextRow: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
-            group.map { "Budgetbereich \($0.name)" } ?? "Kein Budgetbereich"
+            group.map { String(localized: "Budgetbereich \($0.name)") } ?? String(localized: "Kein Budgetbereich")
         )
     }
 }

@@ -120,7 +120,7 @@ struct ProUpgradeView: View {
             Image(systemName: free ? "checkmark" : "minus")
                 .foregroundStyle(free ? Color.accentColor : .secondary)
                 .frame(width: 44)
-                .accessibilityLabel(free ? "frei enthalten" : "nicht frei")
+                .accessibilityLabel(free ? String(localized: "frei enthalten") : String(localized: "nicht frei"))
             Image(systemName: "checkmark")
                 .foregroundStyle(.tint)
                 .frame(width: 44)
@@ -259,9 +259,9 @@ struct ProUpgradeView: View {
     private var subscriptionTerms: String {
         switch proAccess.selectedPlan {
         case .monthly, .yearly:
-            "Das ausgewählte Abo verlängert sich automatisch, sofern es nicht mindestens 24 Stunden vor Ablauf gekündigt wird. Verwaltung und Kündigung erfolgen in den Apple‑Account‑Einstellungen."
+            String(localized: "Das ausgewählte Abo verlängert sich automatisch, sofern es nicht mindestens 24 Stunden vor Ablauf gekündigt wird. Verwaltung und Kündigung erfolgen in den Apple‑Account‑Einstellungen.")
         case .lifetime:
-            "Für immer ist ein einmaliger Kauf ohne automatische Verlängerung."
+            String(localized: "Für immer ist ein einmaliger Kauf ohne automatische Verlängerung.")
         }
     }
 

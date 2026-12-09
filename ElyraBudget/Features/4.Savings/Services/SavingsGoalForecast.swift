@@ -25,7 +25,7 @@ struct SavingsGoalForecast {
                 requiredMonthlyAmount: nil,
                 estimatedCompletionDate: nil,
                 isOnTrack: nil,
-                explanation: "Für dieses Sparziel ist kein Zielbetrag festgelegt."
+                explanation: String(localized: "Für dieses Sparziel ist kein Zielbetrag festgelegt.")
             )
         }
 
@@ -35,7 +35,7 @@ struct SavingsGoalForecast {
                 requiredMonthlyAmount: .zero,
                 estimatedCompletionDate: nil,
                 isOnTrack: true,
-                explanation: "Dieses Sparziel ist erreicht."
+                explanation: String(localized: "Dieses Sparziel ist erreicht.")
             )
         }
 
@@ -75,13 +75,13 @@ struct SavingsGoalForecast {
 
         let explanation: String? = {
             if monthlyRate == nil {
-                return "Noch nicht genug Einzahlungen für eine verlässliche Prognose."
+                return String(localized: "Noch nicht genug Einzahlungen für eine verlässliche Prognose.")
             }
             if let targetDate = goal.targetDate, targetDate < calendar.startOfDay(for: date) {
-                return "Das Zieldatum ist bereits überschritten."
+                return String(localized: "Das Zieldatum ist bereits überschritten.")
             }
             if isOnTrack == false {
-                return "Der aktuelle Sparbetrag reicht voraussichtlich nicht bis zum Zieldatum."
+                return String(localized: "Der aktuelle Sparbetrag reicht voraussichtlich nicht bis zum Zieldatum.")
             }
             return nil
         }()

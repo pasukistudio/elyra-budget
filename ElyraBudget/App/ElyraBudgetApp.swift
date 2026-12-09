@@ -72,7 +72,7 @@ struct ElyraBudgetApp: App {
         UNUserNotificationCenter.current().delegate = AppNotificationPresenter.shared
         let openAction = UNNotificationAction(
             identifier: "open",
-            title: "Öffnen",
+            title: String(localized: "Öffnen"),
             options: [.foreground]
         )
         UNUserNotificationCenter.current().setNotificationCategories([

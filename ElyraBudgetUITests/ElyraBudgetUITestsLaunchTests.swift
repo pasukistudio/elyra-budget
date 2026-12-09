@@ -19,7 +19,7 @@ final class ElyraBudgetUITestsLaunchTests: XCTestCase {
 
     @MainActor
     func testLaunch() throws {
-        let app = XCUIApplication()
+        let app = XCUIApplication.germanApp()
         app.launchEnvironment["ELYRA_BUDGET_USE_CLOUDKIT"] = "NO"
         app.launch()
 

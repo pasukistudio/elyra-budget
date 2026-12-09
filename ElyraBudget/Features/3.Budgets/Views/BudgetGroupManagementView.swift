@@ -65,7 +65,7 @@ struct BudgetGroupManagementView: View {
                         do {
                             try repository.reorder(reordered)
                         } catch {
-                            saveErrorMessage = "Die Reihenfolge konnte nicht gespeichert werden."
+                            saveErrorMessage = String(localized: "Die Reihenfolge konnte nicht gespeichert werden.")
                         }
                     }
                 }
@@ -168,11 +168,11 @@ struct BudgetGroupManagementView: View {
         }
     }
 
-    private var removalAlertTitle: String { "Bereich löschen?" }
+    private var removalAlertTitle: String { String(localized: "Bereich löschen?") }
 
     private var removalAlertMessage: String {
         guard let group = groupPendingDeletion else { return "" }
-        return "Der Bereich \(group.name) und alle darin enthaltenen Daten werden dauerhaft gelöscht."
+        return String(localized: "Der Bereich \(group.name) und alle darin enthaltenen Daten werden dauerhaft gelöscht.")
     }
 
     private var repository: any BudgetGroupRepository {
@@ -181,7 +181,7 @@ struct BudgetGroupManagementView: View {
 
     private func delete(_ group: BudgetGroup) {
         guard !groups.isEmpty else {
-            saveErrorMessage = "Mindestens ein Budgetbereich muss aktiv bleiben."
+            saveErrorMessage = String(localized: "Mindestens ein Budgetbereich muss aktiv bleiben.")
             return
         }
 
@@ -195,7 +195,7 @@ struct BudgetGroupManagementView: View {
             if wasSelected {
                 selectedGroup = group
             }
-            saveErrorMessage = "Der Bereich konnte nicht gelöscht werden."
+            saveErrorMessage = String(localized: "Der Bereich konnte nicht gelöscht werden.")
         }
     }
 
@@ -203,7 +203,7 @@ struct BudgetGroupManagementView: View {
         do {
             try repository.restore(group, sortOrder: groups.count)
         } catch {
-            saveErrorMessage = "Der Budgetbereich konnte nicht wiederhergestellt werden."
+            saveErrorMessage = String(localized: "Der Budgetbereich konnte nicht wiederhergestellt werden.")
         }
     }
 }

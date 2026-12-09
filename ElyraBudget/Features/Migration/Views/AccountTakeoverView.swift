@@ -65,7 +65,7 @@ private struct AccountTakeoverModifier: ViewModifier {
                 }
                 await SyncCoordinator.shared.sync(modelContext)
             } catch {
-                errorTitle = "Übernehmen nicht möglich"
+                errorTitle = String(localized: "Übernehmen nicht möglich")
                 errorMessage = ServerMessage.german(error)
             }
         }
@@ -89,7 +89,7 @@ private struct AccountTakeoverModifier: ViewModifier {
                 await SyncCoordinator.shared.sync(modelContext)
                 _ = try BudgetGroupMigration.ensureDefaultGroupAndMigrate(in: modelContext)
             } catch {
-                errorTitle = "Zurücksetzen nicht möglich"
+                errorTitle = String(localized: "Zurücksetzen nicht möglich")
                 errorMessage = ServerMessage.german(error)
             }
         }

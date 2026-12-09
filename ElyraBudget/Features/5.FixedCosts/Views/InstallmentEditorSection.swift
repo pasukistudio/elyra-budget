@@ -53,7 +53,7 @@ struct InstallmentEditorSection: View {
         Section {
             if offersCount {
                 Picker("Eingabe", selection: $form.mode) {
-                    ForEach(InstallmentForm.Mode.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(InstallmentForm.Mode.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
             }
@@ -98,10 +98,10 @@ struct InstallmentEditorSection: View {
     }
 
     private func row(
-        _ title: String,
+        _ title: LocalizedStringKey,
         text: Binding<String>,
         keyboard: UIKeyboardType,
-        placeholder: String = "Eingeben"
+        placeholder: LocalizedStringKey = "Eingeben"
     ) -> some View {
         LabeledContent(title) {
             TextField(placeholder, text: text)

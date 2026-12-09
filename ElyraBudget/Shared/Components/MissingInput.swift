@@ -3,10 +3,13 @@ import Foundation
 /// Says why "Speichern" is still grey.
 enum MissingInput {
     static func hint(title: String, amount: Decimal) -> String? {
-        var missing: [String] = []
-        if amount <= 0 { missing.append("Betrag") }
-        if title.isEmpty { missing.append("Beschreibung") }
-        guard !missing.isEmpty else { return nil }
-        return "Zum Speichern fehlt noch: " + missing.joined(separator: " und ")
+        let missingAmount = amount <= 0
+        let missingTitle = title.isEmpty
+        switch (missingAmount, missingTitle) {
+        case (true, true): return String(localized: "Zum Speichern fehlt noch: Betrag und Beschreibung")
+        case (true, false): return String(localized: "Zum Speichern fehlt noch: Betrag")
+        case (false, true): return String(localized: "Zum Speichern fehlt noch: Beschreibung")
+        case (false, false): return nil
+        }
     }
 }

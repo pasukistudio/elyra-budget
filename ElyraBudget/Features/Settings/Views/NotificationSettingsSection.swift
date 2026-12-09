@@ -25,12 +25,12 @@ struct NotificationSettingsSection: View {
 
                 if profile.notificationQuietHoursEnabled {
                     Stepper(
-                        "Ab \(profile.notificationQuietHoursStart):00 Uhr",
+                        "Ab \(hourText(profile.notificationQuietHoursStart))",
                         value: binding(for: \.notificationQuietHoursStart, profile: profile, range: 0 ... 23),
                         in: 0 ... 23
                     )
                     Stepper(
-                        "Bis \(profile.notificationQuietHoursEnd):00 Uhr",
+                        "Bis \(hourText(profile.notificationQuietHoursEnd))",
                         value: binding(for: \.notificationQuietHoursEnd, profile: profile, range: 0 ... 23),
                         in: 0 ... 23
                     )
@@ -43,8 +43,14 @@ struct NotificationSettingsSection: View {
         }
     }
 
+    /// A full hour in the way the device writes times.
+    private func hourText(_ hour: Int) -> String {
+        let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now) ?? .now
+        return date.formatted(.dateTime.hour())
+    }
+
     private func notificationToggle(
-        _ title: String,
+        _ title: LocalizedStringKey,
         value keyPath: ReferenceWritableKeyPath<UserSettings, Bool>,
         profile: UserSettings
     ) -> some View {

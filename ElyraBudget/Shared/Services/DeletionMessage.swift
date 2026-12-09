@@ -8,22 +8,22 @@ enum DeletionMessage {
         hasReceipt: Bool,
         hasLinkedContribution: Bool
     ) -> String {
-        var text = "Die Buchung „\(title)“ wird dauerhaft gelöscht."
+        var text = String(localized: "Die Buchung „\(title)“ wird dauerhaft gelöscht.")
         if hasReceipt {
-            text += " Der Beleg wird ebenfalls gelöscht."
+            text += String(localized: " Der Beleg wird ebenfalls gelöscht.")
         }
         if hasLinkedContribution {
-            text += " Die zugehörige Einzahlung in ein Sparziel wird entfernt."
+            text += String(localized: " Die zugehörige Einzahlung in ein Sparziel wird entfernt.")
         }
         return text
     }
 
     static func budget(name: String) -> String {
-        "Das Budget „\(name)“ wird dauerhaft gelöscht. Die Buchungen bleiben erhalten, ohne Budget."
+        String(localized: "Das Budget „\(name)“ wird dauerhaft gelöscht. Die Buchungen bleiben erhalten, ohne Budget.")
     }
 
     static func fixedCost(title: String) -> String {
-        "„\(title)“ wird dauerhaft gelöscht. Bereits gebuchte Termine bleiben in den Buchungen."
+        String(localized: "„\(title)“ wird dauerhaft gelöscht. Bereits gebuchte Termine bleiben in den Buchungen.")
     }
 }
 

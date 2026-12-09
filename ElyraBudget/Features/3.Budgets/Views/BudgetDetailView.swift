@@ -425,12 +425,12 @@ struct BudgetDetailView: View {
             AppLogger.persistence.error(
                 "Zugehöriger Sparbeitrag konnte nicht geladen werden: \(error)"
             )
-            saveErrorMessage = "Der zugehörige Sparbeitrag konnte nicht geladen werden. Die Buchung wurde nicht gelöscht."
+            saveErrorMessage = String(localized: "Der zugehörige Sparbeitrag konnte nicht geladen werden. Die Buchung wurde nicht gelöscht.")
         } catch {
             AppLogger.persistence.error(
                 "Buchung konnte nicht gelöscht werden: \(error)"
             )
-            saveErrorMessage = "Die Buchung konnte nicht gelöscht werden."
+            saveErrorMessage = String(localized: "Die Buchung konnte nicht gelöscht werden.")
         }
         transactionToDelete = nil
     }

@@ -71,7 +71,7 @@ struct BudgetGroupMenu: View {
                 selection.map { Color(hexString: $0.iconColorHex) } ?? .secondary
             )
         }
-        .accessibilityLabel(selection?.name ?? "Bereich auswählen")
+        .accessibilityLabel(selection?.name ?? String(localized: "Bereich auswählen"))
     }
 
     /// Menus draw symbols in one colour unless the image brings its own.

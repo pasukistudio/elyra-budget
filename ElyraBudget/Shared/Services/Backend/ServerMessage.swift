@@ -4,34 +4,34 @@ import Foundation
 /// answer into a German sentence; what is not recognised gets a general German
 /// text instead of the English one.
 enum ServerMessage {
-    static let fallback = "Das hat nicht geklappt. Bitte versuche es später noch einmal."
+    static var fallback: String { String(localized: "Das hat nicht geklappt. Bitte versuche es später noch einmal.") }
 
-    private static let known: [(needles: [String], text: String)] = [
+    private static var known: [(needles: [String], text: String)] { [
         (["row-level security", "permission denied", "not authorized", "forbidden"],
-         "Dafür fehlt die Berechtigung."),
+         String(localized: "Dafür fehlt die Berechtigung.")),
         (["sharing paused"],
-         "Das Teilen dieses Bereichs pausiert gerade."),
+         String(localized: "Das Teilen dieses Bereichs pausiert gerade.")),
         (["could not find the function"],
-         "Das kann der Server noch nicht."),
+         String(localized: "Das kann der Server noch nicht.")),
         (["invitation invalid or expired"],
-         "Der Code stimmt nicht oder ist abgelaufen. Lass dir einen neuen geben."),
+         String(localized: "Der Code stimmt nicht oder ist abgelaufen. Lass dir einen neuen geben.")),
         (["token has expired or is invalid", "otp_expired", "invalid otp", "invalid login credentials"],
-         "Der Code stimmt nicht oder ist abgelaufen. Fordere einen neuen an."),
+         String(localized: "Der Code stimmt nicht oder ist abgelaufen. Fordere einen neuen an.")),
         (["rate limit", "too many requests", "over_email_send_rate_limit", "over_request_rate_limit"],
-         "Zu viele Versuche. Bitte warte einen Moment und versuche es dann erneut."),
+         String(localized: "Zu viele Versuche. Bitte warte einen Moment und versuche es dann erneut.")),
         (["jwt expired", "invalid jwt", "session missing", "session_not_found", "refresh token"],
-         "Du bist nicht mehr angemeldet. Melde dich bitte erneut an."),
+         String(localized: "Du bist nicht mehr angemeldet. Melde dich bitte erneut an.")),
         (["duplicate key", "already exists"],
-         "Diesen Eintrag gibt es schon."),
+         String(localized: "Diesen Eintrag gibt es schon.")),
         (["payload too large", "exceeded the maximum allowed size", "entity too large"],
-         "Die Datei ist zu groß."),
+         String(localized: "Die Datei ist zu groß.")),
         (["email address is invalid", "unable to validate email address"],
-         "Die E-Mail-Adresse ist ungültig."),
+         String(localized: "Die E-Mail-Adresse ist ungültig.")),
         (["signups not allowed", "user not found"],
-         "Zu dieser Anmeldung gibt es kein Konto."),
+         String(localized: "Zu dieser Anmeldung gibt es kein Konto.")),
         (["service unavailable", "bad gateway", "gateway timeout", "internal server error"],
-         "Der Server ist gerade nicht erreichbar. Bitte versuche es später noch einmal.")
-    ]
+         String(localized: "Der Server ist gerade nicht erreichbar. Bitte versuche es später noch einmal."))
+    ] }
 
     /// Words that only an English sentence has.
     private static let englishWords: Set<String> = [
@@ -49,6 +49,8 @@ enum ServerMessage {
         if let match = known.first(where: { $0.needles.contains { lowered.contains($0) } }) {
             return match.text
         }
+        // An English app shows English texts as they are.
+        if Bundle.main.preferredLocalizations.first?.hasPrefix("en") == true { return message }
         return looksEnglish(lowered) ? fallback : message
     }
 

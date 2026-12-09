@@ -56,7 +56,7 @@ struct SavingsGoalCardView: View {
 
             HStack {
                 if goal.automaticBooking {
-                    Label("Automatisch \(goal.frequency.title.lowercased())", systemImage: "arrow.triangle.2.circlepath")
+                    Label(goal.frequency.automaticTitle, systemImage: "arrow.triangle.2.circlepath")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {

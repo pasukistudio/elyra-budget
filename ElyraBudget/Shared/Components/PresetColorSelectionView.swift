@@ -79,7 +79,7 @@ struct PresetColorSelectionView: View {
         }
         .padding(.vertical, 6)
         .sheet(isPresented: $showingProUpgrade) {
-            ProUpgradeView(feature: "Eigene Farben")
+            ProUpgradeView(feature: String(localized: "Eigene Farben"))
         }
     }
 

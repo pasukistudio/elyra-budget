@@ -24,7 +24,7 @@ final class ElyraBudgetUITests: XCTestCase {
 
     @MainActor
     private func launchTestApp() -> XCUIApplication {
-        let app = XCUIApplication()
+        let app = XCUIApplication.germanApp()
         app.launchArguments += ["-ui-testing-skip-onboarding"]
         app.launchEnvironment["ELYRA_BUDGET_USE_CLOUDKIT"] = "NO"
         app.launch()
@@ -77,7 +77,7 @@ final class ElyraBudgetUITests: XCTestCase {
     func testLaunchPerformance() throws {
         // This measures how long it takes to launch your application.
         measure(metrics: [XCTApplicationLaunchMetric()]) {
-            let app = XCUIApplication()
+            let app = XCUIApplication.germanApp()
             app.launchEnvironment["ELYRA_BUDGET_USE_CLOUDKIT"] = "NO"
             app.launch()
         }

@@ -44,22 +44,21 @@ enum TransferCheck {
             result.areas.append(area)
         }
 
-        func report(_ count: Int, _ text: String) {
-            if count > 0 { result.problems.append("\(count) \(text)") }
+        func report(_ count: Int, _ text: (Int) -> String) {
+            if count > 0 { result.problems.append(text(count)) }
         }
-        report(budgets.filter { $0.group == nil }.count, "Budgets ohne Bereich")
-        report(transactions.filter { $0.group == nil }.count, "Buchungen ohne Bereich")
-        report(fixedCosts.filter { $0.group == nil }.count, "Fixkosten ohne Bereich")
-        report(goals.filter { $0.group == nil }.count, "Sparziele ohne Bereich")
-        report(contributions.filter { $0.goal?.group == nil }.count, "Sparbeiträge ohne Sparziel oder Bereich")
+        report(budgets.filter { $0.group == nil }.count) { String(localized: "\($0) Budgets ohne Bereich") }
+        report(transactions.filter { $0.group == nil }.count) { String(localized: "\($0) Buchungen ohne Bereich") }
+        report(fixedCosts.filter { $0.group == nil }.count) { String(localized: "\($0) Fixkosten ohne Bereich") }
+        report(goals.filter { $0.group == nil }.count) { String(localized: "\($0) Sparziele ohne Bereich") }
+        report(contributions.filter { $0.goal?.group == nil }.count) { String(localized: "\($0) Sparbeiträge ohne Sparziel oder Bereich") }
 
         func duplicates(_ ids: [UUID]) -> Int { ids.count - Set(ids).count }
         report(
             duplicates(groups.map(\.id)) + duplicates(budgets.map(\.id))
                 + duplicates(transactions.map(\.id)) + duplicates(fixedCosts.map(\.id))
-                + duplicates(goals.map(\.id)) + duplicates(contributions.map(\.id)),
-            "doppelte IDs"
-        )
+                + duplicates(goals.map(\.id)) + duplicates(contributions.map(\.id))
+        ) { String(localized: "\($0) doppelte IDs") }
 
         // The database keeps two decimal places.
         func tooPrecise(_ amount: Decimal) -> Bool {
@@ -70,14 +69,12 @@ enum TransferCheck {
         }
         report(
             transactions.filter { tooPrecise($0.amount) }.count
-                + contributions.filter { tooPrecise($0.amount) }.count,
-            "Beträge mit mehr als zwei Nachkommastellen"
-        )
+                + contributions.filter { tooPrecise($0.amount) }.count
+        ) { String(localized: "\($0) Beträge mit mehr als zwei Nachkommastellen") }
         report(
             fixedCosts.filter { !(1...31).contains($0.dayOfMonth) }.count
-                + goals.filter { !(1...31).contains($0.dayOfMonth) }.count,
-            "ungültige Tage im Monat"
-        )
+                + goals.filter { !(1...31).contains($0.dayOfMonth) }.count
+        ) { String(localized: "\($0) ungültige Tage im Monat") }
         report(
             fixedCosts.filter {
                 RecurrenceFrequency(rawValue: $0.frequencyRawValue) == nil
@@ -85,9 +82,8 @@ enum TransferCheck {
             }.count + goals.filter {
                 RecurrenceFrequency(rawValue: $0.frequencyRawValue) == nil
                     || RecurrenceSchedule(rawValue: $0.scheduleRawValue) == nil
-            }.count,
-            "unbekannte Wiederholungen"
-        )
+            }.count
+        ) { String(localized: "\($0) unbekannte Wiederholungen") }
         return result
     }
 }

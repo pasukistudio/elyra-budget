@@ -84,9 +84,13 @@ final class BudgetGroup {
         Self.isPersonalName(name)
     }
 
+    /// The name is stored as created, in the language of the device at that
+    /// time, so both spellings count — on every device, whatever its language.
+    static let personalNames = ["Persönlich", "Personal"]
+
     static func isPersonalName(_ name: String) -> Bool {
-        name.trimmingCharacters(in: .whitespacesAndNewlines)
-            .localizedCaseInsensitiveCompare("Persönlich") == .orderedSame
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return personalNames.contains { trimmed.localizedCaseInsensitiveCompare($0) == .orderedSame }
     }
 
     /// The personal area keeps its name. If there are two of them, one has to

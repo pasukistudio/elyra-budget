@@ -107,7 +107,7 @@ struct OverviewBudgetSpending: Identifiable {
     static func limited(_ spendings: [Self], to count: Int) -> [Self] {
         guard spendings.count > count else { return spendings }
         let rest = spendings.dropFirst(count - 1).reduce(Decimal.zero) { $0 + $1.amount }
-        return spendings.prefix(count - 1) + [Self(name: "Weitere", amount: rest, color: .gray)]
+        return spendings.prefix(count - 1) + [Self(name: String(localized: "Weitere"), amount: rest, color: .gray)]
     }
 }
 

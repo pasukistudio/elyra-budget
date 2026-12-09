@@ -56,9 +56,9 @@ struct BudgetTransactionRowView: View {
 
     private var typeText: String {
         switch transaction.type {
-        case .expense: "Ausgabe"
-        case .income: "Einnahme"
-        case .refund: "Rückerstattung"
+        case .expense: String(localized: "Ausgabe")
+        case .income: String(localized: "Einnahme")
+        case .refund: String(localized: "Rückerstattung")
         }
     }
 

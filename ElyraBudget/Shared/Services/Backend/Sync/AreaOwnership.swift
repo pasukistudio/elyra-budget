@@ -148,6 +148,6 @@ enum AreaOwnershipError: Error, LocalizedError {
     case notAllowed
 
     var errorDescription: String? {
-        "Das darf nur, wer den Bereich verwaltet."
+        String(localized: "Das darf nur, wer den Bereich verwaltet.")
     }
 }

@@ -107,6 +107,6 @@ enum InvitationError: Error, LocalizedError, Equatable {
     case notUploaded
 
     var errorDescription: String? {
-        "Der Bereich ist noch nicht in deinem Konto. Gleiche zuerst ab und versuche es danach erneut."
+        String(localized: "Der Bereich ist noch nicht in deinem Konto. Gleiche zuerst ab und versuche es danach erneut.")
     }
 }

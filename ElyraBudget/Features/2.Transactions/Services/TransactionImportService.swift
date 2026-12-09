@@ -25,11 +25,11 @@ enum TransactionImportError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unreadableFile:
-            return "Die CSV-Datei konnte nicht gelesen werden."
+            return String(localized: "Die CSV-Datei konnte nicht gelesen werden.")
         case .missingHeader:
-            return "Die Datei enthält keine gültige Kopfzeile."
+            return String(localized: "Die Datei enthält keine gültige Kopfzeile.")
         case .invalidRows(let count):
-            return "\(count) Zeilen konnten nicht erkannt werden. Bitte prüfe Datum, Titel und Betrag."
+            return String(localized: "\(count) Zeilen konnten nicht erkannt werden. Bitte prüfe Datum, Titel und Betrag.")
         }
     }
 }
@@ -46,16 +46,19 @@ enum TransactionImportService {
         let lines = parseCSV(text)
         guard let header = lines.first else { throw TransactionImportError.missingHeader }
         let normalizedHeader = header.map(normalize)
-        guard let dateIndex = normalizedHeader.firstIndex(of: "datum"),
-              let titleIndex = normalizedHeader.firstIndex(of: "titel"),
-              let amountIndex = normalizedHeader.firstIndex(of: "betrag") else {
+        func column(_ names: String...) -> Int? {
+            normalizedHeader.firstIndex { names.contains($0) }
+        }
+        guard let dateIndex = column("datum", "date"),
+              let titleIndex = column("titel", "title"),
+              let amountIndex = column("betrag", "amount") else {
             throw TransactionImportError.missingHeader
         }
 
-        let typeIndex = normalizedHeader.firstIndex(of: "typ")
-        let budgetIndex = normalizedHeader.firstIndex(of: "budget")
-        let groupIndex = normalizedHeader.firstIndex(of: "bereich")
-        let noteIndex = normalizedHeader.firstIndex(of: "notiz")
+        let typeIndex = column("typ", "type")
+        let budgetIndex = column("budget")
+        let groupIndex = column("bereich", "area")
+        let noteIndex = column("notiz", "note")
         var rows: [CSVImportRow] = []
         var invalidRowCount = 0
 

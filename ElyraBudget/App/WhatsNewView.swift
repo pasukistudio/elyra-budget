@@ -18,18 +18,18 @@ enum WhatsNew {
     static let items = [
         Item(
             systemImage: "creditcard",
-            title: "Ratenzahlungen",
-            text: "Lege unter Fixkosten eine Ratenzahlung an. Du siehst, was schon bezahlt ist, was noch offen ist und wann die letzte Rate fällig wird. Halte den Eintrag gedrückt und wähle „Verlauf anzeigen“, um eine Sonderzahlung einzutragen."
+            title: String(localized: "Ratenzahlungen"),
+            text: String(localized: "Lege unter Fixkosten eine Ratenzahlung an. Du siehst, was schon bezahlt ist, was noch offen ist und wann die letzte Rate fällig wird. Halte den Eintrag gedrückt und wähle „Verlauf anzeigen“, um eine Sonderzahlung einzutragen.")
         ),
         Item(
             systemImage: "applewatch",
-            title: "Apple Watch bleibt aktuell",
-            text: "Der neue Stand kommt jetzt auch auf der Uhr an, wenn die App auf iPhone oder Uhr nicht geöffnet ist."
+            title: String(localized: "Apple Watch bleibt aktuell"),
+            text: String(localized: "Der neue Stand kommt jetzt auch auf der Uhr an, wenn die App auf iPhone oder Uhr nicht geöffnet ist.")
         ),
         Item(
             systemImage: "icloud.slash",
-            title: "Abgleich über iCloud beendet",
-            text: "Der Abgleich über iCloud ist beendet. Deine Daten bleiben auf diesem Gerät. Melde dich mit einem Konto an (Einstellungen › Konto), um sie zu sichern und auf anderen Geräten zu nutzen."
+            title: String(localized: "Abgleich über iCloud beendet"),
+            text: String(localized: "Der Abgleich über iCloud ist beendet. Deine Daten bleiben auf diesem Gerät. Melde dich mit einem Konto an (Einstellungen › Konto), um sie zu sichern und auf anderen Geräten zu nutzen.")
         )
     ]
 

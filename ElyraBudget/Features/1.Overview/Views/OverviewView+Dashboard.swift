@@ -57,7 +57,7 @@ extension OverviewView {
                 )
             }
 
-            Text(selectedGroup?.name ?? "Bereich auswählen")
+            Text(selectedGroup?.name ?? String(localized: "Bereich auswählen"))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
 

@@ -191,7 +191,7 @@ struct FixedCostsView: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
-            .accessibilityHint(fixedCost.isInstallment ? "Ratenzahlung bearbeiten" : "Fixkosten bearbeiten")
+            .accessibilityHint(fixedCost.isInstallment ? String(localized: "Ratenzahlung bearbeiten") : String(localized: "Fixkosten bearbeiten"))
             .contextMenu {
                 Button {
                     historyFixedCost = fixedCost
@@ -226,7 +226,7 @@ struct FixedCostsView: View {
         .padding(.vertical, 4)
     }
 
-    private func summaryValue(_ title: String, _ value: Decimal) -> some View {
+    private func summaryValue(_ title: LocalizedStringKey, _ value: Decimal) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).font(.subheadline).foregroundStyle(.secondary)
             Text(value, format: .currency(code: currencyCode)).font(.title3.bold())
@@ -360,7 +360,7 @@ private struct FixedCostRowView: View {
                 if let nextDate = fixedCost.nextOpenDueDate(transactions: transactions) {
                     let isOverdue = nextDate < Calendar.current.startOfDay(for: .now)
                     let dateText = Self.dueDateText(nextDate)
-                    Text(isOverdue ? "\(dateText) · überfällig" : dateText)
+                    Text(isOverdue ? String(localized: "\(dateText) · überfällig") : dateText)
                         .font(.caption)
                         .foregroundStyle(isOverdue ? Color.red : Color.secondary)
                 }
@@ -515,13 +515,13 @@ private struct FixedCostHistoryView: View {
 
     private func statusText(for occurrence: FixedCostOccurrence) -> String {
         switch occurrence.status {
-        case .due: "Fällig – manuelle Buchung ausstehend"
-        case .scheduled: "Geplant"
+        case .due: String(localized: "Fällig – manuelle Buchung ausstehend")
+        case .scheduled: String(localized: "Geplant")
         case .booked:
             switch occurrence.transaction?.fixedCostBookingAutomatic {
-            case true: "Automatisch gebucht"
-            case false: "Manuell gebucht"
-            case nil: "Gebucht"
+            case true: String(localized: "Automatisch gebucht")
+            case false: String(localized: "Manuell gebucht")
+            case nil: String(localized: "Gebucht")
             }
         }
     }

@@ -214,7 +214,7 @@ struct BudgetsView: View {
             AppLogger.persistence.error(
                 "Budget konnte nicht archiviert werden: \(error)"
             )
-            saveErrorMessage = "Das Budget konnte nicht archiviert werden."
+            saveErrorMessage = String(localized: "Das Budget konnte nicht archiviert werden.")
         }
     }
 
@@ -230,7 +230,7 @@ struct BudgetsView: View {
             AppLogger.persistence.error(
                 "Budget konnte nicht gelöscht werden: \(error)"
             )
-            saveErrorMessage = "Das Budget konnte nicht gelöscht werden."
+            saveErrorMessage = String(localized: "Das Budget konnte nicht gelöscht werden.")
         }
     }
 }

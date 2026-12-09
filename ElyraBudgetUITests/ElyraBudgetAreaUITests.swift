@@ -9,7 +9,7 @@ final class ElyraBudgetAreaUITests: XCTestCase {
 
     @MainActor
     private func launch() -> XCUIApplication {
-        let app = XCUIApplication()
+        let app = XCUIApplication.germanApp()
         app.launchArguments += ["-ui-testing-skip-onboarding", "-elyraBudget.demoData", "YES"]
         app.launchEnvironment["ELYRA_BUDGET_USE_CLOUDKIT"] = "NO"
         app.launch()
@@ -20,7 +20,7 @@ final class ElyraBudgetAreaUITests: XCTestCase {
 
     @MainActor
     func testSignedOutAfterTheSwitchLeadsToSignIn() {
-        let app = XCUIApplication()
+        let app = XCUIApplication.germanApp()
         app.launchArguments += [
             "-ui-testing-skip-onboarding", "-elyraBudget.demoData", "YES",
             "-elyraBudget.migration.completed", "YES", "-elyraBudget.migration.iCloudEnded", "YES"
@@ -191,7 +191,7 @@ final class ElyraBudgetAreaUITests: XCTestCase {
 
     @MainActor
     func testOnboardingLeadsToTheOverview() throws {
-        let app = XCUIApplication()
+        let app = XCUIApplication.germanApp()
         app.launchEnvironment["ELYRA_BUDGET_USE_CLOUDKIT"] = "NO"
         app.launch()
         let next = app.buttons["Weiter"]

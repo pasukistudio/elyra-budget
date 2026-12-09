@@ -183,7 +183,7 @@ struct MonthlyBudgetEditorView: View {
                 .setMonthlyBudgets(amounts, month: selectedDate)
             dismiss()
         } catch {
-            saveErrorMessage = "Das Monatsbudget konnte nicht gespeichert werden."
+            saveErrorMessage = String(localized: "Das Monatsbudget konnte nicht gespeichert werden.")
         }
     }
 

@@ -38,7 +38,7 @@ enum WatchExpenseIntake {
 
         let title = request.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let draft = TransactionDraft(
-            title: title.isEmpty ? (budget?.name ?? "Ausgabe") : title,
+            title: title.isEmpty ? (budget?.name ?? String(localized: "Ausgabe")) : title,
             amount: request.amount,
             date: request.createdAt,
             note: "",

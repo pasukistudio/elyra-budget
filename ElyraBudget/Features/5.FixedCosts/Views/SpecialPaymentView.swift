@@ -29,12 +29,12 @@ struct SpecialPaymentView: View {
     private var hint: String? {
         guard let plan else { return nil }
         let money = { (value: Decimal) in value.formatted(.currency(code: currencyCode)) }
-        guard let amount, amount > 0 else { return "Noch offen: \(money(plan.open))" }
-        if amount > plan.open { return "Höchstens \(money(plan.open)), mehr ist nicht offen." }
-        if amount == plan.open { return "Damit ist alles bezahlt." }
+        guard let amount, amount > 0 else { return String(localized: "Noch offen: \(money(plan.open))") }
+        if amount > plan.open { return String(localized: "Höchstens \(money(plan.open)), mehr ist nicht offen.") }
+        if amount == plan.open { return String(localized: "Damit ist alles bezahlt.") }
         guard let end = InstallmentSchedule(fixedCost, transactions: transactions, additionalPayment: amount)?.endDate
         else { return nil }
-        return "Neue letzte Rate: \(end.formatted(.dateTime.day().month().year()))"
+        return String(localized: "Neue letzte Rate: \(end.formatted(.dateTime.day().month().year()))")
     }
 
     var body: some View {

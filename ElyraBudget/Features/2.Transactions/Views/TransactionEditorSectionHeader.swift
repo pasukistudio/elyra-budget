@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct TransactionEditorSectionHeader: View {
-    let title: String
+    let title: LocalizedStringKey
 
     var body: some View {
         Text(title)

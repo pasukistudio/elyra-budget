@@ -32,26 +32,26 @@ struct OnboardingView: View {
     }
 
     static let templates: [BudgetTemplate] = [
-        BudgetTemplate(name: "Lebensmittel", iconName: "cart.fill", iconColorHex: "#FF9500", limit: 400),
-        BudgetTemplate(name: "Wohnen", iconName: "house.fill", iconColorHex: "#007AFF", limit: 1_000),
-        BudgetTemplate(name: "Mobilität", iconName: "car.fill", iconColorHex: "#FF2D55", limit: 250),
-        BudgetTemplate(name: "Freizeit", iconName: "gamecontroller.fill", iconColorHex: "#AF52DE", limit: 150),
-        BudgetTemplate(name: "Abonnements", iconName: "repeat", iconColorHex: "#34C759", limit: 75)
+        BudgetTemplate(name: String(localized: "Lebensmittel"), iconName: "cart.fill", iconColorHex: "#FF9500", limit: 400),
+        BudgetTemplate(name: String(localized: "Wohnen"), iconName: "house.fill", iconColorHex: "#007AFF", limit: 1_000),
+        BudgetTemplate(name: String(localized: "Mobilität"), iconName: "car.fill", iconColorHex: "#FF2D55", limit: 250),
+        BudgetTemplate(name: String(localized: "Freizeit"), iconName: "gamecontroller.fill", iconColorHex: "#AF52DE", limit: 150),
+        BudgetTemplate(name: String(localized: "Abonnements"), iconName: "repeat", iconColorHex: "#34C759", limit: 75)
     ]
 
     static let savingsExamples: [StarterExample] = [
         StarterExample(
             id: "notgroschen",
-            title: "Notgroschen",
-            description: "monatlich für unerwartete Ausgaben",
+            title: String(localized: "Notgroschen"),
+            description: String(localized: "monatlich für unerwartete Ausgaben"),
             iconName: "shield.fill",
             iconColorHex: "#34C759",
             amount: 100
         ),
         StarterExample(
             id: "urlaub",
-            title: "Urlaub",
-            description: "monatlich für dein nächstes Reiseziel",
+            title: String(localized: "Urlaub"),
+            description: String(localized: "monatlich für dein nächstes Reiseziel"),
             iconName: "airplane.departure",
             iconColorHex: "#007AFF",
             amount: 75
@@ -61,16 +61,16 @@ struct OnboardingView: View {
     static let fixedCostExamples: [StarterExample] = [
         StarterExample(
             id: "miete",
-            title: "Miete",
-            description: "monatlich am 1. des Monats",
+            title: String(localized: "Miete"),
+            description: String(localized: "monatlich am 1. des Monats"),
             iconName: "house.fill",
             iconColorHex: "#5856D6",
             amount: 850
         ),
         StarterExample(
             id: "streaming",
-            title: "Streaming",
-            description: "monatlich für ein Abonnement",
+            title: String(localized: "Streaming"),
+            description: String(localized: "monatlich für ein Abonnement"),
             iconName: "play.tv.fill",
             iconColorHex: "#FF2D55",
             amount: 15
@@ -114,7 +114,7 @@ struct OnboardingView: View {
 
                     Spacer()
 
-                    Button(isLastPage ? "Los geht's" : "Weiter") {
+                    Button(isLastPage ? String(localized: "Los geht's") : String(localized: "Weiter")) {
                         focusedField = nil
 
                         if isLastPage {
@@ -134,7 +134,7 @@ struct OnboardingView: View {
             .interactiveDismissDisabled()
             .task {
                 name = profiles.first?.name ?? ""
-                monthlyBudgetText = "1.800"
+                monthlyBudgetText = "1800"
             }
             .saveErrorAlert(message: $saveErrorMessage)
         }

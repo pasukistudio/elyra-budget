@@ -98,9 +98,9 @@ extension TransactionsView {
             importSkippedCount = 0
             showingImportPreview = false
         } catch TransactionRepositoryError.roundUpFailed {
-            importErrorMessage = "Die importierten Buchungen konnten nicht aufgerundet werden."
+            importErrorMessage = String(localized: "Die importierten Buchungen konnten nicht aufgerundet werden.")
         } catch {
-            importErrorMessage = "Die Buchungen konnten nicht gespeichert werden."
+            importErrorMessage = String(localized: "Die Buchungen konnten nicht gespeichert werden.")
         }
     }
 }

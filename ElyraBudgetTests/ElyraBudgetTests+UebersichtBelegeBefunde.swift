@@ -263,7 +263,7 @@ extension ElyraBudgetTests {
 
     @Test(arguments: [("-5", "-5,00"), ("0.1", "0,10"), ("1234567.891", "1234567,89"), ("0", "0,00")])
     func csvExportAmountUsesDecimalComma(value: String, expected: String) {
-        #expect(TransactionExportService.exportAmount(Decimal(string: value)!) == expected)
+        #expect(TransactionExportService.exportAmount(Decimal(string: value)!, dialect: .german) == expected)
     }
 
     // MARK: - G4 Statistik
