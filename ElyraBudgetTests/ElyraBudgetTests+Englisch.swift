@@ -150,4 +150,17 @@ extension ElyraBudgetTests {
         #expect(Bundle.main.preferredLocalizations.first == "de")
         #expect(Locale.current.language.languageCode?.identifier == "de")
     }
+
+    /// Englisch ist die Rückfallsprache: Gerätesprachen ohne eigene Übersetzung
+    /// bekommen Englisch, Deutsch bleibt Deutsch. Dafür muss auch die deutsche
+    /// Tabelle echte Strings enthalten (sonst fiele Deutsch auf Englisch zurück).
+    @Test func unknownLanguagesFallBackToEnglishAndGermanStaysGerman() throws {
+        let available = Bundle.main.localizations
+        #expect(Bundle.preferredLocalizations(from: available, forPreferences: ["fr-FR"]).first == "en")
+        #expect(Bundle.preferredLocalizations(from: available, forPreferences: ["es-ES"]).first == "en")
+        #expect(Bundle.preferredLocalizations(from: available, forPreferences: ["de-AT"]).first == "de")
+        #expect(Bundle.main.developmentLocalization == "en")
+        let de = try #require(Bundle.main.path(forResource: "de", ofType: "lproj").flatMap(Bundle.init(path:)))
+        #expect(de.localizedString(forKey: "Übersicht", value: "MISSING", table: nil) == "Übersicht")
+    }
 }
