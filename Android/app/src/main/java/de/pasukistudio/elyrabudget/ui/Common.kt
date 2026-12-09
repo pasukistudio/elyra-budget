@@ -1,6 +1,10 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package de.pasukistudio.elyrabudget.ui
 
+import androidx.compose.ui.res.stringResource
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
+
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.filled.Autorenew
@@ -80,24 +84,25 @@ fun setCurrency(code: String) {
 
 fun money(value: BigDecimal): String = Currencies.format(value, currencyCode)
 
-// Wie iOS (mittleres Datumsformat, de_DE): „1. Sept. 2027“, nicht „01.09.2027“.
-private val dayFormat = DateTimeFormatter.ofPattern("d. MMM yyyy", Locale.GERMANY)
-fun day(date: LocalDate): String = dayFormat.format(date)
+// Wie iOS (mittleres Datumsformat): „1. Sept. 2027“ auf Deutsch, „Sep 1, 2027“ auf Englisch.
+fun day(date: LocalDate): String = Texts.formatter(R.string.shell_fmt_day_year).format(date)
 
-private val monthFormat = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.GERMANY)
-fun monthTitle(month: YearMonth): String = monthFormat.format(month)
+fun monthTitle(month: YearMonth): String = Texts.formatter(R.string.shell_fmt_month_year).format(month)
+
+/** Das Dezimalzeichen der App-Sprache: Komma auf Deutsch, Punkt auf Englisch. */
+private val decimalSeparator: Char get() = java.text.DecimalFormatSymbols.getInstance(Texts.locale).decimalSeparator
 
 /** Eine Zahl aus einem Textfeld; Komma und Punkt gelten beide. */
 fun parseAmount(text: String): BigDecimal? =
     text.trim().replace(" ", "").replace(',', '.').takeIf { it.isNotEmpty() }?.toBigDecimalOrNull()
 
-fun plain(value: BigDecimal): String = value.stripTrailingZeros().toPlainString().replace('.', ',')
+fun plain(value: BigDecimal): String = value.stripTrailingZeros().toPlainString().replace('.', decimalSeparator)
 
-/** Ein Betrag zum Bearbeiten: immer zwei Nachkommastellen mit Komma („48,60“), wie in der iOS-App. */
-fun amountText(value: BigDecimal): String = value.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString().replace('.', ',')
+/** Ein Betrag zum Bearbeiten: immer zwei Nachkommastellen mit Dezimalzeichen der Sprache („48,60“ / „48.60“), wie in der iOS-App. */
+fun amountText(value: BigDecimal): String = value.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString().replace('.', decimalSeparator)
 
-/** Beim Tippen zählt der Punkt als Komma, damit das Feld nur ein Dezimalzeichen zeigt. */
-fun normalizeAmountInput(text: String): String = text.replace('.', ',')
+/** Beim Tippen zählen Komma und Punkt als das Dezimalzeichen der Sprache, damit das Feld nur eines zeigt. */
+fun normalizeAmountInput(text: String): String = text.replace(if (decimalSeparator == ',') '.' else ',', decimalSeparator)
 
 /** Anteil in ganzen Prozent, gerundet statt abgeschnitten. */
 fun percentOf(part: Double, total: Double): Int = if (total <= 0.0) 0 else Math.round(part / total * 100).toInt()
@@ -328,9 +333,9 @@ fun DateField(label: String, date: LocalDate, onChange: (LocalDate) -> Unit, mod
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
                     open = false
-                }) { Text("OK") }
+                }) { Text(stringResource(R.string.shell_ok)) }
             },
-            dismissButton = { TextButton(onClick = { open = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.shell_cancel)) } },
         ) { DatePicker(state = state) }
     }
 }
@@ -346,12 +351,12 @@ fun IconPickerSheet(selected: String, colorHex: String, onSelect: (String) -> Un
         androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    Text("Icon auswählen", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    BarPill("Fertig", true, onClose, Modifier.align(Alignment.CenterEnd))
+                    Text(stringResource(R.string.shell_choose_icon), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    BarPill(stringResource(R.string.shell_done), true, onClose, Modifier.align(Alignment.CenterEnd))
                 }
                 androidx.compose.material3.OutlinedTextField(
                     search, { search = it }, Modifier.fillMaxWidth(), singleLine = true,
-                    placeholder = { Text("Icons durchsuchen") },
+                    placeholder = { Text(stringResource(R.string.shell_search_icons)) },
                 )
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(52.dp),
@@ -400,17 +405,18 @@ fun EditorColorPicker(selected: String, onSelect: (String) -> Unit) {
     val vm = LocalAppVm.current
     val pro by (vm?.isPro ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
     var dialog by remember { mutableStateOf(false) }
+    val customColorsFeature = stringResource(R.string.shell_custom_colors)
     val isPreset = Presets.all.any { it.second.equals(selected, true) } || selected.equals(Presets.BRAND_LIGHT, true)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Icon-Farbe", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.shell_icon_color), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ColorPicker(selected, onSelect)
         androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { vm?.requirePro("Eigene Farben") { dialog = true } },
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { vm?.requirePro(customColorsFeature) { dialog = true } },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Icon(Icons.Filled.Palette, null, tint = MaterialTheme.colorScheme.primary)
-            Text("Eigene Farbe", Modifier.weight(1f))
+            Text(stringResource(R.string.shell_custom_color), Modifier.weight(1f))
             if (pro) {
                 // Wie das Farbrad bei iOS: Regenbogenring, in der Mitte die gewählte Farbe.
                 Box(
@@ -483,17 +489,17 @@ fun ManagePage(
                 onDismissRequest = { deleting = null }, title = { Text(question) }, text = { Text(text) },
                 confirmButton = {
                     androidx.compose.material3.TextButton(onClick = { deleting = null; remove(item.id); actions.delete(item.id) }) {
-                        Text("Löschen", color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(R.string.shell_delete), color = MaterialTheme.colorScheme.error)
                     }
                 },
-                dismissButton = { androidx.compose.material3.TextButton(onClick = { deleting = null }) { Text("Abbrechen") } },
+                dismissButton = { androidx.compose.material3.TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.shell_cancel)) } },
             )
         }
         androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                     Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    BarPill("Fertig", true, { onSave(orders.flatMap { o -> o.map { it.id } }) }, Modifier.align(Alignment.CenterEnd))
+                    BarPill(stringResource(R.string.shell_done), true, { onSave(orders.flatMap { o -> o.map { it.id } }) }, Modifier.align(Alignment.CenterEnd))
                 }
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
@@ -521,28 +527,28 @@ fun ManagePage(
                                         if (item.subtitle != null) Text(item.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     androidx.compose.material3.IconButton(enabled = i > 0, onClick = { val t = order[i]; order[i] = order[i - 1]; order[i - 1] = t }) {
-                                        Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowUp, "Nach oben")
+                                        Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowUp, stringResource(R.string.shell_move_up))
                                     }
                                     androidx.compose.material3.IconButton(enabled = i < order.lastIndex, onClick = { val t = order[i]; order[i] = order[i + 1]; order[i + 1] = t }) {
-                                        Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown, "Nach unten")
+                                        Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown, stringResource(R.string.shell_move_down))
                                     }
                                     Box {
                                         androidx.compose.material3.IconButton(onClick = { menuFor = item.id }) {
-                                            Icon(Icons.Filled.MoreHoriz, "Aktionen für ${item.name}")
+                                            Icon(Icons.Filled.MoreHoriz, stringResource(R.string.shell_actions_for, item.name))
                                         }
                                         androidx.compose.material3.DropdownMenu(expanded = menuFor == item.id, onDismissRequest = { menuFor = null }) {
                                             androidx.compose.material3.DropdownMenuItem(
-                                                text = { Text("Bearbeiten") }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
+                                                text = { Text(stringResource(R.string.shell_edit)) }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
                                                 // Die Seite schließt zuerst und sichert die Reihenfolge.
                                                 onClick = { menuFor = null; onSave(orders.flatMap { o -> o.map { it.id } }); actions.edit(item.id) },
                                             )
                                             androidx.compose.material3.DropdownMenuItem(
-                                                text = { Text("Archivieren") }, leadingIcon = { Icon(Icons.Filled.Archive, null) },
+                                                text = { Text(stringResource(R.string.shell_archive_action)) }, leadingIcon = { Icon(Icons.Filled.Archive, null) },
                                                 onClick = { menuFor = null; remove(item.id); actions.archive(item.id) },
                                             )
                                             androidx.compose.material3.HorizontalDivider()
                                             androidx.compose.material3.DropdownMenuItem(
-                                                text = { Text("Löschen", color = MaterialTheme.colorScheme.error) },
+                                                text = { Text(stringResource(R.string.shell_delete), color = MaterialTheme.colorScheme.error) },
                                                 leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
                                                 onClick = { menuFor = null; deleting = item },
                                             )

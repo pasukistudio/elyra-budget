@@ -50,12 +50,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import de.pasukistudio.elyrabudget.AppViewModel
+import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.pro.BillingState
 import de.pasukistudio.elyrabudget.pro.ProOfferState
 import de.pasukistudio.elyrabudget.pro.ProPlan
@@ -101,7 +104,7 @@ fun ProUpgradeSheet(vm: AppViewModel) {
                 topBar = {
                     TopAppBar(
                         title = { Text("Elyra Budget Pro") },
-                        navigationIcon = { TextButton(onClick = { vm.paywallFeature.value = null }) { Text("Schließen") } },
+                        navigationIcon = { TextButton(onClick = { vm.paywallFeature.value = null }) { Text(stringResource(R.string.pro_close)) } },
                     )
                 },
             ) { padding ->
@@ -127,18 +130,18 @@ fun ProUpgradeSheet(vm: AppViewModel) {
     state.restoreMessage?.let { message ->
         AlertDialog(
             onDismissRequest = billing::clearRestoreMessage,
-            title = { Text("Käufe wiederherstellen") },
+            title = { Text(stringResource(R.string.pro_restore_title)) },
             text = { Text(message) },
-            confirmButton = { TextButton(onClick = billing::clearRestoreMessage) { Text("OK") } },
+            confirmButton = { TextButton(onClick = billing::clearRestoreMessage) { Text(stringResource(R.string.account_ok)) } },
         )
     }
 
     state.error?.let { message ->
         AlertDialog(
             onDismissRequest = billing::clearError,
-            title = { Text("Kauf nicht möglich") },
+            title = { Text(stringResource(R.string.pro_purchase_failed_title)) },
             text = { Text(message) },
-            confirmButton = { TextButton(onClick = billing::clearError) { Text("OK") } },
+            confirmButton = { TextButton(onClick = billing::clearError) { Text(stringResource(R.string.account_ok)) } },
         )
     }
 }
@@ -154,9 +157,9 @@ private fun Hero(feature: String) {
         ) {
             Icon(Icons.Filled.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(42.dp))
         }
-        Text("Mehr Überblick. Mehr Ruhe.", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.pro_hero_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Text(
-            "Enthalten in Elyra Budget Pro: $feature",
+            stringResource(R.string.pro_hero_feature, feature),
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
     }
@@ -169,21 +172,21 @@ private fun Benefits() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Das ist enthalten", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Text("Frei", Modifier.width(44.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
-            Text("Pro", Modifier.width(44.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.pro_whats_included), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.pro_column_free), Modifier.width(44.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.pro_column_pro), Modifier.width(44.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
         }
-        Comparison("Buchungen, Budgets, Fixkosten, Sparziele", free = true)
-        Comparison("Datensicherung und deine Geräte", free = true)
-        Comparison("Einladung in einen Haushalt annehmen", free = true)
+        Comparison(stringResource(R.string.pro_benefit_basics), free = true)
+        Comparison(stringResource(R.string.pro_benefit_backup), free = true)
+        Comparison(stringResource(R.string.pro_benefit_accept_invitation), free = true)
         HorizontalDivider()
-        Comparison("Haushalt teilen", detail = "Eine Person zahlt, Eingeladene nichts")
-        Comparison("Statistiken und Monatsberichte")
-        Comparison("Sparprognosen und Hinweise dazu")
-        Comparison("CSV-Import, CSV- und PDF-Export")
-        Comparison("Belege an Buchungen")
-        Comparison("Wiederkehrende Buchungen erkennen")
-        Comparison("Eigene Farben")
+        Comparison(stringResource(R.string.pro_benefit_share), detail = stringResource(R.string.pro_benefit_share_detail))
+        Comparison(stringResource(R.string.pro_benefit_statistics))
+        Comparison(stringResource(R.string.pro_benefit_forecasts))
+        Comparison(stringResource(R.string.pro_benefit_csv))
+        Comparison(stringResource(R.string.pro_benefit_receipts))
+        Comparison(stringResource(R.string.pro_benefit_recurring))
+        Comparison(stringResource(R.string.pro_benefit_colors))
     }
 }
 
@@ -199,13 +202,13 @@ private fun Comparison(title: String, detail: String? = null, free: Boolean = fa
         Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) {
             Icon(
                 if (free) Icons.Filled.Check else Icons.Filled.Remove,
-                if (free) "frei enthalten" else "nicht frei",
+                if (free) stringResource(R.string.pro_included_free) else stringResource(R.string.pro_not_free),
                 tint = if (free) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
             )
         }
         Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Check, "in Pro enthalten", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            Icon(Icons.Filled.Check, stringResource(R.string.pro_included_pro), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -213,7 +216,7 @@ private fun Comparison(title: String, detail: String? = null, free: Boolean = fa
 @Composable
 private fun PlanSelection(state: BillingState, onSelect: (ProPlan) -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Wähle dein Pro-Modell", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.pro_choose_plan), style = MaterialTheme.typography.titleMedium)
         for (plan in ProPlan.entries) {
             val selected = state.selected == plan
             val shape = RoundedCornerShape(14.dp)
@@ -236,7 +239,7 @@ private fun PlanSelection(state: BillingState, onSelect: (ProPlan) -> Unit) {
                 when {
                     product != null -> Text(product.price, style = MaterialTheme.typography.titleMedium)
                     state.isLoading -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else -> Text("Nicht verfügbar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    else -> Text(stringResource(R.string.pro_unavailable), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -251,50 +254,50 @@ private fun PurchaseAction(state: BillingState, onRetry: () -> Unit, hasPro: Boo
         when {
             hasPro -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Filled.Verified, null, tint = Color(0xFF34C759))
-                Text("Pro ist bereits freigeschaltet", color = Color(0xFF34C759))
+                Text(stringResource(R.string.pro_already_unlocked), color = Color(0xFF34C759))
             }
             else -> when (val offer = state.offerState) {
                 ProOfferState.Available -> if (product != null) {
                     Button(onClick = onPurchase, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (product.trialDays != null) "${product.trialDays} Tage kostenlos testen" else "Pro kaufen – ${product.price}")
+                        Text(if (product.trialDays != null) pluralStringResource(R.plurals.pro_trial_button, product.trialDays, product.trialDays) else stringResource(R.string.pro_buy, product.price))
                     }
                 }
                 ProOfferState.Loading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text("Pro-Angebot wird geladen …", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.pro_loading_offer), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 is ProOfferState.Failed -> {
                     Hint(offer.message)
-                    OutlinedButton(onClick = onRetry) { Text("Erneut versuchen") }
+                    OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.pro_try_again)) }
                 }
             }
         }
 
         TextButton(onClick = onRestore, enabled = !state.isRestoring) {
-            if (state.isRestoring) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Käufe wiederherstellen")
+            if (state.isRestoring) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(stringResource(R.string.pro_restore_purchases))
         }
 
         if (product?.trialDays != null) {
             Text(
-                "${product.trialDays} Tage kostenlos, danach ${product.price}. Während der Testphase jederzeit kündbar.",
+                pluralStringResource(R.plurals.pro_trial_note, product.trialDays, product.trialDays, product.price),
                 style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
             )
         }
         Text(
-            "Du kannst Pro später jederzeit in den Abo-Einstellungen von Google Play verwalten.",
+            stringResource(R.string.pro_manage_later),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
         Text(
             if (state.selected == ProPlan.LIFETIME) {
-                "Für immer ist ein einmaliger Kauf ohne automatische Verlängerung."
+                stringResource(R.string.pro_lifetime_note)
             } else {
-                "Das ausgewählte Abo verlängert sich automatisch, sofern es nicht rechtzeitig vor Ablauf gekündigt wird. Verwaltung und Kündigung erfolgen in Google Play unter „Zahlungen und Abos“."
+                stringResource(R.string.pro_subscription_note)
             },
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            TextButton(onClick = { uri.openUri(PRIVACY_URL) }) { Text("Datenschutz") }
-            TextButton(onClick = { uri.openUri(TERMS_URL) }) { Text("Nutzungsbedingungen") }
+            TextButton(onClick = { uri.openUri(PRIVACY_URL) }) { Text(stringResource(R.string.account_privacy)) }
+            TextButton(onClick = { uri.openUri(TERMS_URL) }) { Text(stringResource(R.string.account_terms)) }
         }
         Spacer(Modifier.size(8.dp))
     }

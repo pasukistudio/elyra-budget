@@ -1,5 +1,7 @@
 package de.pasukistudio.elyrabudget.ui
 
+import androidx.compose.ui.res.stringResource
+import de.pasukistudio.elyrabudget.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -98,7 +100,7 @@ fun EditorScaffold(
     onSave: () -> Unit,
     saveEnabled: Boolean,
     onDelete: (() -> Unit)? = null,
-    deleteText: String = "Wirklich löschen?",
+    deleteText: String = stringResource(R.string.editors_confirm_delete),
     content: @Composable () -> Unit,
 ) {
     var confirm by remember { mutableStateOf(false) }
@@ -108,10 +110,10 @@ fun EditorScaffold(
             topBar = {
                 TopAppBar(
                     title = { Text(title) },
-                    navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Schließen") } },
+                    navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.editors_close)) } },
                     actions = {
-                        if (onDelete != null) IconButton(onClick = { confirm = true }) { Icon(Icons.Filled.Delete, "Löschen") }
-                        TextButton(onClick = onSave, enabled = saveEnabled) { Text("Sichern") }
+                        if (onDelete != null) IconButton(onClick = { confirm = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.editors_delete)) }
+                        TextButton(onClick = onSave, enabled = saveEnabled) { Text(stringResource(R.string.editors_save_short)) }
                     },
                 )
             },
@@ -125,10 +127,10 @@ fun EditorScaffold(
     if (confirm && onDelete != null) {
         AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text("Löschen") },
+            title = { Text(stringResource(R.string.editors_delete)) },
             text = { Text(deleteText) },
-            confirmButton = { TextButton(onClick = { confirm = false; onDelete() }) { Text("Löschen") } },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Abbrechen") } },
+            confirmButton = { TextButton(onClick = { confirm = false; onDelete() }) { Text(stringResource(R.string.editors_delete)) } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.editors_cancel)) } },
         )
     }
 }
@@ -167,7 +169,7 @@ private fun activeHouseholds(snapshot: Snapshot) = snapshot.households.filter { 
 @Composable
 private fun HouseholdChoice(snapshot: Snapshot, selected: String, locked: Boolean, onSelect: (String) -> Unit) {
     val options = activeHouseholds(snapshot).map { it.id to it.name }
-    if (options.size > 1 && !locked) Dropdown("Bereich", options, selected, onSelect)
+    if (options.size > 1 && !locked) Dropdown(stringResource(R.string.editors_area), options, selected, onSelect)
 }
 
 // MARK: - Buchung
@@ -205,32 +207,34 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
     if (confirmingMove) {
         AlertDialog(
             onDismissRequest = { confirmingMove = false },
-            title = { Text("In anderen Bereich verschieben?") },
+            title = { Text(stringResource(R.string.editors_move_title)) },
             text = {
                 Text(
-                    "Wer „${snapshot.householdName(household)}“ mit dir teilt, sieht die Buchung dann samt Notiz und Beleg. " +
-                        "Aus „${snapshot.householdName(existing?.householdId.orEmpty())}“ verschwindet sie.",
+                    stringResource(R.string.editors_move_message, snapshot.householdName(household), snapshot.householdName(existing?.householdId.orEmpty())),
                 )
             },
-            confirmButton = { TextButton(onClick = { confirmingMove = false; save() }) { Text("Verschieben") } },
-            dismissButton = { TextButton(onClick = { confirmingMove = false }) { Text("Abbrechen") } },
+            confirmButton = { TextButton(onClick = { confirmingMove = false; save() }) { Text(stringResource(R.string.editors_move)) } },
+            dismissButton = { TextButton(onClick = { confirmingMove = false }) { Text(stringResource(R.string.editors_cancel)) } },
         )
     }
-    val missing = listOfNotNull(if (value == null || value.signum() <= 0) "Betrag" else null, if (title.isBlank()) "Beschreibung" else null)
+    val missingAmount = value == null || value.signum() <= 0
+    val missingTitle = title.isBlank()
+    val missing = if (missingAmount && missingTitle) R.string.editors_missing_both else if (missingAmount) R.string.editors_missing_amount
+    else if (missingTitle) R.string.editors_missing_title else null
     val budgets = snapshot.budgets.filter { it.householdId == household && !it.isArchived }
     val chosen = budgets.firstOrNull { it.id == budgetId }
     EditorPage(
-        title = if (existing == null) "Neue Buchung" else "Buchung",
+        title = stringResource(if (existing == null) R.string.editors_new_transaction else R.string.editors_transaction),
         onClose = onClose,
         saveEnabled = title.isNotBlank() && value != null && value.signum() > 0,
         onSave = { if (moved) confirmingMove = true else save() },
         onDelete = existing?.let { { vm.deleteTransaction(it.id); onClose() } },
-        deleteTitle = "Buchung löschen",
+        deleteTitle = stringResource(R.string.editors_delete_transaction),
         deleteText = existing?.let { tx ->
             transactionDeletionText(tx.title, tx.hasReceipt, tx.hasLinkedContribution) + (
                 if (tx.fixedCostId != null) " " + fixedCostBookingDeletionText(tx.fixedCostAutomatic == true || snapshot.fixedCost(tx.fixedCostId)?.automatic == true) else ""
                 )
-        } ?: "Diese Buchung wird gelöscht.",
+        } ?: stringResource(R.string.editors_delete_transaction_fallback),
     ) {
         FormCard(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(27.dp))) {
             Box(Modifier.padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 15.dp)) {
@@ -239,40 +243,40 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
             FormDivider()
             BigAmount(amount, autoFocus = existing == null) { amount = it }
         }
-        if (missing.isNotEmpty()) {
+        if (missing != null) {
             Text(
-                "Zum Speichern fehlt noch: " + missing.joinToString(" und "),
+                stringResource(missing),
                 Modifier.fillMaxWidth().offset(y = (-16).dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            FormHeader("Details")
+            FormHeader(stringResource(R.string.editors_details))
             FormCard {
-                FormTextField(title, { title = it }, "Beschreibung")
+                FormTextField(title, { title = it }, stringResource(R.string.editors_description))
                 FormDivider()
-                FormRow("Budget") {
+                FormRow(stringResource(R.string.editors_budget)) {
                     MenuValue(
-                        listOf<Triple<String?, String, @Composable (() -> Unit)?>>(Triple(null, "Kein Budget", null)) +
+                        listOf<Triple<String?, String, @Composable (() -> Unit)?>>(Triple(null, stringResource(R.string.editors_no_budget), null)) +
                             budgets.map { b -> Triple<String?, String, @Composable (() -> Unit)?>(b.id, b.name) { Icon(Icons2.of(b.iconName), null, tint = hex(b.colorHex), modifier = Modifier.size(20.dp)) } },
                         budgetId,
                         valueContent = {
                             if (chosen != null) {
                                 Icon(Icons2.of(chosen.iconName), null, tint = hex(chosen.colorHex), modifier = Modifier.size(18.dp))
                                 Text(chosen.name, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                            } else Text("Kein Budget", color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                            } else Text(stringResource(R.string.editors_no_budget), color = MaterialTheme.colorScheme.primary, maxLines = 1)
                         },
                         onSelect = { budgetId = it },
                     )
                 }
                 FormDivider()
-                FormRow("Datum") { DatePill(date) { date = it } }
+                FormRow(stringResource(R.string.editors_date)) { DatePill(date) { date = it } }
             }
             FormFooter(
                 when (type) {
-                    TransactionType.EXPENSE -> "Ausgaben erhöhen den verwendeten Betrag des ausgewählten Budgets."
-                    TransactionType.REFUND -> "Rückerstattungen reduzieren den verwendeten Betrag des ausgewählten Budgets."
-                    TransactionType.INCOME -> "Einnahmen beeinflussen das Budget nicht."
+                    TransactionType.EXPENSE -> stringResource(R.string.editors_footer_expense)
+                    TransactionType.REFUND -> stringResource(R.string.editors_footer_refund)
+                    TransactionType.INCOME -> stringResource(R.string.editors_footer_income)
                 },
             )
         }
@@ -287,11 +291,11 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            FormHeader("Notiz")
-            FormCard { FormTextField(note, { note = it }, "Optional", singleLine = false, minHeight = 125) }
+            FormHeader(stringResource(R.string.editors_note))
+            FormCard { FormTextField(note, { note = it }, stringResource(R.string.editors_optional), singleLine = false, minHeight = 125) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            FormHeader("Beleg")
+            FormHeader(stringResource(R.string.editors_receipt))
             ReceiptSection(vm, household, transactionId, receiptPath) {
                 receiptPath = it
                 if (it != null && it != existing?.receiptPath) addedReceipts += it
@@ -315,7 +319,7 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
     var allIcons by remember { mutableStateOf(false) }
     val limitValue = parseAmount(limit)
     EditorPage(
-        title = if (existing == null) "Neues Budget" else "Budget",
+        title = stringResource(if (existing == null) R.string.editors_new_budget else R.string.editors_budget),
         onClose = onClose,
         saveEnabled = name.isNotBlank(),
         onSave = {
@@ -323,42 +327,42 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
             onClose()
         },
         onDelete = existing?.let { { repo.deleteBudget(it.id); onClose() } },
-        deleteTitle = "Budget löschen",
+        deleteTitle = stringResource(R.string.editors_delete_budget),
         deleteText = budgetDeletionText(existing?.name.orEmpty()),
     ) {
         val accent = hex(color)
-        FormSection("Vorschau") {
+        FormSection(stringResource(R.string.editors_preview)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 SquareBadge(icon, color, 48)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(name.trim().ifEmpty { "Budgetname" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Text("Ausgaben: ${money(BigDecimal.ZERO)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(name.trim().ifEmpty { stringResource(R.string.editors_budget_name) }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(stringResource(R.string.editors_expenses_preview, money(BigDecimal.ZERO)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("Limit", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.editors_limit), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (limitValue != null && limitValue.signum() > 0) Text(money(limitValue), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    else Text("Kein Limit", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    else Text(stringResource(R.string.editors_no_limit), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
-        FormSection("Budget", footer = "Das Limit ist optional. Ohne Limit dient das Budget nur als Kategorie für deine Buchungen.") {
-            FormTextField(name, { name = it }, "Name", autoCorrect = false)
+        FormSection(stringResource(R.string.editors_budget), footer = stringResource(R.string.editors_limit_footer)) {
+            FormTextField(name, { name = it }, stringResource(R.string.editors_name), autoCorrect = false)
             FormDivider()
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                    FormTextField(limit, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) limit = normalizeAmountInput(t) }, "Kein Limit", keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
+                    FormTextField(limit, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) limit = normalizeAmountInput(t) }, stringResource(R.string.editors_no_limit), keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
                 }
                 Text(Currencies.symbol(LocalCurrency.current), Modifier.padding(end = 17.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        FormSection("Zuordnung") {
+        FormSection(stringResource(R.string.editors_assignment)) {
             Box(Modifier.padding(horizontal = 13.dp, vertical = 14.dp)) {
                 AreaRow(activeHouseholds(snapshot), household, locked = existing != null) { household = it }
             }
         }
-        FormSection("Darstellung") {
+        FormSection(stringResource(R.string.editors_appearance)) {
             Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Icon", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.editors_icon), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (allIcons) IconPickerSheet(icon, color, { icon = it }) { allIcons = false }
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 5, modifier = Modifier.fillMaxWidth()) {
                     for (name in Icons2.budgetFeatured) {
@@ -373,15 +377,15 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
                     }
                 }
                 Row(Modifier.fillMaxWidth().clickable { allIcons = true }.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Weitere Icons", Modifier.weight(1f))
+                    Text(stringResource(R.string.editors_more_icons), Modifier.weight(1f))
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
                 }
             }
             FormDivider()
             Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp)) { EditorColorPicker(color) { color = it } }
         }
-        FormSection(null, footer = "Ist diese Option aktiviert, werden später auch Fixkosten berücksichtigt, die diesem Budget zugeordnet sind.") {
-            FormRow("Fixkosten anrechnen") { Switch(checked = includes, onCheckedChange = { includes = it }) }
+        FormSection(null, footer = stringResource(R.string.editors_includes_footer)) {
+            FormRow(stringResource(R.string.editors_count_fixed)) { Switch(checked = includes, onCheckedChange = { includes = it }) }
         }
     }
 }
@@ -445,7 +449,7 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
     }
     goalEditor?.let { GoalEditor(it, snapshot, repo) { goalEditor = null } }
     EditorPage(
-        title = if (isPlan) "Raten" else "Fixkosten",
+        title = stringResource(if (isPlan) R.string.editors_installments else R.string.editors_fixed_costs),
         onClose = onClose,
         saveEnabled = title.isNotBlank() && value != null && value.signum() > 0 && (!isPlan || form.isComplete),
         onSave = {
@@ -466,17 +470,17 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
         },
         onDelete = existing?.let { { repo.deleteFixedCost(it.id); onClose() } },
         busy = savingCost,
-        deleteTitle = "Fixkosten löschen",
+        deleteTitle = stringResource(R.string.editors_delete_fixed_cost),
         deleteText = fixedCostDeletionText(existing?.title.orEmpty()),
     ) {
-        if (existing == null) Segmented(listOf(false to "Dauerhaft", true to "Ratenzahlung"), isPlan, { isPlan = it })
-        FormSection("Grunddaten") {
-            FormTextField(title, { title = it }, "Bezeichnung", autoCorrect = false)
+        if (existing == null) Segmented(listOf(false to stringResource(R.string.editors_ongoing), true to stringResource(R.string.editors_installment_plan)), isPlan, { isPlan = it })
+        FormSection(stringResource(R.string.editors_basics)) {
+            FormTextField(title, { title = it }, stringResource(R.string.editors_label), autoCorrect = false)
             FormDivider()
-            if (isPlan) Text("Gesamtbetrag", Modifier.fillMaxWidth().padding(top = 12.dp), style = MaterialTheme.typography.bodySmall, color = grey, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            if (isPlan) Text(stringResource(R.string.editors_total_amount), Modifier.fillMaxWidth().padding(top = 12.dp), style = MaterialTheme.typography.bodySmall, color = grey, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             BigAmount(amount, keepSeparators = isPlan) { amount = it }
         }
-        FormSection("Budgetbereich", footer = if (existing != null && activeHouseholds(snapshot).size > 1) "Der Bereich lässt sich nur beim Anlegen wählen." else null) {
+        FormSection(stringResource(R.string.editors_area), footer = if (existing != null && activeHouseholds(snapshot).size > 1) stringResource(R.string.editors_area_on_create) else null) {
             Box(Modifier.padding(horizontal = 13.dp, vertical = 14.dp)) {
                 AreaRow(activeHouseholds(snapshot), household, locked = existing != null) { household = it; budgetId = null }
             }
@@ -490,49 +494,49 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
                 onMode = { mode = it }, onRate = { rateText = it }, onCount = { countText = it }, onPaid = { paidText = it },
             )
         }
-        FormSection("Intervall") {
+        FormSection(stringResource(R.string.editors_schedule)) {
             // Ratenzahlungen sind monatlich.
             if (!isPlan) {
-                FormRow("Häufigkeit") { MenuFormValue(Frequency.entries.map { it to it.title }, frequency) { frequency = it } }
+                FormRow(stringResource(R.string.editors_frequency)) { MenuFormValue(Frequency.entries.map { it to it.title }, frequency) { frequency = it } }
                 FormDivider()
             }
             if (isPlan || frequency.months != null) {
-                FormRow("Abbuchung") { MenuFormValue(Schedule.entries.map { it to it.title }, schedule) { schedule = it } }
+                FormRow(stringResource(R.string.editors_booking_day)) { MenuFormValue(Schedule.entries.map { it to it.title }, schedule) { schedule = it } }
                 FormDivider()
             }
-            if (isPlan && existing == null) FormRow("Nächste Rate am") { DatePill(start, earliest = today) { anchor = it } }
-            else FormRow("Startdatum") { DatePill(anchor) { anchor = it } }
+            if (isPlan && existing == null) FormRow(stringResource(R.string.editors_next_installment_on)) { DatePill(start, earliest = today) { anchor = it } }
+            else FormRow(stringResource(R.string.editors_start_date)) { DatePill(anchor) { anchor = it } }
         }
         val budgets = snapshot.budgets.filter { it.householdId == household && !it.isArchived }
-        FormSection("Zuordnung") {
-            FormRow("Budget") {
-                MenuFormValue(listOf<Pair<String?, String>>(null to "Kein Budget") + budgets.map { it.id to it.name }, budgetId) { budgetId = it }
+        FormSection(stringResource(R.string.editors_assignment)) {
+            FormRow(stringResource(R.string.editors_budget)) {
+                MenuFormValue(listOf<Pair<String?, String>>(null to stringResource(R.string.editors_no_budget)) + budgets.map { it.id to it.name }, budgetId) { budgetId = it }
             }
         }
-        FormSection("Buchung") {
-            FormRow("Automatisch buchen") { Switch(checked = automatic, onCheckedChange = { automatic = it }) }
+        FormSection(stringResource(R.string.editors_transaction)) {
+            FormRow(stringResource(R.string.editors_book_automatically)) { Switch(checked = automatic, onCheckedChange = { automatic = it }) }
             if (!automatic) {
                 FormDivider()
-                FormRow("An Fälligkeit erinnern") { Switch(checked = reminder, onCheckedChange = { reminder = it }) }
-                Text("Du erhältst am Fälligkeitstag eine lokale Mitteilung.", Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
+                FormRow(stringResource(R.string.editors_remind)) { Switch(checked = reminder, onCheckedChange = { reminder = it }) }
+                Text(stringResource(R.string.editors_remind_footer), Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
             }
             FormDivider()
-            FormTextField(note, { note = it }, "Notiz (optional)", singleLine = false)
+            FormTextField(note, { note = it }, stringResource(R.string.editors_note_optional), singleLine = false)
         }
         if (existing != null && !isPlan) {
             val linked = snapshot.goals.firstOrNull { it.fixedCostId == existing.id && !it.isArchived }
-            FormSection("Sparen", footer = if (linked == null) "Aus dieser Fixkostenposition wird ein vorausgefülltes Sparziel erstellt." else null) {
-                SettingsAction(Icons2.of("banknote"), if (linked != null) "Sparziel bearbeiten" else "Sparziel anlegen") {
+            FormSection(stringResource(R.string.editors_savings), footer = if (linked == null) stringResource(R.string.editors_savings_footer) else null) {
+                SettingsAction(Icons2.of("banknote"), stringResource(if (linked != null) R.string.editors_edit_goal else R.string.editors_create_goal)) {
                     goalEditor = Editor.Saving(linked, existing.householdId, fromFixed = if (linked == null) existing else null)
                 }
             }
         }
-        FormSection("Pause") {
-            FormRow(if (isPlan) "Ratenzahlung pausieren" else "Fixkosten pausieren") { Switch(checked = paused, onCheckedChange = { paused = it }) }
+        FormSection(stringResource(R.string.editors_pause)) {
+            FormRow(stringResource(if (isPlan) R.string.editors_pause_plan else R.string.editors_pause_fixed)) { Switch(checked = paused, onCheckedChange = { paused = it }) }
             if (paused) {
                 FormDivider()
-                FormRow("Pausiert bis") { DatePill(pauseUntil) { pauseUntil = it } }
-                Text(if (isPlan) "Nach diesem Datum werden die Raten wieder fällig. Das Ende rückt nach hinten." else "Nach diesem Datum wird die Fixkostenbuchung wieder fällig.", Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
+                FormRow(stringResource(R.string.editors_paused_until)) { DatePill(pauseUntil) { pauseUntil = it } }
+                Text(stringResource(if (isPlan) R.string.editors_pause_plan_footer else R.string.editors_pause_fixed_footer), Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
             }
         }
     }
@@ -547,7 +551,7 @@ internal fun isAmountInput(text: String): Boolean {
 }
 
 @Composable
-private fun AmountFormRow(label: String, value: String, onChange: (String) -> Unit, placeholder: String = "0,00") {
+private fun AmountFormRow(label: String, value: String, onChange: (String) -> Unit, placeholder: String = stringResource(R.string.editors_amount_placeholder)) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f).padding(start = 17.dp))
         Box(Modifier.width(90.dp)) {
@@ -573,9 +577,9 @@ private fun <T> MenuFormValue(options: List<Pair<T, String>>, selected: T, onSel
 private fun AppearanceSection(icon: String, color: String, onIcon: (String) -> Unit, onColor: (String) -> Unit) {
     var allIcons by remember { mutableStateOf(false) }
     val accent = hex(color)
-    FormSection("Darstellung") {
+    FormSection(stringResource(R.string.editors_appearance)) {
         Column(Modifier.padding(horizontal = 17.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Icon", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.editors_icon), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (allIcons) IconPickerSheet(icon, color, onIcon) { allIcons = false }
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 5, modifier = Modifier.fillMaxWidth()) {
                 for (name in Icons2.budgetFeatured) {
@@ -590,7 +594,7 @@ private fun AppearanceSection(icon: String, color: String, onIcon: (String) -> U
                 }
             }
             Row(Modifier.fillMaxWidth().clickable { allIcons = true }.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Weitere Icons", Modifier.weight(1f))
+                Text(stringResource(R.string.editors_more_icons), Modifier.weight(1f))
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
             }
         }
@@ -658,67 +662,70 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
         },
         onDelete = existing?.let { { repo.deleteGoal(it.id); onClose() } },
         busy = saving,
-        deleteTitle = if (reserve) "Rücklage löschen" else "Sparziel löschen",
+        deleteTitle = stringResource(if (reserve) R.string.editors_delete_reserve else R.string.editors_delete_goal),
         deleteText = goalDeletionText(existing?.name.orEmpty(), reserve),
     ) {
-        FormSection("Vorschau") {
+        FormSection(stringResource(R.string.editors_preview)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 SquareBadge(icon, color, 48)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(name.trim().ifEmpty { "Sparzielname" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(name.trim().ifEmpty { stringResource(R.string.editors_goal_name) }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     Text(
-                        if (!reserve) (if (automatic) "Automatisches Sparen" else "Manuelle Einzahlung") else (if (automatic) "Automatische Rücklage" else "Manuelle Rücklage"),
+                        stringResource(
+                            if (!reserve) (if (automatic) R.string.editors_goal_auto else R.string.editors_goal_manual)
+                            else (if (automatic) R.string.editors_reserve_auto else R.string.editors_reserve_manual),
+                        ),
                         style = MaterialTheme.typography.bodySmall, color = grey,
                     )
                 }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(money(BigDecimal.ZERO), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    if (!reserve && targetValue != null && targetValue.signum() > 0) Text("von ${money(targetValue)}", style = MaterialTheme.typography.bodySmall, color = grey)
+                    if (!reserve && targetValue != null && targetValue.signum() > 0) Text(stringResource(R.string.editors_of_target, money(targetValue)), style = MaterialTheme.typography.bodySmall, color = grey)
                 }
             }
         }
-        FormSection(if (reserve) "Freie Rücklage" else "Sparziel", footer = ScreenTexts.goalFootnote(reserve)) {
-            FormTextField(name, { name = it }, "Bezeichnung", autoCorrect = false)
+        FormSection(stringResource(if (reserve) R.string.editors_free_reserve else R.string.editors_savings_goal), footer = ScreenTexts.goalFootnote(reserve)) {
+            FormTextField(name, { name = it }, stringResource(R.string.editors_label), autoCorrect = false)
             if (!reserve) {
                 FormDivider()
-                AmountFormRow("Zielbetrag", target, { target = it }, "Kein Ziel")
+                AmountFormRow(stringResource(R.string.editors_target_amount), target, { target = it }, stringResource(R.string.editors_no_target))
                 FormDivider()
-                FormRow("Zieldatum festlegen") { Switch(checked = hasDate, onCheckedChange = { hasDate = it }) }
+                FormRow(stringResource(R.string.editors_set_target_date)) { Switch(checked = hasDate, onCheckedChange = { hasDate = it }) }
                 if (hasDate) {
                     FormDivider()
-                    FormRow("Zieldatum") { DatePill(targetDate) { targetDate = it } }
+                    FormRow(stringResource(R.string.editors_target_date)) { DatePill(targetDate) { targetDate = it } }
                 }
             }
         }
-        FormSection("Budgetbereich") {
+        FormSection(stringResource(R.string.editors_area)) {
             Box(Modifier.padding(horizontal = 13.dp, vertical = 14.dp)) {
                 AreaRow(activeHouseholds(snapshot), household, locked = existing != null) { household = it; budgetId = null }
             }
         }
         AppearanceSection(icon, color, { icon = it }, { color = it })
-        FormSection("Intervall") {
-            FormRow("Automatisch sparen") { Switch(checked = automatic, onCheckedChange = { automatic = it }) }
+        FormSection(stringResource(R.string.editors_schedule)) {
+            FormRow(stringResource(R.string.editors_save_automatically)) { Switch(checked = automatic, onCheckedChange = { automatic = it }) }
             if (automatic) {
                 FormDivider()
-                AmountFormRow("Sparbetrag", contribution, { contribution = it })
+                AmountFormRow(stringResource(R.string.editors_savings_amount), contribution, { contribution = it })
                 FormDivider()
-                FormRow("Häufigkeit") { MenuFormValue(Frequency.entries.map { it to it.title }, frequency) { frequency = it } }
+                FormRow(stringResource(R.string.editors_frequency)) { MenuFormValue(Frequency.entries.map { it to it.title }, frequency) { frequency = it } }
                 if (frequency.months != null) {
                     FormDivider()
-                    FormRow("Abbuchung") { MenuFormValue(Schedule.entries.map { it to it.title }, schedule) { schedule = it } }
+                    FormRow(stringResource(R.string.editors_booking_day)) { MenuFormValue(Schedule.entries.map { it to it.title }, schedule) { schedule = it } }
                 }
                 FormDivider()
-                FormRow("Startdatum") { DatePill(anchor) { anchor = it } }
+                FormRow(stringResource(R.string.editors_start_date)) { DatePill(anchor) { anchor = it } }
             }
         }
-        if (!reserve) FormSection("Ziel", footer = "Eine verknüpfte Fixkostenposition bestimmt, wofür das Sparziel aufgebaut wird.") {
-            FormRow("Fixkosten") {
+        if (!reserve) FormSection(stringResource(R.string.editors_goal), footer = stringResource(R.string.editors_goal_fixed_footer)) {
+            FormRow(stringResource(R.string.editors_fixed_costs)) {
                 MenuValue(
-                    listOf<Triple<String?, String, @Composable (() -> Unit)?>>(Triple(null, "Keine Fixkosten", null)) +
+                    listOf<Triple<String?, String, @Composable (() -> Unit)?>>(Triple(null, stringResource(R.string.editors_no_fixed_costs), null)) +
                         availableFixed.map { c -> Triple<String?, String, @Composable (() -> Unit)?>(c.id, c.title) { Icon(Icons.Filled.EventRepeat, null, modifier = Modifier.size(20.dp)) } },
                     fixedCostId,
                     valueContent = {
-                        Text(chosenFixed?.title ?: "Keine Fixkosten", color = if (chosenFixed == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        Text(chosenFixed?.title ?: stringResource(R.string.editors_no_fixed_costs), color = if (chosenFixed == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     },
                     onSelect = { id ->
                         if (id != fixedCostId) {
@@ -730,37 +737,37 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
             }
         }
         FormSection(
-            "Zuordnung", footer = "Automatische Sparbuchungen werden als Ausgabe vom ausgewählten Budget erfasst.",
+            stringResource(R.string.editors_assignment), footer = stringResource(R.string.editors_goal_budget_footer),
         ) {
-            FormRow("Budget") {
+            FormRow(stringResource(R.string.editors_budget)) {
                 MenuValue(
-                    listOf<Triple<String?, String, @Composable (() -> Unit)?>>(Triple(null, "Kein Budget", null)) +
+                    listOf<Triple<String?, String, @Composable (() -> Unit)?>>(Triple(null, stringResource(R.string.editors_no_budget), null)) +
                         goalBudgets.map { b -> Triple<String?, String, @Composable (() -> Unit)?>(b.id, b.name) { Icon(Icons2.of(b.iconName), null, tint = hex(b.colorHex), modifier = Modifier.size(20.dp)) } },
                     budgetId,
                     valueContent = {
                         if (chosenBudget != null) {
                             Icon(Icons2.of(chosenBudget.iconName), null, tint = hex(chosenBudget.colorHex), modifier = Modifier.size(18.dp))
                             Text(chosenBudget.name, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                        } else Text("Kein Budget", color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                        } else Text(stringResource(R.string.editors_no_budget), color = MaterialTheme.colorScheme.primary, maxLines = 1)
                     },
                     onSelect = { budgetId = it },
                 )
             }
         }
-        FormSection("Notiz") { FormTextField(note, { note = it }, "Optional", singleLine = false, minHeight = 80) }
+        FormSection(stringResource(R.string.editors_note)) { FormTextField(note, { note = it }, stringResource(R.string.editors_optional), singleLine = false, minHeight = 80) }
         prefillFrom?.let { cost ->
             AlertDialog(
                 onDismissRequest = { prefillFrom = null },
-                title = { Text("Sparziel automatisch ausfüllen?") },
-                text = { Text("Zielbetrag, Monatsbetrag und automatische Buchung werden aus „${cost.title}“ übernommen.") },
+                title = { Text(stringResource(R.string.editors_prefill_title)) },
+                text = { Text(stringResource(R.string.editors_prefill_message, cost.title)) },
                 confirmButton = {
                     TextButton(onClick = {
                         name = cost.title; target = amountText(cost.amount); contribution = amountText(recommendedContribution(cost))
                         automatic = true; frequency = Frequency.MONTHLY; schedule = Schedule.FIXED_DAY; anchor = LocalDate.now()
                         prefillFrom = null
-                    }) { Text("Daten übernehmen") }
+                    }) { Text(stringResource(R.string.editors_keep_data)) }
                 },
-                dismissButton = { TextButton(onClick = { prefillFrom = null }) { Text("Nur verknüpfen") } },
+                dismissButton = { TextButton(onClick = { prefillFrom = null }) { Text(stringResource(R.string.editors_link_only)) } },
             )
         }
     }
@@ -779,47 +786,47 @@ fun ContributionEditor(editor: Editor.Contribution, snapshot: Snapshot, repo: Re
     val chosen = budgets.firstOrNull { it.id == budgetId }
     val value = parseAmount(amount)
     EditorPage(
-        title = if (withdraw) "Auszahlung" else "Einzahlung",
+        title = stringResource(if (withdraw) R.string.editors_withdrawal else R.string.editors_deposit),
         onClose = onClose,
         saveEnabled = value != null && value.signum() > 0,
         onSave = {
             if (withdraw && !repo.withdrawalAllowed(goal, value!!)) {
-                error = "Die Auszahlung darf den aktuellen Sparstand nicht überschreiten."
+                error = de.pasukistudio.elyrabudget.Texts.s(R.string.editors_withdrawal_too_high)
             } else {
                 repo.addContribution(goal, if (withdraw) value!!.negate() else value!!, date, note, budgetId)
                 onClose()
             }
         },
     ) {
-        FormSection("Sparziel") {
+        FormSection(stringResource(R.string.editors_savings_goal)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 SquareBadge(goal.iconName, goal.colorHex, 44)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(goal.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Text("Bisher gespart: ${money(goal.saved)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.editors_saved_so_far, money(goal.saved)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             FormDivider()
-            AmountFormRow("Betrag", amount, { amount = it })
+            AmountFormRow(stringResource(R.string.editors_amount), amount, { amount = it })
             FormDivider()
-            FormRow("Datum") { DatePill(date) { date = it } }
+            FormRow(stringResource(R.string.editors_date)) { DatePill(date) { date = it } }
             FormDivider()
-            FormTextField(note, { note = it }, "Notiz (optional)", singleLine = false)
+            FormTextField(note, { note = it }, stringResource(R.string.editors_note_optional), singleLine = false)
         }
         FormSection(
             null,
-            footer = if (withdraw) "Die Auszahlung wird dem ausgewählten Budget gutgeschrieben." else "Die Einzahlung wird als Ausgabe vom ausgewählten Budget erfasst.",
+            footer = stringResource(if (withdraw) R.string.editors_withdrawal_footer else R.string.editors_deposit_footer),
         ) {
-            FormRow(if (withdraw) "Dem Budget gutschreiben" else "Vom Budget abziehen") {
+            FormRow(stringResource(if (withdraw) R.string.editors_credit_budget else R.string.editors_deduct_budget)) {
                 MenuValue(
-                    listOf<Triple<String?, String, @Composable (() -> Unit)?>>(Triple(null, "Kein Budget", null)) +
+                    listOf<Triple<String?, String, @Composable (() -> Unit)?>>(Triple(null, stringResource(R.string.editors_no_budget), null)) +
                         budgets.map { b -> Triple<String?, String, @Composable (() -> Unit)?>(b.id, b.name) { Icon(Icons2.of(b.iconName), null, tint = hex(b.colorHex), modifier = Modifier.size(20.dp)) } },
                     budgetId,
                     valueContent = {
                         if (chosen != null) {
                             Icon(Icons2.of(chosen.iconName), null, tint = hex(chosen.colorHex), modifier = Modifier.size(18.dp))
                             Text(chosen.name, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                        } else Text("Kein Budget", color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                        } else Text(stringResource(R.string.editors_no_budget), color = MaterialTheme.colorScheme.primary, maxLines = 1)
                     },
                     onSelect = { budgetId = it },
                 )
@@ -829,9 +836,9 @@ fun ContributionEditor(editor: Editor.Contribution, snapshot: Snapshot, repo: Re
     error?.let { message ->
         AlertDialog(
             onDismissRequest = { error = null },
-            title = { Text("Nicht möglich") },
+            title = { Text(stringResource(R.string.editors_not_possible)) },
             text = { Text(message) },
-            confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } },
+            confirmButton = { TextButton(onClick = { error = null }) { Text(stringResource(R.string.editors_ok)) } },
         )
     }
 }
@@ -858,7 +865,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
     val keepsName = Household.keepsName(existing, snapshot.households)
     val nameTaken = Household.isNameTaken(name, existing, snapshot.households)
     EditorPage(
-        title = existing?.name ?: "Neuer Bereich",
+        title = existing?.name ?: stringResource(R.string.editors_new_area),
         onClose = onClose,
         saveEnabled = name.isNotBlank() && !nameTaken,
         onSave = {
@@ -869,49 +876,49 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
         },
     ) {
         val grey = MaterialTheme.colorScheme.onSurfaceVariant
-        FormSection("Budgetbereich", footer = if (keepsName) "„Persönlich“ behält seinen Namen." else if (nameTaken) "Es gibt schon einen Bereich „Persönlich“." else null) {
-            if (keepsName) FormRow("Bezeichnung") { Text(name, color = grey) }
-            else FormTextField(name, { name = it }, "Bezeichnung", autoCorrect = false)
+        FormSection(stringResource(R.string.editors_area), footer = if (keepsName) stringResource(R.string.editors_keeps_name) else if (nameTaken) stringResource(R.string.editors_name_taken) else null) {
+            if (keepsName) FormRow(stringResource(R.string.editors_label)) { Text(name, color = grey) }
+            else FormTextField(name, { name = it }, stringResource(R.string.editors_label), autoCorrect = false)
         }
         if (existing != null) {
-            FormSection("Gemeinsam nutzen") {
-                FormRow("Teilen & Mitglieder", onClick = { sharing = true }) {
+            FormSection(stringResource(R.string.editors_sharing)) {
+                FormRow(stringResource(R.string.editors_share_members), onClick = { sharing = true }) {
                     Icon(Icons.Filled.Group, null, tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
-        FormSection("Standardbudget", footer = "Dieses Budget gilt automatisch für Monate ohne eigene Anpassung.") {
+        FormSection(stringResource(R.string.editors_default_budget), footer = stringResource(R.string.editors_default_footer)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 17.dp, end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Jeden Monat automatisch", Modifier.weight(1f))
+                Text(stringResource(R.string.editors_each_month), Modifier.weight(1f))
                 Box(Modifier.width(160.dp)) {
-                    FormTextField(budget, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) budget = normalizeAmountInput(t) }, "Kein Kontingent", keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
+                    FormTextField(budget, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) budget = normalizeAmountInput(t) }, stringResource(R.string.editors_no_allowance), keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
                 }
                 Text("€", color = grey)
             }
         }
         if (existing != null) {
-            FormSection("Budget diesen Monat", footer = "Dieser Betrag gilt nur für ${monthTitle(month)}. In allen anderen Monaten wird das Standardbudget verwendet.") {
+            FormSection(stringResource(R.string.editors_budget_this_month), footer = stringResource(R.string.editors_budget_this_month_footer, monthTitle(month))) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 17.dp, end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Individueller Betrag für ${monthTitle(month)}", Modifier.weight(1f))
+                    Text(stringResource(R.string.editors_custom_amount, monthTitle(month)), Modifier.weight(1f))
                     Box(Modifier.width(130.dp)) {
-                        FormTextField(override, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) override = normalizeAmountInput(t) }, "Standard", keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
+                        FormTextField(override, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) override = normalizeAmountInput(t) }, stringResource(R.string.editors_default), keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
                     }
                     Text("€", color = grey)
                 }
                 FormDivider()
-                if (override.isNotBlank()) Text("Standardbudget verwenden", Modifier.fillMaxWidth().clickable { override = "" }.padding(17.dp), color = MaterialTheme.colorScheme.primary)
-                else Text("Aktuell wird das Standardbudget verwendet.", Modifier.padding(17.dp), style = MaterialTheme.typography.bodySmall, color = grey)
+                if (override.isNotBlank()) Text(stringResource(R.string.editors_use_default), Modifier.fillMaxWidth().clickable { override = "" }.padding(17.dp), color = MaterialTheme.colorScheme.primary)
+                else Text(stringResource(R.string.editors_default_in_use), Modifier.padding(17.dp), style = MaterialTheme.typography.bodySmall, color = grey)
             }
         }
-        FormSection("Budgetstatus", footer = ScreenTexts.budgetStatusFootnote(green, orange)) {
-            StepperRow("Grün bis", "$green %", Ios.green(), { green = (green - 1).coerceAtLeast(1) }, { green = (green + 1).coerceAtMost(orange - 1) })
+        FormSection(stringResource(R.string.editors_budget_status), footer = ScreenTexts.budgetStatusFootnote(green, orange)) {
+            StepperRow(stringResource(R.string.editors_green_up_to), stringResource(R.string.editors_percent, green), Ios.green(), { green = (green - 1).coerceAtLeast(1) }, { green = (green + 1).coerceAtMost(orange - 1) })
             FormDivider()
-            StepperRow("Orange bis", "$orange %", Ios.orange(), { orange = (orange - 1).coerceAtLeast(green + 1) }, { orange += 1 })
+            StepperRow(stringResource(R.string.editors_orange_up_to), stringResource(R.string.editors_percent, orange), Ios.orange(), { orange = (orange - 1).coerceAtLeast(green + 1) }, { orange += 1 })
             FormDivider()
-            FormRow("Rot ab") { Text("${orange + 1} %", color = Ios.red()) }
+            FormRow(stringResource(R.string.editors_red_from)) { Text(stringResource(R.string.editors_percent, orange + 1), color = Ios.red()) }
         }
-        FormSection("Automatisches Sparen") {
-            FormRow("Buchungen aufrunden") { Switch(checked = roundUp, onCheckedChange = { if (it) confirmRoundUp = true else roundUp = false }) }
+        FormSection(stringResource(R.string.editors_automatic_saving)) {
+            FormRow(stringResource(R.string.editors_round_up)) { Switch(checked = roundUp, onCheckedChange = { if (it) confirmRoundUp = true else roundUp = false }) }
             Text(ScreenTexts.ROUND_UP_FOOTNOTE, Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = grey)
         }
         // Wie iOS: dieselbe Auswahl wie bei Budgets, erst die häufigen Symbole, dann „Weitere Icons“.
@@ -919,10 +926,10 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
         if (existing != null) {
             val isLast = !existing.isArchived && snapshot.households.count { !it.isArchived } <= 1
             val permanent = vm.areas.isPermanent(existing.id)
-            FormSection(null, footer = if (isLast && !permanent) "Der letzte aktive Bereich kann nicht archiviert oder gelöscht werden." else null) {
+            FormSection(null, footer = if (isLast && !permanent) stringResource(R.string.editors_last_area) else null) {
                 Column {
                     if (!permanent && !existing.isArchived) {
-                        RemovalRow(Icons.Filled.Archive, "Archivieren", enabled = !isLast) {
+                        RemovalRow(Icons.Filled.Archive, stringResource(R.string.editors_archive), enabled = !isLast) {
                             repo.archiveHousehold(existing.id, true)
                             if (vm.selectedHousehold.value == existing.id) vm.selectedHousehold.value = null
                             onClose()
@@ -943,10 +950,10 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
     if (confirmRoundUp) {
         AlertDialog(
             onDismissRequest = { confirmRoundUp = false },
-            title = { Text("Buchungen automatisch aufrunden?") },
-            text = { Text("Wenn du diese Funktion aktivierst, werden neue Ausgaben in diesem Bereich auf den nächsten vollen Betrag aufgerundet. Bestehende Buchungen bleiben unverändert. Die jeweilige Differenz wird automatisch in einer freien Rücklage gesammelt.") },
-            confirmButton = { TextButton(onClick = { confirmRoundUp = false; roundUp = true }) { Text("Aufrundung aktivieren") } },
-            dismissButton = { TextButton(onClick = { confirmRoundUp = false }) { Text("Abbrechen") } },
+            title = { Text(stringResource(R.string.editors_round_up_title)) },
+            text = { Text(stringResource(R.string.editors_round_up_message)) },
+            confirmButton = { TextButton(onClick = { confirmRoundUp = false; roundUp = true }) { Text(stringResource(R.string.editors_round_up_enable)) } },
+            dismissButton = { TextButton(onClick = { confirmRoundUp = false }) { Text(stringResource(R.string.editors_cancel)) } },
         )
     }
 }
@@ -969,7 +976,7 @@ fun MonthlyBudgetEditor(editor: Editor.MonthlyBudget, snapshot: Snapshot, repo: 
     val current = snapshot.allocations[editor.household.id to editor.month]
     var amount by remember { mutableStateOf(current?.let(::amountText).orEmpty()) }
     EditorScaffold(
-        title = "Budget für ${monthTitle(editor.month)}",
+        title = stringResource(R.string.editors_budget_for, monthTitle(editor.month)),
         onClose = onClose,
         saveEnabled = parseAmount(amount) != null,
         onSave = {
@@ -977,10 +984,10 @@ fun MonthlyBudgetEditor(editor: Editor.MonthlyBudget, snapshot: Snapshot, repo: 
             onClose()
         },
         onDelete = current?.let { { repo.setMonthlyBudget(editor.household.id, editor.month, null); onClose() } },
-        deleteText = "Der Monat nutzt wieder das Standardbudget.",
+        deleteText = stringResource(R.string.editors_month_uses_default),
     ) {
-        Text("Gilt nur für diesen Monat. Ohne eigenen Wert zählt das Standardbudget von ${editor.household.name}.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        AmountField("Budget", amount, { amount = it })
+        Text(stringResource(R.string.editors_month_intro, editor.household.name), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AmountField(stringResource(R.string.editors_budget), amount, { amount = it })
     }
 }
 
@@ -1002,7 +1009,7 @@ fun ReceiptSection(vm: de.pasukistudio.elyrabudget.AppViewModel, household: Stri
     fun take(data: ByteArray?) {
         if (data == null) return
         val newPath = vm.addReceipt(household, transaction, data)
-        if (newPath == null) problem = "Der Beleg ist zu groß oder kein Bild." else { problem = null; onChange(newPath) }
+        if (newPath == null) problem = de.pasukistudio.elyrabudget.Texts.s(R.string.editors_receipt_too_large) else { problem = null; onChange(newPath) }
     }
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
         uri?.let { take(context.contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() }) }
@@ -1021,13 +1028,13 @@ fun ReceiptSection(vm: de.pasukistudio.elyrabudget.AppViewModel, household: Stri
         val data = bytes
         val bitmap = remember(data) { data?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) } }
         when {
-            loading -> Text("Beleg wird geladen …", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            loading -> Text(stringResource(R.string.editors_receipt_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
             bitmap != null -> androidx.compose.foundation.Image(
-                bitmap = bitmap.asImageBitmap(), contentDescription = "Beleg",
+                bitmap = bitmap.asImageBitmap(), contentDescription = stringResource(R.string.editors_receipt),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             )
-            data != null -> Text("PDF-Beleg: in der iOS-App ansehbar.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else -> Text("Der Beleg ist hier noch nicht verfügbar (offline?).", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            data != null -> Text(stringResource(R.string.editors_receipt_pdf), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else -> Text(stringResource(R.string.editors_receipt_unavailable), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     var menu by remember { mutableStateOf(false) }
@@ -1041,7 +1048,7 @@ fun ReceiptSection(vm: de.pasukistudio.elyrabudget.AppViewModel, household: Stri
                 Text(ReceiptTexts.REMOVE, color = MaterialTheme.colorScheme.error)
             }
         },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmRemoval = false }) { Text("Abbrechen") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmRemoval = false }) { Text(stringResource(R.string.editors_cancel)) } },
     )
     Box {
         val tone = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
@@ -1055,17 +1062,17 @@ fun ReceiptSection(vm: de.pasukistudio.elyrabudget.AppViewModel, household: Stri
             Text(ReceiptTexts.buttonTitle(path != null, pro), Modifier.weight(1f).padding(start = 8.dp), maxLines = 1)
         }
         androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            androidx.compose.material3.DropdownMenuItem(text = { Text("Kamera") }, leadingIcon = { Icon(Icons2.of("camera"), null, tint = MaterialTheme.colorScheme.primary) }, onClick = {
+            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.editors_camera)) }, leadingIcon = { Icon(Icons2.of("camera"), null, tint = MaterialTheme.colorScheme.primary) }, onClick = {
                 menu = false
                 val file = java.io.File(context.cacheDir, "camera").apply { mkdirs() }.let { java.io.File(it, "${java.util.UUID.randomUUID()}.jpg") }
                 cameraFile = file
                 camera.launch(androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file))
             })
-            androidx.compose.material3.DropdownMenuItem(text = { Text("Galerie") }, leadingIcon = { Icon(Icons2.of("photo.on.rectangle"), null, tint = MaterialTheme.colorScheme.primary) }, onClick = {
+            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.editors_gallery)) }, leadingIcon = { Icon(Icons2.of("photo.on.rectangle"), null, tint = MaterialTheme.colorScheme.primary) }, onClick = {
                 menu = false
                 gallery.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
             })
-            androidx.compose.material3.DropdownMenuItem(text = { Text("Dateien") }, leadingIcon = { Icon(Icons2.of("folder"), null, tint = MaterialTheme.colorScheme.primary) }, onClick = { menu = false; picker.launch("*/*") })
+            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.editors_files)) }, leadingIcon = { Icon(Icons2.of("folder"), null, tint = MaterialTheme.colorScheme.primary) }, onClick = { menu = false; picker.launch("*/*") })
         }
     }
     problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }

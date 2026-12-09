@@ -1,5 +1,7 @@
 package de.pasukistudio.elyrabudget.sync
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import de.pasukistudio.elyrabudget.data.Household
 import de.pasukistudio.elyrabudget.data.Row
 import de.pasukistudio.elyrabudget.data.RowStore
@@ -133,12 +135,12 @@ object AccountSwitch {
      * und der Aufrufer entfernt nichts.
      */
     fun writeBackup(directory: File, now: LocalDateTime, data: ByteArray): File {
-        check(directory.isDirectory || directory.mkdirs()) { "Der Ordner für die Sicherung lässt sich nicht anlegen." }
+        check(directory.isDirectory || directory.mkdirs()) { Texts.s(R.string.sync_backup_dir_failed) }
         val file = File(directory, backupName(now))
         val temp = File(directory, file.name + ".tmp")
         temp.writeBytes(data)
-        check(temp.renameTo(file)) { "Die Sicherung konnte nicht geschrieben werden." }
-        check(file.length() == data.size.toLong()) { "Die Sicherung ist unvollständig." }
+        check(temp.renameTo(file)) { Texts.s(R.string.sync_backup_write_failed) }
+        check(file.length() == data.size.toLong()) { Texts.s(R.string.sync_backup_incomplete) }
         pruneBackups(directory, keep = file)
         return file
     }

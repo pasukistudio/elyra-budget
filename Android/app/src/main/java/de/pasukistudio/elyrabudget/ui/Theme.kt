@@ -16,10 +16,6 @@ object Presets {
         "cyan" to "#32ADE6", "blue" to "#007AFF", "indigo" to "#5856D6", "purple" to "#AF52DE",
         "pink" to "#FF2D55", "gray" to "#8E8E93",
     )
-    val titles = mapOf(
-        "red" to "Rot", "orange" to "Orange", "green" to "Grün", "teal" to "Türkis", "cyan" to "Cyan",
-        "blue" to "Blau", "indigo" to "Indigo", "purple" to "Lila", "pink" to "Rosa", "gray" to "Grau",
-    )
     const val BRAND_LIGHT = "#1D5C43"
     const val BRAND_DARK = "#34A87A"
 

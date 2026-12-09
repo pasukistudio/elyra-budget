@@ -2,6 +2,8 @@
 
 package de.pasukistudio.elyrabudget.data
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import de.pasukistudio.elyrabudget.sync.ReceiptPath
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -19,11 +21,11 @@ import java.util.Base64
 /** Fehler beim Sichern und Wiederherstellen; der Text ist für die Anzeige gedacht. */
 class BackupException(message: String) : Exception(message) {
     companion object {
-        fun invalidFile() = BackupException("Die Sicherungsdatei ist ungültig oder unvollständig.")
+        fun invalidFile() = BackupException(Texts.s(R.string.data_backup_invalid_file))
         fun unsupportedVersion(version: Int) =
-            BackupException("Diese Sicherungsdatei benötigt eine neuere App-Version (Version $version).")
+            BackupException(Texts.s(R.string.data_backup_newer_version, version))
         fun saveFailed(reason: String?) =
-            BackupException("Die importierten Daten konnten nicht gespeichert werden: ${reason.orEmpty()}")
+            BackupException(Texts.s(R.string.data_backup_save_failed, reason.orEmpty()))
     }
 }
 

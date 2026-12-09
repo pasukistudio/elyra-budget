@@ -1,5 +1,8 @@
 package de.pasukistudio.elyrabudget.notify
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
+
 /** Ob das System der App Mitteilungen erlaubt, wie `NotificationPermission` in der iOS-App. */
 enum class NotificationPermission {
     /** Alles in Ordnung, kein Hinweis. */
@@ -15,8 +18,8 @@ enum class NotificationPermission {
     /** Der Hinweis über den Schaltern, nichts bei `ALLOWED`. */
     val hint: String?
         get() = when (this) {
-            DENIED -> "Benachrichtigungen sind für Elyra Budget in den Systemeinstellungen ausgeschaltet. Die Schalter hier wirken erst, wenn du sie dort erlaubst."
-            NOT_ASKED -> "Elyra Budget darf dir noch keine Benachrichtigungen senden."
+            DENIED -> Texts.s(R.string.system_permission_denied)
+            NOT_ASKED -> Texts.s(R.string.system_permission_not_asked)
             ALLOWED -> null
         }
 

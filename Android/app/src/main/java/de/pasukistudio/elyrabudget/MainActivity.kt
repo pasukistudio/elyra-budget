@@ -1,5 +1,7 @@
 package de.pasukistudio.elyrabudget
 
+import androidx.compose.ui.res.stringResource
+
 import android.content.Intent
 import android.os.Bundle
 import de.pasukistudio.elyrabudget.ui.SessionTexts
@@ -71,6 +73,6 @@ private fun SessionSaveWarning(vm: AppViewModel) {
         onDismissRequest = { vm.auth.saveFailed.value = false },
         title = { androidx.compose.material3.Text(SessionTexts.SAVE_FAILED_TITLE) },
         text = { androidx.compose.material3.Text(SessionTexts.SAVE_FAILED) },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { vm.auth.saveFailed.value = false }) { androidx.compose.material3.Text("OK") } },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { vm.auth.saveFailed.value = false }) { androidx.compose.material3.Text(stringResource(R.string.shell_ok)) } },
     )
 }

@@ -1,5 +1,7 @@
 package de.pasukistudio.elyrabudget.sync
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import de.pasukistudio.elyrabudget.AppViewModel
 import de.pasukistudio.elyrabudget.data.Household
 import de.pasukistudio.elyrabudget.data.Table
@@ -17,20 +19,20 @@ class AreaActions(private val vm: AppViewModel) {
     private val me: String? get() = vm.auth.session?.userId
 
     fun message(error: Throwable): String = when (error) {
-        is java.io.IOException -> "Keine Verbindung zum Server."
+        is java.io.IOException -> Texts.s(R.string.sync_no_connection)
         else -> SharingText.problem(error.message ?: error.javaClass.simpleName)
     }
 
     /** Leer für einen Bereich, den das Konto noch nicht hat. */
     suspend fun members(household: String): List<AreaMember> = withContext(Dispatchers.IO) {
-        api.members(household, me ?: throw SyncException("Nicht angemeldet."))
+        api.members(household, me ?: throw SyncException(Texts.s(R.string.sync_not_signed_in)))
     }
 
     suspend fun status(household: String): AccountAreaStatus = withContext(Dispatchers.IO) { api.status(household, me) }
 
     suspend fun invite(household: String): String = withContext(Dispatchers.IO) {
         // Ein archivierter Bereich wird nicht eingeladen (wie iOS `canInvite`).
-        if (vm.store.get(Table.HOUSEHOLDS, household)?.let(Household::of)?.isArchived == true) throw SyncException(ARCHIVED_NOT_SHAREABLE)
+        if (vm.store.get(Table.HOUSEHOLDS, household)?.let(Household::of)?.isArchived == true) throw SyncException(archivedNotShareable)
         // Der Bereich muss vorher auf dem Server sein, und der Abgleich sendet auch den Namen.
         Invitation.afterUpload(household, sync = { vm.syncNow() }, households = { vm.backend.householdIds() }, create = vm.backend::createInvitation)
     }
@@ -87,7 +89,7 @@ class AreaActions(private val vm: AppViewModel) {
     }
 
     private fun requireNotPermanent(household: String) {
-        if (isPermanent(household)) throw SyncException("„Persönlich“ bleibt immer erhalten und lässt sich weder archivieren noch löschen.")
+        if (isPermanent(household)) throw SyncException(Texts.s(R.string.sync_personal_permanent))
     }
 
     /** Nimmt den Bereich und sein Gedächtnis vom Gerät, im Gleichschritt, damit nichts als gelöscht gilt. */
@@ -115,7 +117,7 @@ class AreaActions(private val vm: AppViewModel) {
 }
 
 /** Text, wenn zu einem archivierten Bereich eingeladen werden soll. */
-const val ARCHIVED_NOT_SHAREABLE = "Ein archivierter Bereich lässt sich nicht teilen oder einladen. Hole ihn zuerst zurück."
+val archivedNotShareable: String get() = Texts.s(R.string.sync_archived_not_shareable)
 
 /** Wer wieder einem Bereich beitritt, bekommt ihn neu: der alte Abgleichstand dieses Bereichs wird vergessen (wie iOS `join`). */
 fun SyncState.forgettingHousehold(household: String): SyncState {

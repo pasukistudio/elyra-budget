@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_not_signed_in">Nicht angemeldet.</string>
+    <string name="sync_no_connection">Keine Verbindung zum Server.</string>
+    <string name="sync_personal_permanent">„Persönlich“ bleibt immer erhalten und lässt sich weder archivieren noch löschen.</string>
+    <string name="sync_archived_not_shareable">Ein archivierter Bereich lässt sich nicht teilen oder einladen. Hole ihn zuerst zurück.</string>
+    <string name="sync_no_name">Ohne Namen</string>
+    <string name="sync_member_you">%1$s (du)</string>
+    <string name="sync_invitation">Ich lade dich in Elyra Budget zum Bereich „%1$s“ ein. Öffne in der App die Budgetbereiche, tippe auf „Bereich beitreten“ und gib diesen Code ein: %2$s (sieben Tage gültig).</string>
+    <string name="sync_problem_invite_owner">Einladen kann nur, wer den Bereich verwaltet.</string>
+    <string name="sync_problem_server_missing">Das kann der Server noch nicht.</string>
+    <string name="sync_problem_code_invalid">Der Code stimmt nicht oder ist abgelaufen. Lass dir einen neuen geben.</string>
+    <string name="sync_cannot_undo">Das lässt sich nicht rückgängig machen.</string>
+    <string name="sync_removal_others">Die anderen Mitglieder (%1$d) verlieren den Zugang; was schon auf ihren Geräten liegt, bleibt dort.</string>
+    <string name="sync_removal_everywhere_button">Bereich überall löschen</string>
+    <string name="sync_removal_everywhere_confirm">Überall löschen</string>
+    <string name="sync_removal_owner">„%1$s“ wird aus deinem Konto und von diesem Gerät gelöscht, samt Belegen: %2$s.</string>
+    <string name="sync_removal_button">Bereich löschen</string>
+    <string name="sync_removal_confirm">Löschen</string>
+    <string name="sync_removal_not_in_account">„%1$s“ ist nicht in deinem Konto. Von diesem Gerät werden endgültig gelöscht: %2$s.</string>
+    <string name="sync_removal_signed_out">Von diesem Gerät werden endgültig gelöscht: %1$s.</string>
+    <string name="sync_removal_device_button">Von diesem Gerät löschen</string>
+    <string name="sync_removal_unknown">Ob „%1$s“ in deinem Konto liegt, lässt sich gerade nicht prüfen. Von diesem Gerät werden gelöscht: %2$s. Was nicht abgeglichen wurde, ist dann verloren. Im Konto ändert sich nichts.</string>
+    <string name="sync_member_error">Das hat nicht geklappt. Entfernen kann nur, wer den Bereich verwaltet.</string>
+    <string name="sync_ownership_error">Das darf nur, wer den Bereich verwaltet.</string>
+    <string name="sync_login_incomplete">Die Anmeldung wurde nicht abgeschlossen.</string>
+    <string name="sync_no_user">Antwort ohne Benutzer</string>
+    <string name="sync_server_error">Serverfehler (%1$d)</string>
+    <string name="sync_receipts_not_removed">Die Belege konnten nicht entfernt werden.</string>
+    <string name="sync_invitation_not_uploaded">Der Bereich ist noch nicht in deinem Konto. Gleiche zuerst ab und versuche es danach erneut.</string>
+    <string name="sync_receipt_refused">Der Beleg wurde nicht angenommen.</string>
+    <string name="sync_too_many_deletions">Abgleich von „%1$s“ angehalten: %2$d Einträge würden auf einmal gelöscht.</string>
+    <string name="sync_area_taken">Dieser Bereich wurde schon von jemand anderem angelegt. Lass dir einen Einladungscode geben und tritt bei.</string>
+    <string name="sync_problem_area">„%1$s“: %2$s</string>
+    <string name="sync_problem_area_order">Reihenfolge der Bereiche: %1$s</string>
+    <string name="sync_problem_settings">Einstellungen: %1$s</string>
+    <string name="sync_unknown">Unbekannt</string>
+    <string name="sync_backup_dir_failed">Der Ordner für die Sicherung lässt sich nicht anlegen.</string>
+    <string name="sync_backup_write_failed">Die Sicherung konnte nicht geschrieben werden.</string>
+    <string name="sync_backup_incomplete">Die Sicherung ist unvollständig.</string>
+</resources>

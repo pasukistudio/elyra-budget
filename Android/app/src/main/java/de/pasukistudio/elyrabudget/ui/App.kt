@@ -1,5 +1,8 @@
 package de.pasukistudio.elyrabudget.ui
 
+import androidx.compose.ui.res.stringResource
+import de.pasukistudio.elyrabudget.R
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -65,16 +68,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.graphics.vector.ImageVector
 import de.pasukistudio.elyrabudget.AppViewModel
-
-private data class Tab(val title: String, val icon: ImageVector)
-
-private val tabs = listOf(
-    Tab("Übersicht", Icons.Filled.Dashboard),
-    Tab("Buchungen", Icons.Filled.Receipt),
-    Tab("Budgets", Icons.Filled.PieChart),
-    Tab("Sparen", Icons.Filled.Savings),
-    Tab("Fixkosten", Icons.Filled.Autorenew),
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -161,7 +154,7 @@ fun ElyraApp(vm: AppViewModel) {
                     horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
                 ) {
                     Box {
-                        RoundBarButton(current?.name ?: "Bereich auswählen", { pickerOpen = true }) {
+                        RoundBarButton(current?.name ?: stringResource(R.string.shell_select_area), { pickerOpen = true }) {
                             Icon(
                                 Icons2.of(current?.iconName ?: "person.2.fill"), null,
                                 tint = current?.let { hex(it.colorHex) } ?: androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
@@ -183,11 +176,11 @@ fun ElyraApp(vm: AppViewModel) {
                             }
                             androidx.compose.material3.HorizontalDivider()
                             current?.let { area ->
-                                DropdownMenuItem(text = { Text("„${area.name}“ bearbeiten") }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { pickerOpen = false; editor = Editor.Area(area) })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.shell_edit_area, area.name)) }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { pickerOpen = false; editor = Editor.Area(area) })
                             }
-                            DropdownMenuItem(text = { Text("Neuen Bereich hinzufügen") }, leadingIcon = { Icon(Icons.Filled.Add, null) }, onClick = { pickerOpen = false; editor = Editor.Area(null) })
-                            DropdownMenuItem(text = { Text("Bereiche verwalten") }, leadingIcon = { Icon(Icons.Filled.Tune, null) }, onClick = { pickerOpen = false; showAreas = true })
-                            DropdownMenuItem(text = { Text("Einstellungen") }, leadingIcon = { Icon(Icons.Filled.Settings, null) }, onClick = { pickerOpen = false; showAccount = true })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.shell_add_area)) }, leadingIcon = { Icon(Icons.Filled.Add, null) }, onClick = { pickerOpen = false; editor = Editor.Area(null) })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.shell_manage_areas)) }, leadingIcon = { Icon(Icons.Filled.Tune, null) }, onClick = { pickerOpen = false; showAreas = true })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.shell_settings)) }, leadingIcon = { Icon(Icons.Filled.Settings, null) }, onClick = { pickerOpen = false; showAccount = true })
                         }
                     }
                     MonthControl(month, { vm.month.value = it })
@@ -195,37 +188,37 @@ fun ElyraApp(vm: AppViewModel) {
                         val newTransaction = { editor = Editor.Transaction(null, selected) }
                         when (tab) {
                             1 -> TransactionsMenu(vm, onNewTransaction = newTransaction) { open ->
-                                RoundBarButton("Buchungsaktionen", open) { PlusIcon() }
+                                RoundBarButton(stringResource(R.string.shell_transaction_actions), open) { PlusIcon() }
                             }
-                            4 -> RoundBarButton("Fixkosten erstellen", { editor = Editor.Fixed(null, selected) }) { PlusIcon() }
+                            4 -> RoundBarButton(stringResource(R.string.shell_create_fixed), { editor = Editor.Fixed(null, selected) }) { PlusIcon() }
                             else -> {
                                 RoundBarButton(
-                                    when (tab) { 0 -> "Schnellaktionen"; 2 -> "Budgetaktionen"; else -> "Sparaktionen" },
+                                    when (tab) { 0 -> stringResource(R.string.shell_quick_actions); 2 -> stringResource(R.string.shell_budget_actions); else -> stringResource(R.string.shell_savings_actions) },
                                     { menuOpen = true },
                                 ) { PlusIcon() }
                                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                     when (tab) {
                                         0 -> {
-                                            DropdownMenuItem(text = { Text("Statistiken") }, leadingIcon = { Icon(Icons.Filled.Timeline, null) }, onClick = { menuOpen = false; sub = "stats" })
+                                            DropdownMenuItem(text = { Text(stringResource(R.string.shell_statistics)) }, leadingIcon = { Icon(Icons.Filled.Timeline, null) }, onClick = { menuOpen = false; sub = "stats" })
                                             androidx.compose.material3.HorizontalDivider()
-                                            DropdownMenuItem(text = { Text("Neue Buchung") }, leadingIcon = { Icon(Icons.Filled.NorthEast, null) }, onClick = { menuOpen = false; newTransaction() })
-                                            DropdownMenuItem(text = { Text("Neues Budget") }, leadingIcon = { Icon(Icons.Filled.BarChart, null) }, onClick = { menuOpen = false; editor = Editor.BudgetItem(null, selected) })
-                                            DropdownMenuItem(text = { Text("Neue Fixkosten") }, leadingIcon = { Icon(Icons.Filled.EventRepeat, null) }, onClick = { menuOpen = false; tab = 4; editor = Editor.Fixed(null, selected) })
-                                            DropdownMenuItem(text = { Text("Neues Sparziel") }, leadingIcon = { Icon(Icons.Filled.TrackChanges, null) }, onClick = { menuOpen = false; tab = 3; editor = Editor.Saving(null, selected) })
-                                            DropdownMenuItem(text = { Text("Neue freie Rücklage") }, leadingIcon = { Icon(Icons.Filled.Payments, null) }, onClick = { menuOpen = false; tab = 3; editor = Editor.Saving(null, selected, asReserve = true) })
+                                            DropdownMenuItem(text = { Text(stringResource(R.string.shell_new_transaction)) }, leadingIcon = { Icon(Icons.Filled.NorthEast, null) }, onClick = { menuOpen = false; newTransaction() })
+                                            DropdownMenuItem(text = { Text(stringResource(R.string.shell_new_budget)) }, leadingIcon = { Icon(Icons.Filled.BarChart, null) }, onClick = { menuOpen = false; editor = Editor.BudgetItem(null, selected) })
+                                            DropdownMenuItem(text = { Text(stringResource(R.string.shell_new_fixed)) }, leadingIcon = { Icon(Icons.Filled.EventRepeat, null) }, onClick = { menuOpen = false; tab = 4; editor = Editor.Fixed(null, selected) })
+                                            DropdownMenuItem(text = { Text(stringResource(R.string.shell_new_goal)) }, leadingIcon = { Icon(Icons.Filled.TrackChanges, null) }, onClick = { menuOpen = false; tab = 3; editor = Editor.Saving(null, selected) })
+                                            DropdownMenuItem(text = { Text(stringResource(R.string.shell_new_reserve)) }, leadingIcon = { Icon(Icons.Filled.Payments, null) }, onClick = { menuOpen = false; tab = 3; editor = Editor.Saving(null, selected, asReserve = true) })
                                         }
                                         2 -> {
-                                            DropdownMenuItem(text = { Text("Neues Budget") }, leadingIcon = { Icon(Icons.Filled.Add, null) }, onClick = { menuOpen = false; editor = Editor.BudgetItem(null, selected) })
-                                            DropdownMenuItem(text = { Text("Budgets verwalten") }, leadingIcon = { Icon(Icons.Filled.SwapVert, null) }, onClick = { menuOpen = false; budgetSort = true })
+                                            DropdownMenuItem(text = { Text(stringResource(R.string.shell_new_budget)) }, leadingIcon = { Icon(Icons.Filled.Add, null) }, onClick = { menuOpen = false; editor = Editor.BudgetItem(null, selected) })
+                                            DropdownMenuItem(text = { Text(stringResource(R.string.shell_manage_budgets)) }, leadingIcon = { Icon(Icons.Filled.SwapVert, null) }, onClick = { menuOpen = false; budgetSort = true })
                                             androidx.compose.material3.HorizontalDivider()
-                                            DropdownMenuItem(text = { Text("Archivierte Budgets") }, leadingIcon = { Icon(Icons.Filled.Archive, null) }, onClick = { menuOpen = false; sub = "archive-budgets" })
+                                            DropdownMenuItem(text = { Text(stringResource(R.string.shell_archived_budgets)) }, leadingIcon = { Icon(Icons.Filled.Archive, null) }, onClick = { menuOpen = false; sub = "archive-budgets" })
                                         }
                                         else -> {
-                                            DropdownMenuItem(text = { Text("Neues Sparziel") }, leadingIcon = { Icon(Icons.Filled.TrackChanges, null) }, onClick = { menuOpen = false; editor = Editor.Saving(null, selected) })
-                                            DropdownMenuItem(text = { Text("Neue freie Rücklage") }, leadingIcon = { Icon(Icons.Filled.Payments, null) }, onClick = { menuOpen = false; editor = Editor.Saving(null, selected, asReserve = true) })
-                                            DropdownMenuItem(text = { Text("Verwalten") }, leadingIcon = { Icon(Icons.Filled.SwapVert, null) }, onClick = { menuOpen = false; goalSort = true })
+                                            DropdownMenuItem(text = { Text(stringResource(R.string.shell_new_goal)) }, leadingIcon = { Icon(Icons.Filled.TrackChanges, null) }, onClick = { menuOpen = false; editor = Editor.Saving(null, selected) })
+                                            DropdownMenuItem(text = { Text(stringResource(R.string.shell_new_reserve)) }, leadingIcon = { Icon(Icons.Filled.Payments, null) }, onClick = { menuOpen = false; editor = Editor.Saving(null, selected, asReserve = true) })
+                                            DropdownMenuItem(text = { Text(stringResource(R.string.shell_manage)) }, leadingIcon = { Icon(Icons.Filled.SwapVert, null) }, onClick = { menuOpen = false; goalSort = true })
                                             androidx.compose.material3.HorizontalDivider()
-                                            DropdownMenuItem(text = { Text("Archiv") }, leadingIcon = { Icon(Icons.Filled.Archive, null) }, onClick = { menuOpen = false; sub = "archive" })
+                                            DropdownMenuItem(text = { Text(stringResource(R.string.shell_archive)) }, leadingIcon = { Icon(Icons.Filled.Archive, null) }, onClick = { menuOpen = false; sub = "archive" })
                                         }
                                     }
                                 }

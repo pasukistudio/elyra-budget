@@ -1,5 +1,7 @@
 package de.pasukistudio.elyrabudget.ui
 
+import androidx.compose.ui.res.stringResource
+import de.pasukistudio.elyrabudget.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,28 +66,28 @@ fun InstallmentSection(
     onPaid: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FormSection("Ratenplan") {
+        FormSection(stringResource(R.string.editors_installment_plan_title)) {
             if (offersCount) {
                 Segmented(InstallmentForm.Mode.entries.map { it to it.title }, form.mode, onMode, Modifier.padding(horizontal = 13.dp, vertical = 12.dp))
                 FormDivider()
             }
             if (form.mode == InstallmentForm.Mode.RATE) {
-                InputRow("Rate", rateText, "Eingeben", KeyboardType.Decimal) { if (isTypedAmount(it)) onRate(it) }
+                InputRow(stringResource(R.string.editors_mode_rate), rateText, stringResource(R.string.editors_enter), KeyboardType.Decimal) { if (isTypedAmount(it)) onRate(it) }
             } else {
-                InputRow("Anzahl Raten", countText, "Eingeben", KeyboardType.Number) { if (it.length <= 4 && it.all(Char::isDigit)) onCount(it) }
-                form.rate?.let { FormDivider(); ValueRow("Rate", money(it)) }
+                InputRow(stringResource(R.string.editors_installment_count), countText, stringResource(R.string.editors_enter), KeyboardType.Number) { if (it.length <= 4 && it.all(Char::isDigit)) onCount(it) }
+                form.rate?.let { FormDivider(); ValueRow(stringResource(R.string.editors_mode_rate), money(it)) }
             }
             FormDivider()
             // Bei einem bestehenden Plan stehen die Buchungen darunter.
-            InputRow(if (state == null) "Schon bezahlt" else "Vorher bezahlt", paidText, "0 Raten", KeyboardType.Number) {
+            InputRow(stringResource(if (state == null) R.string.editors_already_paid else R.string.editors_paid_before), paidText, stringResource(R.string.editors_zero_installments), KeyboardType.Number) {
                 if (it.length <= 4 && it.all(Char::isDigit)) onPaid(it)
             }
             if (state != null) {
                 FormDivider()
-                ValueRow("Seitdem gebucht", "${InstallmentText.rates(state.bookedCount)}, ${money(state.bookedAmount)}")
-                if (state.specialAmount.signum() > 0) { FormDivider(); ValueRow("Sonderzahlungen", money(state.specialAmount)) }
+                ValueRow(stringResource(R.string.editors_booked_since), "${InstallmentText.rates(state.bookedCount)}, ${money(state.bookedAmount)}")
+                if (state.specialAmount.signum() > 0) { FormDivider(); ValueRow(stringResource(R.string.editors_special_payments), money(state.specialAmount)) }
                 FormDivider()
-                ValueRow("Noch offen", money(state.open))
+                ValueRow(stringResource(R.string.editors_remaining), money(state.open))
             }
         }
         val footer = Modifier.padding(horizontal = 17.dp)
@@ -111,13 +113,13 @@ fun InstallmentSummary(cost: FixedCost, plan: InstallmentSchedule, onSpecialPaym
     }
     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         Bar(InstallmentText.progress(plan), MaterialTheme.colorScheme.primary, height = 4.dp)
-        line("Bezahlte Raten", InstallmentText.count(plan))
-        if (cost.paidBeforeCount > 0) line("Davon vorher bezahlt", InstallmentText.rates(cost.paidBeforeCount))
-        line("Noch offen", money(plan.open))
-        line("Gesamtbetrag", money(plan.total))
-        plan.endDate?.let { line("Letzte Rate", day(it)) }
-        if (plan.overpaid.signum() > 0) line("Zu viel gezahlt", money(plan.overpaid))
-        if (!plan.isPaidOff) androidx.compose.material3.TextButton(onClick = onSpecialPayment) { Text("Sonderzahlung") }
+        line(stringResource(R.string.editors_paid_installments), InstallmentText.count(plan))
+        if (cost.paidBeforeCount > 0) line(stringResource(R.string.editors_of_which_before), InstallmentText.rates(cost.paidBeforeCount))
+        line(stringResource(R.string.editors_remaining), money(plan.open))
+        line(stringResource(R.string.editors_total_amount), money(plan.total))
+        plan.endDate?.let { line(stringResource(R.string.editors_last_installment), day(it)) }
+        if (plan.overpaid.signum() > 0) line(stringResource(R.string.editors_overpaid), money(plan.overpaid))
+        if (!plan.isPaidOff) androidx.compose.material3.TextButton(onClick = onSpecialPayment) { Text(stringResource(R.string.editors_special_payment)) }
     }
 }
 
@@ -130,18 +132,18 @@ fun SpecialPaymentEditor(cost: FixedCost, snapshot: Snapshot, repo: Repository, 
     val plan = InstallmentSchedule.of(cost, snapshot.transactions) ?: return
     val valid = amount != null && amount.signum() > 0 && amount <= plan.open
     val hint = when {
-        text.isNotBlank() && amount == null -> "Bitte einen Betrag mit höchstens zwei Nachkommastellen eingeben."
-        amount == null || amount.signum() <= 0 -> "Noch offen: ${money(plan.open)}"
-        amount > plan.open -> "Höchstens ${money(plan.open)}, mehr ist nicht offen."
-        amount.compareTo(plan.open) == 0 -> "Damit ist alles bezahlt."
-        else -> InstallmentSchedule.of(cost, snapshot.transactions, amount)?.endDate?.let { "Neue letzte Rate: ${day(it)}" }
+        text.isNotBlank() && amount == null -> stringResource(R.string.editors_special_invalid)
+        amount == null || amount.signum() <= 0 -> stringResource(R.string.editors_special_open, money(plan.open))
+        amount > plan.open -> stringResource(R.string.editors_special_max, money(plan.open))
+        amount.compareTo(plan.open) == 0 -> stringResource(R.string.editors_special_all)
+        else -> InstallmentSchedule.of(cost, snapshot.transactions, amount)?.endDate?.let { stringResource(R.string.editors_special_new_last, day(it)) }
     }
     var saved by remember { mutableStateOf(false) }
     EditorPage(
-        title = "Sonderzahlung",
+        title = stringResource(R.string.editors_special_payment),
         onClose = onClose,
         saveEnabled = valid && !saved,
-        saveTitle = "Buchen",
+        saveTitle = stringResource(R.string.editors_book),
         onSave = {
             saved = true
             // Der Stand kann sich seit dem Öffnen geändert haben; dann bleibt die Seite offen.
@@ -149,6 +151,6 @@ fun SpecialPaymentEditor(cost: FixedCost, snapshot: Snapshot, repo: Repository, 
         },
     ) {
         FormSection(null, footer = hint) { BigAmount(text, autoFocus = true, keepSeparators = true) { if (isTypedAmount(it)) text = it } }
-        FormSection(null) { FormRow("Datum") { DatePill(date, latest = LocalDate.now()) { date = it } } }
+        FormSection(null) { FormRow(stringResource(R.string.editors_date)) { DatePill(date, latest = LocalDate.now()) { date = it } } }
     }
 }

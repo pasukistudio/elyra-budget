@@ -1,74 +1,76 @@
 package de.pasukistudio.elyrabudget.ui
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
+
 /** Texte, die von Zahl oder Art abhängen; sie stehen hier, damit sie sich testen lassen. */
 
 /** Begrüßung nach Tageszeit. Nachts ein „Hallo“, denn „Gute Nacht“ verabschiedet, wie in der iOS-App. */
 internal fun greetingPeriod(hour: Int): String = when (hour) {
-    in 5..10 -> "Guten Morgen"
-    in 11..13 -> "Guten Mittag"
-    in 14..17 -> "Guten Nachmittag"
-    in 18..22 -> "Guten Abend"
-    else -> "Hallo"
+    in 5..10 -> Texts.s(R.string.editors_greeting_morning)
+    in 11..13 -> Texts.s(R.string.editors_greeting_noon)
+    in 14..17 -> Texts.s(R.string.editors_greeting_afternoon)
+    in 18..22 -> Texts.s(R.string.editors_greeting_evening)
+    else -> Texts.s(R.string.editors_greeting_night)
 }
 
-internal fun importSummary(count: Int): String =
-    (if (count == 1) "1 Buchung wird importiert" else "$count Buchungen werden importiert") + ". Bestehende Buchungen bleiben unverändert."
+internal fun importSummary(count: Int): String = Texts.n(R.plurals.editors_import_summary, count)
 
 /** „ihre“ für die freie Rücklage, „seine“ für das Sparziel. */
 internal fun goalDeletionText(name: String, reserve: Boolean): String =
-    "„$name“ und ${if (reserve) "ihre" else "seine"} Einzahlungen werden dauerhaft gelöscht."
+    Texts.s(if (reserve) R.string.editors_goal_deletion_reserve else R.string.editors_goal_deletion_goal, name)
 
 internal fun firstContributionText(reserve: Boolean): String =
-    "Füge die erste Einzahlung für ${if (reserve) "diese Rücklage" else "dieses Sparziel"} hinzu."
+    Texts.s(if (reserve) R.string.editors_first_deposit_reserve else R.string.editors_first_deposit_goal)
 
 /** Was beim Löschen einer Fixkosten-Buchung mit dem Termin passiert: Automatik bucht nicht neu, von Hand wird er wieder fällig. */
 internal fun fixedCostBookingDeletionText(automatic: Boolean): String =
-    if (automatic) "Der Termin wird nicht erneut gebucht." else "Die Fixkosten werden wieder fällig."
+    Texts.s(if (automatic) R.string.editors_fixed_booking_automatic else R.string.editors_fixed_booking_manual)
 
 /** Löschhinweis für eine Buchung; nennt, was mit ihr geht (iOS `DeletionMessage.transaction`). */
 internal fun transactionDeletionText(title: String, hasReceipt: Boolean, hasLinkedContribution: Boolean): String {
-    var text = "Die Buchung „$title“ wird dauerhaft gelöscht."
-    if (hasReceipt) text += " Der Beleg wird ebenfalls gelöscht."
-    if (hasLinkedContribution) text += " Die zugehörige Einzahlung in ein Sparziel wird entfernt."
+    var text = Texts.s(R.string.editors_transaction_deletion, title)
+    if (hasReceipt) text += " " + Texts.s(R.string.editors_transaction_deletion_receipt)
+    if (hasLinkedContribution) text += " " + Texts.s(R.string.editors_transaction_deletion_deposit)
     return text
 }
 
 /** Löschhinweis für ein Budget (iOS `DeletionMessage.budget`). */
 internal fun budgetDeletionText(name: String): String =
-    "Das Budget „$name“ wird dauerhaft gelöscht. Die Buchungen bleiben erhalten, ohne Budget."
+    Texts.s(R.string.editors_budget_deletion, name)
 
 /** Zeile unter einer aufgerundeten Buchung: „Original 12,30 € · 0,70 € gespart“. */
 internal fun roundUpLine(original: java.math.BigDecimal, amount: java.math.BigDecimal, format: (java.math.BigDecimal) -> String): String =
-    "Original ${format(original)} · ${format(amount - original)} gespart"
+    Texts.s(R.string.editors_round_up_line, format(original), format(amount - original))
 
 /** Texte rund um den Beleg wie in der iOS-App (`TransactionEditorView`). */
 internal object ReceiptTexts {
-    const val PRO_FEATURE = "Belege an Buchungen"
-    const val REMOVE = "Beleg entfernen"
-    const val REMOVE_TITLE = "Beleg entfernen?"
-    const val REMOVE_MESSAGE = "Der Beleg wird beim Speichern von der Buchung gelöst."
+    val PRO_FEATURE: String get() = Texts.s(R.string.editors_receipt_pro_feature)
+    val REMOVE: String get() = Texts.s(R.string.editors_receipt_remove)
+    val REMOVE_TITLE: String get() = Texts.s(R.string.editors_receipt_remove_title)
+    val REMOVE_MESSAGE: String get() = Texts.s(R.string.editors_receipt_remove_message)
 
     fun buttonTitle(hasReceipt: Boolean, pro: Boolean): String = when {
         hasReceipt -> REMOVE
-        pro -> "Foto oder PDF hinzufügen"
-        else -> "Foto oder PDF hinzufügen · PRO"
+        pro -> Texts.s(R.string.editors_receipt_add)
+        else -> Texts.s(R.string.editors_receipt_add_pro)
     }
 }
 
 /** Texte der Statistik und des Teasers wie in der iOS-App (`ProAnalyticsView`). */
 internal object StatisticsTexts {
-    const val TEASER_TITLE = "Dein Monat in Zahlen"
-    const val TEASER_MESSAGE = "Wohin dein Geld geht, was übrig bleibt und wie sich Budgets entwickeln."
-    const val TEASER_FEATURE = "Statistiken und Monatsberichte"
-    const val FORECAST_FEATURE = "Detaillierte Sparprognosen"
-    const val FOOTNOTE = "Ausgaben wie in der Übersicht: nach Abzug von Rückerstattungen und Anteilen aus Sparzielen, Fixkosten nur, wo das Budget sie anrechnet."
-    const val ROUND_UP_FOOTNOTE = " Aufgerundet: Summe der Rundungsdifferenzen deiner Buchungen, nicht der Stand der Rücklage."
-    const val ROUND_UP_TITLE = "Aufgerundet"
-    fun roundUpSince(total: String) = "Seit Beginn: $total"
+    val TEASER_TITLE: String get() = Texts.s(R.string.editors_teaser_title)
+    val TEASER_MESSAGE: String get() = Texts.s(R.string.editors_teaser_message)
+    val TEASER_FEATURE: String get() = Texts.s(R.string.editors_teaser_feature)
+    val FORECAST_FEATURE: String get() = Texts.s(R.string.editors_forecast_feature)
+    val FOOTNOTE: String get() = Texts.s(R.string.editors_statistics_footnote)
+    val ROUND_UP_FOOTNOTE: String get() = " " + Texts.s(R.string.editors_statistics_round_up_footnote)
+    val ROUND_UP_TITLE: String get() = Texts.s(R.string.editors_rounded_up)
+    fun roundUpSince(total: String) = Texts.s(R.string.editors_round_up_since, total)
     fun footnote(withRoundUp: Boolean) = FOOTNOTE + if (withRoundUp) ROUND_UP_FOOTNOTE else ""
-    const val REPORT_BUTTON = "Monatsbericht als PDF teilen"
-    const val REPORT_ERROR_TITLE = "Bericht nicht möglich"
-    const val REPORT_ERROR = "Der Bericht konnte nicht erstellt werden."
+    val REPORT_BUTTON: String get() = Texts.s(R.string.editors_report_button)
+    val REPORT_ERROR_TITLE: String get() = Texts.s(R.string.editors_report_error_title)
+    val REPORT_ERROR: String get() = Texts.s(R.string.editors_report_error)
 }
 
 /** Länge eines Balkens von 0 bis 1 im Verhältnis zum größten Betrag. */
@@ -76,35 +78,34 @@ internal fun barFraction(amount: Double, largest: Double): Float =
     if (largest <= 0.0) 0f else (amount / largest).coerceIn(0.0, 1.0).toFloat()
 /** Löschhinweis für Fixkosten (iOS `DeletionMessage.fixedCost`). */
 internal fun fixedCostDeletionText(title: String): String =
-    "„$title“ wird dauerhaft gelöscht. Bereits gebuchte Termine bleiben in den Buchungen."
+    Texts.s(R.string.editors_fixed_deletion, title)
 
 /** Fälligkeit in der Zeile: Tag und Monat, das Jahr nur außerhalb des laufenden (iOS `dueDateText`). */
 internal fun dueDateText(date: java.time.LocalDate, today: java.time.LocalDate = java.time.LocalDate.now()): String {
-    val pattern = if (date.year == today.year) "d. MMM" else "d. MMM yyyy"
-    return java.time.format.DateTimeFormatter.ofPattern(pattern, java.util.Locale.GERMANY).format(date)
+    return Texts.formatter(if (date.year == today.year) R.string.fmt_editors_due else R.string.fmt_editors_due_year).format(date)
 }
 
 /** Fälligkeit mit „· überfällig“, wenn der Termin vor heute lag. */
 internal fun dueLine(date: java.time.LocalDate, today: java.time.LocalDate = java.time.LocalDate.now()): Pair<String, Boolean> {
     val overdue = date.isBefore(today)
     val text = dueDateText(date, today)
-    return (if (overdue) "$text · überfällig" else text) to overdue
+    return (if (overdue) Texts.s(R.string.editors_overdue_line, text) else text) to overdue
 }
 
 /** Dialoge zu Abmelden und Konto löschen im Wortlaut der iOS-App (`AccountView`). */
 internal object AccountDialogs {
-    const val SIGN_OUT_TITLE = "Abmelden?"
-    const val SIGN_OUT_CONFIRM = "Abmelden"
-    const val SIGN_OUT_MESSAGE = "Deine Daten bleiben auf diesem Gerät. Bis du dich wieder anmeldest, wird nichts abgeglichen."
+    val SIGN_OUT_TITLE: String get() = Texts.s(R.string.editors_sign_out_title)
+    val SIGN_OUT_CONFIRM: String get() = Texts.s(R.string.editors_sign_out_confirm)
+    val SIGN_OUT_MESSAGE: String get() = Texts.s(R.string.editors_sign_out_message)
 
     /** Wie iOS: die Einleitung für Abgemeldete. */
-    const val SIGNED_OUT_INTRO = "Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert, auf deinen Geräten abgeglichen, und du kannst Budgetbereiche mit anderen teilen."
+    val SIGNED_OUT_INTRO: String get() = Texts.s(R.string.editors_signed_out_intro)
 
-    const val DELETE_TITLE = "Konto wirklich löschen?"
-    const val DELETE_CONFIRM = "Konto löschen"
+    val DELETE_TITLE: String get() = Texts.s(R.string.editors_delete_account_title)
+    val DELETE_CONFIRM: String get() = Texts.s(R.string.editors_delete_account_confirm)
     /** Wie iOS, ohne den Satz zu Apple (hier gibt es keine Anmeldung mit Apple). */
-    const val DELETE_MESSAGE = "Dein Konto und deine Daten auf dem Server werden gelöscht, auch die Belege. Das lässt sich nicht rückgängig machen."
-    const val DELETE_FOOTER = "Geteilte Bereiche gehen an ein anderes Mitglied. Die Daten auf diesem Gerät bleiben."
+    val DELETE_MESSAGE: String get() = Texts.s(R.string.editors_delete_account_message)
+    val DELETE_FOOTER: String get() = Texts.s(R.string.editors_delete_account_footer)
 }
 
 /**
@@ -136,7 +137,7 @@ internal data class RoundUpSavings(val month: java.math.BigDecimal, val total: j
 internal object OnboardingTexts {
     /** Das Gesamtbudget ist vorbelegt wie in iOS. */
     const val DEFAULT_MONTHLY = "1800"
-    fun placeholder(currency: String?) = "Zum Beispiel ${de.pasukistudio.elyrabudget.data.Currencies.formatWhole(java.math.BigDecimal(1800), currency)}"
+    fun placeholder(currency: String?) = Texts.s(R.string.editors_onboarding_placeholder, de.pasukistudio.elyrabudget.data.Currencies.formatWhole(java.math.BigDecimal(1800), currency))
     fun example(amount: Int, description: String, currency: String?) =
         "${de.pasukistudio.elyrabudget.data.Currencies.formatWhole(java.math.BigDecimal(amount), currency)} $description"
 }
@@ -157,34 +158,33 @@ internal object MonthlyBudgetPrompt {
 
 /** Kleine Wortlaute, wie sie die iOS-App zeigt. */
 internal object ScreenTexts {
-    const val ROUND_UP_FOOTNOTE = "Neue Ausgaben werden auf ganze Beträge aufgerundet, zum Beispiel 4,30 auf 5,00. Die Differenz wird automatisch als freie Rücklage gespeichert. Gilt für Ausgaben, die du selbst einträgst. Fixkosten, Sparen und Import bleiben unverändert, ebenso bestehende Buchungen, auch beim Ausschalten."
-    fun budgetStatusFootnote(green: Int, orange: Int) =
-        "Die Budgetkarte ist bis $green % des Budgets grün, bis $orange % orange und darüber rot."
-    const val EXPORT_ERROR_TITLE = "Export nicht möglich"
-    const val IMPORT_ERROR_TITLE = "CSV-Import nicht möglich"
+    val ROUND_UP_FOOTNOTE: String get() = Texts.s(R.string.editors_round_up_footnote)
+    fun budgetStatusFootnote(green: Int, orange: Int) = Texts.s(R.string.editors_budget_status_footnote, green, orange)
+    val EXPORT_ERROR_TITLE: String get() = Texts.s(R.string.editors_export_error_title)
+    val IMPORT_ERROR_TITLE: String get() = Texts.s(R.string.editors_import_error_title)
     fun versionLine(version: String, build: Long) = "$version (Build $build)"
     /** Titel des Sparziel-Editors: iOS nennt Neu und Bearbeiten gleich. */
-    fun goalEditorTitle(reserve: Boolean) = if (reserve) "Rücklage" else "Sparziel"
+    fun goalEditorTitle(reserve: Boolean) = Texts.s(if (reserve) R.string.editors_reserve else R.string.editors_savings_goal)
     /** Die Fußnote steht immer da, nicht erst bei fehlendem Betrag. */
     fun goalFootnote(reserve: Boolean) =
-        if (reserve) "Eine freie Rücklage hat keinen festen Zielbetrag." else "Ein Sparziel benötigt einen Zielbetrag."
+        Texts.s(if (reserve) R.string.editors_goal_footnote_reserve else R.string.editors_goal_footnote_goal)
 }
 
 /** Texte und Zahlen der Übersicht und des Budget-Details wie in iOS. */
 internal object OverviewTexts {
     /** So viele letzte Buchungen zeigt die Übersicht (iOS `prefix(4)`). */
     const val RECENT_COUNT = 4
-    const val BUDGET_EXPENSES = "Ausgaben"
-    const val BUDGET_BOOKINGS = "Buchungen"
-    const val BUDGET_NO_BOOKINGS = "Keine Buchungen in diesem Monat"
+    val BUDGET_EXPENSES: String get() = Texts.s(R.string.editors_overview_expenses)
+    val BUDGET_BOOKINGS: String get() = Texts.s(R.string.editors_overview_bookings)
+    val BUDGET_NO_BOOKINGS: String get() = Texts.s(R.string.editors_overview_no_bookings)
 
     /** Ohne Monatslimit zeigt die Karte, was ausgegeben wurde, nicht einen negativen Rest. */
     fun headline(limit: java.math.BigDecimal, available: java.math.BigDecimal, used: java.math.BigDecimal): Pair<java.math.BigDecimal, String> =
-        if (limit.signum() > 0) available to "verfügbar in diesem Monat" else used to "ausgegeben in diesem Monat"
+        if (limit.signum() > 0) available to Texts.s(R.string.editors_overview_available) else used to Texts.s(R.string.editors_overview_spent)
 }
 
 /** Wenn die Anmeldung nicht auf dem Gerät gespeichert werden konnte. */
 object SessionTexts {
-    const val SAVE_FAILED_TITLE = "Anmeldung nicht gespeichert"
-    const val SAVE_FAILED = "Du bist angemeldet, aber das Gerät konnte die Anmeldung nicht speichern. Nach einem Neustart der App musst du dich vielleicht erneut anmelden. Prüfe, ob noch Speicherplatz frei ist."
+    val SAVE_FAILED_TITLE: String get() = Texts.s(R.string.editors_session_failed_title)
+    val SAVE_FAILED: String get() = Texts.s(R.string.editors_session_failed)
 }

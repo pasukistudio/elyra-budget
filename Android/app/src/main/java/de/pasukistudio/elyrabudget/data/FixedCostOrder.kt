@@ -1,5 +1,6 @@
 package de.pasukistudio.elyrabudget.data
 
+import de.pasukistudio.elyrabudget.Texts
 import java.text.Collator
 import java.util.Locale
 
@@ -7,7 +8,7 @@ import java.util.Locale
  * Wie iOS (`FixedCost.inDisplayOrder`) nach Name, Zahlen nach ihrem Wert, bei gleichem Namen nach ID.
  * Die Anlagezeit taugt nicht als Reihenfolge: Eine Sicherung behält sie nur auf die Sekunde.
  */
-fun fixedCostsInDisplayOrder(costs: List<FixedCost>, locale: Locale = Locale.getDefault()): List<FixedCost> {
+fun fixedCostsInDisplayOrder(costs: List<FixedCost>, locale: Locale = Texts.locale): List<FixedCost> {
     val collator = Collator.getInstance(locale).apply { strength = Collator.TERTIARY }
     return costs.sortedWith { a, b ->
         val byName = compareNames(a.title, b.title, collator)

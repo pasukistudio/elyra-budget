@@ -1,13 +1,24 @@
 package de.pasukistudio.elyrabudget.pro
 
+import androidx.annotation.StringRes
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import java.time.LocalDate
 
 /** Die drei Pro-Modelle, wie `ProProductPlan` in der iOS-App. */
-enum class ProPlan(val productId: String, val title: String, val subtitle: String, val isSubscription: Boolean) {
-    MONTHLY("de.pasukistudio.elyrabudget.pro.monthly", "Monatlich", "Flexibel monatlich kündbar", true),
-    YEARLY("de.pasukistudio.elyrabudget.pro.yearly", "Jährlich", "Beste Wahl – günstiger als monatlich", true),
-    LIFETIME("de.pasukistudio.elyrabudget.pro.lifetime.v1", "Für immer", "Einmal zahlen, dauerhaft nutzen", false),
+enum class ProPlan(
+    val productId: String,
+    @StringRes private val titleRes: Int,
+    @StringRes private val subtitleRes: Int,
+    val isSubscription: Boolean,
+) {
+    MONTHLY("de.pasukistudio.elyrabudget.pro.monthly", R.string.pro_plan_monthly, R.string.pro_plan_monthly_detail, true),
+    YEARLY("de.pasukistudio.elyrabudget.pro.yearly", R.string.pro_plan_yearly, R.string.pro_plan_yearly_detail, true),
+    LIFETIME("de.pasukistudio.elyrabudget.pro.lifetime.v1", R.string.pro_plan_lifetime, R.string.pro_plan_lifetime_detail, false),
     ;
+
+    val title: String get() = Texts.s(titleRes)
+    val subtitle: String get() = Texts.s(subtitleRes)
 
     companion object {
         val productIds: Set<String> = entries.map { it.productId }.toSet()
@@ -131,9 +142,9 @@ sealed interface ProOfferState {
 
 /** Zustand und Texte der Kaufseite, ohne Play-Bibliothek. */
 object ProOffer {
-    const val UNAVAILABLE_MESSAGE = "Das Pro-Angebot ist derzeit nicht verfügbar. Bitte versuche es später erneut."
-    const val DEVICE_UNAVAILABLE = "Käufe sind auf diesem Gerät nicht verfügbar"
-    const val RESTORE_FAILED = "Die Käufe konnten nicht abgerufen werden. Bitte versuche es später erneut."
+    val UNAVAILABLE_MESSAGE: String get() = Texts.s(R.string.pro_offer_unavailable)
+    val DEVICE_UNAVAILABLE: String get() = Texts.s(R.string.pro_device_unavailable)
+    val RESTORE_FAILED: String get() = Texts.s(R.string.pro_restore_failed)
 
     /** Gekauft werden darf nur, wenn ein Produkt geladen ist; sonst Meldung mit "Erneut versuchen". */
     fun state(isLoading: Boolean, hasSelectedProduct: Boolean, loadError: String?): ProOfferState = when {
@@ -144,8 +155,8 @@ object ProOffer {
 
     /** Rückmeldung nach "Käufe wiederherstellen": gefunden, nichts gefunden oder Fehler. */
     fun restoreMessage(hasPro: Boolean, failure: String?): String = when {
-        hasPro -> "Pro ist freigeschaltet."
-        failure != null -> "Deine Käufe konnten nicht wiederhergestellt werden. $failure"
-        else -> "Zu deinem Google-Konto wurde kein Kauf von Elyra Budget Pro gefunden."
+        hasPro -> Texts.s(R.string.pro_restore_unlocked)
+        failure != null -> Texts.s(R.string.pro_restore_error, failure)
+        else -> Texts.s(R.string.pro_restore_none)
     }
 }

@@ -1,5 +1,8 @@
 package de.pasukistudio.elyrabudget.ui
 
+import androidx.compose.ui.res.stringResource
+import de.pasukistudio.elyrabudget.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,14 +50,14 @@ import java.time.YearMonth
 // MARK: - Rahmen wie in der iOS-App: runde Knöpfe oben, Monatswahl in der Mitte, schwebende Tableiste
 
 /** Ein Tab der unteren Leiste, mit dem Symbol der iOS-App (Umriss, gewählt gefüllt). */
-data class ShellTab(val title: String, val filled: androidx.compose.ui.graphics.vector.ImageVector, val outlined: androidx.compose.ui.graphics.vector.ImageVector)
+data class ShellTab(@androidx.annotation.StringRes val titleRes: Int, val filled: androidx.compose.ui.graphics.vector.ImageVector, val outlined: androidx.compose.ui.graphics.vector.ImageVector)
 
 val shellTabs = listOf(
-    ShellTab("Übersicht", Icons.Filled.Home, Icons.Outlined.Home),
-    ShellTab("Buchungen", Icons.Filled.ListAlt, Icons.Outlined.ListAlt),
-    ShellTab("Budgets", Icons.Filled.PieChart, Icons.Outlined.PieChart),
-    ShellTab("Sparen", Icons.Filled.Payments, Icons.Outlined.Payments),
-    ShellTab("Fixkosten", Icons.Filled.EventRepeat, Icons.Outlined.EventRepeat),
+    ShellTab(R.string.shell_overview, Icons.Filled.Home, Icons.Outlined.Home),
+    ShellTab(R.string.shell_transactions, Icons.Filled.ListAlt, Icons.Outlined.ListAlt),
+    ShellTab(R.string.shell_budgets, Icons.Filled.PieChart, Icons.Outlined.PieChart),
+    ShellTab(R.string.shell_savings, Icons.Filled.Payments, Icons.Outlined.Payments),
+    ShellTab(R.string.shell_fixed_costs, Icons.Filled.EventRepeat, Icons.Outlined.EventRepeat),
 )
 
 /** Runder Knopf der Kopfleiste: Kartenfarbe mit weichem Schatten. */
@@ -74,9 +77,11 @@ fun PlusIcon() = Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.p
 @Composable
 fun MonthControl(month: YearMonth, onChange: (YearMonth) -> Unit, modifier: Modifier = Modifier) {
     var picking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val previousLabel = stringResource(R.string.shell_previous_month)
+    val nextLabel = stringResource(R.string.shell_next_month)
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         Box(
-            Modifier.size(32.dp).clip(CircleShape).clickable { onChange(month.minusMonths(1)) }.semantics { contentDescription = "Vorheriger Monat" },
+            Modifier.size(32.dp).clip(CircleShape).clickable { onChange(month.minusMonths(1)) }.semantics { contentDescription = previousLabel },
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null) }
         Text(
@@ -85,7 +90,7 @@ fun MonthControl(month: YearMonth, onChange: (YearMonth) -> Unit, modifier: Modi
             modifier = Modifier.widthIn(min = 120.dp).clickable { picking = true }.padding(vertical = 6.dp),
         )
         Box(
-            Modifier.size(32.dp).clip(CircleShape).clickable { onChange(month.plusMonths(1)) }.semantics { contentDescription = "Nächster Monat" },
+            Modifier.size(32.dp).clip(CircleShape).clickable { onChange(month.plusMonths(1)) }.semantics { contentDescription = nextLabel },
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) }
     }
@@ -111,7 +116,7 @@ fun FloatingTabBar(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = 
                 ) {
                     Icon(if (active) tab.filled else tab.outlined, null, tint = tint, modifier = Modifier.size(24.dp))
                     Text(
-                        tab.title, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                        stringResource(tab.titleRes), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                         color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     )
                 }

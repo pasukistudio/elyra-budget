@@ -19,11 +19,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.pasukistudio.elyrabudget.AppViewModel
+import de.pasukistudio.elyrabudget.R
 
 /**
  * Zeigt eine Pro-Funktion mit den eigenen Daten, unscharf, statt einer verschlossenen Tür
@@ -61,7 +63,7 @@ fun ProTeaser(
                 Icon(Icons.Filled.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                Button(onClick = { vm.paywallFeature.value = feature }) { Text("Mit Pro ansehen") }
+                Button(onClick = { vm.paywallFeature.value = feature }) { Text(stringResource(R.string.pro_teaser_button)) }
             }
         }
     }
