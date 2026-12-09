@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="data_expense">Expense</string>
+    <string name="data_income">Income</string>
+    <string name="data_refund">Refund</string>
+    <string name="data_personal_area">Personal</string>
+    <string name="data_no_budget">No Budget</string>
+    <string name="data_fixed_cost_paid">Fixed cost paid: %1$s</string>
+    <string name="data_special_payment_invalid">The special payment must be greater than zero and can’t exceed the remaining amount.</string>
+    <string name="data_backup_invalid_file">The backup file is invalid or incomplete.</string>
+    <string name="data_backup_newer_version">This backup file requires a newer version of the app (version %1$d).</string>
+    <string name="data_backup_save_failed">The imported data couldn’t be saved: %1$s</string>
+    <string name="data_csv_unreadable">The CSV file couldn’t be read.</string>
+    <string name="data_csv_missing_header">The file doesn’t contain a valid header row.</string>
+    <plurals name="data_csv_invalid_rows">
+        <item quantity="one">%1$d row couldn’t be recognized. Please check the date, title, and amount.</item>
+        <item quantity="other">%1$d rows couldn’t be recognized. Please check the date, title, and amount.</item>
+    </plurals>
+    <string name="data_pdf_title">Elyra Budget – Transactions</string>
+    <string name="data_pdf_totals">Income: %1$s    Expenses: %2$s</string>
+    <plurals name="data_area_transactions">
+        <item quantity="one">%1$d transaction</item>
+        <item quantity="other">%1$d transactions</item>
+    </plurals>
+    <plurals name="data_area_budgets">
+        <item quantity="one">%1$d budget</item>
+        <item quantity="other">%1$d budgets</item>
+    </plurals>
+    <plurals name="data_area_fixed_costs">
+        <item quantity="one">%1$d fixed cost</item>
+        <item quantity="other">%1$d fixed costs</item>
+    </plurals>
+    <plurals name="data_area_goals">
+        <item quantity="one">%1$d savings goal</item>
+        <item quantity="other">%1$d savings goals</item>
+    </plurals>
+    <string name="data_demo_home">Household</string>
+    <string name="data_demo_housing">Housing</string>
+    <string name="data_demo_groceries">Groceries</string>
+    <string name="data_demo_mobility">Mobility</string>
+    <string name="data_demo_leisure">Leisure</string>
+    <string name="data_demo_dining">Dining Out</string>
+    <string name="data_demo_salary">Salary</string>
+    <string name="data_demo_rent">Rent</string>
+    <string name="data_demo_electricity">Electricity</string>
+    <string name="data_demo_weekly_shop">Weekly Groceries</string>
+    <string name="data_demo_fuel">Fuel</string>
+    <string name="data_demo_drugstore">Drugstore</string>
+    <string name="data_demo_cinema">Movies</string>
+    <string name="data_demo_pizzeria">Pizzeria</string>
+    <string name="data_demo_train_ticket">Train Ticket</string>
+    <string name="data_demo_market">Farmers Market</string>
+    <string name="data_demo_bakery">Bakery</string>
+    <string name="data_demo_cafe">Café</string>
+    <string name="data_demo_internet">Internet</string>
+    <string name="data_demo_mobile_plan">Mobile Plan</string>
+    <string name="data_demo_streaming">Streaming</string>
+    <string name="data_demo_liability">Liability Insurance</string>
+    <string name="data_demo_summer_trip">Summer Vacation</string>
+    <string name="data_demo_new_bike">New Bike</string>
+    <string name="data_demo_emergency_fund">Emergency Fund</string>
+</resources>

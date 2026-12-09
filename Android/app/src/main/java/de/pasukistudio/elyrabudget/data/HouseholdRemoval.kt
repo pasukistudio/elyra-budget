@@ -1,8 +1,15 @@
 package de.pasukistudio.elyrabudget.data
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 /** Was zu einem Bereich auf dem Gerät gehört. */
 data class AreaContents(val transactions: Int, val budgets: Int, val fixedCosts: Int, val goals: Int) {
-    val summary: String get() = "$transactions Buchungen, $budgets Budgets, $fixedCosts Fixkosten, $goals Sparziele"
+    val summary: String get() = listOf(
+        Texts.n(R.plurals.data_area_transactions, transactions),
+        Texts.n(R.plurals.data_area_budgets, budgets),
+        Texts.n(R.plurals.data_area_fixed_costs, fixedCosts),
+        Texts.n(R.plurals.data_area_goals, goals),
+    ).joinToString(", ")
 }
 
 fun Repository.contentsOf(household: String): AreaContents = AreaContents(

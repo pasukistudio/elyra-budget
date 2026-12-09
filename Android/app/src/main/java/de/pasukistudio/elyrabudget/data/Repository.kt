@@ -1,5 +1,7 @@
 package de.pasukistudio.elyrabudget.data
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import kotlinx.serialization.json.JsonElement
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -65,10 +67,10 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
 
     // MARK: - Bereiche
 
-    /** Der erste Start: ein Bereich "Persönlich". Gibt es schon einen, geschieht nichts. */
+    /** Der erste Start: ein Bereich „Persönlich“ bzw. „Personal“ (Gerätesprache). Gibt es schon einen, geschieht nichts. */
     fun ensureDefaultHousehold() {
         if (store.all(Table.HOUSEHOLDS).isNotEmpty()) return
-        saveHousehold(null, "Persönlich", "person.fill", BRAND_HEX, BigDecimal.ZERO)
+        saveHousehold(null, Texts.s(R.string.data_personal_area), "person.fill", BRAND_HEX, BigDecimal.ZERO)
     }
 
     fun saveHousehold(existing: Household?, name: String, icon: String, colorHex: String, monthlyBudget: BigDecimal): String {
@@ -500,7 +502,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         val plan = store.get(Table.INSTALLMENT_PLANS, planId)?.let(FixedCost::of)
         val open = plan?.let { InstallmentSchedule.of(it, bookingsOf(planId)) }?.open
         require(plan != null && open != null && amount.signum() > 0 && amount <= open) {
-            "Die Sonderzahlung muss über null liegen und darf nicht höher sein als der offene Betrag."
+            Texts.s(R.string.data_special_payment_invalid)
         }
         val at = date.atTime(java.time.LocalTime.now(zone())).atZone(zone()).toInstant().takeIf { date == LocalDate.now(zone()) }
             ?: date.atTime(12, 0).atZone(zone()).toInstant()
@@ -840,7 +842,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                     "id" to F.s(redemptionId), "household_id" to F.s(cost.householdId),
                     "savings_goal_id" to F.s(linked.id()), "amount" to F.n(covered.negate()),
                     "booked_at" to F.timestamp(startOfDay(due)),
-                    "note" to F.s("Fixkosten bezahlt: ${cost.title}"),
+                    "note" to F.s(Texts.s(R.string.data_fixed_cost_paid, cost.title)),
                     "automatic" to F.b(true), "occurrence_date" to F.day(due),
                     "transaction_id" to F.s(bookingId),
                 ),

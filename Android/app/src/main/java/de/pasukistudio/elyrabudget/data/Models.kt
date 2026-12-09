@@ -1,5 +1,8 @@
 package de.pasukistudio.elyrabudget.data
 
+import androidx.annotation.StringRes
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
@@ -22,8 +25,17 @@ data class Household(
     val isPersonal get() = isPersonalName(name)
 
     companion object {
+        /**
+         * Der Name steht so, wie er beim Anlegen in der Gerätesprache gesetzt wurde; darum zählen beide
+         * Schreibweisen, auf jedem Gerät (wie iOS `BudgetGroup.personalNames`).
+         */
+        val personalNames = listOf("Persönlich", "Personal")
+
         /** Der Bereich für einen selbst, am Namen erkannt (ohne Leerraum am Rand, Groß-/Kleinschreibung egal). */
-        fun isPersonalName(name: String): Boolean = name.trim().equals("Persönlich", ignoreCase = true)
+        fun isPersonalName(name: String): Boolean {
+            val trimmed = name.trim()
+            return personalNames.any { it.equals(trimmed, ignoreCase = true) }
+        }
 
         /** „Persönlich“ behält seinen Namen; gibt es zwei, muss einer umbenannt werden können (wie iOS `keepsName`). */
         fun keepsName(area: Household?, among: List<Household>): Boolean =
@@ -76,10 +88,13 @@ data class Budget(
     }
 }
 
-enum class TransactionType(val raw: String, val title: String) {
-    EXPENSE("expense", "Ausgabe"),
-    INCOME("income", "Einnahme"),
-    REFUND("refund", "Rückerstattung");
+enum class TransactionType(val raw: String, @StringRes private val titleRes: Int) {
+    EXPENSE("expense", R.string.data_expense),
+    INCOME("income", R.string.data_income),
+    REFUND("refund", R.string.data_refund);
+
+    /** Der Name für die Anzeige und die Spalte „Typ“ der CSV-Datei, in der Sprache der App. */
+    val title: String get() = Texts.s(titleRes)
 
     companion object {
         fun from(raw: String?) = entries.firstOrNull { it.raw == raw } ?: EXPENSE

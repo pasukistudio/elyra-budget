@@ -1,9 +1,10 @@
 package de.pasukistudio.elyrabudget.data
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Currency
-import java.util.Locale
 
 /** Die Währungen der App, wie `AppCurrency` der iOS-App. Rein rechnend, auf der JVM prüfbar. */
 object Currencies {
@@ -21,15 +22,15 @@ object Currencies {
         else -> "€"
     }
 
-    /** Ein Betrag mit deutschen Trennzeichen und dem Zeichen der Währung. */
+    /** Ein Betrag mit den Trennzeichen der App-Sprache; das Zeichen der Währung steht vorn oder hinten, wie die Sprache es verlangt. */
     fun format(value: BigDecimal, code: String?): String =
-        NumberFormat.getCurrencyInstance(Locale.GERMANY).apply {
+        NumberFormat.getCurrencyInstance(Texts.locale).apply {
             currency = Currency.getInstance(valid(code) ?: DEFAULT)
         }.format(value)
 
     /** Ein ganzer Betrag ohne Nachkommastellen, für die Beispieltexte der Einführung (iOS `onboardingAmount`). */
     fun formatWhole(value: BigDecimal, code: String?): String =
-        NumberFormat.getCurrencyInstance(Locale.GERMANY).apply {
+        NumberFormat.getCurrencyInstance(Texts.locale).apply {
             currency = Currency.getInstance(valid(code) ?: DEFAULT)
             maximumFractionDigits = 0
             minimumFractionDigits = 0
