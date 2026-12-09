@@ -1,5 +1,7 @@
 package de.pasukistudio.elyrabudget.data
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import java.math.BigDecimal
 
 /** Wie stark eine Buchung dieses Budget belastet; Fixkosten zählen nur, wo das Budget sie anrechnet. */
@@ -62,7 +64,7 @@ data class AnalyticsSummary(val spent: BigDecimal, val income: BigDecimal, val r
             val categories = transactions.groupBy { snapshot.budget(it.budgetId)?.id }.mapNotNull { (id, rows) ->
                 val amount = rows.fold(BigDecimal.ZERO) { sum, t -> sum + snapshot.impact(t) }
                 if (amount.signum() <= 0) return@mapNotNull null
-                val budget = used.firstOrNull { it.id == id } ?: return@mapNotNull AnalyticsCategory(null, "Ohne Budget", amount)
+                val budget = used.firstOrNull { it.id == id } ?: return@mapNotNull AnalyticsCategory(null, Texts.s(R.string.data_no_budget), amount)
                 // Gleichnamige Budgets bleiben getrennt; sie können in verschiedenen Bereichen liegen.
                 val area = snapshot.household(budget.householdId)?.name
                 val name = if (names.count { it == budget.name } > 1 && area != null) "${budget.name} ($area)" else budget.name

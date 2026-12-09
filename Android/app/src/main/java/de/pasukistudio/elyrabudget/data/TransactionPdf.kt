@@ -1,12 +1,13 @@
 package de.pasukistudio.elyrabudget.data
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import java.io.ByteArrayOutputStream
 import java.math.BigDecimal
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /** Eine Zeile der Seite; `y` ist die Grundlinie von oben. */
 data class PdfLine(val text: String, val bold: Boolean, val size: Float, val y: Float)
@@ -18,19 +19,18 @@ object TransactionPdf {
     private const val MARGIN = 40f
     private const val TOP = 42f
     private const val BOTTOM = HEIGHT - 42f
-    private val day = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
     /** Setzt die Zeilen auf Seiten; eine neue Seite beginnt, wenn der Platz unten nicht reicht. */
     fun layout(transactions: List<Tx>, monthTitle: String, zone: ZoneId = ZoneId.systemDefault(), currency: String = "EUR"): List<List<PdfLine>> {
         val expenses = transactions.filter { it.type == TransactionType.EXPENSE }.fold(BigDecimal.ZERO) { s, t -> s + t.amount.abs() }
         val income = transactions.filter { it.type == TransactionType.INCOME }.fold(BigDecimal.ZERO) { s, t -> s + t.amount.abs() }
         val entries = mutableListOf(
-            Triple("Elyra Budget – Buchungen", true, 20f),
+            Triple(Texts.s(R.string.data_pdf_title), true, 20f),
             Triple(monthTitle, false, 10f),
-            Triple("Einnahmen: ${amount(income, currency)}    Ausgaben: ${amount(expenses, currency)}", true, 10f),
+            Triple(Texts.s(R.string.data_pdf_totals, amount(income, currency), amount(expenses, currency)), true, 10f),
         )
         for (t in transactions.sortedBy { it.bookedAt }) {
-            entries += Triple("${day.format(t.bookedAt.atZone(zone))}   ${t.title}   ${t.type.title}   ${amount(t.amount, currency)}", false, 10f)
+            entries += Triple("${TransactionCsv.exportDate(t.bookedAt.atZone(zone).toLocalDate())}   ${t.title}   ${t.type.title}   ${amount(t.amount, currency)}", false, 10f)
         }
         val pages = mutableListOf<MutableList<PdfLine>>(mutableListOf())
         var y = TOP + 10f
@@ -47,7 +47,7 @@ object TransactionPdf {
         return pages
     }
 
-    /** Betrag mit Währung und Tausenderpunkt, z. B. „1.234,50 €“ (iOS `formatAmount`). */
+    /** Betrag mit Währung in der Sprache der App, z. B. „1.234,50 €“ oder „€1,234.50“ (iOS `formatAmount`). */
     private fun amount(value: BigDecimal, currency: String): String = Currencies.format(value, currency)
 
     fun render(transactions: List<Tx>, monthTitle: String, zone: ZoneId = ZoneId.systemDefault(), currency: String = "EUR"): ByteArray {

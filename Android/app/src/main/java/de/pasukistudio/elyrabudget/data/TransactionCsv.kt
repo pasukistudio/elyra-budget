@@ -1,5 +1,7 @@
 package de.pasukistudio.elyrabudget.data
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.nio.ByteBuffer
@@ -13,6 +15,7 @@ import java.time.OffsetDateTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** Eine Buchung, die der Import anlegt. */
 data class ImportedTransaction(
@@ -43,10 +46,40 @@ data class CsvImportResult(val rows: List<CsvImportRow>, val skippedCount: Int)
 
 class CsvImportException(message: String) : Exception(message) {
     companion object {
-        fun unreadableFile() = CsvImportException("Die CSV-Datei konnte nicht gelesen werden.")
-        fun missingHeader() = CsvImportException("Die Datei enthält keine gültige Kopfzeile.")
-        fun invalidRows(count: Int) =
-            CsvImportException("$count Zeilen konnten nicht erkannt werden. Bitte prüfe Datum, Titel und Betrag.")
+        fun unreadableFile() = CsvImportException(Texts.s(R.string.data_csv_unreadable))
+        fun missingHeader() = CsvImportException(Texts.s(R.string.data_csv_missing_header))
+        fun invalidRows(count: Int) = CsvImportException(Texts.n(R.plurals.data_csv_invalid_rows, count))
+    }
+}
+
+/**
+ * Aufbau der CSV-Datei. Er folgt der Sprache der App, damit die Datei im passenden Tabellenprogramm richtig
+ * aufgeht: Deutsch mit Semikolon, Dezimalkomma und Tag.Monat.Jahr, jede andere Sprache mit Komma, Dezimalpunkt
+ * und ISO-Datum. Der Import liest beide (wie iOS `CSVDialect`).
+ */
+data class CsvDialect(
+    val separator: Char,
+    val decimalSeparator: Char,
+    val datePattern: String,
+    val isGerman: Boolean,
+) {
+    /** Spaltenbezeichnungen; der Import kennt die deutschen und die englischen. */
+    val header: List<String>
+        get() = if (isGerman) {
+            listOf("Datum", "Titel", "Typ", "Betrag", "Währung", "Budget", "Bereich", "Notiz")
+        } else {
+            listOf("Date", "Title", "Type", "Amount", "Currency", "Budget", "Area", "Note")
+        }
+
+    /** Die Zeichen des Datums sind fest (ASCII-Ziffern), unabhängig von der Region des Geräts. */
+    val dateFormatter: DateTimeFormatter get() = DateTimeFormatter.ofPattern(datePattern, Locale.ROOT)
+
+    companion object {
+        val GERMAN = CsvDialect(';', ',', "dd.MM.yyyy", true)
+        val ENGLISH = CsvDialect(',', '.', "yyyy-MM-dd", false)
+
+        /** Deutsch bei deutscher App-Sprache, sonst Englisch (wie iOS `CSVDialect.current`). */
+        val current: CsvDialect get() = if (Texts.isGerman) GERMAN else ENGLISH
     }
 }
 
@@ -92,38 +125,50 @@ object AmountParser {
 
 /** CSV-Export und -Import der Buchungen, wie `TransactionExportService` und `TransactionImportService`. */
 object TransactionCsv {
-    const val HEADER = "Datum;Titel;Typ;Betrag;Währung;Budget;Bereich;Notiz"
-    private val exportDay = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
     fun fileName(month: YearMonth, extension: String) =
         "Elyra-Budget-%04d-%02d.%s".format(month.year, month.monthValue, extension)
 
     // MARK: - Export
 
-    fun export(transactions: List<Tx>, snapshot: Snapshot, zone: ZoneId = ZoneId.systemDefault(), currency: String = "EUR"): String {
-        val rows = mutableListOf(HEADER)
+    fun export(
+        transactions: List<Tx>,
+        snapshot: Snapshot,
+        zone: ZoneId = ZoneId.systemDefault(),
+        currency: String = "EUR",
+        dialect: CsvDialect = CsvDialect.current,
+    ): String {
+        val rows = mutableListOf(dialect.header.joinToString(dialect.separator.toString()))
         rows += transactions.sortedBy { it.bookedAt }.map { t ->
             listOf(
-                exportDay.format(t.bookedAt.atZone(zone)),
+                exportDate(t.bookedAt.atZone(zone).toLocalDate(), dialect),
                 protectFromFormulaInjection(t.title),
                 protectFromFormulaInjection(t.type.title),
-                exportAmount(t.amount),
+                exportAmount(t.amount, dialect),
                 currency,
                 protectFromFormulaInjection(snapshot.budget(t.budgetId)?.name.orEmpty()),
                 protectFromFormulaInjection(snapshot.household(t.householdId)?.name.orEmpty()),
                 protectFromFormulaInjection(t.note),
-            ).joinToString(";") { escape(it) }
+            ).joinToString(dialect.separator.toString()) { escape(it, dialect.separator) }
         }
         return rows.joinToString("\n") + "\n"
     }
 
     /** Die Datei beginnt mit einer UTF-8-Signatur, damit Excel Umlaute und "€" richtig liest. */
-    fun exportBytes(transactions: List<Tx>, snapshot: Snapshot, zone: ZoneId = ZoneId.systemDefault(), currency: String = "EUR"): ByteArray =
-        ("\uFEFF" + export(transactions, snapshot, zone, currency)).toByteArray(Charsets.UTF_8)
+    fun exportBytes(
+        transactions: List<Tx>,
+        snapshot: Snapshot,
+        zone: ZoneId = ZoneId.systemDefault(),
+        currency: String = "EUR",
+        dialect: CsvDialect = CsvDialect.current,
+    ): ByteArray = ("\uFEFF" + export(transactions, snapshot, zone, currency, dialect)).toByteArray(Charsets.UTF_8)
 
-    /** Betrag mit Dezimalkomma, zwei Stellen und ohne Tausenderpunkt, z. B. "1234,50". */
-    fun exportAmount(amount: BigDecimal): String =
-        amount.setScale(2, RoundingMode.HALF_EVEN).toPlainString().replace('.', ',')
+    /** Festes Datumsformat je Dateiaufbau (Deutsch: 07.03.2026, sonst 2026-03-07), unabhängig von der Region. */
+    fun exportDate(day: LocalDate, dialect: CsvDialect = CsvDialect.current): String = dialect.dateFormatter.format(day)
+
+    /** Betrag mit zwei Stellen und ohne Tausendertrennung, im Dialekt: "1234,50" (Deutsch) oder "1234.50". */
+    fun exportAmount(amount: BigDecimal, dialect: CsvDialect = CsvDialect.current): String =
+        amount.setScale(2, RoundingMode.HALF_EVEN).toPlainString().replace('.', dialect.decimalSeparator)
 
     /** Textfelder, die Tabellenprogramme als Formel lesen, bekommen ein Apostroph vorangestellt. */
     fun protectFromFormulaInjection(value: String): String =
@@ -133,8 +178,8 @@ object TransactionCsv {
     fun unprotect(value: String): String =
         if (value.length >= 2 && value[0] == '\'' && value[1] in "=+-@\t\r") value.substring(1) else value
 
-    fun escape(value: String): String {
-        if (!value.contains(';') && !value.contains('"') && !value.contains('\n')) return value
+    fun escape(value: String, separator: Char = ';'): String {
+        if (!value.contains(separator) && !value.contains('"') && !value.contains('\n')) return value
         return "\"" + value.replace("\"", "\"\"") + "\""
     }
 
@@ -162,13 +207,15 @@ object TransactionCsv {
         val lines = parseCsv(text)
         val header = lines.firstOrNull() ?: throw CsvImportException.missingHeader()
         val names = header.map(::normalize)
-        val dateIndex = names.indexOf("datum").takeIf { it >= 0 } ?: throw CsvImportException.missingHeader()
-        val titleIndex = names.indexOf("titel").takeIf { it >= 0 } ?: throw CsvImportException.missingHeader()
-        val amountIndex = names.indexOf("betrag").takeIf { it >= 0 } ?: throw CsvImportException.missingHeader()
-        val typeIndex = names.indexOf("typ").takeIf { it >= 0 }
-        val budgetIndex = names.indexOf("budget").takeIf { it >= 0 }
-        val areaIndex = names.indexOf("bereich").takeIf { it >= 0 }
-        val noteIndex = names.indexOf("notiz").takeIf { it >= 0 }
+        // Die deutschen und die englischen Spaltenbezeichnungen gelten beide, unabhängig von der App-Sprache.
+        fun column(vararg aliases: String): Int? = names.indexOfFirst { it in aliases }.takeIf { it >= 0 }
+        val dateIndex = column("datum", "date") ?: throw CsvImportException.missingHeader()
+        val titleIndex = column("titel", "title") ?: throw CsvImportException.missingHeader()
+        val amountIndex = column("betrag", "amount") ?: throw CsvImportException.missingHeader()
+        val typeIndex = column("typ", "type")
+        val budgetIndex = column("budget")
+        val areaIndex = column("bereich", "area")
+        val noteIndex = column("notiz", "note")
 
         val rows = mutableListOf<CsvImportRow>()
         var invalid = 0
@@ -337,6 +384,8 @@ object TransactionCsv {
         rows.map { row ->
             val household = row.areaName?.let { name ->
                 snapshot.households.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id
+                    // „Persönlich“ aus einer deutschen Datei und „Personal“ aus einer englischen sind derselbe Bereich.
+                    ?: if (Household.isPersonalName(name)) snapshot.households.firstOrNull { it.isPersonal && !it.isArchived }?.id else null
             } ?: fallbackHousehold
             val budget = row.budgetName?.let { name ->
                 snapshot.budgets.firstOrNull { it.name.equals(name, ignoreCase = true) && it.householdId == household }?.id

@@ -1,6 +1,7 @@
 package de.pasukistudio.elyrabudget
 
 import de.pasukistudio.elyrabudget.data.AmountParser
+import de.pasukistudio.elyrabudget.data.CsvDialect
 import de.pasukistudio.elyrabudget.data.CsvImportException
 import de.pasukistudio.elyrabudget.data.Snapshot
 import de.pasukistudio.elyrabudget.data.Table
@@ -256,5 +257,131 @@ class TransactionCsvTest {
         assertEquals(BigDecimal("5.00"), d.repo.snapshot().transactions.first { it.title == "A" }.amount)
         assertEquals(TransactionType.INCOME, d.repo.snapshot().transactions.first { it.title == "B" }.type)
         assertEquals(2, stored.map { it.id() }.toSet().size)
+    }
+
+    // MARK: Dialekt je App-Sprache (wie `csvFollowsTheLanguageOfTheApp` auf iOS)
+
+    private inline fun <T> inEnglish(block: () -> T): T {
+        TestTextSource.language = "en"
+        try { return block() } finally { TestTextSource.language = "de" }
+    }
+
+    private fun sampleExport(): String {
+        val d = Device(FakeServer(), "me")
+        d.repo.ensureDefaultHousehold()
+        val household = d.repo.snapshot().households.first().id
+        d.repo.saveBudget(null, household, "Food", "cart.fill", "#FF9500", BigDecimal("300"), true)
+        val budget = d.repo.snapshot().budgets.first().id
+        d.repo.saveTransaction(null, household, budget, "Coffee, large", BigDecimal("4.30"), LocalDate.of(2026, 3, 7), "", TransactionType.EXPENSE)
+        d.repo.saveTransaction(null, household, null, "Salary", BigDecimal("2500"), LocalDate.of(2026, 3, 8), "", TransactionType.INCOME)
+        d.repo.saveTransaction(null, household, null, "Shoes", BigDecimal("20"), LocalDate.of(2026, 3, 9), "", TransactionType.REFUND)
+        val snapshot = d.repo.snapshot()
+        return TransactionCsv.export(snapshot.transactions, snapshot, zone, "USD")
+    }
+
+    @Test
+    fun dialectFollowsTheAppLanguage() {
+        assertEquals(CsvDialect.GERMAN, CsvDialect.current)
+        assertEquals(CsvDialect.ENGLISH, inEnglish { CsvDialect.current })
+        assertEquals(listOf("Datum", "Titel", "Typ", "Betrag", "Währung", "Budget", "Bereich", "Notiz"), CsvDialect.GERMAN.header)
+        assertEquals(listOf("Date", "Title", "Type", "Amount", "Currency", "Budget", "Area", "Note"), CsvDialect.ENGLISH.header)
+    }
+
+    @Test
+    fun dateAndAmountFollowTheDialect() {
+        val day = LocalDate.of(2026, 3, 7)
+        assertEquals("2026-03-07", TransactionCsv.exportDate(day, CsvDialect.ENGLISH))
+        assertEquals("07.03.2026", TransactionCsv.exportDate(day, CsvDialect.GERMAN))
+        assertEquals("1234.50", TransactionCsv.exportAmount(BigDecimal("1234.5"), CsvDialect.ENGLISH))
+        assertEquals("1234,50", TransactionCsv.exportAmount(BigDecimal("1234.5"), CsvDialect.GERMAN))
+    }
+
+    @Test
+    fun englishExportUsesCommaPointAndIsoDate() {
+        val lines = inEnglish { sampleExport() }.split("\n")
+        assertEquals("Date,Title,Type,Amount,Currency,Budget,Area,Note", lines[0])
+        assertEquals("2026-03-07,\"Coffee, large\",Expense,4.30,USD,Food,Personal,", lines[1])
+        assertEquals("2026-03-08,Salary,Income,2500.00,USD,,Personal,", lines[2])
+        assertEquals("2026-03-09,Shoes,Refund,20.00,USD,,Personal,", lines[3])
+    }
+
+    @Test
+    fun germanExportKeepsSemicolonAndDecimalComma() {
+        val lines = sampleExport().split("\n")
+        assertEquals("Datum;Titel;Typ;Betrag;Währung;Budget;Bereich;Notiz", lines[0])
+        assertEquals("07.03.2026;Coffee, large;Ausgabe;4,30;USD;Food;Persönlich;", lines[1])
+        assertEquals("09.03.2026;Shoes;Rückerstattung;20,00;USD;;Persönlich;", lines[3])
+    }
+
+    @Test
+    fun exportsOfBothLanguagesRoundTripInBothAppLanguages() {
+        val english = inEnglish { sampleExport() }
+        val german = sampleExport()
+        for (language in listOf("de", "en")) {
+            TestTextSource.language = language
+            try {
+                for ((csv, area) in listOf(english to "Personal", german to "Persönlich")) {
+                    val rows = TransactionCsv.parse(("﻿" + csv).toByteArray(), zone)
+                    assertEquals(3, rows.size)
+                    assertEquals("Coffee, large", rows[0].title)
+                    assertEquals(0, BigDecimal("4.30").compareTo(rows[0].amount))
+                    assertEquals("Food", rows[0].budgetName)
+                    assertEquals(area, rows[0].areaName)
+                    assertEquals(listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND), rows.map { it.type })
+                    assertEquals(0, BigDecimal("2500").compareTo(rows[1].amount))
+                    assertEquals(LocalDate.of(2026, 3, 9), rows[2].date(zone))
+                }
+            } finally { TestTextSource.language = "de" }
+        }
+    }
+
+    @Test
+    fun importReadsTheEnglishExportFormat() {
+        val text = "Date,Title,Type,Amount,Currency,Budget,Area,Note\n" +
+            "2026-03-07,\"Coffee, large\",Expense,4.30,USD,Food,Personal,\n" +
+            "2026-03-08,Salary,Income,2500.00,USD,,Personal,\n" +
+            "2026-03-09,Shoes,Refund,20.00,USD,,,\n"
+        val rows = TransactionCsv.parse(text.toByteArray(), zone)
+        assertEquals(3, rows.size)
+        assertEquals("Coffee, large", rows[0].title)
+        assertEquals(0, BigDecimal("4.3").compareTo(rows[0].amount))
+        assertEquals(TransactionType.EXPENSE, rows[0].type)
+        assertEquals("Food", rows[0].budgetName)
+        assertEquals(TransactionType.INCOME, rows[1].type)
+        assertEquals(TransactionType.REFUND, rows[2].type)
+        assertEquals("Personal", rows[1].areaName)
+    }
+
+    @Test
+    fun englishHeadersAreFoundInAnyOrder() {
+        val row = TransactionCsv.parse("NOTE,amount,Title,DATE\nx,1.5,A,2026-03-07\n".toByteArray(), zone).single()
+        assertEquals("x", row.note)
+        assertEquals(0, BigDecimal("1.5").compareTo(row.amount))
+    }
+
+    @Test
+    fun errorMessagesFollowTheLanguage() {
+        fun message(text: String): String = try {
+            TransactionCsv.parse(text.toByteArray(), zone); fail("erwartet"); ""
+        } catch (error: CsvImportException) { error.message.orEmpty() }
+        inEnglish {
+            assertEquals("The file doesn’t contain a valid header row.", message("Name;Wert\nA;1\n"))
+            assertEquals("1 row couldn’t be recognized. Please check the date, title, and amount.", message("Date,Title,Amount\nbad,A,1\n"))
+            assertEquals("2 rows couldn’t be recognized. Please check the date, title, and amount.", message("Date,Title,Amount\nbad,A,1\n2026-03-07,,3\n"))
+        }
+    }
+
+    @Test
+    fun importMatchesThePersonalAreaInBothLanguages() {
+        fun household(id: String, name: String) = Household(id, name, "person.fill", "#000000", 0, false, BigDecimal.ZERO, 70, 100)
+        val snapshot = Snapshot(households = listOf(household("h2", "Household"), household("h1", "Personal")))
+        val rows = TransactionCsv.parse(
+            "Datum;Titel;Betrag;Bereich\n01.12.2026;A;1;Persönlich\n01.12.2026;B;2;personal\n01.12.2026;C;3;Household\n01.12.2026;D;4;Other\n".toByteArray(), zone,
+        )
+        assertEquals(listOf("h1", "h1", "h2", "h2"), TransactionCsv.drafts(rows, snapshot, "h2").map { it.household })
+        // Der deutsche Standardbereich nimmt auch Zeilen aus einer englischen Datei auf.
+        val german = Snapshot(households = listOf(household("h1", "Persönlich"), household("h2", "Haushalt")))
+        val english = TransactionCsv.parse("Date,Title,Amount,Area\n2026-12-01,A,1,Personal\n".toByteArray(), zone)
+        assertEquals(listOf("h1"), TransactionCsv.drafts(english, german, "h2").map { it.household })
     }
 }

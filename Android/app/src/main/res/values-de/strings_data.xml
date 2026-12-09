@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="data_expense">Ausgabe</string>
+    <string name="data_income">Einnahme</string>
+    <string name="data_refund">Rückerstattung</string>
+    <string name="data_personal_area">Persönlich</string>
+    <string name="data_no_budget">Ohne Budget</string>
+    <string name="data_fixed_cost_paid">Fixkosten bezahlt: %1$s</string>
+    <string name="data_special_payment_invalid">Die Sonderzahlung muss über null liegen und darf nicht höher sein als der offene Betrag.</string>
+    <string name="data_backup_invalid_file">Die Sicherungsdatei ist ungültig oder unvollständig.</string>
+    <string name="data_backup_newer_version">Diese Sicherungsdatei benötigt eine neuere App-Version (Version %1$d).</string>
+    <string name="data_backup_save_failed">Die importierten Daten konnten nicht gespeichert werden: %1$s</string>
+    <string name="data_csv_unreadable">Die CSV-Datei konnte nicht gelesen werden.</string>
+    <string name="data_csv_missing_header">Die Datei enthält keine gültige Kopfzeile.</string>
+    <plurals name="data_csv_invalid_rows">
+        <item quantity="one">%1$d Zeilen konnten nicht erkannt werden. Bitte prüfe Datum, Titel und Betrag.</item>
+        <item quantity="other">%1$d Zeilen konnten nicht erkannt werden. Bitte prüfe Datum, Titel und Betrag.</item>
+    </plurals>
+    <string name="data_pdf_title">Elyra Budget – Buchungen</string>
+    <string name="data_pdf_totals">Einnahmen: %1$s    Ausgaben: %2$s</string>
+    <plurals name="data_area_transactions">
+        <item quantity="one">%1$d Buchung</item>
+        <item quantity="other">%1$d Buchungen</item>
+    </plurals>
+    <plurals name="data_area_budgets">
+        <item quantity="one">%1$d Budget</item>
+        <item quantity="other">%1$d Budgets</item>
+    </plurals>
+    <plurals name="data_area_fixed_costs">
+        <item quantity="one">%1$d Fixkosten</item>
+        <item quantity="other">%1$d Fixkosten</item>
+    </plurals>
+    <plurals name="data_area_goals">
+        <item quantity="one">%1$d Sparziel</item>
+        <item quantity="other">%1$d Sparziele</item>
+    </plurals>
+    <string name="data_demo_home">Haushalt</string>
+    <string name="data_demo_housing">Wohnen</string>
+    <string name="data_demo_groceries">Lebensmittel</string>
+    <string name="data_demo_mobility">Mobilität</string>
+    <string name="data_demo_leisure">Freizeit</string>
+    <string name="data_demo_dining">Essen gehen</string>
+    <string name="data_demo_salary">Gehalt</string>
+    <string name="data_demo_rent">Miete</string>
+    <string name="data_demo_electricity">Strom</string>
+    <string name="data_demo_weekly_shop">Wocheneinkauf</string>
+    <string name="data_demo_fuel">Tanken</string>
+    <string name="data_demo_drugstore">Drogerie</string>
+    <string name="data_demo_cinema">Kino</string>
+    <string name="data_demo_pizzeria">Pizzeria</string>
+    <string name="data_demo_train_ticket">Bahnticket</string>
+    <string name="data_demo_market">Wochenmarkt</string>
+    <string name="data_demo_bakery">Bäckerei</string>
+    <string name="data_demo_cafe">Café</string>
+    <string name="data_demo_internet">Internet</string>
+    <string name="data_demo_mobile_plan">Handyvertrag</string>
+    <string name="data_demo_streaming">Streaming</string>
+    <string name="data_demo_liability">Haftpflicht</string>
+    <string name="data_demo_summer_trip">Sommerurlaub</string>
+    <string name="data_demo_new_bike">Neues Fahrrad</string>
+    <string name="data_demo_emergency_fund">Notgroschen</string>
+</resources>
