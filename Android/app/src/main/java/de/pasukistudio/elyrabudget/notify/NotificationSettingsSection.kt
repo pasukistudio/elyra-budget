@@ -55,7 +55,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.compose.ui.res.stringResource
 import de.pasukistudio.elyrabudget.AppViewModel
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
+import java.time.LocalTime
 import de.pasukistudio.elyrabudget.ui.SwitchRow
 
 /** Die Zeile "Benachrichtigungen" mit der Kurzfassung ("Aus" oder "N aktiv"). */
@@ -68,7 +72,7 @@ fun NotificationSettingsRow(vm: AppViewModel, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         androidx.compose.material3.Icon(Icons.Filled.NotificationsActive, null, tint = MaterialTheme.colorScheme.primary)
-        Text("Benachrichtigungen", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.system_settings_notifications), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         Text(config.summary, color = MaterialTheme.colorScheme.onSurfaceVariant)
         androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
     }
@@ -77,7 +81,7 @@ fun NotificationSettingsRow(vm: AppViewModel, onClick: () -> Unit) {
 /** Die Seite mit rundem Zurück-Knopf und zentriertem Titel wie die übrigen Einstellungen, erreichbar über `NotificationSettingsRow`. */
 @Composable
 fun NotificationSettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
-    de.pasukistudio.elyrabudget.ui.SettingsPage("Benachrichtigungen", onBack) {
+    de.pasukistudio.elyrabudget.ui.SettingsPage(stringResource(R.string.system_settings_notifications), onBack) {
         NotificationSettingsSection(vm)
     }
 }
@@ -135,32 +139,32 @@ fun NotificationSettingsSection(vm: AppViewModel) {
                     Text(hint, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 }
                 if (permission == NotificationPermission.DENIED) {
-                    OutlinedButton(onClick = { openSystemSettings(context) }) { Text("Einstellungen öffnen") }
+                    OutlinedButton(onClick = { openSystemSettings(context) }) { Text(stringResource(R.string.system_permission_open_settings)) }
                 } else {
-                    OutlinedButton(onClick = ::askPermission) { Text("Benachrichtigungen erlauben") }
+                    OutlinedButton(onClick = ::askPermission) { Text(stringResource(R.string.system_permission_allow)) }
                 }
             }
         }
-        SwitchRow("Budgetwarnungen und Monatsstart", config.budget) { toggle(it) { v -> copy(budget = v) } }
-        SwitchRow("Sparbeiträge", config.savingsContribution) { toggle(it) { v -> copy(savingsContribution = v) } }
-        if (signedIn) SwitchRow("Abgleichfehler", config.syncError) { toggle(it) { v -> copy(syncError = v) } }
-        SwitchRow("Sparziel erreicht", config.goalCompletion) { toggle(it) { v -> copy(goalCompletion = v) } }
-        SwitchRow("Fehlgeschlagene automatische Buchungen", config.bookingFailure) { toggle(it) { v -> copy(bookingFailure = v) } }
-        SwitchRow("Monatlicher Finanzüberblick", config.monthlySummary) { toggle(it) { v -> copy(monthlySummary = v) } }
-        SwitchRow("Sparziel-Prognose (Pro)", config.forecastRisk) { toggle(it) { v -> copy(forecastRisk = v) } }
-        SwitchRow("Überfällige Fixkosten", config.overdueFixedCost) { toggle(it) { v -> copy(overdueFixedCost = v) } }
-        if (signedIn) SwitchRow("Abgleich wieder aktiv", config.syncRecovery) { toggle(it) { v -> copy(syncRecovery = v) } }
-        SwitchRow("Ungewöhnlich hohe Ausgaben", config.unusualExpense) { toggle(it) { v -> copy(unusualExpense = v) } }
-        SwitchRow("Tägliche Zusammenfassung", config.dailyDigest) { toggle(it) { v -> copy(dailyDigest = v) } }
+        SwitchRow(stringResource(R.string.system_switch_budget), config.budget) { toggle(it) { v -> copy(budget = v) } }
+        SwitchRow(stringResource(R.string.system_switch_contributions), config.savingsContribution) { toggle(it) { v -> copy(savingsContribution = v) } }
+        if (signedIn) SwitchRow(stringResource(R.string.system_switch_sync_error), config.syncError) { toggle(it) { v -> copy(syncError = v) } }
+        SwitchRow(stringResource(R.string.system_switch_goal), config.goalCompletion) { toggle(it) { v -> copy(goalCompletion = v) } }
+        SwitchRow(stringResource(R.string.system_switch_booking_failure), config.bookingFailure) { toggle(it) { v -> copy(bookingFailure = v) } }
+        SwitchRow(stringResource(R.string.system_switch_monthly), config.monthlySummary) { toggle(it) { v -> copy(monthlySummary = v) } }
+        SwitchRow(stringResource(R.string.system_switch_forecast), config.forecastRisk) { toggle(it) { v -> copy(forecastRisk = v) } }
+        SwitchRow(stringResource(R.string.system_switch_overdue), config.overdueFixedCost) { toggle(it) { v -> copy(overdueFixedCost = v) } }
+        if (signedIn) SwitchRow(stringResource(R.string.system_switch_sync_recovery), config.syncRecovery) { toggle(it) { v -> copy(syncRecovery = v) } }
+        SwitchRow(stringResource(R.string.system_switch_unusual), config.unusualExpense) { toggle(it) { v -> copy(unusualExpense = v) } }
+        SwitchRow(stringResource(R.string.system_switch_digest), config.dailyDigest) { toggle(it) { v -> copy(dailyDigest = v) } }
 
-        SwitchRow("Ruhezeiten", config.quietEnabled) { value -> prefs.update { copy(quietEnabled = value) } }
+        SwitchRow(stringResource(R.string.system_switch_quiet), config.quietEnabled) { value -> prefs.update { copy(quietEnabled = value) } }
         if (config.quietEnabled) {
-            HourStepper("Ab ${config.quietStart}:00 Uhr", config.quietStart) { value -> prefs.update { copy(quietStart = value) } }
-            HourStepper("Bis ${config.quietEnd}:00 Uhr", config.quietEnd) { value -> prefs.update { copy(quietEnd = value) } }
+            HourStepper(stringResource(R.string.system_quiet_from, hourText(config.quietStart)), config.quietStart) { value -> prefs.update { copy(quietStart = value) } }
+            HourStepper(stringResource(R.string.system_quiet_until, hourText(config.quietEnd)), config.quietEnd) { value -> prefs.update { copy(quietEnd = value) } }
         }
 
         Text(
-            "Fixkosten-Erinnerungen werden direkt bei der jeweiligen Fixkostenregel gesteuert.",
+            stringResource(R.string.system_fixed_cost_note),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -207,7 +211,10 @@ private fun openSystemSettings(context: Context) {
 private fun HourStepper(label: String, value: Int, onChange: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, Modifier.weight(1f))
-        IconButton(onClick = { onChange((value - 1).coerceIn(0, 23)) }, enabled = value > 0) { Icon(Icons.Filled.Remove, "Früher") }
-        IconButton(onClick = { onChange((value + 1).coerceIn(0, 23)) }, enabled = value < 23) { Icon(Icons.Filled.Add, "Später") }
+        IconButton(onClick = { onChange((value - 1).coerceIn(0, 23)) }, enabled = value > 0) { Icon(Icons.Filled.Remove, stringResource(R.string.system_earlier)) }
+        IconButton(onClick = { onChange((value + 1).coerceIn(0, 23)) }, enabled = value < 23) { Icon(Icons.Filled.Add, stringResource(R.string.system_later)) }
     }
 }
+
+/** Die volle Stunde in der Schreibweise der Sprache, etwa „7:00“ (de) und „7 AM“ (en). */
+internal fun hourText(hour: Int): String = LocalTime.of(hour.coerceIn(0, 23), 0).format(Texts.formatter(R.string.fmt_notify_hour))

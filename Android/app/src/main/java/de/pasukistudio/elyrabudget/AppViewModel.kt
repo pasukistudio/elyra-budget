@@ -371,9 +371,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val result = runCatching {
                 withContext(Dispatchers.IO) {
                     syncLock.withLock {
-                        val user = auth.session?.userId ?: error("Nicht angemeldet.")
+                        val user = auth.session?.userId ?: error(Texts.s(R.string.system_error_not_signed_in))
                         // Die Sicherung muss alle Belege enthalten, bevor das Gerät geleert wird.
-                        if (ensureReceiptsLocal() > 0) error("Nicht alle Belege konnten geladen werden. Prüfe die Verbindung und versuche es erneut.")
+                        if (ensureReceiptsLocal() > 0) error(Texts.s(R.string.system_error_receipts_missing))
                         val data = BackupService(store, receipts, settings).export()
                         val file = AccountSwitch.writeBackup(
                             File(getApplication<Application>().filesDir, "Sicherungen"),
@@ -405,8 +405,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val result = runCatching {
                 withContext(Dispatchers.IO) {
                     syncLock.withLock {
-                        val user = auth.session?.userId ?: error("Nicht angemeldet.")
-                        val owner = settings.dataOwner ?: error("Kein bisheriges Konto.")
+                        val user = auth.session?.userId ?: error(Texts.s(R.string.system_error_not_signed_in))
+                        val owner = settings.dataOwner ?: error(Texts.s(R.string.system_error_no_previous_account))
                         ensureReceiptsLocal()
                         val (outcome, state) = de.pasukistudio.elyrabudget.sync.AccountTakeover.takeOver(
                             repo, backend, receipts, user,
@@ -439,7 +439,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun describe(error: Throwable): String = when (error) {
-        is java.io.IOException -> "Keine Verbindung zum Server."
+        is java.io.IOException -> Texts.s(R.string.system_error_no_connection)
         else -> error.message ?: error.javaClass.simpleName
     }
 
