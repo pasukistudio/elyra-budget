@@ -108,6 +108,27 @@ enum DemoData {
         goal("Neues Fahrrad", 900, 100, [150, 100, 100, 100])
         goal("Notgroschen", 3_000, 150, [600, 450, 450, 450])
 
+        // A second area in pounds, to look at areas with another currency.
+        if UserDefaults.standard.bool(forKey: "elyraBudget.demoData.pound") {
+            let trip = BudgetGroup(
+                name: "London", iconName: "airplane", iconColorHex: "#007AFF", sortOrder: 1,
+                standardMonthlyBudget: 900, currencyRawValue: "GBP"
+            )
+            context.insert(trip)
+            let hotel = Budget(name: "Hotel", iconName: "bed.double.fill", iconColorHex: "#AF52DE", limit: 600, group: trip, sortOrder: 0)
+            let food = Budget(name: "Essen", iconName: "fork.knife", iconColorHex: "#FF9500", limit: 300, group: trip, sortOrder: 1)
+            context.insert(hotel)
+            context.insert(food)
+            context.insert(Transaction(title: "Hotel", amount: Decimal(string: "412.50")!, date: date(3), budget: hotel, group: trip))
+            context.insert(Transaction(title: "Pub", amount: Decimal(string: "23.40")!, date: date(4), budget: food, group: trip))
+            context.insert(Transaction(title: "Tube", amount: Decimal(string: "9.80")!, date: date(5), budget: food, group: trip))
+            context.insert(FixedCost(
+                title: "Oyster Card", amount: Decimal(string: "35.00")!, frequency: .monthly,
+                anchorDate: calendar.date(byAdding: .month, value: 1, to: date(10, back: 1))!,
+                dayOfMonth: 10, automaticBooking: false, budget: food, group: trip
+            ))
+        }
+
         try context.save()
     }
 }
