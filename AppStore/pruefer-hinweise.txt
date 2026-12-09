@@ -1,6 +1,6 @@
-Review notes for Elyra Budget 1.6.4:
+Review notes for Elyra Budget 1.6.5:
 
-No account or login is required. The app is in German. On first launch a short setup appears; everything in it is optional, including the name. Tap "Weiter" and then "Los geht's" to reach the app.
+No account or login is required. The app is available in German and English and follows the device language (English for every language other than German); the labels quoted below are the German ones. English equivalents: Weiter = Continue, Los geht's = Let's Go, Fixkosten = Fixed Costs, Fixkosten hinzufügen = Add Fixed Cost, Ratenzahlung = Installment Plan, Verlauf anzeigen = Show History, Sonderzahlung = Special Payment, Einstellungen = Settings, Konto = Account, Konto löschen = Delete Account, Pro entdecken = Discover Pro, Bereiche verwalten = Manage Areas, Foto oder PDF hinzufügen = Add Photo or PDF, Kamera = Camera, Persönlich = Personal. Alternatively set the device language to German. On first launch a short setup appears; everything in it is optional, including the name. Tap "Weiter" and then "Los geht's" to reach the app.
 
 Installment plans (new in this version, free): tab "Fixkosten", then "+" (or "Fixkosten hinzufügen"), choose "Ratenzahlung" at the top, enter a name, the total amount and the rate or number of rates, and save. Touch and hold the new entry and choose "Verlauf anzeigen" to see paid and open amounts and to add an extra payment ("Sonderzahlung"). No account or purchase is needed.
 

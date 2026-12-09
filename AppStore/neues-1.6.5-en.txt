@@ -1,0 +1,4 @@
+What's New in 1.6.5:
+• Elyra Budget is now available in English. The app follows the language of your device; if it is neither German nor English, it shows English
+• CSV export and import follow the language: English files use commas, decimal points and dates like 2026-03-07, German files stay as before. Import reads both
+• Improved: areas now remember their currency (choosing other currencies follows in a later version)

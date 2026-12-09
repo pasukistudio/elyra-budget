@@ -7651,6 +7651,22 @@
         }
       }
     },
+    "Elyra Budget gibt es jetzt auch auf Englisch. Die App folgt der Sprache deines iPhones; ist sie weder Deutsch noch Englisch, zeigt die App Englisch. CSV-Dateien folgen der Sprache, der Import liest beide Formate." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elyra Budget gibt es jetzt auch auf Englisch. Die App folgt der Sprache deines iPhones; ist sie weder Deutsch noch Englisch, zeigt die App Englisch. CSV-Dateien folgen der Sprache, der Import liest beide Formate."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elyra Budget is now available in English. The app follows the language of your iPhone; if it is neither German nor English, the app shows English. CSV files follow the language, and the import reads both formats."
+          }
+        }
+      }
+    },
     "Elyra Budget kann den Datenspeicher gerade nicht öffnen. Deine Daten wurden nicht verändert. Prüfe, ob genügend Speicher frei ist, und starte die App neu." : {
       "localizations" : {
         "de" : {
@@ -9671,6 +9687,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sync Now"
+          }
+        }
+      }
+    },
+    "Jetzt auch auf Englisch" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt auch auf Englisch"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now in English"
           }
         }
       }

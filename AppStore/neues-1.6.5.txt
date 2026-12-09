@@ -1,0 +1,4 @@
+Neu in 1.6.5:
+• Elyra Budget gibt es jetzt auch auf Englisch. Die App folgt der Sprache deines iPhones; ist sie weder Deutsch noch Englisch, zeigt sie Englisch
+• CSV-Dateien folgen der Sprache: Deutsche Dateien bleiben wie bisher, englische nutzen Komma, Dezimalpunkt und Datum wie 2026-03-07. Der Import liest beide
+• Verbessert: Bereiche merken sich ihre Währung (die Auswahl weiterer Währungen folgt in einer späteren Version)
