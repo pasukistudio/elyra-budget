@@ -74,6 +74,8 @@ jobs:
             -scheme ElyraBudget \
             -destination "id=${{ steps.simulator.outputs.udid }}" \
             -only-testing:ElyraBudgetTests \
+            -testLanguage de \
+            -testRegion DE \
             CODE_SIGNING_ALLOWED=NO
       # Der Test baut nur Debug; so fällt ein Fehler im Release-Build nicht
       # erst beim Archivieren auf.

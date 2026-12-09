@@ -143,4 +143,11 @@ extension ElyraBudgetTests {
         #expect(!BudgetGroup.isPersonalName("Household"))
         #expect(!BudgetGroup.isPersonalName("Haushalt"))
     }
+
+    /// Viele Tests erwarten deutsche Texte. Läuft die App hier nicht auf Deutsch,
+    /// liegt es an den Testeinstellungen (Schema, `-testLanguage de` in der CI).
+    @Test func testsRunOnGerman() {
+        #expect(Bundle.main.preferredLocalizations.first == "de")
+        #expect(Locale.current.language.languageCode?.identifier == "de")
+    }
 }
