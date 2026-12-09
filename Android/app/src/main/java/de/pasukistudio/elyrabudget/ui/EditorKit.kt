@@ -1,5 +1,7 @@
 package de.pasukistudio.elyrabudget.ui
 
+import androidx.compose.ui.res.stringResource
+import de.pasukistudio.elyrabudget.R
 import androidx.compose.ui.focus.focusRequester
 import de.pasukistudio.elyrabudget.data.Currencies
 import androidx.compose.foundation.BorderStroke
@@ -70,10 +72,10 @@ fun EditorPage(
     onSave: () -> Unit,
     saveEnabled: Boolean,
     onDelete: (() -> Unit)? = null,
-    deleteTitle: String = "Löschen",
-    deleteText: String = "Wirklich löschen?",
+    deleteTitle: String = stringResource(R.string.editors_delete),
+    deleteText: String = stringResource(R.string.editors_confirm_delete),
     busy: Boolean = false,
-    saveTitle: String = "Speichern",
+    saveTitle: String = stringResource(R.string.editors_save),
     content: @Composable () -> Unit,
 ) {
     var confirm by remember { mutableStateOf(false) }
@@ -86,9 +88,9 @@ fun EditorPage(
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    BarPill("Abbrechen", true, onClose, Modifier.align(Alignment.CenterStart))
+                    BarPill(stringResource(R.string.editors_cancel), true, onClose, Modifier.align(Alignment.CenterStart))
                     Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    BarPill(if (busy) "Speichert …" else saveTitle, saveEnabled && !busy, onSave, Modifier.align(Alignment.CenterEnd))
+                    BarPill(if (busy) stringResource(R.string.editors_saving) else saveTitle, saveEnabled && !busy, onSave, Modifier.align(Alignment.CenterEnd))
                 }
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
@@ -109,8 +111,8 @@ fun EditorPage(
             onDismissRequest = { confirm = false },
             title = { Text("$deleteTitle?") },
             text = { Text(deleteText) },
-            confirmButton = { TextButton(onClick = { confirm = false; onDelete() }) { Text("Löschen", color = Ios.red()) } },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Abbrechen") } },
+            confirmButton = { TextButton(onClick = { confirm = false; onDelete() }) { Text(stringResource(R.string.editors_delete), color = Ios.red()) } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.editors_cancel)) } },
         )
     }
 }
@@ -196,7 +198,7 @@ fun BigAmount(text: String, autoFocus: Boolean = false, keepSeparators: Boolean 
     val style = TextStyle(fontSize = size, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.SansSerif, textAlign = TextAlign.End, color = MaterialTheme.colorScheme.onSurface)
     Row(Modifier.fillMaxWidth().heightIn(min = 84.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.padding(end = 4.dp)) {
-            if (text.isEmpty()) Text("0,00", style = style, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
+            if (text.isEmpty()) Text(stringResource(R.string.editors_amount_placeholder), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
             BasicTextField(
                 text, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) onChange(if (keepSeparators) t else normalizeAmountInput(t)) }, textStyle = style, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -213,7 +215,7 @@ fun BigAmount(text: String, autoFocus: Boolean = false, keepSeparators: Boolean 
 fun DatePill(date: LocalDate, earliest: LocalDate? = null, latest: LocalDate? = null, onChange: (LocalDate) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Text(
-        java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy").format(date),
+        de.pasukistudio.elyrabudget.Texts.formatter(R.string.fmt_editors_date).format(date),
         Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).clickable { open = true }.padding(horizontal = 14.dp, vertical = 8.dp),
         style = MaterialTheme.typography.bodyLarge,
     )
@@ -233,9 +235,9 @@ fun DatePill(date: LocalDate, earliest: LocalDate? = null, latest: LocalDate? = 
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
                     open = false
-                }) { Text("OK") }
+                }) { Text(stringResource(R.string.editors_ok)) }
             },
-            dismissButton = { TextButton(onClick = { open = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.editors_cancel)) } },
         ) { DatePicker(state = state) }
     }
 }
@@ -270,19 +272,19 @@ fun AreaRow(areas: List<de.pasukistudio.elyrabudget.data.Household>, selected: S
         if (current != null) {
             Icon(Icons2.of(current.iconName), null, tint = hex(current.colorHex), modifier = Modifier.size(18.dp))
             Text(current.name, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        } else Text("Kein Bereich", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else Text(stringResource(R.string.editors_no_area), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(Icons2.of("person.2"), null, modifier = Modifier.size(22.dp))
-            Text("Budgetbereich", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.editors_area), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             if (locked || areas.size < 2) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { value() }
             else MenuValue(
                 areas.map { a -> Triple<String, String, @Composable (() -> Unit)?>(a.id, a.name) { Icon(Icons2.of(a.iconName), null, tint = hex(a.colorHex), modifier = Modifier.size(20.dp)) } },
                 selected, valueContent = value, onSelect = onSelect,
             )
         }
-        if (locked && areas.size > 1) FormFooter("Aus Fixkosten oder einem Sparziel gebucht, deshalb bleibt der Bereich.")
+        if (locked && areas.size > 1) FormFooter(stringResource(R.string.editors_area_locked))
     }
 }
 

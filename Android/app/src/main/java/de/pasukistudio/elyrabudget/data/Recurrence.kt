@@ -1,26 +1,33 @@
 package de.pasukistudio.elyrabudget.data
 
+import androidx.annotation.StringRes
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import java.time.LocalDate
 
 /** Wiederholung von Fixkosten und Sparplänen; Rohwerte wie in der iOS-App. */
-enum class Frequency(val raw: String, val title: String, val months: Int?) {
-    DAILY("daily", "Täglich", null),
-    WEEKLY("weekly", "Wöchentlich", null),
-    MONTHLY("monthly", "Monatlich", 1),
-    QUARTERLY("quarterly", "Vierteljährlich", 3),
-    HALF_YEARLY("halfYearly", "Halbjährlich", 6),
-    YEARLY("yearly", "Jährlich", 12);
+enum class Frequency(val raw: String, @StringRes private val titleRes: Int, val months: Int?) {
+    DAILY("daily", R.string.editors_freq_daily, null),
+    WEEKLY("weekly", R.string.editors_freq_weekly, null),
+    MONTHLY("monthly", R.string.editors_freq_monthly, 1),
+    QUARTERLY("quarterly", R.string.editors_freq_quarterly, 3),
+    HALF_YEARLY("halfYearly", R.string.editors_freq_half_yearly, 6),
+    YEARLY("yearly", R.string.editors_freq_yearly, 12);
+
+    val title: String get() = Texts.s(titleRes)
 
     companion object {
         fun from(raw: String?) = entries.firstOrNull { it.raw == raw } ?: MONTHLY
     }
 }
 
-enum class Schedule(val raw: String, val title: String) {
-    FIXED_DAY("fixedDay", "Festes Datum"),
-    FIRST("firstDayOfMonth", "Erster Tag des Monats"),
-    MIDDLE("middleOfMonth", "Mitte des Monats"),
-    LAST("lastDayOfMonth", "Letzter Tag des Monats");
+enum class Schedule(val raw: String, @StringRes private val titleRes: Int) {
+    FIXED_DAY("fixedDay", R.string.editors_schedule_fixed_day),
+    FIRST("firstDayOfMonth", R.string.editors_schedule_first),
+    MIDDLE("middleOfMonth", R.string.editors_schedule_middle),
+    LAST("lastDayOfMonth", R.string.editors_schedule_last);
+
+    val title: String get() = Texts.s(titleRes)
 
     companion object {
         fun from(raw: String?) = entries.firstOrNull { it.raw == raw } ?: FIXED_DAY

@@ -1,5 +1,8 @@
 package de.pasukistudio.elyrabudget.data
 
+import androidx.annotation.StringRes
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -17,7 +20,11 @@ data class InstallmentForm(
     /** In einem Betragsfeld steht etwas, das sich nicht als Betrag lesen lässt. */
     val unreadable: Boolean = false,
 ) {
-    enum class Mode(val title: String) { RATE("Rate"), COUNT("Anzahl") }
+    enum class Mode(@StringRes private val titleRes: Int) {
+        RATE(R.string.editors_mode_rate), COUNT(R.string.editors_mode_count);
+
+        val title: String get() = Texts.s(titleRes)
+    }
 
     val rate: BigDecimal?
         get() = when (mode) {
@@ -33,15 +40,15 @@ data class InstallmentForm(
     /** Warum sich das nicht speichern lässt, oder null. Leere Felder werden hier nicht genannt. */
     val problem: String?
         get() {
-            if (unreadable) return "Bitte Beträge mit höchstens zwei Nachkommastellen eingeben."
+            if (unreadable) return Texts.s(R.string.editors_form_unreadable)
             val total = total ?: return null
             val rate = rate ?: return null
             return when {
-                total.signum() <= 0 -> "Der Gesamtbetrag muss über null liegen."
-                rate.signum() <= 0 -> "Die Rate muss über null liegen."
-                rate > total -> "Die Rate ist höher als der Gesamtbetrag."
-                paidBeforeAmount >= total -> "Damit wäre schon alles bezahlt."
-                total - paidBeforeAmount > rate * BigDecimal(MAXIMUM_RATES) -> "Das wären mehr als $MAXIMUM_RATES Raten."
+                total.signum() <= 0 -> Texts.s(R.string.editors_form_total_zero)
+                rate.signum() <= 0 -> Texts.s(R.string.editors_form_rate_zero)
+                rate > total -> Texts.s(R.string.editors_form_rate_high)
+                paidBeforeAmount >= total -> Texts.s(R.string.editors_form_all_paid)
+                total - paidBeforeAmount > rate * BigDecimal(MAXIMUM_RATES) -> Texts.s(R.string.editors_form_too_many, MAXIMUM_RATES)
                 else -> null
             }
         }
@@ -81,15 +88,15 @@ fun parseTypedAmount(text: String): BigDecimal? {
 /** Wie der Stand einer Ratenzahlung in Worten heißt, wie `InstallmentText` in iOS. */
 object InstallmentText {
     fun status(plan: InstallmentSchedule, money: (BigDecimal) -> String): String = when {
-        plan.overpaid.signum() > 0 -> "${money(plan.overpaid)} zu viel gezahlt"
-        plan.isPaidOff -> "Abbezahlt"
-        else -> "Noch ${money(plan.open)} offen"
+        plan.overpaid.signum() > 0 -> Texts.s(R.string.editors_status_overpaid, money(plan.overpaid))
+        plan.isPaidOff -> Texts.s(R.string.editors_status_paid_off)
+        else -> Texts.s(R.string.editors_status_open, money(plan.open))
     }
 
     /** „3 von 12“, oder nur die Zahl, solange sich kein Ende nennen lässt. */
-    fun count(plan: InstallmentSchedule): String = plan.totalCount?.let { "${plan.paidCount} von $it" } ?: "${plan.paidCount}"
+    fun count(plan: InstallmentSchedule): String = plan.totalCount?.let { Texts.s(R.string.editors_count_of, plan.paidCount, it) } ?: "${plan.paidCount}"
 
-    fun rates(count: Int): String = if (count == 1) "1 Rate" else "$count Raten"
+    fun rates(count: Int): String = Texts.n(R.plurals.editors_rates, count)
 
     /** Sagt, was das Speichern gleich bucht oder fällig lässt, oder null, wenn noch nichts fällig ist. */
     fun dueNotice(
@@ -100,22 +107,22 @@ object InstallmentText {
         val sum = due.fold(BigDecimal.ZERO) { sum, payment -> sum + payment.amount }
         val one = due.size == 1
         if (!automatic) {
-            return if (one) "Eine Rate über ${money(sum)} ist sofort fällig." else "${due.size} Raten über zusammen ${money(sum)} sind sofort fällig."
+            return if (one) Texts.s(R.string.editors_due_one_manual, money(sum)) else Texts.s(R.string.editors_due_many_manual, due.size, money(sum))
         }
-        val booked = if (one) "Die Rate von heute (${money(sum)}) wird beim Speichern gebucht"
-        else "${due.size} Raten (${money(sum)}) werden beim Speichern gebucht"
-        val left = "$booked, danach sind noch ${money((plan.open - sum).max(BigDecimal.ZERO))} offen."
+        val remaining = money((plan.open - sum).max(BigDecimal.ZERO))
+        val left = if (one) Texts.s(R.string.editors_due_booked_one, money(sum), remaining)
+        else Texts.s(R.string.editors_due_booked_many, due.size, money(sum), remaining)
         if (!isNew || plan.paidCount <= 0) return left
-        return "$left Ist sie schon unter „Schon bezahlt“ gezählt, wähle als nächste Rate den Folgemonat."
+        return "$left ${Texts.s(R.string.editors_due_counted)}"
     }
 
     /** „Noch 9 Raten, die letzte über …“ für das, was eingegeben ist. */
     fun preview(plan: InstallmentSchedule, money: (BigDecimal) -> String, date: (LocalDate) -> String): String? {
-        if (plan.overpaid.signum() > 0) return "Damit ist alles bezahlt, ${money(plan.overpaid)} zu viel."
-        if (plan.isPaidOff) return "Damit ist alles bezahlt."
+        if (plan.overpaid.signum() > 0) return Texts.s(R.string.editors_preview_overpaid, money(plan.overpaid))
+        if (plan.isPaidOff) return Texts.s(R.string.editors_special_all)
         val last = plan.upcoming.lastOrNull() ?: return null
-        return if (plan.upcoming.size == 1) "Noch eine Rate über ${money(last.amount)} am ${date(last.date)}."
-        else "Noch ${plan.upcoming.size} Raten, die letzte über ${money(last.amount)} am ${date(last.date)}."
+        return if (plan.upcoming.size == 1) Texts.s(R.string.editors_preview_one, money(last.amount), date(last.date))
+        else Texts.s(R.string.editors_preview_many, plan.upcoming.size, money(last.amount), date(last.date))
     }
 
     fun progress(plan: InstallmentSchedule): Double =
