@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.material3.Surface
 import de.pasukistudio.elyrabudget.ui.ElyraApp
 import de.pasukistudio.elyrabudget.ui.ElyraTheme
+import de.pasukistudio.elyrabudget.data.DisplayCurrency
 import de.pasukistudio.elyrabudget.ui.setCurrency
 
 class MainActivity : ComponentActivity() {
@@ -31,7 +32,7 @@ class MainActivity : ComponentActivity() {
             de.pasukistudio.elyrabudget.data.CurrencyFeature.debugOpen = prefs.getBoolean(de.pasukistudio.elyrabudget.data.CurrencyFeature.DEBUG_PREFERENCE, false)
         }
         if (intent?.getBooleanExtra("demoData", false) == true && applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
-            de.pasukistudio.elyrabudget.data.DemoData.seed(vm.repo, vm.store)
+            de.pasukistudio.elyrabudget.data.DemoData.seed(vm.repo, vm.store, pound = intent.getBooleanExtra("demoPound", false))
             vm.settings.onboardingDone = true
             vm.settings.update { copy(name = "Alex", appearance = "light") }
         }
@@ -43,9 +44,13 @@ class MainActivity : ComponentActivity() {
         handle(intent)
         setContent {
             val values by vm.settings.values.collectAsState()
-            setCurrency(values.currency)
+            val snapshot by vm.snapshot.collectAsState()
+            val selected by vm.selectedHousehold.collectAsState()
+            // Die Anzeige folgt dem gewählten Bereich, nicht der eigenen Währung der Person.
+            val currency = DisplayCurrency.of(snapshot.households, selected, values.currency)
+            setCurrency(currency)
             ElyraTheme(values) {
-                androidx.compose.runtime.CompositionLocalProvider(de.pasukistudio.elyrabudget.ui.LocalCurrency provides values.currency) { Surface { ElyraApp(vm); SessionSaveWarning(vm) } }
+                androidx.compose.runtime.CompositionLocalProvider(de.pasukistudio.elyrabudget.ui.LocalCurrency provides currency) { Surface { ElyraApp(vm); SessionSaveWarning(vm) } }
             }
         }
     }

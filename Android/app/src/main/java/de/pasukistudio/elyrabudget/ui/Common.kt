@@ -77,12 +77,17 @@ import java.util.Locale
 
 private var currencyCode = Currencies.DEFAULT
 
-/** Stellt die Währung für alle Beträge um (EUR, USD, GBP, CHF). */
+/** Stellt die Währung für alle Beträge um: die des gewählten Bereichs. */
 fun setCurrency(code: String) {
     currencyCode = Currencies.valid(code) ?: Currencies.DEFAULT
 }
 
 fun money(value: BigDecimal): String = Currencies.format(value, currencyCode)
+
+/** Ein Betrag in der Währung des Bereichs, in dem gerade ein Editor offen ist (`LocalCurrency`). */
+@androidx.compose.runtime.Composable
+@androidx.compose.runtime.ReadOnlyComposable
+fun areaMoney(value: BigDecimal): String = Currencies.format(value, LocalCurrency.current)
 
 // Wie iOS (mittleres Datumsformat): „1. Sept. 2027“ auf Deutsch, „Sep 1, 2027“ auf Englisch.
 fun day(date: LocalDate): String = Texts.formatter(R.string.shell_fmt_day_year).format(date)

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="currencyui_currency">Currency</string>
+    <string name="currencyui_currency_footer">All amounts in this area are in this currency. Nothing is ever converted.</string>
+    <string name="currencyui_blocked_areas">Areas with a different currency can’t be selected. Amounts are never converted.</string>
+    <string name="currencyui_default_for_new">Default Currency for New Areas</string>
+    <string name="currencyui_default_footer">Each area has its own currency. This applies to new areas only; existing amounts don’t change.</string>
+    <string name="currencyui_demo_hotel">Hotel</string>
+    <string name="currencyui_demo_food">Food</string>
+    <string name="currencyui_demo_pub">Pub</string>
+    <string name="currencyui_demo_tube">Tube</string>
+    <string name="currencyui_demo_oyster">Oyster Card</string>
+</resources>
