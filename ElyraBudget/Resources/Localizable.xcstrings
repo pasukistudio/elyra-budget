@@ -1048,6 +1048,46 @@
         }
       }
     },
+    "%lld Zeilen werden übersprungen, weil ihre Währung nicht die des Bereichs ist. Es wird nie umgerechnet." : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Zeile wird übersprungen, weil ihre Währung nicht die des Bereichs ist. Es wird nie umgerechnet."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Zeilen werden übersprungen, weil ihre Währung nicht die des Bereichs ist. Es wird nie umgerechnet."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld row will be skipped because its currency isn’t the currency of the area. Nothing is ever converted."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rows will be skipped because their currency isn’t the currency of the area. Nothing is ever converted."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld Zeilen wurden übersprungen, weil Datum, Titel oder Betrag nicht erkannt wurden." : {
       "localizations" : {
         "de" : {

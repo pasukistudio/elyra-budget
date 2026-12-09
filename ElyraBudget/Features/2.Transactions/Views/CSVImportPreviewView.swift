@@ -5,6 +5,8 @@ struct CSVImportPreviewView: View {
     var skippedCount = 0
     /// Rows that look like bookings already in the app.
     var duplicateIDs: Set<UUID> = []
+    /// Rows in another currency than their area. They are not imported.
+    var otherCurrencyIDs: Set<UUID> = []
     /// Receives the rows to leave out.
     let onImport: (Set<UUID>) -> Void
     let onCancel: () -> Void
@@ -12,7 +14,8 @@ struct CSVImportPreviewView: View {
     @State private var skipDuplicates = true
 
     private var importCount: Int {
-        skipDuplicates ? rows.count - duplicateIDs.count : rows.count
+        let skipped = skipDuplicates ? duplicateIDs.union(otherCurrencyIDs) : otherCurrencyIDs
+        return rows.count - skipped.count
     }
 
     var body: some View {
@@ -29,6 +32,15 @@ struct CSVImportPreviewView: View {
                         Text("Gleicher Tag, gleicher Titel und gleicher Betrag wie eine vorhandene Buchung.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
+                    }
+                    if !otherCurrencyIDs.isEmpty {
+                        Label {
+                            Text("\(otherCurrencyIDs.count) Zeilen werden übersprungen, weil ihre Währung nicht die des Bereichs ist. Es wird nie umgerechnet.")
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle")
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
                     }
                     if skippedCount > 0 {
                         Label {
@@ -56,7 +68,8 @@ struct CSVImportPreviewView: View {
                                     .foregroundStyle(.orange)
                                     .accessibilityLabel("Mögliche Doppelbuchung")
                             }
-                            Text(row.amount, format: .currency(code: currencyCode))
+                            Text(row.amount, format: .currency(code: row.currencyCode ?? currencyCode))
+                                .foregroundStyle(otherCurrencyIDs.contains(row.id) ? .secondary : .primary)
                         }
                     }
                 }

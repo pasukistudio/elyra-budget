@@ -56,7 +56,7 @@ struct TransactionsView: View {
     var monthTransactions: [Transaction] {
         transactions.filter {
             $0.date.isInSameMonth(as: selectedDate)
-                && (selectedGroup == nil || $0.effectiveGroup === selectedGroup)
+                && (AreaScope.contains($0.effectiveGroup, selected: selectedGroup, currencyCode: currencyCode))
         }
     }
 
@@ -108,7 +108,7 @@ struct TransactionsView: View {
 
     var availableBudgetFilters: [Budget] {
         budgets
-            .filter { selectedGroup == nil || $0.group === selectedGroup }
+            .filter { AreaScope.contains($0.group, selected: selectedGroup, currencyCode: currencyCode) }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
@@ -255,6 +255,7 @@ struct TransactionsView: View {
                 rows: importRows,
                 skippedCount: importSkippedCount,
                 duplicateIDs: TransactionImportService.likelyDuplicates(importRows, existing: transactions),
+                otherCurrencyIDs: importRowsInOtherCurrency,
                 onImport: importRowsIntoStore(excluding:),
                 onCancel: { showingImportPreview = false }
             )

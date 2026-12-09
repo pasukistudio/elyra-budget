@@ -47,6 +47,8 @@ struct TransactionEditorAmountSection: View {
             HStack(alignment: .center, spacing: 4) {
                 Spacer(minLength: 0)
 
+                if symbolStyle.leads { symbolView }
+
                 CurrencyAmountTextField(
                     text: $amountText,
                     fontSize: amountFontSize,
@@ -67,13 +69,7 @@ struct TransactionEditorAmountSection: View {
                     }
                 .padding(.vertical, 15)
 
-                Text(currencySymbol)
-                    .font(.system(size: amountFontSize, weight: .semibold, design: .rounded))
-                    .foregroundStyle(
-                        amountText.isEmpty
-                            ? Color.secondary.opacity(0.65)
-                            : Color.primary
-                    )
+                if !symbolStyle.leads { symbolView }
 
                 Spacer(minLength: 0)
             }
@@ -84,8 +80,18 @@ struct TransactionEditorAmountSection: View {
         .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
     }
 
-    private var currencySymbol: String {
-        AppCurrency(rawValue: currencyCode)?.symbol ?? currencyCode
+    private var symbolStyle: CurrencySymbolStyle {
+        CurrencySymbolStyle(code: currencyCode, locale: locale)
+    }
+
+    private var symbolView: some View {
+        Text(symbolStyle.text)
+            .font(.system(size: amountFontSize, weight: .semibold, design: .rounded))
+            .foregroundStyle(
+                amountText.isEmpty
+                    ? Color.secondary.opacity(0.65)
+                    : Color.primary
+            )
     }
 
     private var decimalSeparator: String {

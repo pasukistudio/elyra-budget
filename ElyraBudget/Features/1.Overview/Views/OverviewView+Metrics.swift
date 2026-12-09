@@ -5,13 +5,13 @@ import SwiftUI
 extension OverviewView {
     var visibleBudgets: [Budget] {
         budgets.filter { budget in
-            selectedGroup == nil || budget.group === selectedGroup
+            AreaScope.contains(budget.group, selected: selectedGroup, currencyCode: currencyCode)
         }
     }
 
     var visibleTransactions: [Transaction] {
         transactions.filter { transaction in
-            selectedGroup == nil || transaction.effectiveGroup === selectedGroup
+            AreaScope.contains(transaction.effectiveGroup, selected: selectedGroup, currencyCode: currencyCode)
         }
     }
 
@@ -22,7 +22,8 @@ extension OverviewView {
             return effectiveMonthlyBudget(for: selectedGroup)
         }
 
-        var total = budgetGroups.reduce(into: Decimal.zero) { result, group in
+        // Without an area only those in the shown currency are added up.
+        var total = budgetGroups.filter { $0.currencyRawValue == currencyCode }.reduce(into: Decimal.zero) { result, group in
             result += effectiveMonthlyBudget(for: group)
         }
 
@@ -35,7 +36,7 @@ extension OverviewView {
     /// Budgets whose limits make up the month, see `countsTowardsLimit`.
     var limitBudgets: [Budget] {
         allBudgets.filter { budget in
-            (selectedGroup == nil || budget.group === selectedGroup)
+            (AreaScope.contains(budget.group, selected: selectedGroup, currencyCode: currencyCode))
                 && budget.countsTowardsLimit(in: currentMonth)
         }
     }
@@ -163,7 +164,7 @@ extension OverviewView {
 
         return fixedCosts
             .filter { cost in
-                (selectedGroup == nil || cost.group === selectedGroup)
+                (AreaScope.contains(cost.group, selected: selectedGroup, currencyCode: currencyCode))
                     && cost.createdAt <= monthInterval.end
             }
             .flatMap { cost in
@@ -187,7 +188,7 @@ extension OverviewView {
 
     var visibleSavingsGoals: [SavingsGoal] {
         savingsGoals.filter { goal in
-            (selectedGroup == nil || goal.group === selectedGroup)
+            (AreaScope.contains(goal.group, selected: selectedGroup, currencyCode: currencyCode))
                 && goal.createdAt <= monthInterval.end
         }
     }

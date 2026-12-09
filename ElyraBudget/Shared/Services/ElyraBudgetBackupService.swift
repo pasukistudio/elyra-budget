@@ -66,6 +66,9 @@ struct GroupBackup: Codable {
     let orangeBudgetThreshold: Int?
     let roundUpTransactionsEnabled: Bool
     let roundUpReserveID: UUID?
+    /// The currency of the area. Missing in backups from before areas had one:
+    /// they take the currency of the person's profile in the backup.
+    let currencyRawValue: String?
 }
 
 struct AllocationBackup: Codable {
@@ -281,6 +284,9 @@ enum ElyraBudgetBackupService {
             group.orangeBudgetThreshold = item.orangeBudgetThreshold ?? 100
             group.roundUpTransactionsEnabled = item.roundUpTransactionsEnabled
             group.roundUpReserveID = item.roundUpReserveID
+            group.currencyRawValue = item.currencyRawValue
+                ?? backup.profiles.first?.currencyRawValue
+                ?? AppCurrency.eur.rawValue
             modelContext.insert(group)
             return (item.id, group)
         }, uniquingKeysWith: { _, last in last })
@@ -587,6 +593,7 @@ private extension GroupBackup {
         orangeBudgetThreshold = group.orangeBudgetThreshold
         roundUpTransactionsEnabled = group.roundUpTransactionsEnabled
         roundUpReserveID = group.roundUpReserveID
+        currencyRawValue = group.currencyRawValue
     }
 }
 

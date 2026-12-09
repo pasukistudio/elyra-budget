@@ -123,7 +123,8 @@ enum TransactionExportService {
                     protectFromFormulaInjection(transaction.title),
                     protectFromFormulaInjection(transaction.type.title),
                     exportAmount(transaction.amount, dialect: dialect),
-                    currencyCode,
+                    // The currency of the area the booking is in.
+                    CurrencyTotals.code(of: transaction, fallback: currencyCode),
                     protectFromFormulaInjection(transaction.budget?.name ?? ""),
                     protectFromFormulaInjection(transaction.effectiveGroup?.name ?? ""),
                     protectFromFormulaInjection(transaction.note)
@@ -171,16 +172,16 @@ enum TransactionExportService {
         draw(String(localized: "Elyra Budget – Buchungen"), bold: true, size: 20)
         draw(monthTitle, size: 10)
 
-        let (income, expenses) = reportTotals(of: transactions)
-        let incomeText = formatAmount(income, currencyCode: currencyCode)
-        let expensesText = formatAmount(expenses, currencyCode: currencyCode)
+        // One total per currency; amounts of different currencies are never added.
+        let incomeText = CurrencyTotals.text(of: transactions, fallback: currencyCode) { reportTotals(of: $0).income }
+        let expensesText = CurrencyTotals.text(of: transactions, fallback: currencyCode) { reportTotals(of: $0).expenses }
         draw(String(localized: "Einnahmen: \(incomeText)    Ausgaben: \(expensesText)"), bold: true)
 
         for transaction in transactions.sorted(by: { $0.date < $1.date }) {
             if y < 42 {
                 beginNextPage()
             }
-            let line = "\(exportDate(transaction.date))   \(transaction.title)   \(transaction.type.title)   \(formatAmount(transaction.amount, currencyCode: currencyCode))"
+            let line = "\(exportDate(transaction.date))   \(transaction.title)   \(transaction.type.title)   \(formatAmount(transaction.amount, currencyCode: CurrencyTotals.code(of: transaction, fallback: currencyCode)))"
             draw(line)
         }
 
