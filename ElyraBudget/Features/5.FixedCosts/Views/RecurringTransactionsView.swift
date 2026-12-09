@@ -19,10 +19,10 @@ struct RecurringTransactionsView: View {
     private var candidates: [RecurringTransactionCandidate] {
         RecurringTransactionDetector.detect(
             in: transactions.filter {
-                selectedGroup == nil || $0.effectiveGroup === selectedGroup
+                AreaScope.contains($0.effectiveGroup, selected: selectedGroup, currencyCode: currencyCode)
             },
             existingFixedCosts: fixedCosts
-                .filter { selectedGroup == nil || $0.group === selectedGroup }
+                .filter { AreaScope.contains($0.group, selected: selectedGroup, currencyCode: currencyCode) }
         )
     }
 

@@ -64,11 +64,22 @@ extension TransactionsView {
         }
     }
 
+    /// The area a row goes into: the one it names, otherwise the one on screen.
+    func importTarget(of row: CSVImportRow) -> BudgetGroup? {
+        row.groupName.flatMap { name in
+            budgetGroups.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+        } ?? selectedGroup
+    }
+
+    /// Rows in a currency other than their area's; the preview says so and they are not imported.
+    var importRowsInOtherCurrency: Set<UUID> {
+        TransactionImportService.rowsInOtherCurrency(importRows) { importTarget(of: $0)?.currencyRawValue ?? currencyCode }
+    }
+
     func importRowsIntoStore(excluding excluded: Set<UUID> = []) {
-        let drafts = importRows.filter { !excluded.contains($0.id) }.map { row in
-            let group = row.groupName.flatMap { name in
-                budgetGroups.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
-            } ?? selectedGroup
+        let leftOut = excluded.union(importRowsInOtherCurrency)
+        let drafts = importRows.filter { !leftOut.contains($0.id) }.map { row in
+            let group = importTarget(of: row)
             let budget = row.budgetName.flatMap { name in
                 budgets.first {
                     $0.name.caseInsensitiveCompare(name) == .orderedSame

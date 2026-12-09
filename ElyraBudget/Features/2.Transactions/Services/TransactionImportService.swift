@@ -9,6 +9,9 @@ struct CSVImportRow: Identifiable, Hashable {
     let budgetName: String?
     let groupName: String?
     let note: String
+    /// The code in the column "Währung"/"Currency", upper case. Nil if the file
+    /// has no such column or the cell is empty: then the currency of the area applies.
+    var currencyCode: String? = nil
 }
 
 struct CSVImportResult {
@@ -59,6 +62,7 @@ enum TransactionImportService {
         let budgetIndex = column("budget")
         let groupIndex = column("bereich", "area")
         let noteIndex = column("notiz", "note")
+        let currencyIndex = column("wahrung", "currency")
         var rows: [CSVImportRow] = []
         var invalidRowCount = 0
 
@@ -77,7 +81,8 @@ enum TransactionImportService {
                 amount: abs(amount),
                 budgetName: optionalValue(at: budgetIndex, values: values).map(unprotectFromFormulaInjection),
                 groupName: optionalValue(at: groupIndex, values: values).map(unprotectFromFormulaInjection),
-                note: unprotectFromFormulaInjection(optionalValue(at: noteIndex, values: values) ?? "")
+                note: unprotectFromFormulaInjection(optionalValue(at: noteIndex, values: values) ?? ""),
+                currencyCode: optionalValue(at: currencyIndex, values: values)?.uppercased()
             ))
         }
 
@@ -85,6 +90,20 @@ enum TransactionImportService {
             throw invalidRowCount > 0 ? TransactionImportError.invalidRows(invalidRowCount) : TransactionImportError.missingHeader
         }
         return CSVImportResult(rows: rows, skippedCount: invalidRowCount)
+    }
+
+    /// Rows whose currency is not the one of the area they would go into. They
+    /// are left out, never converted. A row without a currency (an older file)
+    /// takes the one of its area. `currencyOfArea` answers for the area of a row;
+    /// nil means no area is known, so nothing can be compared.
+    nonisolated static func rowsInOtherCurrency(
+        _ rows: [CSVImportRow],
+        currencyOfArea: (CSVImportRow) -> String?
+    ) -> Set<UUID> {
+        Set(rows.filter { row in
+            guard let code = row.currencyCode, let area = currencyOfArea(row) else { return false }
+            return code != area.uppercased()
+        }.map(\.id))
     }
 
     /// Umkehrung von `TransactionExportService.protectFromFormulaInjection`:

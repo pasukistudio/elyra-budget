@@ -108,3 +108,24 @@ enum CurrencyFeature {
         return AppCurrency.allCases.filter { earlier.contains($0) || $0 == current }
     }
 }
+
+/// The symbol next to an amount field and on which side it stands: in front
+/// where the language writes "$12.50", behind where it writes "12,50 €".
+struct CurrencySymbolStyle: Equatable {
+    let text: String
+    let leads: Bool
+
+    init(text: String, leads: Bool) {
+        self.text = text
+        self.leads = leads
+    }
+
+    init(code: String, locale: Locale) {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .currency
+        formatter.currencyCode = code
+        formatter.locale = locale
+        text = formatter.currencySymbol ?? AppCurrency(rawValue: code)?.symbol ?? code
+        leads = formatter.string(from: 1)?.first.map { !$0.isNumber } ?? false
+    }
+}

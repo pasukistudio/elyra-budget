@@ -8,7 +8,6 @@ struct MonthlyBudgetEditorView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.appCurrencyCode) private var currencyCode
 
     @Query(
         filter: #Predicate<BudgetGroup> { !$0.isArchived },
@@ -124,7 +123,7 @@ struct MonthlyBudgetEditorView: View {
 
             Spacer()
 
-            Text(group.standardMonthlyBudget, format: .currency(code: currencyCode))
+            Text(group.standardMonthlyBudget, format: .currency(code: group.currencyRawValue))
                 .foregroundStyle(.secondary)
         }
     }
@@ -152,7 +151,7 @@ struct MonthlyBudgetEditorView: View {
             .frame(maxWidth: 120)
             .amountLimit(amountBinding(for: group))
 
-            Text(currencySymbol)
+            Text(currencySymbol(for: group))
                 .foregroundStyle(.secondary)
         }
     }
@@ -187,7 +186,8 @@ struct MonthlyBudgetEditorView: View {
         }
     }
 
-    private var currencySymbol: String {
-        AppCurrency(rawValue: currencyCode)?.symbol ?? currencyCode
+    /// Each area counts in its own currency.
+    private func currencySymbol(for group: BudgetGroup) -> String {
+        AppCurrency(rawValue: group.currencyRawValue)?.symbol ?? group.currencyRawValue
     }
 }

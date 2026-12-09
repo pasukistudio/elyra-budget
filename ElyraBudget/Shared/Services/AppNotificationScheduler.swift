@@ -379,15 +379,16 @@ enum AppNotificationScheduler {
         let key = "elyraBudget.notification.monthly-summary.\(monthKey)"
         guard !UserDefaults.standard.bool(forKey: key) else { return }
 
-        let expenses = NotificationPlanning.netExpenses(previousTransactions)
-        let income = previousTransactions
-            .filter { $0.type == .income }
-            .reduce(Decimal.zero) { $0 + $1.absoluteNotificationAmount }
 
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Dein Monatsüberblick")
-        let expensesText = NotificationPlanning.formatted(expenses, currencyCode: currencyCode)
-        let incomeText = NotificationPlanning.formatted(income, currencyCode: currencyCode)
+        // Each area counts in its own currency: one total per currency.
+        let expensesText = CurrencyTotals.text(of: previousTransactions, fallback: currencyCode) {
+            NotificationPlanning.netExpenses($0)
+        }
+        let incomeText = CurrencyTotals.text(of: previousTransactions, fallback: currencyCode) { group in
+            group.filter { $0.type == .income }.reduce(Decimal.zero) { $0 + $1.absoluteNotificationAmount }
+        }
         content.body = String(localized: "Letzten Monat: Ausgaben \(expensesText), Einnahmen \(incomeText).")
         content.sound = .default
         content.threadIdentifier = "summary"
@@ -555,11 +556,12 @@ enum AppNotificationScheduler {
                 quietHours: quietHours
               ) else { return }
 
-        let expenses = NotificationPlanning.netExpenses(todayTransactions)
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Dein Tagesüberblick")
         let countText = NotificationPlanning.bookingCount(todayTransactions.count)
-        let expensesText = NotificationPlanning.formatted(expenses, currencyCode: currencyCode)
+        let expensesText = CurrencyTotals.text(of: todayTransactions, fallback: currencyCode) {
+            NotificationPlanning.netExpenses($0)
+        }
         content.body = String(localized: "Heute: \(countText), Ausgaben \(expensesText).")
         content.sound = .default
         content.threadIdentifier = "summary"

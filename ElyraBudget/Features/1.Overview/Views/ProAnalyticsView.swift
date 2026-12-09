@@ -22,7 +22,7 @@ struct ProAnalyticsView: View {
     private var visibleTransactions: [Transaction] {
         transactions.filter {
             $0.date.isInSameMonth(as: selectedDate)
-                && (selectedGroup == nil || $0.effectiveGroup === selectedGroup)
+                && (AreaScope.contains($0.effectiveGroup, selected: selectedGroup, currencyCode: currencyCode))
         }
     }
 
