@@ -42,17 +42,17 @@ begin
     perform private.purge_pro_data();
 
     select r
-        || ' | 1 altes Abo weg=' || not exists (select 1 from private.pro_purchases where original_transaction_id = base || '01')
-        || ' | 2 Abo vor 11 Monaten bleibt=' || exists (select 1 from private.pro_purchases where original_transaction_id = base || '02')
-        || ' | 3 Zahlungs-Kulanz zählt=' || exists (select 1 from private.pro_purchases where original_transaction_id = base || '03')
-        || ' | 4 Einmalkauf mit Konto bleibt=' || exists (select 1 from private.pro_purchases where original_transaction_id = base || '04')
-        || ' | 5 Einmalkauf lange ohne Konto weg=' || not exists (select 1 from private.pro_purchases where original_transaction_id = base || '05')
-        || ' | 6 Einmalkauf kurz ohne Konto bleibt=' || exists (select 1 from private.pro_purchases where original_transaction_id = base || '06')
-        || ' | 7 nach Konto-Löschen noch da=' || exists (select 1 from private.pro_purchases where original_transaction_id = base || '07' and user_id is null)
-        || ' | 8 erstattet vor 2 Jahren bleibt=' || exists (select 1 from private.pro_purchases where original_transaction_id = base || '08')
-        || ' | 9 erstattet vor 37 Monaten weg=' || not exists (select 1 from private.pro_purchases where original_transaction_id = base || '09')
-        || ' | 10 alte Meldung weg=' || not exists (select 1 from private.apple_notifications where notification_uuid = '00000000-0000-4000-8000-0000000000a1')
-        || ' | 11 junge Meldung bleibt=' || exists (select 1 from private.apple_notifications where notification_uuid = '00000000-0000-4000-8000-0000000000a2')
+        || ' | 1 altes Abo weg=' || (not exists (select 1 from private.pro_purchases where original_transaction_id = base || '01'))::text
+        || ' | 2 Abo vor 11 Monaten bleibt=' || (exists (select 1 from private.pro_purchases where original_transaction_id = base || '02'))::text
+        || ' | 3 Zahlungs-Kulanz zählt=' || (exists (select 1 from private.pro_purchases where original_transaction_id = base || '03'))::text
+        || ' | 4 Einmalkauf mit Konto bleibt=' || (exists (select 1 from private.pro_purchases where original_transaction_id = base || '04'))::text
+        || ' | 5 Einmalkauf lange ohne Konto weg=' || (not exists (select 1 from private.pro_purchases where original_transaction_id = base || '05'))::text
+        || ' | 6 Einmalkauf kurz ohne Konto bleibt=' || (exists (select 1 from private.pro_purchases where original_transaction_id = base || '06'))::text
+        || ' | 7 nach Konto-Löschen noch da=' || (exists (select 1 from private.pro_purchases where original_transaction_id = base || '07' and user_id is null))::text
+        || ' | 8 erstattet vor 2 Jahren bleibt=' || (exists (select 1 from private.pro_purchases where original_transaction_id = base || '08'))::text
+        || ' | 9 erstattet vor 37 Monaten weg=' || (not exists (select 1 from private.pro_purchases where original_transaction_id = base || '09'))::text
+        || ' | 10 alte Meldung weg=' || (not exists (select 1 from private.apple_notifications where notification_uuid = '00000000-0000-4000-8000-0000000000a1'))::text
+        || ' | 11 junge Meldung bleibt=' || (exists (select 1 from private.apple_notifications where notification_uuid = '00000000-0000-4000-8000-0000000000a2'))::text
     into r;
 
     perform set_config('role', 'authenticated', true);
