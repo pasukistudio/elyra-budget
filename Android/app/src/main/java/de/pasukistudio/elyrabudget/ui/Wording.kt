@@ -93,18 +93,20 @@ internal fun dueLine(date: java.time.LocalDate, today: java.time.LocalDate = jav
 
 /** Dialoge zu Abmelden und Konto löschen im Wortlaut der iOS-App (`AccountView`). */
 internal object AccountDialogs {
-    const val SIGN_OUT_TITLE = "Abmelden?"
-    const val SIGN_OUT_CONFIRM = "Abmelden"
-    const val SIGN_OUT_MESSAGE = "Deine Daten bleiben auf diesem Gerät. Bis du dich wieder anmeldest, wird nichts abgeglichen."
+    private fun t(id: Int) = de.pasukistudio.elyrabudget.Texts.s(id)
+
+    val SIGN_OUT_TITLE: String get() = t(de.pasukistudio.elyrabudget.R.string.account_sign_out_title)
+    val SIGN_OUT_CONFIRM: String get() = t(de.pasukistudio.elyrabudget.R.string.account_sign_out)
+    val SIGN_OUT_MESSAGE: String get() = t(de.pasukistudio.elyrabudget.R.string.account_sign_out_message)
 
     /** Wie iOS: die Einleitung für Abgemeldete. */
-    const val SIGNED_OUT_INTRO = "Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert, auf deinen Geräten abgeglichen, und du kannst Budgetbereiche mit anderen teilen."
+    val SIGNED_OUT_INTRO: String get() = t(de.pasukistudio.elyrabudget.R.string.account_signed_out_intro)
 
-    const val DELETE_TITLE = "Konto wirklich löschen?"
-    const val DELETE_CONFIRM = "Konto löschen"
+    val DELETE_TITLE: String get() = t(de.pasukistudio.elyrabudget.R.string.account_delete_title)
+    val DELETE_CONFIRM: String get() = t(de.pasukistudio.elyrabudget.R.string.account_delete_account)
     /** Wie iOS, ohne den Satz zu Apple (hier gibt es keine Anmeldung mit Apple). */
-    const val DELETE_MESSAGE = "Dein Konto und deine Daten auf dem Server werden gelöscht, auch die Belege. Das lässt sich nicht rückgängig machen."
-    const val DELETE_FOOTER = "Geteilte Bereiche gehen an ein anderes Mitglied. Die Daten auf diesem Gerät bleiben."
+    val DELETE_MESSAGE: String get() = t(de.pasukistudio.elyrabudget.R.string.account_delete_message)
+    val DELETE_FOOTER: String get() = t(de.pasukistudio.elyrabudget.R.string.account_delete_footer)
 }
 
 /**

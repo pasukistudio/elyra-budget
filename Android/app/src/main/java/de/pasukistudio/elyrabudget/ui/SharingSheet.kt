@@ -49,6 +49,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -57,6 +59,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewModelScope
 import de.pasukistudio.elyrabudget.AppViewModel
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import de.pasukistudio.elyrabudget.data.Household
 import de.pasukistudio.elyrabudget.sync.AccountAreaStatus
 import de.pasukistudio.elyrabudget.sync.AccountRemovalText
@@ -165,19 +169,19 @@ fun SharingSheet(vm: AppViewModel, household: Household, onClose: () -> Unit, on
     // „Persönlich“ lässt sich nicht teilen, außer es ist schon im Konto geteilt.
     val staysPrivate = household.isPersonal && members.size <= 1
 
-    FullScreenSheet("Teilen & Mitglieder", "Fertig", closeIsAction = true, onClose = onClose) {
+    FullScreenSheet(stringResource(R.string.sharing_title), stringResource(R.string.sharing_done), closeIsAction = true, onClose = onClose) {
         when {
-            !signedIn -> Text("Melde dich unter „Konto“ an, um Bereiche zu teilen.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            !signedIn -> Text(stringResource(R.string.sharing_sign_in_to_share), color = MaterialTheme.colorScheme.onSurfaceVariant)
             staysPrivate -> {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Filled.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Nur für dich", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.sharing_just_for_you), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Footer("„Persönlich“ lässt sich nicht teilen. Zum gemeinsamen Nutzen lege einen eigenen Bereich an.")
+                Footer(stringResource(R.string.sharing_personal_footer))
             }
             else -> {
                 if (members.isNotEmpty()) {
-                    Text("Mitglieder", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.sharing_members), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     for (member in members) MemberRow(member, isOwner, onHandOver = { handingOver = member }, onRemove = { removing = member })
                     HorizontalDivider()
                 }
@@ -199,20 +203,20 @@ fun SharingSheet(vm: AppViewModel, household: Household, onClose: () -> Unit, on
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Icon(Icons.Filled.Share, null, Modifier.size(18.dp))
-                            Text("  Einladung verschicken")
+                            Text("  " + stringResource(R.string.sharing_send_invitation))
                         }
                         OutlinedButton(
                             onClick = { work { vm.areas.revokeInvitations(household.id); code = null } },
                             enabled = !working, modifier = Modifier.fillMaxWidth(),
-                        ) { Text("Code zurückziehen", color = MaterialTheme.colorScheme.error) }
-                        Footer("Der Code gilt sieben Tage und für eine Person. Zurückziehen macht alle noch nicht benutzten Codes dieses Bereichs ungültig.")
+                        ) { Text(stringResource(R.string.sharing_revoke_code), color = MaterialTheme.colorScheme.error) }
+                        Footer(stringResource(R.string.sharing_code_footer))
                     } else {
-                        Text("Wer mit deinem Code beitritt, sieht alles in „${household.name}“ – Buchungen, Notizen und Belege – und kann es ändern. Alle im Bereich sehen deinen Namen aus den Einstellungen.")
+                        Text(stringResource(R.string.sharing_invite_explanation, household.name))
                         Button(
                             enabled = !working,
                             onClick = {
                                 // Einladen braucht Pro; Beitreten und Verlassen sind frei.
-                                vm.requirePro("Haushalt teilen") {
+                                vm.requirePro(Texts.s(R.string.sharing_feature)) {
                                     work {
                                         code = vm.areas.invite(household.id)
                                         load()
@@ -220,13 +224,13 @@ fun SharingSheet(vm: AppViewModel, household: Household, onClose: () -> Unit, on
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
-                        ) { Text(if (working) "Wird erstellt …" else "Einladungscode erstellen") }
+                        ) { Text(if (working) stringResource(R.string.sharing_creating) else stringResource(R.string.sharing_create_code)) }
                     }
                 } else {
                     OutlinedButton(
                         onClick = { confirmingLeave = true }, enabled = !working, modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Bereich verlassen", color = MaterialTheme.colorScheme.error) }
-                    Footer("Der Bereich verschwindet von diesem Gerät. Die anderen behalten alles.")
+                    ) { Text(stringResource(R.string.sharing_leave_area), color = MaterialTheme.colorScheme.error) }
+                    Footer(stringResource(R.string.sharing_leave_footer))
                 }
             }
         }
@@ -237,38 +241,38 @@ fun SharingSheet(vm: AppViewModel, household: Household, onClose: () -> Unit, on
     removing?.let { member ->
         AlertDialog(
             onDismissRequest = { removing = null },
-            title = { Text("Aus dem Bereich entfernen?") },
-            text = { Text("${member.title} bekommt keine Änderungen mehr. Was schon auf dem anderen Gerät liegt, bleibt dort.") },
+            title = { Text(stringResource(R.string.sharing_remove_title)) },
+            text = { Text(stringResource(R.string.sharing_remove_message, member.title)) },
             confirmButton = {
                 TextButton(onClick = {
                     removing = null
                     work { vm.areas.remove(member, household.id); code = null; load() }
-                }) { Text("Entfernen", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.sharing_remove), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(R.string.account_cancel)) } },
         )
     }
     handingOver?.let { member ->
         AlertDialog(
             onDismissRequest = { handingOver = null },
-            title = { Text("Bereich übergeben?") },
+            title = { Text(stringResource(R.string.sharing_hand_over_title)) },
             text = {
-                Text("${member.title} verwaltet „${household.name}“ dann und kann einladen, Mitglieder entfernen und den Bereich für alle löschen. Du bleibst Mitglied und kannst ihn verlassen. Zurück bekommst du die Verwaltung nur, wenn sie dir übergeben wird.")
+                Text(stringResource(R.string.sharing_hand_over_message, member.title, household.name))
             },
             confirmButton = {
                 TextButton(onClick = {
                     handingOver = null
                     work { vm.areas.handOver(member, household.id); code = null; load() }
-                }) { Text("Übergeben") }
+                }) { Text(stringResource(R.string.sharing_hand_over)) }
             },
-            dismissButton = { TextButton(onClick = { handingOver = null }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { handingOver = null }) { Text(stringResource(R.string.account_cancel)) } },
         )
     }
     if (confirmingLeave) {
         AlertDialog(
             onDismissRequest = { confirmingLeave = false },
-            title = { Text("Bereich verlassen?") },
-            text = { Text("„${household.name}“ wird von diesem Gerät entfernt. Zurück kommst du nur mit einem neuen Einladungscode.") },
+            title = { Text(stringResource(R.string.sharing_leave_title)) },
+            text = { Text(stringResource(R.string.sharing_leave_message, household.name)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmingLeave = false
@@ -278,14 +282,14 @@ fun SharingSheet(vm: AppViewModel, household: Household, onClose: () -> Unit, on
                         onLeft()
                         onClose()
                     }
-                }) { Text("Verlassen", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.sharing_leave), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmingLeave = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { confirmingLeave = false }) { Text(stringResource(R.string.account_cancel)) } },
         )
     }
 }
 
-private val joinedFormat: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)
+private fun joinedFormat(): DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Texts.locale)
 
 @Composable
 private fun MemberRow(member: AreaMember, isOwner: Boolean, onHandOver: () -> Unit, onRemove: () -> Unit) {
@@ -294,19 +298,19 @@ private fun MemberRow(member: AreaMember, isOwner: Boolean, onHandOver: () -> Un
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(member.title)
             val subtitle = when {
-                member.isOwner -> "Verwaltet den Bereich"
-                member.joined != null -> "Dabei seit " + joinedFormat.format(member.joined.atZone(ZoneId.systemDefault()))
+                member.isOwner -> stringResource(R.string.sharing_manages_area)
+                member.joined != null -> stringResource(R.string.sharing_member_since, joinedFormat().format(member.joined.atZone(ZoneId.systemDefault())))
                 else -> null
             }
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (isOwner && !member.isMe) {
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreHoriz, "${member.title} verwalten") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreHoriz, stringResource(R.string.sharing_manage_member, member.title)) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Bereich übergeben") }, onClick = { menu = false; onHandOver() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.sharing_hand_over_area)) }, onClick = { menu = false; onHandOver() })
                     DropdownMenuItem(
-                        text = { Text("Entfernen", color = MaterialTheme.colorScheme.error) },
+                        text = { Text(stringResource(R.string.sharing_remove), color = MaterialTheme.colorScheme.error) },
                         leadingIcon = { Icon(Icons.Filled.Block, null, tint = MaterialTheme.colorScheme.error) },
                         onClick = { menu = false; onRemove() },
                     )
@@ -324,12 +328,12 @@ fun JoinSheet(vm: AppViewModel, onClose: () -> Unit) {
     var working by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
 
-    FullScreenSheet("Bereich beitreten", "Abbrechen", closeIsAction = false, onClose = onClose) {
+    FullScreenSheet(stringResource(R.string.sharing_join_title), stringResource(R.string.account_cancel), closeIsAction = false, onClose = onClose) {
         if (session == null) {
-            Text("Melde dich unter „Konto“ an, um einem Bereich beizutreten.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.sharing_sign_in_to_join), color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             OutlinedTextField(
-                code, { code = it }, label = { Text("Einladungscode") }, singleLine = true, enabled = !working,
+                code, { code = it }, label = { Text(stringResource(R.string.sharing_invitation_code)) }, singleLine = true, enabled = !working,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -344,8 +348,8 @@ fun JoinSheet(vm: AppViewModel, onClose: () -> Unit) {
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(if (working) "Tritt bei …" else "Beitreten") }
-            Footer("Den Code bekommst du von der Person, die den Bereich verwaltet. Alle im Bereich sehen deinen Namen aus den Einstellungen.")
+            ) { Text(if (working) stringResource(R.string.sharing_joining) else stringResource(R.string.sharing_join)) }
+            Footer(stringResource(R.string.sharing_join_footer))
         }
         Problem(problem)
     }
@@ -367,7 +371,7 @@ fun AreaRemovalSection(vm: AppViewModel, household: Household, isLast: Boolean =
 
     if (vm.areas.isPermanent(household.id)) {
         Text(
-            "„Persönlich“ bleibt immer erhalten und lässt sich weder archivieren noch löschen.",
+            stringResource(R.string.sharing_removal_personal),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         return
@@ -375,26 +379,26 @@ fun AreaRemovalSection(vm: AppViewModel, household: Household, isLast: Boolean =
     val current = status
     if (current == AccountAreaStatus.Checking) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Konto wird geprüft", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.sharing_checking_account), color = MaterialTheme.colorScheme.onSurfaceVariant)
             CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
         }
         return
     }
     if (current == AccountAreaStatus.Member) {
         Text(
-            "Diesen Bereich verwaltet jemand anderes. Du kannst ihn unter „Teilen & Mitglieder“ verlassen.",
+            stringResource(R.string.sharing_removal_member),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         return
     }
     val text = AccountRemovalText.of(current, household.name, vm.areas.contents(household.id).summary) ?: return
-    RemovalRow(Icons.Filled.Delete, if (deleting) "Wird gelöscht …" else text.button, enabled = !isLast && !deleting) { confirming = true }
+    RemovalRow(Icons.Filled.Delete, if (deleting) stringResource(R.string.sharing_deleting) else text.button, enabled = !isLast && !deleting) { confirming = true }
     Problem(problem)
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
-            title = { Text("${text.button}?") },
-            text = { Text("${text.message}\n\nEine Sicherung kannst du vorher in den Einstellungen mit „Backup exportieren“ erstellen.") },
+            title = { Text(stringResource(R.string.sharing_removal_title, text.button)) },
+            text = { Text(stringResource(R.string.sharing_removal_message, text.message)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirming = false
@@ -415,7 +419,7 @@ fun AreaRemovalSection(vm: AppViewModel, household: Household, isLast: Boolean =
                     }
                 }) { Text(text.confirm, color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.account_cancel)) } },
         )
     }
 }
@@ -441,31 +445,31 @@ fun HeldDeletionCards(vm: AppViewModel) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Filled.Warning, null, tint = orange)
-                Text("In „${held.name}“ fehlen ${held.count} Einträge, die im Konto noch da sind. Der Abgleich dieses Bereichs wartet auf dich.", color = orange)
+                Text(pluralStringResource(R.plurals.sharing_held_missing, held.count, held.count, held.name), color = orange)
             }
             OutlinedButton(onClick = { settle { vm.restoreMissing(held.id) } }, modifier = Modifier.fillMaxWidth()) {
-                Text("Aus dem Konto wiederherstellen")
+                Text(stringResource(R.string.sharing_held_restore))
             }
             OutlinedButton(onClick = { confirming = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("Auch im Konto löschen", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.sharing_held_delete), color = MaterialTheme.colorScheme.error)
             }
             Problem(problem)
-            Footer("„Wiederherstellen“ holt die fehlenden Einträge zurück auf dieses Gerät. Wähle „Auch im Konto löschen“ nur, wenn du sie selbst gelöscht hast.")
+            Footer(stringResource(R.string.sharing_held_footer))
         }
         if (confirming) {
             AlertDialog(
                 onDismissRequest = { confirming = false },
-                title = { Text("${held.count} Einträge löschen?") },
+                title = { Text(pluralStringResource(R.plurals.sharing_held_delete_title, held.count, held.count)) },
                 text = {
-                    Text("Die Einträge werden im Konto und auf allen Geräten gelöscht, die „${held.name}“ nutzen. Das lässt sich nicht rückgängig machen.")
+                    Text(stringResource(R.string.sharing_held_delete_message, held.name))
                 },
                 confirmButton = {
                     TextButton(onClick = {
                         confirming = false
                         settle { vm.allowDeletions(held.id, held.count) }
-                    }) { Text("Löschen", color = MaterialTheme.colorScheme.error) }
+                    }) { Text(stringResource(R.string.sharing_delete), color = MaterialTheme.colorScheme.error) }
                 },
-                dismissButton = { TextButton(onClick = { confirming = false }) { Text("Abbrechen") } },
+                dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.account_cancel)) } },
             )
         }
     }
@@ -483,7 +487,7 @@ fun LostAreaCards(vm: AppViewModel) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Filled.Warning, null, tint = orange)
-                Text("„${area.name}“ ist nicht mehr in deinem Konto.", color = orange)
+                Text(stringResource(R.string.sharing_lost_title, area.name), color = orange)
             }
             OutlinedButton(
                 onClick = {
@@ -498,21 +502,21 @@ fun LostAreaCards(vm: AppViewModel) {
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Auf diesem Gerät behalten") }
+            ) { Text(stringResource(R.string.sharing_lost_keep)) }
             if (!permanent && snapshot.household(area.id) != null) {
                 OutlinedButton(onClick = { confirming = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Vom Gerät löschen", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.sharing_lost_delete), color = MaterialTheme.colorScheme.error)
                 }
             }
             Problem(problem)
-            Footer("Du wurdest entfernt, oder der Bereich wurde im Konto gelöscht. Behaltene Bereiche werden nicht mehr abgeglichen.")
+            Footer(stringResource(R.string.sharing_lost_footer))
         }
         if (confirming) {
             AlertDialog(
                 onDismissRequest = { confirming = false },
-                title = { Text("„${area.name}“ löschen?") },
+                title = { Text(stringResource(R.string.sharing_lost_delete_title, area.name)) },
                 text = {
-                    Text("Entfernt werden von diesem Gerät: ${vm.areas.contents(area.id).summary}. Das lässt sich nicht rückgängig machen.")
+                    Text(stringResource(R.string.sharing_lost_delete_message, vm.areas.contents(area.id).summary))
                 },
                 confirmButton = {
                     TextButton(onClick = {
@@ -526,9 +530,9 @@ fun LostAreaCards(vm: AppViewModel) {
                                 problem = vm.areas.message(error)
                             }
                         }
-                    }) { Text("Löschen", color = MaterialTheme.colorScheme.error) }
+                    }) { Text(stringResource(R.string.sharing_delete), color = MaterialTheme.colorScheme.error) }
                 },
-                dismissButton = { TextButton(onClick = { confirming = false }) { Text("Abbrechen") } },
+                dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.account_cancel)) } },
             )
         }
     }

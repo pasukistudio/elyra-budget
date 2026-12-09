@@ -56,6 +56,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
@@ -86,24 +90,24 @@ private fun AccountDetailScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (E
     var confirmSignOut by remember { mutableStateOf(false) }
     val authError by vm.authError.collectAsState()
 
-    SettingsPage("Konto", onBack) {
+    SettingsPage(stringResource(R.string.account_account), onBack) {
             // MARK: Konto
             val current = session
             if (current == null) {
                 FormCard {
                     Text(
-                        AccountDialogs.SIGNED_OUT_INTRO,
+                        stringResource(R.string.account_signed_out_intro),
                         style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(17.dp),
                     )
                 }
                 FormSection(
-                    "Mit E-Mail",
-                    footer = "Mit Apple angelegt? Gib dieselbe E-Mail-Adresse ein. Hast du bei Apple „E-Mail verbergen“ gewählt, gib die Relay-Adresse aus den Apple-Einstellungen ein.",
+                    stringResource(R.string.account_with_email),
+                    footer = stringResource(R.string.account_with_email_footer),
                 ) {
                     if (!codeSent) {
-                        FormTextField(email, { email = it }, "E-Mail-Adresse", keyboardType = KeyboardType.Email)
+                        FormTextField(email, { email = it }, stringResource(R.string.account_email_address), keyboardType = KeyboardType.Email)
                         FormDivider()
-                        SettingsAction(Icons.Filled.Email, "Code senden", tint = if (email.contains("@") && !busy) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)) {
+                        SettingsAction(Icons.Filled.Email, stringResource(R.string.account_send_code), tint = if (email.contains("@") && !busy) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)) {
                             if (email.contains("@") && !busy) {
                                 busy = true; error = null
                                 vm.requestCode(email) { result ->
@@ -113,9 +117,9 @@ private fun AccountDetailScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (E
                             }
                         }
                     } else {
-                        FormTextField(code, { code = it.filter(Char::isDigit).take(10) }, "Code aus der E-Mail", keyboardType = KeyboardType.NumberPassword)
+                        FormTextField(code, { code = it.filter(Char::isDigit).take(10) }, stringResource(R.string.account_code_from_email), keyboardType = KeyboardType.NumberPassword)
                         FormDivider()
-                        SettingsAction(Icons.Filled.Email, "Anmelden", tint = if (code.length >= 6 && !busy) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)) {
+                        SettingsAction(Icons.Filled.Email, stringResource(R.string.account_sign_in), tint = if (code.length >= 6 && !busy) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)) {
                             if (code.length >= 6 && !busy) {
                                 busy = true; error = null
                                 vm.verifyCode(email, code) { result ->
@@ -125,44 +129,44 @@ private fun AccountDetailScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (E
                             }
                         }
                         FormDivider()
-                        SettingsAction(Icons.Filled.Edit, "Andere Adresse") { codeSent = false; code = "" }
+                        SettingsAction(Icons.Filled.Edit, stringResource(R.string.account_other_address)) { codeSent = false; code = "" }
                     }
                 }
                 (error ?: authError)?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 17.dp)) }
             }
             if (current != null) {
                 val last = status.lastSuccess
-                FormSection("Konto") {
+                FormSection(stringResource(R.string.account_account)) {
                     // Die Adresse bekommt den Rest der Zeile und wird notfalls in der Mitte gekürzt; das Wort links bricht nicht um.
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 17.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text("Angemeldet als", style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                        Text(stringResource(R.string.account_signed_in_as), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                         Text(
-                            current.email ?: "Angemeldet", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            current.email ?: stringResource(R.string.account_signed_in), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis,
                         )
                     }
                 }
                 FormSection(
-                    "Abgleich",
-                    footer = if (!vm.settings.autoSync) "Änderungen werden nur übertragen, wenn du auf „Jetzt abgleichen“ tippst." else null,
+                    stringResource(R.string.account_sync),
+                    footer = if (!vm.settings.autoSync) stringResource(R.string.account_sync_footer_manual) else null,
                 ) {
-                    FormRow("Zuletzt abgeglichen") {
+                    FormRow(stringResource(R.string.account_last_synced)) {
                         if (status.running) androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                         else Text(
-                            if (last != null) DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(last)) else "Noch nie",
+                            if (last != null) DateFormat.getTimeInstance(DateFormat.SHORT, Texts.locale).format(Date(last)) else stringResource(R.string.account_never),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     FormDivider()
                     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(enabled = !status.running) { vm.viewModelScopeSync() }.padding(horizontal = 17.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text("Jetzt abgleichen", color = if (status.running) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.account_sync_now), color = if (status.running) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyLarge)
                     }
                     FormDivider()
-                    FormRow("Automatisch abgleichen") {
+                    FormRow(stringResource(R.string.account_sync_automatically)) {
                         androidx.compose.material3.Switch(checked = vm.settings.autoSync, onCheckedChange = { vm.settings.autoSync = it })
                     }
                     for (problem in status.problems) {
@@ -176,19 +180,19 @@ private fun AccountDetailScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (E
                 if (status.lostAreaList.isNotEmpty()) FormCard {
                     Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { LostAreaCards(vm) }
                 }
-                FormSection("Gemeinsam nutzen", footer = "Zum Einladen öffne den Budgetbereich und tippe auf „Teilen & Mitglieder“.") {
+                FormSection(stringResource(R.string.account_sharing), footer = stringResource(R.string.account_sharing_footer)) {
                     val area = snapshot.household(selected)
                     if (area != null) {
-                        SettingsAction(Icons.Filled.Share, "Teilen & Mitglieder: „${area.name}“") { sharingArea = area.id }
+                        SettingsAction(Icons.Filled.Share, stringResource(R.string.account_share_members_named, area.name)) { sharingArea = area.id }
                         FormDivider()
                     }
-                    SettingsAction(Icons.Filled.GroupAdd, "Bereich beitreten") { joining = true }
+                    SettingsAction(Icons.Filled.GroupAdd, stringResource(R.string.account_join_area)) { joining = true }
                 }
                 FormCard {
-                    SettingsAction(Icons.AutoMirrored.Filled.Logout, "Abmelden") { confirmSignOut = true }
+                    SettingsAction(Icons.AutoMirrored.Filled.Logout, stringResource(R.string.account_sign_out)) { confirmSignOut = true }
                 }
-                FormSection(null, footer = AccountDialogs.DELETE_FOOTER) {
-                    SettingsAction(Icons.Filled.Delete, "Konto löschen", tint = MaterialTheme.colorScheme.error) { confirmDelete = true }
+                FormSection(null, footer = stringResource(R.string.account_delete_footer)) {
+                    SettingsAction(Icons.Filled.Delete, stringResource(R.string.account_delete_account), tint = MaterialTheme.colorScheme.error) { confirmDelete = true }
                 }
                 info?.let { Text(it, modifier = Modifier.padding(horizontal = 17.dp)) }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 17.dp)) }
@@ -199,11 +203,11 @@ private fun AccountDetailScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (E
 
             // MARK: Bereiche
             // Wie iOS erst mit Konto: Ohne Anmeldung zeigt die Seite nur die Anmeldung (Bereiche gibt es im Menü oben links).
-            if (current != null) Group("Bereiche", trailing = { TextButton(onClick = { onEdit(Editor.Area(null)) }) { Text("Neu") } }) {
+            if (current != null) Group(stringResource(R.string.account_areas), trailing = { TextButton(onClick = { onEdit(Editor.Area(null)) }) { Text(stringResource(R.string.account_new)) } }) {
                 for (household in snapshot.households) {
                     ListRow(
                         household.iconName, household.colorHex, household.name,
-                        subtitle = if (household.isArchived) "archiviert" else null,
+                        subtitle = if (household.isArchived) stringResource(R.string.account_archived) else null,
                         onClick = { onEdit(Editor.Area(household)) },
                     )
                 }
@@ -217,26 +221,26 @@ private fun AccountDetailScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (E
     if (confirmSignOut) {
         AlertDialog(
             onDismissRequest = { confirmSignOut = false },
-            title = { Text(AccountDialogs.SIGN_OUT_TITLE) },
-            text = { Text(AccountDialogs.SIGN_OUT_MESSAGE) },
+            title = { Text(stringResource(R.string.account_sign_out_title)) },
+            text = { Text(stringResource(R.string.account_sign_out_message)) },
             confirmButton = {
-                TextButton(onClick = { confirmSignOut = false; vm.signOut() }) { Text(AccountDialogs.SIGN_OUT_CONFIRM, color = MaterialTheme.colorScheme.error) }
+                TextButton(onClick = { confirmSignOut = false; vm.signOut() }) { Text(stringResource(R.string.account_sign_out), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.account_cancel)) } },
         )
     }
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text(AccountDialogs.DELETE_TITLE) },
-            text = { Text(AccountDialogs.DELETE_MESSAGE) },
+            title = { Text(stringResource(R.string.account_delete_title)) },
+            text = { Text(stringResource(R.string.account_delete_message)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     vm.deleteAccount { result -> result.onFailure { error = it.message } }
-                }) { Text(AccountDialogs.DELETE_CONFIRM, color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.account_delete_account), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.account_cancel)) } },
         )
     }
 }
@@ -260,7 +264,7 @@ fun SettingsPage(title: String, onBack: () -> Unit, content: @Composable android
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
             androidx.compose.foundation.layout.Box(Modifier.align(androidx.compose.ui.Alignment.CenterStart)) {
-                RoundBarButton("Zurück", onBack) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, tint = MaterialTheme.colorScheme.primary) }
+                RoundBarButton(stringResource(R.string.account_back), onBack) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, tint = MaterialTheme.colorScheme.primary) }
             }
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
         }
@@ -303,9 +307,9 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
     if (showAccount) { AccountDetailScreen(vm, { showAccount = false }, onEdit); return }
     if (showNotifications) { de.pasukistudio.elyrabudget.notify.NotificationSettingsScreen(vm) { showNotifications = false }; return }
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
-    SettingsPage("Einstellungen", onBack) {
-        FormSection("Profil") {
-            FormTextField(settings.name, { value -> vm.settings.update { copy(name = value) } }, "Dein Name")
+    SettingsPage(stringResource(R.string.account_settings), onBack) {
+        FormSection(stringResource(R.string.account_profile)) {
+            FormTextField(settings.name, { value -> vm.settings.update { copy(name = value) } }, stringResource(R.string.account_your_name))
         }
         FormCard {
             Row(
@@ -314,32 +318,36 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
             ) {
                 Icon(Icons.Filled.AccountCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Konto", style = MaterialTheme.typography.bodyLarge)
-                    Text(session?.let { it.email ?: "Angemeldet" } ?: "Nicht angemeldet", style = MaterialTheme.typography.bodyMedium, color = grey)
+                    Text(stringResource(R.string.account_account), style = MaterialTheme.typography.bodyLarge)
+                    Text(session?.let { it.email ?: stringResource(R.string.account_signed_in) } ?: stringResource(R.string.account_not_signed_in), style = MaterialTheme.typography.bodyMedium, color = grey)
                 }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = grey.copy(alpha = 0.6f))
             }
         }
-        FormSection("Darstellung") {
+        FormSection(stringResource(R.string.account_appearance)) {
             Box(Modifier.padding(17.dp)) {
-                Segmented(listOf("system" to "System", "light" to "Hell", "dark" to "Dunkel"), settings.appearance, onSelect = { raw -> vm.settings.update { copy(appearance = raw) } })
+                Segmented(listOf("system" to stringResource(R.string.account_appearance_system), "light" to stringResource(R.string.account_appearance_light), "dark" to stringResource(R.string.account_appearance_dark)), settings.appearance, onSelect = { raw -> vm.settings.update { copy(appearance = raw) } })
             }
         }
-        FormSection("Währung") {
-            FormRow("Hauptwährung") {
+        FormSection(stringResource(R.string.account_currency)) {
+            val currencyNames = listOf(
+                "EUR" to stringResource(R.string.account_currency_eur), "USD" to stringResource(R.string.account_currency_usd),
+                "GBP" to stringResource(R.string.account_currency_gbp), "CHF" to stringResource(R.string.account_currency_chf),
+            )
+            FormRow(stringResource(R.string.account_main_currency)) {
                 MenuValue(
-                    listOf("EUR" to "Euro (€)", "USD" to "US-Dollar ($)", "GBP" to "Britisches Pfund (£)", "CHF" to "Schweizer Franken (CHF)")
+                    currencyNames
                         .map { Triple<String, String, @Composable (() -> Unit)?>(it.first, it.second, null) },
                     settings.currency,
-                    valueContent = { Text(when (settings.currency) { "USD" -> "US-Dollar ($)"; "GBP" -> "Britisches Pfund (£)"; "CHF" -> "Schweizer Franken (CHF)"; else -> "Euro (€)" }, color = MaterialTheme.colorScheme.primary) },
+                    valueContent = { Text((currencyNames.firstOrNull { it.first == settings.currency } ?: currencyNames.first()).second, color = MaterialTheme.colorScheme.primary) },
                     onSelect = { code -> vm.settings.update { copy(currency = code) } },
                 )
             }
         }
-        FormSection("Benachrichtigungen") {
+        FormSection(stringResource(R.string.account_notifications)) {
             de.pasukistudio.elyrabudget.notify.NotificationSettingsRow(vm) { showNotifications = true }
         }
-        FormSection("Akzentfarbe", footer = "Eigene Farben sind Bestandteil von Elyra Budget Pro.") {
+        FormSection(stringResource(R.string.account_accent_color), footer = stringResource(R.string.account_accent_footer)) {
             val pro by vm.isPro.collectAsState()
             var customDialog by remember { mutableStateOf(false) }
             Column {
@@ -360,16 +368,16 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
                 }
                 FormDivider()
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { vm.requirePro("Eigene Farben") { customDialog = true } }.padding(horizontal = 17.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { vm.requirePro(Texts.s(R.string.pro_benefit_colors)) { customDialog = true } }.padding(horizontal = 17.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Icon(Icons.Filled.Palette, null, tint = MaterialTheme.colorScheme.primary)
-                    Text("Eigene Farbe", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.account_custom_color), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     if (pro) {
                         Box(Modifier.size(28.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (settings.accent == "custom") hex(settings.customHex) else grey.copy(alpha = 0.3f)))
                     } else {
                         Text(
-                            "PRO", fontSize = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
+                            stringResource(R.string.account_pro_badge), fontSize = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)).padding(horizontal = 8.dp, vertical = 4.dp),
                         )
                         Icon(Icons.Filled.Lock, null, tint = grey)
@@ -382,25 +390,25 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
             }
         }
         FormSection("Elyra Budget Pro") { ProSettingsSection(vm) }
-        FormSection("Hilfe & Support") {
-            LinkRow(Icons.Filled.Email, "Support per E-Mail", "mailto:support@pasukistudio.de?subject=Elyra%20Budget%20Support")
+        FormSection(stringResource(R.string.account_help_support)) {
+            LinkRow(Icons.Filled.Email, stringResource(R.string.account_support_email), "mailto:support@pasukistudio.de?subject=Elyra%20Budget%20Support")
         }
-        FormSection("Daten übertragen", footer = "Übertrage deine Daten lokal zwischen App-Versionen. Belege werden mitgesichert.") { DataTransferSection(vm) }
-        FormSection("Rechtliches") {
-            LinkRow(Icons.Filled.PanTool, "Datenschutz", "https://pasukistudio.de/datenschutz/")
+        FormSection(stringResource(R.string.account_transfer_data), footer = stringResource(R.string.account_transfer_data_footer)) { DataTransferSection(vm) }
+        FormSection(stringResource(R.string.account_legal)) {
+            LinkRow(Icons.Filled.PanTool, stringResource(R.string.account_privacy), "https://pasukistudio.de/datenschutz/")
             FormDivider()
-            LinkRow(Icons.Filled.Description, "Nutzungsbedingungen", "https://play.google.com/about/play-terms/")
+            LinkRow(Icons.Filled.Description, stringResource(R.string.account_terms), "https://play.google.com/about/play-terms/")
         }
-        FormSection("Über Elyra Budget") {
+        FormSection(stringResource(R.string.account_about)) {
             val appContext = androidx.compose.ui.platform.LocalContext.current
             val build = remember { runCatching { appContext.packageManager.getPackageInfo(appContext.packageName, 0).let { if (android.os.Build.VERSION.SDK_INT >= 28) it.longVersionCode else @Suppress("DEPRECATION") it.versionCode.toLong() } }.getOrDefault(0L) }
-            FormRow("Version") { Text(ScreenTexts.versionLine(de.pasukistudio.elyrabudget.BuildConfigInfo.VERSION, build), color = grey) }
+            FormRow(stringResource(R.string.account_version)) { Text(ScreenTexts.versionLine(de.pasukistudio.elyrabudget.BuildConfigInfo.VERSION, build), color = grey) }
             FormDivider()
-            SettingsAction(Icons.Filled.AutoAwesome, "Was ist neu") { showWhatsNew = true }
+            SettingsAction(Icons.Filled.AutoAwesome, stringResource(R.string.account_whats_new)) { showWhatsNew = true }
             FormDivider()
-            LinkRow(Icons.Filled.Code, "Projekt auf GitHub", "https://github.com/pasukistudio/elyra-budget")
+            LinkRow(Icons.Filled.Code, stringResource(R.string.account_project_github), "https://github.com/pasukistudio/elyra-budget")
             FormDivider()
-            LinkRow(Icons.Filled.BugReport, "Fehler auf GitHub melden", "https://github.com/pasukistudio/elyra-budget/issues")
+            LinkRow(Icons.Filled.BugReport, stringResource(R.string.account_report_bug), "https://github.com/pasukistudio/elyra-budget/issues")
         }
     }
     if (showWhatsNew) WhatsNewSheet { showWhatsNew = false }
@@ -417,7 +425,7 @@ internal fun CustomColorDialog(start: String, onDismiss: () -> Unit, onPick: (St
     fun code() = "#%02X%02X%02X".format((r * 255).toInt(), (g * 255).toInt(), (b * 255).toInt())
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Eigene Farbe") },
+        title = { Text(stringResource(R.string.account_custom_color)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.fillMaxWidth().height(48.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(color))
@@ -427,8 +435,8 @@ internal fun CustomColorDialog(start: String, onDismiss: () -> Unit, onPick: (St
                 androidx.compose.material3.Slider(b, { b = it })
             }
         },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { onPick(code()) }) { Text("Übernehmen") } },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { onPick(code()) }) { Text(stringResource(R.string.account_apply)) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.account_cancel)) } },
     )
 }
 
@@ -446,32 +454,26 @@ fun AccountSwitchDialog(vm: AppViewModel) {
     question?.let { open ->
         AlertDialog(
             onDismissRequest = {},
-            title = { Text("Daten auf diesem Gerät") },
+            title = { Text(stringResource(R.string.account_switch_title)) },
             text = {
-                Text(
-                    "Du hast dich mit einem anderen Konto angemeldet. Auf diesem Gerät liegen ${open.unsent} Einträge des bisherigen Kontos, " +
-                        "die noch nicht hochgeladen waren.\n\n" +
-                        "„Daten übernehmen“ kopiert die Bereiche und Einträge dieses Geräts in dein neues Konto. Das bisherige Konto bleibt, wie es ist. " +
-                        "Was dem neuen Konto schon gehört, wird nicht noch einmal kopiert.\n\n" +
-                        "„Gerät zurücksetzen“ sichert sie zuerst in einer Datei, entfernt sie dann vom Gerät und holt stattdessen, " +
-                        "was im neuen Konto liegt. „Abbrechen“ meldet dich wieder ab; die Daten bleiben unverändert auf dem Gerät."
-                )
+                val unsent = pluralStringResource(R.plurals.account_switch_unsent, open.unsent, open.unsent)
+                Text(stringResource(R.string.account_switch_message, unsent))
             },
             confirmButton = {
                 TextButton(onClick = {
                     vm.keepDataForSwitch { result ->
-                        result.onFailure { failure = it.message ?: "Die Daten konnten nicht übernommen werden." }
+                        result.onFailure { failure = it.message ?: Texts.s(R.string.account_switch_keep_failed) }
                     }
-                }) { Text("Daten übernehmen") }
+                }) { Text(stringResource(R.string.account_switch_keep)) }
             },
             dismissButton = {
                 androidx.compose.foundation.layout.Row {
-                    TextButton(onClick = { vm.cancelSwitch() }) { Text("Abbrechen") }
+                    TextButton(onClick = { vm.cancelSwitch() }) { Text(stringResource(R.string.account_cancel)) }
                     TextButton(onClick = {
                         vm.resetDeviceForSwitch { result ->
-                            result.onSuccess { saved = it }.onFailure { failure = it.message ?: "Die Sicherung konnte nicht geschrieben werden." }
+                            result.onSuccess { saved = it }.onFailure { failure = it.message ?: Texts.s(R.string.account_switch_backup_failed) }
                         }
-                    }) { Text("Zurücksetzen", color = MaterialTheme.colorScheme.error) }
+                    }) { Text(stringResource(R.string.account_switch_reset), color = MaterialTheme.colorScheme.error) }
                 }
             },
         )
@@ -480,29 +482,29 @@ fun AccountSwitchDialog(vm: AppViewModel) {
     taken?.let { outcome ->
         AlertDialog(
             onDismissRequest = { vm.takeoverResult.value = null },
-            title = { Text("Daten übernommen") },
+            title = { Text(stringResource(R.string.account_switch_kept_title)) },
             text = { Text(takeoverSummary(outcome)) },
-            confirmButton = { TextButton(onClick = { vm.takeoverResult.value = null }) { Text("OK") } },
+            confirmButton = { TextButton(onClick = { vm.takeoverResult.value = null }) { Text(stringResource(R.string.account_ok)) } },
         )
     }
     saved?.let { path ->
         val context = androidx.compose.ui.platform.LocalContext.current
         AlertDialog(
             onDismissRequest = { saved = null },
-            title = { Text("Sicherung gespeichert") },
-            text = { Text("Die Daten dieses Geräts sind gesichert. Lege die Datei jetzt über „Sicherung ablegen“ an einem Ort ab, an den du später herankommst (Dateien, Drive, E-Mail). Sie hat das Format von „Backup exportieren“. Die App behält nur die letzten ${de.pasukistudio.elyrabudget.sync.AccountSwitch.BACKUPS_KEPT} Sicherungen und entfernt sie mit der App.") },
+            title = { Text(stringResource(R.string.account_switch_saved_title)) },
+            text = { Text(stringResource(R.string.account_switch_saved_message, de.pasukistudio.elyrabudget.sync.AccountSwitch.BACKUPS_KEPT)) },
             confirmButton = {
-                TextButton(onClick = { shareBackup(context, java.io.File(path)) }) { Text("Sicherung ablegen") }
+                TextButton(onClick = { shareBackup(context, java.io.File(path)) }) { Text(stringResource(R.string.account_switch_save_backup)) }
             },
-            dismissButton = { TextButton(onClick = { saved = null }) { Text("Fertig") } },
+            dismissButton = { TextButton(onClick = { saved = null }) { Text(stringResource(R.string.account_switch_done)) } },
         )
     }
     failure?.let { text ->
         AlertDialog(
             onDismissRequest = { failure = null },
-            title = { Text("Das hat nicht geklappt") },
-            text = { Text("$text\nEs wurde nichts entfernt, die Frage bleibt offen.") },
-            confirmButton = { TextButton(onClick = { failure = null }) { Text("OK") } },
+            title = { Text(stringResource(R.string.account_switch_failed_title)) },
+            text = { Text(stringResource(R.string.account_switch_failed_message, text)) },
+            confirmButton = { TextButton(onClick = { failure = null }) { Text(stringResource(R.string.account_ok)) } },
         )
     }
 }
@@ -510,11 +512,16 @@ fun AccountSwitchDialog(vm: AppViewModel) {
 /** Was die Übernahme getan hat, in Worten für die Person. */
 internal fun takeoverSummary(outcome: de.pasukistudio.elyrabudget.sync.AccountTakeover.Result): String = buildString {
     val areas = outcome.areasCopied + outcome.areasKept
-    append(if (areas == 1) "1 Bereich" else "$areas Bereiche")
-    append(" mit ${outcome.transactions} Buchungen und ${outcome.rows - outcome.transactions} weiteren Einträgen gehen jetzt ins neue Konto.")
-    if (outcome.areasSkipped > 0) {
-        append("\n${outcome.areasSkipped} Bereich(e) gehören dem neuen Konto schon und wurden nicht kopiert.")
-    }
-    if (outcome.receiptsCopied > 0) append("\n${outcome.receiptsCopied} Beleg(e) gingen mit.")
-    if (outcome.receiptsMissing > 0) append("\n${outcome.receiptsMissing} Beleg(e) fehlten auf dem Gerät; die Buchungen kommen ohne.")
+    val others = outcome.rows - outcome.transactions
+    append(
+        Texts.s(
+            R.string.account_takeover_summary,
+            Texts.n(R.plurals.account_takeover_areas, areas),
+            Texts.n(R.plurals.account_takeover_transactions, outcome.transactions),
+            Texts.n(R.plurals.account_takeover_others, others),
+        ),
+    )
+    if (outcome.areasSkipped > 0) append("\n" + Texts.n(R.plurals.account_takeover_skipped, outcome.areasSkipped))
+    if (outcome.receiptsCopied > 0) append("\n" + Texts.n(R.plurals.account_takeover_receipts_copied, outcome.receiptsCopied))
+    if (outcome.receiptsMissing > 0) append("\n" + Texts.n(R.plurals.account_takeover_receipts_missing, outcome.receiptsMissing))
 }

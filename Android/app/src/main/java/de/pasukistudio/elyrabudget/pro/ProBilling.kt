@@ -17,6 +17,8 @@ import com.android.billingclient.api.acknowledgePurchase
 import com.android.billingclient.api.queryProductDetails
 import com.android.billingclient.api.queryPurchasesAsync
 import de.pasukistudio.elyrabudget.BuildConfig
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CompletableDeferred
@@ -264,7 +266,7 @@ class ProBilling(
             BillingClient.BillingResponseCode.OK -> {
                 val list = purchases.orEmpty()
                 if (list.any { it.purchaseState == Purchase.PurchaseState.PENDING }) {
-                    fail("Der Kauf wartet noch auf Bestätigung.")
+                    fail(Texts.s(R.string.pro_purchase_pending))
                 }
                 // Neu rechnen: Ein Kauf zählt erst, wenn er bezahlt ist.
                 refreshEntitlement()
@@ -286,7 +288,7 @@ class ProBilling(
             BillingClient.BillingResponseCode.FEATURE_NOT_SUPPORTED,
             BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE,
             -> fail(UNAVAILABLE)
-            else -> fail("Der Kauf konnte nicht abgeschlossen werden.")
+            else -> fail(Texts.s(R.string.pro_purchase_failed))
         }
     }
 
@@ -314,7 +316,7 @@ class ProBilling(
     }
 
     companion object {
-        const val UNAVAILABLE = ProOffer.DEVICE_UNAVAILABLE
+        val UNAVAILABLE: String get() = ProOffer.DEVICE_UNAVAILABLE
         private const val KEY_ENTITLED = "entitled"
         private const val KEY_DEBUG = "debug_pro"
     }
