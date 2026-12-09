@@ -49,6 +49,10 @@
   Prüffälle; lokal mit PGlite erfüllt) für die Edge Functions `link-purchase`
   und `apple-notifications` (`supabase/functions`, nicht veröffentlicht).
   Einrichtung: `pro-pruefung-einrichtung.md`.
+- Entwurf vom 09.12.2026, noch nicht ausgeführt: Währung je Bereich
+  (`bereich-waehrung.sql`, `bereich-waehrung.md`, `check-bereich-waehrung.sql`,
+  10 Prüffälle; lokal mit PGlite erfüllt). Neue Spalte `households.currency`,
+  nur der Besitzer schreibt sie, dazu `invitation_preview`.
 - Die App verbindet sich noch nicht mit diesem Projekt.
 
 ## Entscheidungen
