@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Einstellungen -->
+    <string name="account_settings">Einstellungen</string>
+    <string name="account_back">Zurück</string>
+    <string name="account_profile">Profil</string>
+    <string name="account_your_name">Dein Name</string>
+    <string name="account_account">Konto</string>
+    <string name="account_signed_in">Angemeldet</string>
+    <string name="account_not_signed_in">Nicht angemeldet</string>
+    <string name="account_appearance">Darstellung</string>
+    <string name="account_appearance_system">System</string>
+    <string name="account_appearance_light">Hell</string>
+    <string name="account_appearance_dark">Dunkel</string>
+    <string name="account_currency">Währung</string>
+    <string name="account_main_currency">Hauptwährung</string>
+    <string name="account_currency_eur">Euro (€)</string>
+    <string name="account_currency_usd">US-Dollar ($)</string>
+    <string name="account_currency_gbp">Britisches Pfund (£)</string>
+    <string name="account_currency_chf">Schweizer Franken (CHF)</string>
+    <string name="account_notifications">Benachrichtigungen</string>
+    <string name="account_accent_color">Akzentfarbe</string>
+    <string name="account_accent_footer">Eigene Farben sind Bestandteil von Elyra Budget Pro.</string>
+    <string name="account_custom_color">Eigene Farbe</string>
+    <string name="account_pro_badge">PRO</string>
+    <string name="account_apply">Übernehmen</string>
+    <string name="account_cancel">Abbrechen</string>
+    <string name="account_ok">OK</string>
+    <string name="account_help_support">Hilfe &amp; Support</string>
+    <string name="account_support_email">Support per E-Mail</string>
+    <string name="account_transfer_data">Daten übertragen</string>
+    <string name="account_transfer_data_footer">Übertrage deine Daten lokal zwischen App-Versionen. Belege werden mitgesichert.</string>
+    <string name="account_legal">Rechtliches</string>
+    <string name="account_privacy">Datenschutz</string>
+    <string name="account_terms">Nutzungsbedingungen</string>
+    <string name="account_about">Über Elyra Budget</string>
+    <string name="account_version">Version</string>
+    <string name="account_whats_new">Was ist neu</string>
+    <string name="account_project_github">Projekt auf GitHub</string>
+    <string name="account_report_bug">Fehler auf GitHub melden</string>
+
+    <!-- Konto -->
+    <string name="account_signed_out_intro">Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert, auf deinen Geräten abgeglichen, und du kannst Budgetbereiche mit anderen teilen.</string>
+    <string name="account_with_email">Mit E-Mail</string>
+    <string name="account_with_email_footer">Mit Apple angelegt? Gib dieselbe E-Mail-Adresse ein. Hast du bei Apple „E-Mail verbergen“ gewählt, gib die Relay-Adresse aus den Apple-Einstellungen ein.</string>
+    <string name="account_email_address">E-Mail-Adresse</string>
+    <string name="account_send_code">Code senden</string>
+    <string name="account_code_from_email">Code aus der E-Mail</string>
+    <string name="account_sign_in">Anmelden</string>
+    <string name="account_other_address">Andere Adresse</string>
+    <string name="account_signed_in_as">Angemeldet als</string>
+    <string name="account_sync">Abgleich</string>
+    <string name="account_sync_footer_manual">Änderungen werden nur übertragen, wenn du auf „Jetzt abgleichen“ tippst.</string>
+    <string name="account_last_synced">Zuletzt abgeglichen</string>
+    <string name="account_never">Noch nie</string>
+    <string name="account_sync_now">Jetzt abgleichen</string>
+    <string name="account_sync_automatically">Automatisch abgleichen</string>
+    <string name="account_sharing">Gemeinsam nutzen</string>
+    <string name="account_sharing_footer">Zum Einladen öffne den Budgetbereich und tippe auf „Teilen &amp; Mitglieder“.</string>
+    <string name="account_share_members_named">Teilen &amp; Mitglieder: „%1$s“</string>
+    <string name="account_join_area">Bereich beitreten</string>
+    <string name="account_areas">Bereiche</string>
+    <string name="account_new">Neu</string>
+    <string name="account_archived">archiviert</string>
+    <string name="account_sign_out">Abmelden</string>
+    <string name="account_sign_out_title">Abmelden?</string>
+    <string name="account_sign_out_message">Deine Daten bleiben auf diesem Gerät. Bis du dich wieder anmeldest, wird nichts abgeglichen.</string>
+    <string name="account_delete_account">Konto löschen</string>
+    <string name="account_delete_title">Konto wirklich löschen?</string>
+    <string name="account_delete_message">Dein Konto und deine Daten auf dem Server werden gelöscht, auch die Belege. Das lässt sich nicht rückgängig machen.</string>
+    <string name="account_delete_footer">Geteilte Bereiche gehen an ein anderes Mitglied. Die Daten auf diesem Gerät bleiben.</string>
+
+    <!-- Kontowechsel -->
+    <string name="account_switch_title">Daten auf diesem Gerät</string>
+    <string name="account_switch_message">Du hast dich mit einem anderen Konto angemeldet. %1$s\n\n„Daten übernehmen“ kopiert die Bereiche und Einträge dieses Geräts in dein neues Konto. Das bisherige Konto bleibt, wie es ist. Was dem neuen Konto schon gehört, wird nicht noch einmal kopiert.\n\n„Gerät zurücksetzen“ sichert sie zuerst in einer Datei, entfernt sie dann vom Gerät und holt stattdessen, was im neuen Konto liegt. „Abbrechen“ meldet dich wieder ab; die Daten bleiben unverändert auf dem Gerät.</string>
+    <plurals name="account_switch_unsent">
+        <item quantity="one">Auf diesem Gerät liegt %1$d Eintrag des bisherigen Kontos, der noch nicht hochgeladen war.</item>
+        <item quantity="other">Auf diesem Gerät liegen %1$d Einträge des bisherigen Kontos, die noch nicht hochgeladen waren.</item>
+    </plurals>
+    <string name="account_switch_keep">Daten übernehmen</string>
+    <string name="account_switch_reset">Zurücksetzen</string>
+    <string name="account_switch_keep_failed">Die Daten konnten nicht übernommen werden.</string>
+    <string name="account_switch_backup_failed">Die Sicherung konnte nicht geschrieben werden.</string>
+    <string name="account_switch_kept_title">Daten übernommen</string>
+    <string name="account_switch_saved_title">Sicherung gespeichert</string>
+    <string name="account_switch_saved_message">Die Daten dieses Geräts sind gesichert. Lege die Datei jetzt über „Sicherung ablegen“ an einem Ort ab, an den du später herankommst (Dateien, Drive, E-Mail). Sie hat das Format von „Backup exportieren“. Die App behält nur die letzten %1$d Sicherungen und entfernt sie mit der App.</string>
+    <string name="account_switch_save_backup">Sicherung ablegen</string>
+    <string name="account_switch_done">Fertig</string>
+    <string name="account_switch_failed_title">Das hat nicht geklappt</string>
+    <string name="account_switch_failed_message">%1$s\nEs wurde nichts entfernt, die Frage bleibt offen.</string>
+
+    <!-- Ergebnis der Übernahme -->
+    <string name="account_takeover_summary">%1$s mit %2$s und %3$s gehen jetzt ins neue Konto.</string>
+    <plurals name="account_takeover_areas">
+        <item quantity="one">%1$d Bereich</item>
+        <item quantity="other">%1$d Bereiche</item>
+    </plurals>
+    <plurals name="account_takeover_transactions">
+        <item quantity="one">%1$d Buchung</item>
+        <item quantity="other">%1$d Buchungen</item>
+    </plurals>
+    <plurals name="account_takeover_others">
+        <item quantity="one">%1$d weiteren Eintrag</item>
+        <item quantity="other">%1$d weiteren Einträgen</item>
+    </plurals>
+    <plurals name="account_takeover_skipped">
+        <item quantity="one">%1$d Bereich gehört dem neuen Konto schon und wurde nicht kopiert.</item>
+        <item quantity="other">%1$d Bereiche gehören dem neuen Konto schon und wurden nicht kopiert.</item>
+    </plurals>
+    <plurals name="account_takeover_receipts_copied">
+        <item quantity="one">%1$d Beleg ging mit.</item>
+        <item quantity="other">%1$d Belege gingen mit.</item>
+    </plurals>
+    <plurals name="account_takeover_receipts_missing">
+        <item quantity="one">%1$d Beleg fehlte auf dem Gerät; die Buchung kommt ohne.</item>
+        <item quantity="other">%1$d Belege fehlten auf dem Gerät; die Buchungen kommen ohne.</item>
+    </plurals>
+
+    <!-- Teilen -->
+    <string name="sharing_title">Teilen &amp; Mitglieder</string>
+    <string name="sharing_done">Fertig</string>
+    <string name="sharing_sign_in_to_share">Melde dich unter „Konto“ an, um Bereiche zu teilen.</string>
+    <string name="sharing_just_for_you">Nur für dich</string>
+    <string name="sharing_personal_footer">„Persönlich“ lässt sich nicht teilen. Zum gemeinsamen Nutzen lege einen eigenen Bereich an.</string>
+    <string name="sharing_members">Mitglieder</string>
+    <string name="sharing_send_invitation">Einladung verschicken</string>
+    <string name="sharing_revoke_code">Code zurückziehen</string>
+    <string name="sharing_code_footer">Der Code gilt sieben Tage und für eine Person. Zurückziehen macht alle noch nicht benutzten Codes dieses Bereichs ungültig.</string>
+    <string name="sharing_invite_explanation">Wer mit deinem Code beitritt, sieht alles in „%1$s“ – Buchungen, Notizen und Belege – und kann es ändern. Alle im Bereich sehen deinen Namen aus den Einstellungen.</string>
+    <string name="sharing_creating">Wird erstellt …</string>
+    <string name="sharing_create_code">Einladungscode erstellen</string>
+    <string name="sharing_feature">Haushalt teilen</string>
+    <string name="sharing_leave_area">Bereich verlassen</string>
+    <string name="sharing_leave_footer">Der Bereich verschwindet von diesem Gerät. Die anderen behalten alles.</string>
+    <string name="sharing_remove_title">Aus dem Bereich entfernen?</string>
+    <string name="sharing_remove_message">%1$s bekommt keine Änderungen mehr. Was schon auf dem anderen Gerät liegt, bleibt dort.</string>
+    <string name="sharing_remove">Entfernen</string>
+    <string name="sharing_hand_over_title">Bereich übergeben?</string>
+    <string name="sharing_hand_over_message">%1$s verwaltet „%2$s“ dann und kann einladen, Mitglieder entfernen und den Bereich für alle löschen. Du bleibst Mitglied und kannst ihn verlassen. Zurück bekommst du die Verwaltung nur, wenn sie dir übergeben wird.</string>
+    <string name="sharing_hand_over">Übergeben</string>
+    <string name="sharing_hand_over_area">Bereich übergeben</string>
+    <string name="sharing_leave_title">Bereich verlassen?</string>
+    <string name="sharing_leave_message">„%1$s“ wird von diesem Gerät entfernt. Zurück kommst du nur mit einem neuen Einladungscode.</string>
+    <string name="sharing_leave">Verlassen</string>
+    <string name="sharing_manages_area">Verwaltet den Bereich</string>
+    <string name="sharing_member_since">Dabei seit %1$s</string>
+    <string name="sharing_manage_member">%1$s verwalten</string>
+    <string name="sharing_join_title">Bereich beitreten</string>
+    <string name="sharing_sign_in_to_join">Melde dich unter „Konto“ an, um einem Bereich beizutreten.</string>
+    <string name="sharing_invitation_code">Einladungscode</string>
+    <string name="sharing_joining">Tritt bei …</string>
+    <string name="sharing_join">Beitreten</string>
+    <string name="sharing_join_footer">Den Code bekommst du von der Person, die den Bereich verwaltet. Alle im Bereich sehen deinen Namen aus den Einstellungen.</string>
+
+    <!-- Bereich entfernen, angehaltene Löschungen, verlorene Bereiche -->
+    <string name="sharing_removal_personal">„Persönlich“ bleibt immer erhalten und lässt sich weder archivieren noch löschen.</string>
+    <string name="sharing_checking_account">Konto wird geprüft</string>
+    <string name="sharing_removal_member">Diesen Bereich verwaltet jemand anderes. Du kannst ihn unter „Teilen &amp; Mitglieder“ verlassen.</string>
+    <string name="sharing_deleting">Wird gelöscht …</string>
+    <string name="sharing_removal_title">%1$s?</string>
+    <string name="sharing_removal_message">%1$s\n\nEine Sicherung kannst du vorher in den Einstellungen mit „Backup exportieren“ erstellen.</string>
+    <plurals name="sharing_held_missing">
+        <item quantity="one">In „%2$s“ fehlt %1$d Eintrag, der im Konto noch da ist. Der Abgleich dieses Bereichs wartet auf dich.</item>
+        <item quantity="other">In „%2$s“ fehlen %1$d Einträge, die im Konto noch da sind. Der Abgleich dieses Bereichs wartet auf dich.</item>
+    </plurals>
+    <string name="sharing_held_restore">Aus dem Konto wiederherstellen</string>
+    <string name="sharing_held_delete">Auch im Konto löschen</string>
+    <string name="sharing_held_footer">„Wiederherstellen“ holt die fehlenden Einträge zurück auf dieses Gerät. Wähle „Auch im Konto löschen“ nur, wenn du sie selbst gelöscht hast.</string>
+    <plurals name="sharing_held_delete_title">
+        <item quantity="one">%1$d Eintrag löschen?</item>
+        <item quantity="other">%1$d Einträge löschen?</item>
+    </plurals>
+    <string name="sharing_held_delete_message">Die Einträge werden im Konto und auf allen Geräten gelöscht, die „%1$s“ nutzen. Das lässt sich nicht rückgängig machen.</string>
+    <string name="sharing_delete">Löschen</string>
+    <string name="sharing_lost_title">„%1$s“ ist nicht mehr in deinem Konto.</string>
+    <string name="sharing_lost_keep">Auf diesem Gerät behalten</string>
+    <string name="sharing_lost_delete">Vom Gerät löschen</string>
+    <string name="sharing_lost_footer">Du wurdest entfernt, oder der Bereich wurde im Konto gelöscht. Behaltene Bereiche werden nicht mehr abgeglichen.</string>
+    <string name="sharing_lost_delete_title">„%1$s“ löschen?</string>
+    <string name="sharing_lost_delete_message">Entfernt werden von diesem Gerät: %1$s. Das lässt sich nicht rückgängig machen.</string>
+
+    <!-- Pro -->
+    <string name="pro_discover">Pro entdecken</string>
+    <string name="pro_unlocked">Pro ist freigeschaltet</string>
+    <string name="pro_discover_detail">Mehr Kontrolle, tiefere Einblicke und eigene Gestaltung.</string>
+    <string name="pro_unlocked_detail">Alle verfügbaren Pro-Funktionen sind aktiv.</string>
+    <string name="pro_more_features">Mehr Funktionen</string>
+    <string name="pro_development">Entwicklung</string>
+    <string name="pro_for_testing">Pro zum Testen</string>
+    <string name="pro_teaser_button">Mit Pro ansehen</string>
+    <string name="pro_close">Schließen</string>
+    <string name="pro_hero_title">Mehr Überblick. Mehr Ruhe.</string>
+    <string name="pro_hero_feature">Enthalten in Elyra Budget Pro: %1$s</string>
+    <string name="pro_whats_included">Das ist enthalten</string>
+    <string name="pro_column_free">Frei</string>
+    <string name="pro_column_pro">Pro</string>
+    <string name="pro_benefit_basics">Buchungen, Budgets, Fixkosten, Sparziele</string>
+    <string name="pro_benefit_backup">Datensicherung und deine Geräte</string>
+    <string name="pro_benefit_accept_invitation">Einladung in einen Haushalt annehmen</string>
+    <string name="pro_benefit_share">Haushalt teilen</string>
+    <string name="pro_benefit_share_detail">Eine Person zahlt, Eingeladene nichts</string>
+    <string name="pro_benefit_statistics">Statistiken und Monatsberichte</string>
+    <string name="pro_benefit_forecasts">Sparprognosen und Hinweise dazu</string>
+    <string name="pro_benefit_csv">CSV-Import, CSV- und PDF-Export</string>
+    <string name="pro_benefit_receipts">Belege an Buchungen</string>
+    <string name="pro_benefit_recurring">Wiederkehrende Buchungen erkennen</string>
+    <string name="pro_benefit_colors">Eigene Farben</string>
+    <string name="pro_included_free">frei enthalten</string>
+    <string name="pro_not_free">nicht frei</string>
+    <string name="pro_included_pro">in Pro enthalten</string>
+    <string name="pro_choose_plan">Wähle dein Pro-Modell</string>
+    <string name="pro_unavailable">Nicht verfügbar</string>
+    <string name="pro_already_unlocked">Pro ist bereits freigeschaltet</string>
+    <plurals name="pro_trial_button">
+        <item quantity="one">%1$d Tag kostenlos testen</item>
+        <item quantity="other">%1$d Tage kostenlos testen</item>
+    </plurals>
+    <string name="pro_buy">Pro kaufen – %1$s</string>
+    <string name="pro_loading_offer">Pro-Angebot wird geladen …</string>
+    <string name="pro_try_again">Erneut versuchen</string>
+    <string name="pro_restore_purchases">Käufe wiederherstellen</string>
+    <plurals name="pro_trial_note">
+        <item quantity="one">%1$d Tag kostenlos, danach %2$s. Während der Testphase jederzeit kündbar.</item>
+        <item quantity="other">%1$d Tage kostenlos, danach %2$s. Während der Testphase jederzeit kündbar.</item>
+    </plurals>
+    <string name="pro_manage_later">Du kannst Pro später jederzeit in den Abo-Einstellungen von Google Play verwalten.</string>
+    <string name="pro_lifetime_note">Für immer ist ein einmaliger Kauf ohne automatische Verlängerung.</string>
+    <string name="pro_subscription_note">Das ausgewählte Abo verlängert sich automatisch, sofern es nicht rechtzeitig vor Ablauf gekündigt wird. Verwaltung und Kündigung erfolgen in Google Play unter „Zahlungen und Abos“.</string>
+    <string name="pro_restore_title">Käufe wiederherstellen</string>
+    <string name="pro_purchase_failed_title">Kauf nicht möglich</string>
+
+    <!-- Modelle -->
+    <string name="pro_plan_monthly">Monatlich</string>
+    <string name="pro_plan_monthly_detail">Flexibel monatlich kündbar</string>
+    <string name="pro_plan_yearly">Jährlich</string>
+    <string name="pro_plan_yearly_detail">Beste Wahl – günstiger als monatlich</string>
+    <string name="pro_plan_lifetime">Für immer</string>
+    <string name="pro_plan_lifetime_detail">Einmal zahlen, dauerhaft nutzen</string>
+
+    <!-- Meldungen des Kaufs -->
+    <string name="pro_offer_unavailable">Das Pro-Angebot ist derzeit nicht verfügbar. Bitte versuche es später erneut.</string>
+    <string name="pro_device_unavailable">Käufe sind auf diesem Gerät nicht verfügbar</string>
+    <string name="pro_restore_failed">Die Käufe konnten nicht abgerufen werden. Bitte versuche es später erneut.</string>
+    <string name="pro_restore_unlocked">Pro ist freigeschaltet.</string>
+    <string name="pro_restore_error">Deine Käufe konnten nicht wiederhergestellt werden. %1$s</string>
+    <string name="pro_restore_none">Zu deinem Google-Konto wurde kein Kauf von Elyra Budget Pro gefunden.</string>
+    <string name="pro_purchase_pending">Der Kauf wartet noch auf Bestätigung.</string>
+    <string name="pro_purchase_failed">Der Kauf konnte nicht abgeschlossen werden.</string>
+</resources>

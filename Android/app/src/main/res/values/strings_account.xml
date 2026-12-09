@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings page -->
+    <string name="account_settings">Settings</string>
+    <string name="account_back">Back</string>
+    <string name="account_profile">Profile</string>
+    <string name="account_your_name">Your Name</string>
+    <string name="account_account">Account</string>
+    <string name="account_signed_in">Signed In</string>
+    <string name="account_not_signed_in">Not signed in</string>
+    <string name="account_appearance">Appearance</string>
+    <string name="account_appearance_system">System</string>
+    <string name="account_appearance_light">Light</string>
+    <string name="account_appearance_dark">Dark</string>
+    <string name="account_currency">Currency</string>
+    <string name="account_main_currency">Main Currency</string>
+    <string name="account_currency_eur">Euro (€)</string>
+    <string name="account_currency_usd">US Dollar ($)</string>
+    <string name="account_currency_gbp">British Pound (£)</string>
+    <string name="account_currency_chf">Swiss Franc (CHF)</string>
+    <string name="account_notifications">Notifications</string>
+    <string name="account_accent_color">Accent Color</string>
+    <string name="account_accent_footer">Custom colors are part of Elyra Budget Pro.</string>
+    <string name="account_custom_color">Custom Color</string>
+    <string name="account_pro_badge">PRO</string>
+    <string name="account_apply">Apply</string>
+    <string name="account_cancel">Cancel</string>
+    <string name="account_ok">OK</string>
+    <string name="account_help_support">Help &amp; Support</string>
+    <string name="account_support_email">Email Support</string>
+    <string name="account_transfer_data">Transfer Data</string>
+    <string name="account_transfer_data_footer">Move your data locally between app versions. Receipts are included in the backup.</string>
+    <string name="account_legal">Legal</string>
+    <string name="account_privacy">Privacy Policy</string>
+    <string name="account_terms">Terms of Use</string>
+    <string name="account_about">About Elyra Budget</string>
+    <string name="account_version">Version</string>
+    <string name="account_whats_new">What’s New</string>
+    <string name="account_project_github">Project on GitHub</string>
+    <string name="account_report_bug">Report a Bug on GitHub</string>
+
+    <!-- Account page -->
+    <string name="account_signed_out_intro">Your data is only on this device. With an account, it’s backed up, synced across your devices, and you can share areas with others.</string>
+    <string name="account_with_email">With Email</string>
+    <string name="account_with_email_footer">Created with Apple? Enter the same email address. If you chose “Hide My Email” with Apple, enter the relay address from your Apple settings.</string>
+    <string name="account_email_address">Email Address</string>
+    <string name="account_send_code">Send Code</string>
+    <string name="account_code_from_email">Code from the Email</string>
+    <string name="account_sign_in">Sign In</string>
+    <string name="account_other_address">Different Address</string>
+    <string name="account_signed_in_as">Signed In As</string>
+    <string name="account_sync">Sync</string>
+    <string name="account_sync_footer_manual">Changes are only sent when you tap “Sync Now”.</string>
+    <string name="account_last_synced">Last Synced</string>
+    <string name="account_never">Never</string>
+    <string name="account_sync_now">Sync Now</string>
+    <string name="account_sync_automatically">Sync Automatically</string>
+    <string name="account_sharing">Sharing</string>
+    <string name="account_sharing_footer">To invite someone, open the area and tap “Share &amp; Members”.</string>
+    <string name="account_share_members_named">Share &amp; Members: “%1$s”</string>
+    <string name="account_join_area">Join Area</string>
+    <string name="account_areas">Areas</string>
+    <string name="account_new">New</string>
+    <string name="account_archived">archived</string>
+    <string name="account_sign_out">Sign Out</string>
+    <string name="account_sign_out_title">Sign out?</string>
+    <string name="account_sign_out_message">Your data stays on this device. Nothing is synced until you sign in again.</string>
+    <string name="account_delete_account">Delete Account</string>
+    <string name="account_delete_title">Really delete account?</string>
+    <string name="account_delete_message">Your account and your data on the server will be deleted, including receipts. This can’t be undone.</string>
+    <string name="account_delete_footer">Shared areas are passed to another member. The data on this device stays.</string>
+
+    <!-- Account switch -->
+    <string name="account_switch_title">Data on This Device</string>
+    <string name="account_switch_message">You signed in with a different account. %1$s\n\n“Keep Data” copies this device’s areas and entries into your new account. The previous account stays as it is. Anything the new account already owns isn’t copied again.\n\n“Reset Device” saves them to a file first, then removes them from the device and loads what’s in the new account instead. “Cancel” signs you out again; the data stays unchanged on the device.</string>
+    <plurals name="account_switch_unsent">
+        <item quantity="one">There is %1$d entry from the previous account on this device that hadn’t been uploaded yet.</item>
+        <item quantity="other">There are %1$d entries from the previous account on this device that hadn’t been uploaded yet.</item>
+    </plurals>
+    <string name="account_switch_keep">Keep Data</string>
+    <string name="account_switch_reset">Reset</string>
+    <string name="account_switch_keep_failed">The data couldn’t be kept.</string>
+    <string name="account_switch_backup_failed">The backup couldn’t be written.</string>
+    <string name="account_switch_kept_title">Data Kept</string>
+    <string name="account_switch_saved_title">Backup Saved</string>
+    <string name="account_switch_saved_message">This device’s data is backed up. Use “Save Backup” now to put the file somewhere you can reach later (Files, Drive, email). It has the format of “Export Backup”. The app only keeps the last %1$d backups and removes them along with the app.</string>
+    <string name="account_switch_save_backup">Save Backup</string>
+    <string name="account_switch_done">Done</string>
+    <string name="account_switch_failed_title">Something Went Wrong</string>
+    <string name="account_switch_failed_message">%1$s\nNothing was removed, the question stays open.</string>
+
+    <!-- Result of keeping the data -->
+    <string name="account_takeover_summary">%1$s with %2$s and %3$s now go to the new account.</string>
+    <plurals name="account_takeover_areas">
+        <item quantity="one">%1$d area</item>
+        <item quantity="other">%1$d areas</item>
+    </plurals>
+    <plurals name="account_takeover_transactions">
+        <item quantity="one">%1$d transaction</item>
+        <item quantity="other">%1$d transactions</item>
+    </plurals>
+    <plurals name="account_takeover_others">
+        <item quantity="one">%1$d other entry</item>
+        <item quantity="other">%1$d other entries</item>
+    </plurals>
+    <plurals name="account_takeover_skipped">
+        <item quantity="one">%1$d area already belongs to the new account and wasn’t copied.</item>
+        <item quantity="other">%1$d areas already belong to the new account and weren’t copied.</item>
+    </plurals>
+    <plurals name="account_takeover_receipts_copied">
+        <item quantity="one">%1$d receipt came along.</item>
+        <item quantity="other">%1$d receipts came along.</item>
+    </plurals>
+    <plurals name="account_takeover_receipts_missing">
+        <item quantity="one">%1$d receipt was missing on the device; the transaction comes without it.</item>
+        <item quantity="other">%1$d receipts were missing on the device; the transactions come without them.</item>
+    </plurals>
+
+    <!-- Sharing -->
+    <string name="sharing_title">Share &amp; Members</string>
+    <string name="sharing_done">Done</string>
+    <string name="sharing_sign_in_to_share">Sign in under “Account” to share areas.</string>
+    <string name="sharing_just_for_you">Just for You</string>
+    <string name="sharing_personal_footer">“Personal” can’t be shared. To share, create an area of your own.</string>
+    <string name="sharing_members">Members</string>
+    <string name="sharing_send_invitation">Send Invitation</string>
+    <string name="sharing_revoke_code">Revoke Code</string>
+    <string name="sharing_code_footer">The code is valid for seven days and for one person. Revoking it invalidates all unused codes for this area.</string>
+    <string name="sharing_invite_explanation">Anyone who joins with your code sees everything in “%1$s” – transactions, notes, and receipts – and can change it. Everyone in the area sees your name from Settings.</string>
+    <string name="sharing_creating">Creating…</string>
+    <string name="sharing_create_code">Create Invitation Code</string>
+    <string name="sharing_feature">Share an area</string>
+    <string name="sharing_leave_area">Leave Area</string>
+    <string name="sharing_leave_footer">The area will disappear from this device. Everyone else keeps everything.</string>
+    <string name="sharing_remove_title">Remove from Area?</string>
+    <string name="sharing_remove_message">%1$s will no longer receive changes. What’s already on their device stays there.</string>
+    <string name="sharing_remove">Remove</string>
+    <string name="sharing_hand_over_title">Hand Over Area?</string>
+    <string name="sharing_hand_over_message">%1$s will then manage “%2$s” and can invite people, remove members, and delete the area for everyone. You stay a member and can leave it. You only get management back if it’s handed over to you.</string>
+    <string name="sharing_hand_over">Hand Over</string>
+    <string name="sharing_hand_over_area">Hand Over Area</string>
+    <string name="sharing_leave_title">Leave Area?</string>
+    <string name="sharing_leave_message">“%1$s” will be removed from this device. You can only get back in with a new invitation code.</string>
+    <string name="sharing_leave">Leave</string>
+    <string name="sharing_manages_area">Manages the area</string>
+    <string name="sharing_member_since">Member since %1$s</string>
+    <string name="sharing_manage_member">Manage %1$s</string>
+    <string name="sharing_join_title">Join Area</string>
+    <string name="sharing_sign_in_to_join">Sign in under “Account” to join an area.</string>
+    <string name="sharing_invitation_code">Invitation Code</string>
+    <string name="sharing_joining">Joining…</string>
+    <string name="sharing_join">Join</string>
+    <string name="sharing_join_footer">You get the code from the person who manages the area. Everyone in the area sees your name from Settings.</string>
+
+    <!-- Remove, held deletions, lost areas -->
+    <string name="sharing_removal_personal">“Personal” always stays and can be neither archived nor deleted.</string>
+    <string name="sharing_checking_account">Checking Account</string>
+    <string name="sharing_removal_member">Someone else manages this area. You can leave it under “Share &amp; Members”.</string>
+    <string name="sharing_deleting">Deleting…</string>
+    <string name="sharing_removal_title">%1$s?</string>
+    <string name="sharing_removal_message">%1$s\n\nYou can create a backup first in Settings with “Export Backup”.</string>
+    <plurals name="sharing_held_missing">
+        <item quantity="one">“%2$s” is missing %1$d entry that is still in the account. Syncing this area is waiting for you.</item>
+        <item quantity="other">“%2$s” is missing %1$d entries that are still in the account. Syncing this area is waiting for you.</item>
+    </plurals>
+    <string name="sharing_held_restore">Restore from Account</string>
+    <string name="sharing_held_delete">Also Delete from Account</string>
+    <string name="sharing_held_footer">“Restore” brings the missing entries back to this device. Choose “Also Delete from Account” only if you deleted them yourself.</string>
+    <plurals name="sharing_held_delete_title">
+        <item quantity="one">Delete %1$d entry?</item>
+        <item quantity="other">Delete %1$d entries?</item>
+    </plurals>
+    <string name="sharing_held_delete_message">The entries will be deleted from the account and from all devices that use “%1$s”. This can’t be undone.</string>
+    <string name="sharing_delete">Delete</string>
+    <string name="sharing_lost_title">“%1$s” is no longer in your account.</string>
+    <string name="sharing_lost_keep">Keep on This Device</string>
+    <string name="sharing_lost_delete">Delete from Device</string>
+    <string name="sharing_lost_footer">You were removed, or the area was deleted from the account. Kept areas are no longer synced.</string>
+    <string name="sharing_lost_delete_title">Delete “%1$s”?</string>
+    <string name="sharing_lost_delete_message">Removed from this device: %1$s. This can’t be undone.</string>
+
+    <!-- Pro -->
+    <string name="pro_discover">Discover Pro</string>
+    <string name="pro_unlocked">Pro Is Unlocked</string>
+    <string name="pro_discover_detail">More control, deeper insights, and your own look.</string>
+    <string name="pro_unlocked_detail">All available Pro features are active.</string>
+    <string name="pro_more_features">More features</string>
+    <string name="pro_development">Development</string>
+    <string name="pro_for_testing">Pro for Testing</string>
+    <string name="pro_teaser_button">View with Pro</string>
+    <string name="pro_close">Close</string>
+    <string name="pro_hero_title">More clarity. More peace of mind.</string>
+    <string name="pro_hero_feature">Included in Elyra Budget Pro: %1$s</string>
+    <string name="pro_whats_included">What’s Included</string>
+    <string name="pro_column_free">Free</string>
+    <string name="pro_column_pro">Pro</string>
+    <string name="pro_benefit_basics">Transactions, budgets, fixed costs, savings goals</string>
+    <string name="pro_benefit_backup">Backup and your devices</string>
+    <string name="pro_benefit_accept_invitation">Accept an invitation to an area</string>
+    <string name="pro_benefit_share">Share an area</string>
+    <string name="pro_benefit_share_detail">One person pays, invitees pay nothing</string>
+    <string name="pro_benefit_statistics">Statistics and Monthly Reports</string>
+    <string name="pro_benefit_forecasts">Savings forecasts and related alerts</string>
+    <string name="pro_benefit_csv">CSV import, CSV and PDF export</string>
+    <string name="pro_benefit_receipts">Receipts on Transactions</string>
+    <string name="pro_benefit_recurring">Detect recurring transactions</string>
+    <string name="pro_benefit_colors">Custom Colors</string>
+    <string name="pro_included_free">Included for free</string>
+    <string name="pro_not_free">Not free</string>
+    <string name="pro_included_pro">Included in Pro</string>
+    <string name="pro_choose_plan">Choose Your Pro Plan</string>
+    <string name="pro_unavailable">Unavailable</string>
+    <string name="pro_already_unlocked">Pro is already unlocked</string>
+    <plurals name="pro_trial_button">
+        <item quantity="one">Try Free for %1$d Day</item>
+        <item quantity="other">Try Free for %1$d Days</item>
+    </plurals>
+    <string name="pro_buy">Buy Pro – %1$s</string>
+    <string name="pro_loading_offer">Loading Pro offer…</string>
+    <string name="pro_try_again">Try Again</string>
+    <string name="pro_restore_purchases">Restore Purchases</string>
+    <plurals name="pro_trial_note">
+        <item quantity="one">%1$d day free, then %2$s. Cancel anytime during the trial.</item>
+        <item quantity="other">%1$d days free, then %2$s. Cancel anytime during the trial.</item>
+    </plurals>
+    <string name="pro_manage_later">You can manage Pro anytime later in the subscription settings of Google Play.</string>
+    <string name="pro_lifetime_note">Lifetime is a one-time purchase with no automatic renewal.</string>
+    <string name="pro_subscription_note">The selected subscription renews automatically unless it is canceled in time before it ends. You can manage and cancel it in Google Play under “Payments &amp; subscriptions”.</string>
+    <string name="pro_restore_title">Restore Purchases</string>
+    <string name="pro_purchase_failed_title">Purchase Not Possible</string>
+
+    <!-- Plans -->
+    <string name="pro_plan_monthly">Monthly</string>
+    <string name="pro_plan_monthly_detail">Cancel anytime, billed monthly</string>
+    <string name="pro_plan_yearly">Yearly</string>
+    <string name="pro_plan_yearly_detail">Best value – cheaper than monthly</string>
+    <string name="pro_plan_lifetime">Lifetime</string>
+    <string name="pro_plan_lifetime_detail">Pay once, use forever</string>
+
+    <!-- Messages of the purchase flow -->
+    <string name="pro_offer_unavailable">The Pro offer isn’t available right now. Please try again later.</string>
+    <string name="pro_device_unavailable">Purchases aren’t available on this device</string>
+    <string name="pro_restore_failed">The purchases couldn’t be retrieved. Please try again later.</string>
+    <string name="pro_restore_unlocked">Pro is unlocked.</string>
+    <string name="pro_restore_error">Your purchases couldn’t be restored. %1$s</string>
+    <string name="pro_restore_none">No purchase of Elyra Budget Pro was found for your Google Account.</string>
+    <string name="pro_purchase_pending">The purchase is still waiting for approval.</string>
+    <string name="pro_purchase_failed">The purchase couldn’t be completed.</string>
+</resources>
