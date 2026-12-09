@@ -6,6 +6,13 @@ struct InstallmentForm: Equatable {
         case rate = "Rate"
         case count = "Anzahl"
         var id: Self { self }
+
+        var title: String {
+            switch self {
+            case .rate: String(localized: "Rate")
+            case .count: String(localized: "Anzahl")
+            }
+        }
     }
 
     /// More rates than this is a typing mistake.
@@ -48,12 +55,12 @@ struct InstallmentForm: Equatable {
     /// Why this cannot be saved, or `nil`. Empty fields are not named here.
     var problem: String? {
         guard let total, let rate else { return nil }
-        if total <= 0 { return "Der Gesamtbetrag muss über null liegen." }
-        if rate <= 0 { return "Die Rate muss über null liegen." }
-        if rate > total { return "Die Rate ist höher als der Gesamtbetrag." }
-        if paidBeforeAmount >= total { return "Damit wäre schon alles bezahlt." }
+        if total <= 0 { return String(localized: "Der Gesamtbetrag muss über null liegen.") }
+        if rate <= 0 { return String(localized: "Die Rate muss über null liegen.") }
+        if rate > total { return String(localized: "Die Rate ist höher als der Gesamtbetrag.") }
+        if paidBeforeAmount >= total { return String(localized: "Damit wäre schon alles bezahlt.") }
         if (total - paidBeforeAmount) / rate > Decimal(Self.maximumRates) {
-            return "Das wären mehr als \(Self.maximumRates) Raten."
+            return String(localized: "Das wären mehr als \(Self.maximumRates) Raten.")
         }
         return nil
     }

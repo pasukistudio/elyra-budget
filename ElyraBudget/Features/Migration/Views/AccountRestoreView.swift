@@ -19,7 +19,7 @@ struct AccountRestoreGate<Content: View>: View {
 struct AccountRestoreView: View {
     /// The note behind this page survives a deleted account, so the text must
     /// not promise that there is data to get.
-    static let intro = "Du hast Elyra Budget schon früher genutzt. Liegen Daten in deinem Konto, melde dich an, dann holt die App sie. Sonst kannst du unten neu anfangen."
+    static let intro = String(localized: "Du hast Elyra Budget schon früher genutzt. Liegen Daten in deinem Konto, melde dich an, dann holt die App sie. Sonst kannst du unten neu anfangen.")
 
     @Environment(\.modelContext) private var modelContext
     @AppStorage(SwitchMemory.restorePendingKey) private var pending = false
@@ -37,8 +37,8 @@ struct AccountRestoreView: View {
 
                 if account.isSignedIn {
                     Section {
-                        LabeledContent("Angemeldet als", value: account.email ?? "Apple-Konto")
-                        Button(isLoading ? "Wird geholt …" : "Daten holen") {
+                        LabeledContent("Angemeldet als", value: account.email ?? String(localized: "Apple-Konto"))
+                        Button(isLoading ? String(localized: "Wird geholt …") : String(localized: "Daten holen")) {
                             Task { await restore() }
                         }
                         Button("Anderes Konto") {
@@ -101,7 +101,7 @@ struct AccountRestoreView: View {
             }
             switch outcome {
             case .restored: break
-            case .empty: messages = ["In diesem Konto liegen keine Daten. Du kannst unten neu anfangen."]
+            case .empty: messages = [String(localized: "In diesem Konto liegen keine Daten. Du kannst unten neu anfangen.")]
             case .failed(let problems): messages = problems
             }
         } catch {

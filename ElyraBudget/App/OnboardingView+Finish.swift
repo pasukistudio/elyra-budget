@@ -39,18 +39,18 @@ extension OnboardingView {
 
         if includeExampleTransaction {
             let supermarketBudget = availableBudgets.first {
-                $0.name.localizedCaseInsensitiveCompare("Lebensmittel") == .orderedSame
+                $0.name.localizedCaseInsensitiveCompare(String(localized: "Lebensmittel")) == .orderedSame
             }
             let existingExample = (targetGroup.transactions ?? []).contains {
-                $0.title.localizedCaseInsensitiveCompare("Supermarkt") == .orderedSame
+                $0.title.localizedCaseInsensitiveCompare(String(localized: "Supermarkt")) == .orderedSame
             }
             if !existingExample {
                 modelContext.insert(
                     Transaction(
-                        title: "Supermarkt",
+                        title: String(localized: "Supermarkt"),
                         amount: 48.60,
                         date: .now,
-                        note: "Beispielbuchung zum Ausprobieren",
+                        note: String(localized: "Beispielbuchung zum Ausprobieren"),
                         budget: supermarketBudget,
                         group: targetGroup
                     )
@@ -100,7 +100,7 @@ extension OnboardingView {
             modelContext.rollback()
             saveErrorMessage = UserFacingError.message(
                 for: error,
-                fallback: "Die Daten konnten nicht gespeichert werden. Bitte versuche es noch einmal."
+                fallback: String(localized: "Die Daten konnten nicht gespeichert werden. Bitte versuche es noch einmal.")
             )
         }
     }

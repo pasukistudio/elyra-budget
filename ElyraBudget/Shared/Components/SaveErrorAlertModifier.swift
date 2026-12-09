@@ -15,7 +15,11 @@ struct SaveErrorAlertModifier: ViewModifier {
                 message = nil
             }
         } message: {
-            Text(message ?? "Die Änderung konnte nicht gespeichert werden.")
+            if let message {
+                Text(message)
+            } else {
+                Text("Die Änderung konnte nicht gespeichert werden.")
+            }
         }
     }
 }

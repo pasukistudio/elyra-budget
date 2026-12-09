@@ -61,7 +61,7 @@ struct SignInSections: View {
                 .disabled(code.isEmpty)
             }
 
-            Button(codeSent ? "Code erneut senden" : "Code senden") {
+            Button(codeSent ? String(localized: "Code erneut senden") : String(localized: "Code senden")) {
                 Task { codeSent = await account.sendCode(to: cleanedEmail) }
             }
             .disabled(!cleanedEmail.contains("@"))

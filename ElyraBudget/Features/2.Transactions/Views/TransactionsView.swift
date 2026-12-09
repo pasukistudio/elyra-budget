@@ -204,7 +204,7 @@ struct TransactionsView: View {
         }
         .saveErrorAlert(message: $saveErrorMessage)
         .sheet(isPresented: $showingProUpgrade) {
-            ProUpgradeView(feature: "CSV- und PDF-Export")
+            ProUpgradeView(feature: String(localized: "CSV- und PDF-Export"))
         }
         .sheet(item: $exportFile) { file in
             NavigationStack {
@@ -241,7 +241,7 @@ struct TransactionsView: View {
         )) {
             Button("OK") { exportErrorMessage = nil }
         } message: {
-            Text(exportErrorMessage ?? "Die Datei konnte nicht erstellt werden.")
+            Text(exportErrorMessage ?? String(localized: "Die Datei konnte nicht erstellt werden."))
         }
         .fileImporter(
             isPresented: $showingImporter,
@@ -268,7 +268,7 @@ struct TransactionsView: View {
         )) {
             Button("OK") { importErrorMessage = nil }
         } message: {
-            Text(importErrorMessage ?? "Die Datei konnte nicht importiert werden.")
+            Text(importErrorMessage ?? String(localized: "Die Datei konnte nicht importiert werden."))
         }
     }
 }

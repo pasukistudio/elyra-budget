@@ -10,10 +10,10 @@ enum AppCurrency: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .eur: "Euro (€)"
-        case .usd: "US-Dollar ($)"
-        case .gbp: "Britisches Pfund (£)"
-        case .chf: "Schweizer Franken (CHF)"
+        case .eur: String(localized: "Euro (€)")
+        case .usd: String(localized: "US-Dollar ($)")
+        case .gbp: String(localized: "Britisches Pfund (£)")
+        case .chf: String(localized: "Schweizer Franken (CHF)")
         }
     }
 

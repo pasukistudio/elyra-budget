@@ -8,22 +8,22 @@ enum SavingsGoalType: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .goal: "Sparziel"
-        case .reserve: "Freie Rücklage"
+        case .goal: String(localized: "Sparziel")
+        case .reserve: String(localized: "Freie Rücklage")
         }
     }
 
     var creationTitle: String {
         switch self {
-        case .goal: "Sparziel"
-        case .reserve: "Rücklage"
+        case .goal: String(localized: "Sparziel")
+        case .reserve: String(localized: "Rücklage")
         }
     }
 
     var editTitle: String {
         switch self {
-        case .goal: "Sparziel"
-        case .reserve: "Rücklage"
+        case .goal: String(localized: "Sparziel")
+        case .reserve: String(localized: "Rücklage")
         }
     }
 }

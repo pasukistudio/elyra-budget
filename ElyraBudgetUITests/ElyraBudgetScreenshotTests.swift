@@ -8,7 +8,7 @@ final class ElyraBudgetScreenshotTests: XCTestCase {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["ELYRA_SCREENSHOTS"] == "1")
         continueAfterFailure = true
 
-        let app = XCUIApplication()
+        let app = XCUIApplication.germanApp()
         app.launchArguments += [
             "-ui-testing-skip-onboarding",
             "-elyraBudget.demoData", "YES",

@@ -19,22 +19,12 @@ struct CSVImportPreviewView: View {
         NavigationStack {
             List {
                 Section {
-                    Group {
-                        if importCount == 1 {
-                            Text("1 Buchung wird importiert. Bestehende Buchungen bleiben unverändert.")
-                        } else {
-                            Text("\(importCount) Buchungen werden importiert. Bestehende Buchungen bleiben unverändert.")
-                        }
-                    }
+                    Text("\(importCount) Buchungen werden importiert. Bestehende Buchungen bleiben unverändert.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     if !duplicateIDs.isEmpty {
                         Toggle(isOn: $skipDuplicates) {
-                            if duplicateIDs.count == 1 {
-                                Text("1 mögliche Doppelbuchung überspringen")
-                            } else {
-                                Text("\(duplicateIDs.count) mögliche Doppelbuchungen überspringen")
-                            }
+                            Text("\(duplicateIDs.count) mögliche Doppelbuchungen überspringen")
                         }
                         Text("Gleicher Tag, gleicher Titel und gleicher Betrag wie eine vorhandene Buchung.")
                             .font(.footnote)
@@ -42,11 +32,7 @@ struct CSVImportPreviewView: View {
                     }
                     if skippedCount > 0 {
                         Label {
-                            if skippedCount == 1 {
-                                Text("1 Zeile wurde übersprungen, weil Datum, Titel oder Betrag nicht erkannt wurden.")
-                            } else {
-                                Text("\(skippedCount) Zeilen wurden übersprungen, weil Datum, Titel oder Betrag nicht erkannt wurden.")
-                            }
+                            Text("\(skippedCount) Zeilen wurden übersprungen, weil Datum, Titel oder Betrag nicht erkannt wurden.")
                         } icon: {
                             Image(systemName: "exclamationmark.triangle")
                         }

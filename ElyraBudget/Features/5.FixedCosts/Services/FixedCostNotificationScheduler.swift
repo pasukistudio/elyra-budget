@@ -90,10 +90,10 @@ enum FixedCostNotificationScheduler {
                 }
 
                 let content = UNMutableNotificationContent()
-                content.title = "Fixkosten fällig"
+                content.title = String(localized: "Fixkosten fällig")
                 content.body = fixedCost.title.isEmpty
-                    ? "Eine manuelle Fixkostenbuchung ist heute fällig."
-                    : "\(fixedCost.title) ist heute fällig."
+                    ? String(localized: "Eine manuelle Fixkostenbuchung ist heute fällig.")
+                    : String(localized: "\(fixedCost.title) ist heute fällig.")
                 content.sound = .default
                 content.threadIdentifier = "fixed-costs"
                 content.categoryIdentifier = "fixed-costs"

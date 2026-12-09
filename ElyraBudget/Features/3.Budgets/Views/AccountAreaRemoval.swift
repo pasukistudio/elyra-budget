@@ -13,16 +13,23 @@ extension BudgetGroup {
 
 /// Counts with the right singular, for texts that list what an area holds.
 enum ContentsCount {
+    /// Kept for callers that still pass their own words.
     static func noun(_ count: Int, _ one: String, _ many: String) -> String {
         "\(count) \(count == 1 ? one : many)"
     }
 
+    static func transactions(_ count: Int) -> String { String(localized: "\(count) Buchungen") }
+    static func budgets(_ count: Int) -> String { String(localized: "\(count) Budgets") }
+    static func fixedCosts(_ count: Int) -> String { String(localized: "\(count) Fixkosten") }
+    static func savingsGoals(_ count: Int) -> String { String(localized: "\(count) Sparziele") }
+    static func contributions(_ count: Int) -> String { String(localized: "\(count) Beiträge") }
+
     static func summary(transactions: Int, budgets: Int, fixedCosts: Int, savingsGoals: Int) -> String {
         [
-            noun(transactions, "Buchung", "Buchungen"),
-            noun(budgets, "Budget", "Budgets"),
-            "\(fixedCosts) Fixkosten",
-            noun(savingsGoals, "Sparziel", "Sparziele")
+            Self.transactions(transactions),
+            Self.budgets(budgets),
+            Self.fixedCosts(fixedCosts),
+            Self.savingsGoals(savingsGoals)
         ].joined(separator: ", ")
     }
 }
@@ -35,29 +42,27 @@ struct AccountRemovalText: Equatable {
 
     /// Nil where there is nothing to remove from here.
     init?(status: AccountAreaStatus, name: String, contents: String) {
-        let lost = "Das lässt sich nicht rückgängig machen."
         switch status {
         case .checking, .member:
             return nil
         case .owner(let others):
-            button = "Bereich überall löschen"
-            confirm = "Überall löschen"
-            let shared = others == 0
-                ? ""
-                : " Die anderen Mitglieder (\(others)) verlieren den Zugang; was schon auf ihren Geräten liegt, bleibt dort."
-            message = "„\(name)“ wird aus deinem Konto und von diesem Gerät gelöscht, samt Belegen: \(contents).\(shared) \(lost)"
+            button = String(localized: "Bereich überall löschen")
+            confirm = String(localized: "Überall löschen")
+            message = others == 0
+                ? String(localized: "„\(name)“ wird aus deinem Konto und von diesem Gerät gelöscht, samt Belegen: \(contents). Das lässt sich nicht rückgängig machen.")
+                : String(localized: "„\(name)“ wird aus deinem Konto und von diesem Gerät gelöscht, samt Belegen: \(contents). Die anderen Mitglieder (\(others)) verlieren den Zugang; was schon auf ihren Geräten liegt, bleibt dort. Das lässt sich nicht rückgängig machen.")
         case .notInAccount:
-            button = "Bereich löschen"
-            confirm = "Löschen"
-            message = "„\(name)“ ist nicht in deinem Konto. Von diesem Gerät werden endgültig gelöscht: \(contents). \(lost)"
+            button = String(localized: "Bereich löschen")
+            confirm = String(localized: "Löschen")
+            message = String(localized: "„\(name)“ ist nicht in deinem Konto. Von diesem Gerät werden endgültig gelöscht: \(contents). Das lässt sich nicht rückgängig machen.")
         case .signedOut:
-            button = "Bereich löschen"
-            confirm = "Löschen"
-            message = "Von diesem Gerät werden endgültig gelöscht: \(contents). \(lost)"
+            button = String(localized: "Bereich löschen")
+            confirm = String(localized: "Löschen")
+            message = String(localized: "Von diesem Gerät werden endgültig gelöscht: \(contents). Das lässt sich nicht rückgängig machen.")
         case .unknown:
-            button = "Von diesem Gerät löschen"
-            confirm = "Löschen"
-            message = "Ob „\(name)“ in deinem Konto liegt, lässt sich gerade nicht prüfen. Von diesem Gerät werden gelöscht: \(contents). Was nicht abgeglichen wurde, ist dann verloren. Im Konto ändert sich nichts."
+            button = String(localized: "Von diesem Gerät löschen")
+            confirm = String(localized: "Löschen")
+            message = String(localized: "Ob „\(name)“ in deinem Konto liegt, lässt sich gerade nicht prüfen. Von diesem Gerät werden gelöscht: \(contents). Was nicht abgeglichen wurde, ist dann verloren. Im Konto ändert sich nichts.")
         }
     }
 }
@@ -91,7 +96,7 @@ struct AccountAreaRemovalRows: View {
             Button(role: .destructive) {
                 confirming = true
             } label: {
-                Label(isDeleting ? "Wird gelöscht …" : text.button, systemImage: "trash")
+                Label(isDeleting ? String(localized: "Wird gelöscht …") : text.button, systemImage: "trash")
             }
             .disabled(isLast || isDeleting)
             .interactiveDismissDisabled(isDeleting)

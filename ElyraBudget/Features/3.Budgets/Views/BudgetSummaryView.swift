@@ -109,7 +109,7 @@ struct BudgetSummaryView: View {
         }
     }
 
-    private func value(title: String, amount: Decimal, alignment: HorizontalAlignment, color: Color, prominent: Bool = false) -> some View {
+    private func value(title: LocalizedStringKey, amount: Decimal, alignment: HorizontalAlignment, color: Color, prominent: Bool = false) -> some View {
         VStack(alignment: alignment, spacing: 3) {
             Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             Text(amount, format: .currency(code: currencyCode))

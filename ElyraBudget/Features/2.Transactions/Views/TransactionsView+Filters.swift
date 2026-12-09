@@ -68,7 +68,7 @@ extension TransactionsView {
                         dayFilterEnabled = false
                     } label: {
                         filterRow(
-                            title: "Alle Tage",
+                            title: String(localized: "Alle Tage"),
                             systemImage: "calendar",
                             isSelected: !dayFilterEnabled
                         )
@@ -94,7 +94,7 @@ extension TransactionsView {
                         selectedBudgetFilter = .all
                     } label: {
                         filterRow(
-                            title: "Alle Budgets",
+                            title: String(localized: "Alle Budgets"),
                             systemImage: "square.grid.2x2",
                             isSelected: selectedBudgetFilter == .all
                         )
@@ -104,7 +104,7 @@ extension TransactionsView {
                         selectedBudgetFilter = .withoutBudget
                     } label: {
                         filterRow(
-                            title: "Ohne Budget",
+                            title: String(localized: "Ohne Budget"),
                             systemImage: "tray",
                             isSelected: selectedBudgetFilter == .withoutBudget
                         )
@@ -128,7 +128,7 @@ extension TransactionsView {
                         selectedTransactionType = nil
                     } label: {
                         filterRow(
-                            title: "Alle Arten",
+                            title: String(localized: "Alle Arten"),
                             systemImage: "arrow.up.arrow.down",
                             isSelected: selectedTransactionType == nil
                         )

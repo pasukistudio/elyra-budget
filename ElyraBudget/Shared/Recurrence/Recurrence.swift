@@ -13,12 +13,23 @@ enum RecurrenceFrequency: String, CaseIterable, Codable, Identifiable {
 
     var title: String {
         switch self {
-        case .daily: "Täglich"
-        case .weekly: "Wöchentlich"
-        case .monthly: "Monatlich"
-        case .quarterly: "Vierteljährlich"
-        case .halfYearly: "Halbjährlich"
-        case .yearly: "Jährlich"
+        case .daily: String(localized: "Täglich")
+        case .weekly: String(localized: "Wöchentlich")
+        case .monthly: String(localized: "Monatlich")
+        case .quarterly: String(localized: "Vierteljährlich")
+        case .halfYearly: String(localized: "Halbjährlich")
+        case .yearly: String(localized: "Jährlich")
+        }
+    }
+
+    var automaticTitle: String {
+        switch self {
+        case .daily: String(localized: "Automatisch täglich")
+        case .weekly: String(localized: "Automatisch wöchentlich")
+        case .monthly: String(localized: "Automatisch monatlich")
+        case .quarterly: String(localized: "Automatisch vierteljährlich")
+        case .halfYearly: String(localized: "Automatisch halbjährlich")
+        case .yearly: String(localized: "Automatisch jährlich")
         }
     }
 
@@ -45,10 +56,10 @@ enum RecurrenceSchedule: String, CaseIterable, Codable, Identifiable {
 
     var title: String {
         switch self {
-        case .fixedDay: "Festes Datum"
-        case .firstDayOfMonth: "Erster Tag des Monats"
-        case .middleOfMonth: "Mitte des Monats"
-        case .lastDayOfMonth: "Letzter Tag des Monats"
+        case .fixedDay: String(localized: "Festes Datum")
+        case .firstDayOfMonth: String(localized: "Erster Tag des Monats")
+        case .middleOfMonth: String(localized: "Mitte des Monats")
+        case .lastDayOfMonth: String(localized: "Letzter Tag des Monats")
         }
     }
 }

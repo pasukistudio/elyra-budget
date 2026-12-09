@@ -319,11 +319,14 @@ enum NotificationPlanning {
 
     // MARK: - Texts
 
-    /// "A", "A und B", "A, B und C".
+    /// "A", "A und B", "A, B und C" (in English "A, B, and C").
     static func listed(_ names: [String]) -> String {
         guard let last = names.last else { return "" }
         guard names.count > 1 else { return last }
-        return names.dropLast().joined(separator: ", ") + " und " + last
+        // In the language of the app, not of the region setting.
+        let formatter = ListFormatter()
+        formatter.locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "de")
+        return formatter.string(from: names) ?? last
     }
 
     /// An amount as the app shows it elsewhere, for example "12,50 €".
@@ -336,7 +339,7 @@ enum NotificationPlanning {
     }
 
     static func bookingCount(_ count: Int) -> String {
-        count == 1 ? "1 Buchung" : "\(count) Buchungen"
+        String(localized: "\(count) Buchungen")
     }
 }
 

@@ -29,7 +29,7 @@ enum FixedCostRepositoryError: LocalizedError {
     case specialPaymentTooHigh
 
     var errorDescription: String? {
-        "Die Sonderzahlung muss über null liegen und darf nicht höher sein als der offene Betrag."
+        String(localized: "Die Sonderzahlung muss über null liegen und darf nicht höher sein als der offene Betrag.")
     }
 }
 
@@ -197,7 +197,7 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
             throw FixedCostRepositoryError.specialPaymentTooHigh
         }
         let payment = Transaction(
-            title: "\(fixedCost.title) (Sonderzahlung)",
+            title: String(localized: "\(fixedCost.title) (Sonderzahlung)"),
             amount: amount,
             date: date,
             type: .expense,

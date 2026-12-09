@@ -208,7 +208,7 @@ struct ArchivedBudgetsView: View {
     private func restoreBudget(
         _ budget: Budget
     ) {
-        perform("Budget konnte nicht wiederhergestellt werden") {
+        perform(String(localized: "Budget konnte nicht wiederhergestellt werden")) {
             try repository.restore(budget, sortOrder: nextSortOrder)
         }
     }
@@ -230,7 +230,7 @@ struct ArchivedBudgetsView: View {
     private func deleteBudget(
         _ budget: Budget
     ) {
-        perform("Budget konnte nicht gelöscht werden") {
+        perform(String(localized: "Budget konnte nicht gelöscht werden")) {
             try repository.delete(budget, remaining: [])
         }
         budgetToDelete = nil

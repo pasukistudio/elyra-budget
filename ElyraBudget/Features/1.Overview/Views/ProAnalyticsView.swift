@@ -43,7 +43,7 @@ struct ProAnalyticsView: View {
                     ProTeaser(
                         title: "Dein Monat in Zahlen",
                         message: "Wohin dein Geld geht, was übrig bleibt und wie sich Budgets entwickeln.",
-                        feature: "Statistiken und Monatsberichte"
+                        feature: String(localized: "Statistiken und Monatsberichte")
                     ) {
                         analyticsContent
                     }
@@ -81,9 +81,15 @@ struct ProAnalyticsView: View {
             )) {
                 Button("OK") { errorMessage = nil }
             } message: {
-                Text(errorMessage ?? "Der Bericht konnte nicht erstellt werden.")
+                Text(errorMessage ?? String(localized: "Der Bericht konnte nicht erstellt werden."))
             }
         }
+    }
+
+    private var footnoteText: String {
+        let base = String(localized: "Ausgaben wie in der Übersicht: nach Abzug von Rückerstattungen und Anteilen aus Sparzielen, Fixkosten nur, wo das Budget sie anrechnet.")
+        guard roundedUp.hasRoundedUp else { return base }
+        return base + " " + String(localized: "Aufgerundet: Summe der Rundungsdifferenzen deiner Buchungen, nicht der Stand der Rücklage.")
     }
 
     private var analyticsContent: some View {
@@ -110,7 +116,7 @@ struct ProAnalyticsView: View {
                     }
                 }
 
-                Text("Ausgaben wie in der Übersicht: nach Abzug von Rückerstattungen und Anteilen aus Sparzielen, Fixkosten nur, wo das Budget sie anrechnet.\(roundedUp.hasRoundedUp ? " Aufgerundet: Summe der Rundungsdifferenzen deiner Buchungen, nicht der Stand der Rücklage." : "")")
+                Text(footnoteText)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
 
@@ -233,7 +239,7 @@ struct RoundUpSavings: Equatable {
 }
 
 private struct AnalyticsMetric: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: Decimal
     let color: Color
     let currencyCode: String?

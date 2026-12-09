@@ -12,11 +12,11 @@ extension ElyraBudgetTests {
         components.day = 7
         components.hour = 12
         let date = Calendar(identifier: .gregorian).date(from: components)!
-        #expect(TransactionExportService.exportDate(date) == "07.03.2026")
+        #expect(TransactionExportService.exportDate(date, dialect: .german) == "07.03.2026")
     }
 
     @Test func exportAmountIsFormattedWithCurrency() {
-        let text = TransactionExportService.formatAmount(Decimal(string: "1234.5")!, currencyCode: "EUR")
+        let text = TransactionExportService.formatAmount(Decimal(string: "1234.5")!, currencyCode: "EUR", locale: Locale(identifier: "de_DE"))
         #expect(text.contains("1.234,50"))
         #expect(text.contains("€"))
     }
@@ -55,7 +55,7 @@ extension ElyraBudgetTests {
         let transaction = Transaction(title: "=HYPERLINK(\"x\")", amount: -5, note: "@a")
         container.mainContext.insert(transaction)
         let csv = TransactionExportService.csv(
-            transactions: [transaction], calendar: .current, currencyCode: "EUR"
+            transactions: [transaction], calendar: .current, currencyCode: "EUR", dialect: .german
         )
         let line = csv.split(separator: "\n")[1]
         #expect(line.contains("'=HYPERLINK"))

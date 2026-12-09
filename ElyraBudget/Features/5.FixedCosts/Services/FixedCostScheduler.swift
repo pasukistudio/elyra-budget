@@ -174,7 +174,7 @@ enum FixedCostScheduler {
             let contribution = SavingsContribution(
                 amount: -coveredAmount,
                 date: dueDate,
-                note: "Fixkosten bezahlt: \(fixedCost.title)",
+                note: String(localized: "Fixkosten bezahlt: \(fixedCost.title)"),
                 automatic: true,
                 occurrenceDate: dueDate,
                 goal: linkedGoal

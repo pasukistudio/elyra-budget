@@ -112,7 +112,7 @@ struct BudgetCardView: View {
     private var remainingLabel: some View {
         if let remainingAmount {
             HStack(spacing: 4) {
-                Text(remainingAmount >= 0 ? "Verfügbar" : "Über Limit")
+                Text(remainingAmount >= 0 ? String(localized: "Verfügbar") : String(localized: "Über Limit"))
                 Text(abs(remainingAmount), format: .currency(code: currencyCode))
             }
             .foregroundStyle(remainingAmount >= 0 ? Color.secondary : Color.red)
@@ -124,7 +124,7 @@ struct BudgetCardView: View {
 
     private var progressLabel: String {
         let percentage = Int((progress * 100).rounded())
-        return "\(percentage) % verwendet"
+        return String(localized: "\(percentage) % verwendet")
     }
 
 }

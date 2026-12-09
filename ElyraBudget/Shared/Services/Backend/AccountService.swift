@@ -13,7 +13,7 @@ enum AppleRevocation: Equatable {
     /// The account is deleted anyway; the person is told how to end it.
     case failed
 
-    static let manualHint = "Dein Konto ist gelöscht. Die Anmeldung mit Apple ließ sich nicht widerrufen. Du kannst sie selbst beenden: Einstellungen > dein Name > Anmelden & Sicherheit > Mit Apple anmelden > Elyra Budget."
+    static var manualHint: String { String(localized: "Dein Konto ist gelöscht. Die Anmeldung mit Apple ließ sich nicht widerrufen. Du kannst sie selbst beenden: Einstellungen > dein Name > Anmelden & Sicherheit > Mit Apple anmelden > Elyra Budget.") }
 
     /// Throws only if the person cancels, so that nothing gets deleted then.
     static func run(
@@ -88,7 +88,7 @@ enum AccountDeletion {
 /// and a second try with the same code ends in "wrong or expired".
 struct SessionNotStored: LocalizedError {
     var errorDescription: String? {
-        "Die Anmeldung ließ sich auf diesem Gerät nicht speichern. Starte das Gerät neu und melde dich noch einmal an. Bei der Anmeldung per E-Mail brauchst du dann einen neuen Code."
+        String(localized: "Die Anmeldung ließ sich auf diesem Gerät nicht speichern. Starte das Gerät neu und melde dich noch einmal an. Bei der Anmeldung per E-Mail brauchst du dann einen neuen Code.")
     }
 
     static func check(stored: Bool) throws {
@@ -140,7 +140,7 @@ final class AccountService {
                   let data = credential.identityToken,
                   let token = String(data: data, encoding: .utf8),
                   let nonce else {
-                errorMessage = "Apple hat keine gültige Anmeldung geliefert."
+                errorMessage = String(localized: "Apple hat keine gültige Anmeldung geliefert.")
                 return
             }
             await perform {
@@ -174,7 +174,7 @@ final class AccountService {
         if done { SyncCoordinator.shared.forgetLastRun() }
     }
 
-    static let personalAreaNotShareable = "Der Bereich „Persönlich“ bleibt privat und lässt sich nicht teilen oder einladen."
+    static var personalAreaNotShareable: String { String(localized: "Der Bereich „Persönlich“ bleibt privat und lässt sich nicht teilen oder einladen.") }
 
     /// „Persönlich“ is never shared, and an archived area is not invited to.
     static func canInvite(to group: BudgetGroup) -> Bool {

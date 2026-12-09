@@ -83,7 +83,7 @@ extension ContentView {
                 )
             }
             .sheet(isPresented: $showingOverviewProUpgrade) {
-                ProUpgradeView(feature: "Statistiken und Monatsberichte")
+                ProUpgradeView(feature: String(localized: "Statistiken und Monatsberichte"))
             }
         }
         .tint(effectiveAccentColor)

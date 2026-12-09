@@ -29,7 +29,7 @@ extension ElyraBudgetTests {
         context.insert(Transaction(title: "ohne Bereich", amount: Decimal(string: "1.005")!))
         try context.save()
         result = try TransferCheck.run(context)
-        #expect(result.problems.contains("1 Buchungen ohne Bereich"))
-        #expect(result.problems.contains("1 Beträge mit mehr als zwei Nachkommastellen"))
+        #expect(result.problems.contains("1 Buchung ohne Bereich"))
+        #expect(result.problems.contains("1 Betrag mit mehr als zwei Nachkommastellen"))
     }
 }

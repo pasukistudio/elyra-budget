@@ -11,11 +11,11 @@ struct TransactionDaySectionHeader: View {
         let calendar = Calendar.current
 
         if calendar.isDateInToday(date) {
-            return "Heute"
+            return String(localized: "Heute")
         }
 
         if calendar.isDateInYesterday(date) {
-            return "Gestern"
+            return String(localized: "Gestern")
         }
 
         return date.formatted(.dateTime.weekday(.wide).day().month(.wide))

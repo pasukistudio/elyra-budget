@@ -19,7 +19,7 @@ extension ContentView {
             )
             Task {
                 await AppNotificationScheduler.scheduleAutomaticBookingFailure(
-                    message: "Eine automatische Fixkostenbuchung konnte nicht erstellt werden.",
+                    message: String(localized: "Eine automatische Fixkostenbuchung konnte nicht erstellt werden."),
                     enabled: notificationPlanKey.bookingFailures
                 )
             }
@@ -107,7 +107,7 @@ extension ContentView {
             )
             Task {
                 await AppNotificationScheduler.scheduleAutomaticBookingFailure(
-                    message: "Eine automatische Sparbuchung konnte nicht erstellt werden.",
+                    message: String(localized: "Eine automatische Sparbuchung konnte nicht erstellt werden."),
                     enabled: notificationPlanKey.bookingFailures
                 )
             }

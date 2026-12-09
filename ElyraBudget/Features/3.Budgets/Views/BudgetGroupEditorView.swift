@@ -184,7 +184,7 @@ struct BudgetGroupEditorView: View {
                     removal.perform(on: group, context: modelContext)
                 }
             }
-            .navigationTitle(group?.name ?? "Neuer Bereich")
+            .navigationTitle(group?.name ?? String(localized: "Neuer Bereich"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -256,7 +256,7 @@ struct BudgetGroupEditorView: View {
         } header: {
             Text("Budgetstatus")
         } footer: {
-            Text(verbatim: "Die Budgetkarte ist bis \(greenBudgetThreshold) % des Budgets grün, bis \(orangeBudgetThreshold) % orange und darüber rot.")
+            Text("Die Budgetkarte ist bis \(greenBudgetThreshold) % des Budgets grün, bis \(orangeBudgetThreshold) % orange und darüber rot.")
         }
     }
 
@@ -286,7 +286,7 @@ struct BudgetGroupEditorView: View {
             }
             dismiss()
         } catch {
-            saveErrorMessage = "Der Budgetbereich konnte nicht gespeichert werden."
+            saveErrorMessage = String(localized: "Der Budgetbereich konnte nicht gespeichert werden.")
         }
     }
 

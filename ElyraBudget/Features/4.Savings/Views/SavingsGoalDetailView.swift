@@ -85,13 +85,13 @@ struct SavingsGoalDetailView: View {
                         ProTeaser(
                             title: "Wann erreichst du dein Ziel?",
                             message: "Pro rechnet es aus deinen Einzahlungen aus.",
-                            feature: "Detaillierte Sparprognosen"
+                            feature: String(localized: "Detaillierte Sparprognosen")
                         ) {
                             VStack(spacing: 12) {
-                                LabeledContent("Monatlicher Sparbetrag", value: "000,00 €")
-                                LabeledContent("Benötigt bis zum Zieldatum", value: "000,00 €")
-                                LabeledContent("Voraussichtlich erreicht", value: "Monat 0000")
-                                LabeledContent("Einschätzung", value: "auf Kurs")
+                                LabeledContent("Monatlicher Sparbetrag", value: Decimal(0).formatted(.currency(code: currencyCode)))
+                                LabeledContent("Benötigt bis zum Zieldatum", value: Decimal(0).formatted(.currency(code: currencyCode)))
+                                LabeledContent("Voraussichtlich erreicht", value: String(localized: "Monat 0000"))
+                                LabeledContent("Einschätzung", value: String(localized: "auf Kurs"))
                             }
                             .frame(maxWidth: .infinity, minHeight: 180)
                         }
@@ -136,7 +136,7 @@ struct SavingsGoalDetailView: View {
                 }
             }
             .sheet(isPresented: $showingProUpgrade) {
-                ProUpgradeView(feature: "Detaillierte Sparprognosen")
+                ProUpgradeView(feature: String(localized: "Detaillierte Sparprognosen"))
             }
             .navigationTitle(goal.name)
             #if os(iOS)

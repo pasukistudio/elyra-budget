@@ -10,7 +10,7 @@ struct SettingsView: View {
     @State private var showingWhatsNew = false
     @State private var draftName = ""
     @State private var showingProUpgrade = false
-    @State private var proUpgradeFeature = "Mehr Funktionen"
+    @State private var proUpgradeFeature = String(localized: "Mehr Funktionen")
     @State private var saveErrorMessage: String?
     @State private var showingBackupExporter = false
     @State private var backupDocument: ElyraBudgetBackupDocument?
@@ -71,7 +71,7 @@ struct SettingsView: View {
                 defaultFilename: "ElyraBudget-Backup"
             ) { result in
                 if case .failure(let error) = result {
-                    saveErrorMessage = "Die Sicherung konnte nicht exportiert werden: \(error.localizedDescription)"
+                    saveErrorMessage = String(localized: "Die Sicherung konnte nicht exportiert werden: \(error.localizedDescription)")
                 }
             }
             .fileImporter(
@@ -168,7 +168,7 @@ struct SettingsView: View {
     private var appVersion: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "–"
-        return "\(version) (Build \(build))"
+        return String(localized: "\(version) (Build \(build))")
     }
 
     private var notificationsSection: some View {
@@ -192,7 +192,7 @@ struct SettingsView: View {
     }
 
     private var notificationSummary: String {
-        guard let profile = profiles.first else { return "Wird geladen …" }
+        guard let profile = profiles.first else { return String(localized: "Wird geladen …") }
 
         let enabledCount = [
             profile.budgetNotificationsEnabled,
@@ -206,7 +206,7 @@ struct SettingsView: View {
             profile.dailyDigestNotificationsEnabled
         ].filter { $0 }.count
 
-        return enabledCount == 0 ? "Aus" : "\(enabledCount) aktiv"
+        return enabledCount == 0 ? String(localized: "Aus") : String(localized: "\(enabledCount) aktiv")
     }
 
     private func requestNotificationPermissionIfNeeded(for isEnabled: Bool) {
@@ -348,7 +348,7 @@ struct SettingsView: View {
     private var proSection: some View {
         Section("Elyra Budget Pro") {
             Button {
-                proUpgradeFeature = "Mehr Funktionen"
+                proUpgradeFeature = String(localized: "Mehr Funktionen")
                 showingProUpgrade = true
             } label: {
                 HStack(spacing: 12) {
@@ -356,12 +356,12 @@ struct SettingsView: View {
                         .foregroundStyle(proAccess.hasPro ? .green : .accentColor)
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(proAccess.hasPro ? "Pro ist freigeschaltet" : "Pro entdecken")
+                        Text(proAccess.hasPro ? String(localized: "Pro ist freigeschaltet") : String(localized: "Pro entdecken"))
                             .foregroundStyle(.primary)
                         Text(
                             proAccess.hasPro
-                                ? "Alle verfügbaren Pro-Funktionen sind aktiv."
-                                : "Mehr Kontrolle, tiefere Einblicke und eigene Gestaltung."
+                                ? String(localized: "Alle verfügbaren Pro-Funktionen sind aktiv.")
+                                : String(localized: "Mehr Kontrolle, tiefere Einblicke und eigene Gestaltung.")
                         )
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -472,7 +472,7 @@ struct SettingsView: View {
             AppLogger.persistence.error(
                 "UserSettings konnten nicht gespeichert werden: \(error)"
             )
-            saveErrorMessage = "Die Einstellungen konnten nicht gespeichert werden."
+            saveErrorMessage = String(localized: "Die Einstellungen konnten nicht gespeichert werden.")
         }
     }
 
@@ -483,7 +483,7 @@ struct SettingsView: View {
             )
             showingBackupExporter = true
         } catch {
-            saveErrorMessage = "Die Sicherung konnte nicht erstellt werden: \(error.localizedDescription)"
+            saveErrorMessage = String(localized: "Die Sicherung konnte nicht erstellt werden: \(error.localizedDescription)")
         }
     }
 
@@ -497,7 +497,7 @@ struct SettingsView: View {
             pendingBackupData = try Data(contentsOf: url)
             showingImportConfirmation = true
         } catch {
-            saveErrorMessage = "Die Sicherung konnte nicht gelesen werden: \(error.localizedDescription)"
+            saveErrorMessage = String(localized: "Die Sicherung konnte nicht gelesen werden: \(error.localizedDescription)")
         }
     }
 
@@ -512,7 +512,7 @@ struct SettingsView: View {
         } catch {
             saveErrorMessage = UserFacingError.message(
                 for: error,
-                fallback: "Die Sicherung konnte nicht eingelesen werden."
+                fallback: String(localized: "Die Sicherung konnte nicht eingelesen werden.")
             )
         }
     }
@@ -546,5 +546,5 @@ struct SettingsView: View {
 
 /// What the person is told before a backup replaces the local data.
 enum BackupImportNote {
-    static let text = "Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Dein Konto wird beim nächsten Abgleich an diesen Stand angeglichen, das kann auch Einträge im Konto ändern oder entfernen. Wiederhergestellte geteilte Bereiche müssen anschließend bewusst neu geteilt werden."
+    static let text = String(localized: "Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Dein Konto wird beim nächsten Abgleich an diesen Stand angeglichen, das kann auch Einträge im Konto ändern oder entfernen. Wiederhergestellte geteilte Bereiche müssen anschließend bewusst neu geteilt werden.")
 }

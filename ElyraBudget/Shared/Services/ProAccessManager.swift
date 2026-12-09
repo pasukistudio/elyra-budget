@@ -27,17 +27,17 @@ enum ProProductPlan: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .monthly: "Monatlich"
-        case .yearly: "Jährlich"
-        case .lifetime: "Für immer"
+        case .monthly: String(localized: "Monatlich")
+        case .yearly: String(localized: "Jährlich")
+        case .lifetime: String(localized: "Für immer")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .monthly: "Flexibel monatlich kündbar"
-        case .yearly: "Beste Wahl – günstiger als monatlich"
-        case .lifetime: "Einmal zahlen, dauerhaft nutzen"
+        case .monthly: String(localized: "Flexibel monatlich kündbar")
+        case .yearly: String(localized: "Beste Wahl – günstiger als monatlich")
+        case .lifetime: String(localized: "Einmal zahlen, dauerhaft nutzen")
         }
     }
 }
@@ -161,16 +161,16 @@ final class ProAccessManager {
         return .failed(loadError ?? unavailableMessage)
     }
 
-    nonisolated static let unavailableMessage = "Das Pro-Angebot ist derzeit nicht verfügbar. Bitte versuche es später erneut."
+    nonisolated static var unavailableMessage: String { String(localized: "Das Pro-Angebot ist derzeit nicht verfügbar. Bitte versuche es später erneut.") }
 
     nonisolated static func restoreMessage(hasPro: Bool, failure: String?) -> String {
         if hasPro {
-            return "Pro ist freigeschaltet."
+            return String(localized: "Pro ist freigeschaltet.")
         }
         if let failure {
-            return "Deine Käufe konnten nicht wiederhergestellt werden. \(failure)"
+            return String(localized: "Deine Käufe konnten nicht wiederhergestellt werden. \(failure)")
         }
-        return "Zu deinem Apple-Account wurde kein Kauf von Elyra Budget Pro gefunden."
+        return String(localized: "Zu deinem Apple-Account wurde kein Kauf von Elyra Budget Pro gefunden.")
     }
 
     @MainActor
@@ -331,7 +331,7 @@ final class ProAccessManager {
     func purchase(plan: ProProductPlan? = nil) async {
         let plan = plan ?? selectedPlan
         guard let product = products[plan.productID] else {
-            purchaseError = "Das Pro-Angebot ist derzeit nicht verfügbar."
+            purchaseError = String(localized: "Das Pro-Angebot ist derzeit nicht verfügbar.")
             return
         }
 
@@ -350,9 +350,9 @@ final class ProAccessManager {
                 record("Kauf: abgebrochen")
             case .pending:
                 record("Kauf: wartet auf Bestätigung")
-                purchaseError = "Der Kauf wartet noch auf Bestätigung."
+                purchaseError = String(localized: "Der Kauf wartet noch auf Bestätigung.")
             @unknown default:
-                purchaseError = "Der Kauf konnte nicht abgeschlossen werden."
+                purchaseError = String(localized: "Der Kauf konnte nicht abgeschlossen werden.")
             }
         } catch {
             record("Kauf fehlgeschlagen: \(String(reflecting: error))")

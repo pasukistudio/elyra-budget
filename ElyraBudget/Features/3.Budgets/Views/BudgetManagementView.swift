@@ -423,7 +423,7 @@ struct BudgetManagementView: View {
         animationTransaction.disablesAnimations = true
 
         withTransaction(animationTransaction) {
-            perform("Budget-Reihenfolge konnte nicht gespeichert werden") {
+            perform(String(localized: "Budget-Reihenfolge konnte nicht gespeichert werden")) {
                 try repository.reorder(reorderedBudgets)
             }
 
@@ -504,7 +504,7 @@ struct BudgetManagementView: View {
         let remainingBudgets = budgets.filter {
             $0.persistentModelID != budget.persistentModelID
         }
-        perform("Budget konnte nicht archiviert werden") {
+        perform(String(localized: "Budget konnte nicht archiviert werden")) {
             try repository.archive(budget, remaining: remainingBudgets)
         }
     }
@@ -517,7 +517,7 @@ struct BudgetManagementView: View {
         let remainingBudgets = budgets.filter {
             $0.persistentModelID != budget.persistentModelID
         }
-        perform("Budget konnte nicht gelöscht werden") {
+        perform(String(localized: "Budget konnte nicht gelöscht werden")) {
             try repository.delete(budget, remaining: remainingBudgets)
         }
         budgetToDelete = nil

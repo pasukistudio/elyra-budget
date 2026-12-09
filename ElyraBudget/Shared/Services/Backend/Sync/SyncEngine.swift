@@ -156,17 +156,17 @@ enum SyncError: Error, LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .tooManyDeletions(let household, let count):
-            return "Abgleich von „\(household)“ angehalten: \(count) Einträge würden auf einmal gelöscht."
+            return String(localized: "Abgleich von „\(household)“ angehalten: \(count) Einträge würden auf einmal gelöscht.")
         case .receiptRefused:
-            return "Der Beleg wurde nicht angenommen."
+            return String(localized: "Der Beleg wurde nicht angenommen.")
         case .receiptsNotRemoved:
-            return "Die Belege konnten nicht entfernt werden."
+            return String(localized: "Die Belege konnten nicht entfernt werden.")
         case .tableMissing:
-            return "Der Server kennt diese Daten noch nicht."
+            return String(localized: "Der Server kennt diese Daten noch nicht.")
         case .accessRefused(let message):
             return message
         case .householdBelongsToSomeoneElse:
-            return "Dieser Bereich wurde schon von jemand anderem angelegt. Lass dir einen Einladungscode geben und tritt bei."
+            return String(localized: "Dieser Bereich wurde schon von jemand anderem angelegt. Lass dir einen Einladungscode geben und tritt bei.")
         }
     }
 }
@@ -269,7 +269,7 @@ struct SyncEngine {
             }
             if !isLocal && state.households[key] != nil { continue }
             if state.households[key] != nil && !remote.contains(id) {
-                let name = try mapping.groups().first { $0.id == id }?.name ?? "Unbekannt"
+                let name = try mapping.groups().first { $0.id == id }?.name ?? String(localized: "Unbekannt")
                 report.lostAreas.append(SyncLostArea(id: id, name: name))
                 continue
             }
@@ -295,8 +295,8 @@ struct SyncEngine {
                     report.pausedAreas[id] = status
                 } else {
                     // One failing area must not keep the others from syncing.
-                    let name = (try? mapping.groups().first { $0.id == id }?.name) ?? "Unbekannt"
-                    report.problems.append("„\(name)“: \(ServerMessage.german(error))")
+                    let name = (try? mapping.groups().first { $0.id == id }?.name) ?? String(localized: "Unbekannt")
+                    report.problems.append(String(localized: "„\(name)“: \(ServerMessage.german(error))"))
                 }
             }
             // Nothing arrived: the memory still has to know the area, also
@@ -311,14 +311,14 @@ struct SyncEngine {
         } catch let error as CancellationError {
             throw error
         } catch {
-            report.problems.append("Reihenfolge der Bereiche: \(ServerMessage.german(error))")
+            report.problems.append(String(localized: "Reihenfolge der Bereiche: \(ServerMessage.german(error))"))
         }
         do {
             try await syncSettings(state: &state)
         } catch let error as CancellationError {
             throw error
         } catch {
-            report.problems.append("Einstellungen: \(ServerMessage.german(error))")
+            report.problems.append(String(localized: "Einstellungen: \(ServerMessage.german(error))"))
         }
         return report
     }

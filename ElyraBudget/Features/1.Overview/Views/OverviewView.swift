@@ -106,7 +106,7 @@ struct OverviewView: View {
             ProAnalyticsView(selectedDate: selectedDate, selectedGroup: selectedGroup)
         }
         .sheet(isPresented: $showingProUpgrade) {
-            ProUpgradeView(feature: "Statistiken und Monatsberichte")
+            ProUpgradeView(feature: String(localized: "Statistiken und Monatsberichte"))
         }
         .sheet(item: $editingTransaction) { transaction in
             TransactionEditorView(transaction: transaction)

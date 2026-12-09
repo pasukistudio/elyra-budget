@@ -4,7 +4,7 @@ import SwiftUI
 /// Texts around sharing an area through the account.
 enum AccountSharingText {
     static func invitation(area: String, code: String) -> String {
-        "Ich lade dich in Elyra Budget zum Bereich „\(area)“ ein. Öffne in der App die Budgetbereiche, tippe auf „Bereich beitreten“ und gib diesen Code ein: \(code) (sieben Tage gültig)."
+        String(localized: "Ich lade dich in Elyra Budget zum Bereich „\(area)“ ein. Öffne in der App die Budgetbereiche, tippe auf „Bereich beitreten“ und gib diesen Code ein: \(code) (sieben Tage gültig).")
     }
 
     /// In a pause a member's latest changes cannot be sent before leaving.
@@ -17,14 +17,14 @@ enum AccountSharingText {
     /// The database answers in English and with its own terms.
     static func problem(_ message: String) -> String {
         if message.contains("row-level security") {
-            return "Einladen kann nur, wer den Bereich verwaltet."
+            return String(localized: "Einladen kann nur, wer den Bereich verwaltet.")
         }
         // The database functions of this version are not set up yet.
         if message.contains("Could not find the function") {
-            return "Das kann der Server noch nicht."
+            return String(localized: "Das kann der Server noch nicht.")
         }
         if message.contains("invitation invalid or expired") {
-            return "Der Code stimmt nicht oder ist abgelaufen. Lass dir einen neuen geben."
+            return String(localized: "Der Code stimmt nicht oder ist abgelaufen. Lass dir einen neuen geben.")
         }
         return ServerMessage.german(message)
     }
@@ -122,7 +122,7 @@ struct AccountSharingView: View {
                 Text(AccountSharingText.leaving(group.name, status: sharing.statuses[group.id]))
             }
             .sheet(isPresented: $showingUpgrade) {
-                ProUpgradeView(feature: "Geteilte Budgetbereiche")
+                ProUpgradeView(feature: String(localized: "Geteilte Budgetbereiche"))
             }
             .task { await account.observeSession() }
             .task(id: account.isSignedIn) { await load() }
@@ -188,7 +188,7 @@ struct AccountSharingView: View {
         } else {
             Section {
                 Text("Wer mit deinem Code beitritt, sieht alles in „\(group.name)“ – Buchungen, Notizen und Belege – und kann es ändern. Alle im Bereich sehen deinen Namen aus den Einstellungen.")
-                Button(account.isWorking ? "Wird erstellt …" : "Einladungscode erstellen") {
+                Button(account.isWorking ? String(localized: "Wird erstellt …") : String(localized: "Einladungscode erstellen")) {
                     // Inviting needs Pro; joining and leaving are free.
                     guard proAccess.hasPro else {
                         showingUpgrade = true
@@ -290,7 +290,7 @@ struct AccountJoinView: View {
                             #endif
                             .submitLabel(.join)
                             .onSubmit { if HouseholdInvitation.normalize(code).count == 12 { join() } }
-                        Button(account.isWorking ? "Tritt bei …" : "Beitreten", action: join)
+                        Button(account.isWorking ? String(localized: "Tritt bei …") : String(localized: "Beitreten"), action: join)
                             .disabled(HouseholdInvitation.normalize(code).count != 12)
                     } footer: {
                         Text("Den Code bekommst du von der Person, die den Bereich verwaltet. Alle im Bereich sehen deinen Namen aus den Einstellungen.")

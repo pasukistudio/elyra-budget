@@ -16,6 +16,36 @@ enum TransactionExportFormat {
     }
 }
 
+/// Layout of the CSV file. It follows the app language so the file opens
+/// correctly in the spreadsheet program that matches it: German uses a
+/// semicolon, a decimal comma and day.month.year; every other language uses a
+/// comma, a decimal point and ISO dates. The import reads both.
+nonisolated struct CSVDialect: Equatable {
+    let separator: Character
+    let decimalSeparator: String
+    let dateFormat: String
+    let dateLocale: String
+    let isGerman: Bool
+
+    static let german = CSVDialect(
+        separator: ";", decimalSeparator: ",", dateFormat: "dd.MM.yyyy", dateLocale: "de_DE", isGerman: true
+    )
+    static let english = CSVDialect(
+        separator: ",", decimalSeparator: ".", dateFormat: "yyyy-MM-dd", dateLocale: "en_US_POSIX", isGerman: false
+    )
+
+    static var current: CSVDialect {
+        Locale.current.language.languageCode?.identifier == "de" ? .german : .english
+    }
+
+    /// Column titles. The import accepts the German and the English ones.
+    var header: [String] {
+        isGerman
+            ? ["Datum", "Titel", "Typ", "Betrag", "Währung", "Budget", "Bereich", "Notiz"]
+            : ["Date", "Title", "Type", "Amount", "Currency", "Budget", "Area", "Note"]
+    }
+}
+
 enum TransactionExportService {
     static func write(
         transactions: [Transaction],
@@ -81,24 +111,25 @@ enum TransactionExportService {
     static func csv(
         transactions: [Transaction],
         calendar: Calendar,
-        currencyCode: String
+        currencyCode: String,
+        dialect: CSVDialect = .current
     ) -> String {
-        var rows = ["Datum;Titel;Typ;Betrag;Währung;Budget;Bereich;Notiz"]
+        var rows = [dialect.header.joined(separator: String(dialect.separator))]
         rows += transactions
             .sorted { $0.date < $1.date }
             .map { transaction in
                 [
-                    exportDate(transaction.date),
+                    exportDate(transaction.date, dialect: dialect),
                     protectFromFormulaInjection(transaction.title),
                     protectFromFormulaInjection(transaction.type.title),
-                    exportAmount(transaction.amount),
+                    exportAmount(transaction.amount, dialect: dialect),
                     currencyCode,
                     protectFromFormulaInjection(transaction.budget?.name ?? ""),
                     protectFromFormulaInjection(transaction.effectiveGroup?.name ?? ""),
                     protectFromFormulaInjection(transaction.note)
                 ]
-                .map(escapeCSV)
-                .joined(separator: ";")
+                .map { escapeCSV($0, separator: dialect.separator) }
+                .joined(separator: String(dialect.separator))
             }
         return rows.joined(separator: "\n") + "\n"
     }
@@ -137,11 +168,13 @@ enum TransactionExportService {
             y = 800
         }
 
-        draw("Elyra Budget – Buchungen", bold: true, size: 20)
+        draw(String(localized: "Elyra Budget – Buchungen"), bold: true, size: 20)
         draw(monthTitle, size: 10)
 
         let (income, expenses) = reportTotals(of: transactions)
-        draw("Einnahmen: \(formatAmount(income, currencyCode: currencyCode))    Ausgaben: \(formatAmount(expenses, currencyCode: currencyCode))", bold: true)
+        let incomeText = formatAmount(income, currencyCode: currencyCode)
+        let expensesText = formatAmount(expenses, currencyCode: currencyCode)
+        draw(String(localized: "Einnahmen: \(incomeText)    Ausgaben: \(expensesText)"), bold: true)
 
         for transaction in transactions.sorted(by: { $0.date < $1.date }) {
             if y < 42 {
@@ -175,29 +208,34 @@ enum TransactionExportService {
         return (income, expenses)
     }
 
-    /// Fest deutsches Datumsformat, unabhängig von der Geräteregion.
-    nonisolated static func exportDate(_ date: Date) -> String {
+    /// Festes Datumsformat je Dateiaufbau (Deutsch: 07.03.2026, sonst 2026-03-07),
+    /// unabhängig von der Geräteregion.
+    nonisolated static func exportDate(_ date: Date, dialect: CSVDialect = .current) -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
-        formatter.dateFormat = "dd.MM.yyyy"
+        formatter.locale = Locale(identifier: dialect.dateLocale)
+        formatter.dateFormat = dialect.dateFormat
         return formatter.string(from: date)
     }
 
     /// Betrag für die CSV-Datei mit Dezimalkomma und ohne Tausenderpunkt,
     /// z. B. "1234,50". Deutsches Excel liest ihn so als Zahl, und der
     /// eigene Import liest ihn wieder ein.
-    nonisolated static func exportAmount(_ amount: Decimal) -> String {
+    nonisolated static func exportAmount(_ amount: Decimal, dialect: CSVDialect = .current) -> String {
         amount.formatted(
             .number
-                .locale(Locale(identifier: "de_DE"))
+                .locale(Locale(identifier: dialect.isGerman ? "de_DE" : "en_US"))
                 .grouping(.never)
                 .precision(.fractionLength(2))
         )
     }
 
     /// Betrag mit Währung, z. B. "1.234,50 €".
-    nonisolated static func formatAmount(_ amount: Decimal, currencyCode: String) -> String {
-        amount.formatted(.currency(code: currencyCode).locale(Locale(identifier: "de_DE")))
+    nonisolated static func formatAmount(
+        _ amount: Decimal,
+        currencyCode: String,
+        locale: Locale = .autoupdatingCurrent
+    ) -> String {
+        amount.formatted(.currency(code: currencyCode).locale(locale))
     }
 
     /// Textfelder, die Tabellenprogramme als Formel lesen würden, bekommen ein
@@ -207,8 +245,8 @@ enum TransactionExportService {
         return "'" + value
     }
 
-    private nonisolated static func escapeCSV(_ value: String) -> String {
-        guard value.contains(";") || value.contains("\"") || value.contains("\n") else {
+    private nonisolated static func escapeCSV(_ value: String, separator: Character) -> String {
+        guard value.contains(separator) || value.contains("\"") || value.contains("\n") else {
             return value
         }
         return "\"\(value.replacingOccurrences(of: "\"", with: "\"\""))\""
@@ -222,9 +260,9 @@ enum ExportError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .pdfUnavailable: "PDF-Export ist auf dieser Plattform nicht verfügbar."
-        case .csvEncodingFailed: "Der CSV-Export konnte nicht kodiert werden."
-        case .fileWriteFailed: "Die Exportdatei konnte nicht erstellt werden."
+        case .pdfUnavailable: String(localized: "PDF-Export ist auf dieser Plattform nicht verfügbar.")
+        case .csvEncodingFailed: String(localized: "Der CSV-Export konnte nicht kodiert werden.")
+        case .fileWriteFailed: String(localized: "Die Exportdatei konnte nicht erstellt werden.")
         }
     }
 }

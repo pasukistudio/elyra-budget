@@ -111,7 +111,7 @@ extension OnboardingView {
                     systemImage: "cart.fill",
                     color: .orange,
                     title: "Beispielbuchung",
-                    text: "Supermarkt · \(onboardingAmount(48.60, fractionDigits: 2))"
+                    text: "\(String(localized: "Supermarkt")) · \(onboardingAmount(48.60, fractionDigits: 2))"
                 )
 
                 exampleSelectionSection(
@@ -198,7 +198,7 @@ extension OnboardingView {
     }
 
     var exampleBudgetPlaceholder: String {
-        "Zum Beispiel \(onboardingAmount(1800))"
+        String(localized: "Zum Beispiel \(onboardingAmount(1800))")
     }
 
     func exampleToggle(

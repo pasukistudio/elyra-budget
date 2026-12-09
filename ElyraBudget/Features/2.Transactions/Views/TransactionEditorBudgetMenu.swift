@@ -11,7 +11,7 @@ struct TransactionEditorBudgetMenu: View {
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                row(title: "Kein Budget", icon: nil, color: .secondary, selected: selectedBudget == nil) {
+                row(title: String(localized: "Kein Budget"), icon: nil, color: .secondary, selected: selectedBudget == nil) {
                     select(nil)
                 }
 

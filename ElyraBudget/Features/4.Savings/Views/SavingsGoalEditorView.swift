@@ -152,7 +152,7 @@ struct SavingsGoalEditorView: View {
                 )
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Sparzielname" : name)
+                    Text(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? String(localized: "Sparzielname") : name)
                         .font(.headline)
                         .lineLimit(1)
                     Text(type == .goal ? (automaticBooking ? "Automatisches Sparen" : "Manuelle Einzahlung") : (automaticBooking ? "Automatische Rücklage" : "Manuelle Rücklage"))
@@ -336,7 +336,7 @@ struct SavingsGoalEditorView: View {
                         HStack {
                             Text("Fixkosten")
                             Spacer()
-                            Text(selectedFixedCost?.title ?? "Keine Fixkosten")
+                            Text(selectedFixedCost?.title ?? String(localized: "Keine Fixkosten"))
                                 .foregroundStyle(selectedFixedCost == nil ? Color.accentColor : Color.secondary)
                                 .lineLimit(1)
                             Image(systemName: "chevron.up.chevron.down")
@@ -427,14 +427,14 @@ struct SavingsGoalEditorView: View {
         guard BudgetGroupRelationshipValidator.isValid(budget: selectedBudget, in: effectiveGroup),
               BudgetGroupRelationshipValidator.isValid(fixedCost: selectedFixedCost, in: effectiveGroup)
         else {
-            saveErrorMessage = "Die Zuordnung gehört zu einem anderen Budgetbereich."
+            saveErrorMessage = String(localized: "Die Zuordnung gehört zu einem anderen Budgetbereich.")
             return
         }
 
         if goal == nil,
            let selectedFixedCost,
            activeSavingsGoals.contains(where: { $0.fixedCost === selectedFixedCost }) {
-            saveErrorMessage = "Für diese Fixkostenposition existiert bereits ein aktives Sparziel."
+            saveErrorMessage = String(localized: "Für diese Fixkostenposition existiert bereits ein aktives Sparziel.")
             return
         }
 
@@ -469,7 +469,7 @@ struct SavingsGoalEditorView: View {
 }
 
 private struct SavingsAmountRow: View {
-    let title: String
+    let title: LocalizedStringKey
     @Binding var amount: Decimal?
     let currencySymbol: String
 
@@ -478,7 +478,7 @@ private struct SavingsAmountRow: View {
             Text(title)
             Spacer()
             TextField(
-                "0,00",
+                Decimal.zero.formatted(.number.precision(.fractionLength(2))),
                 value: $amount,
                 format: .number.precision(.fractionLength(0 ... 2))
             )

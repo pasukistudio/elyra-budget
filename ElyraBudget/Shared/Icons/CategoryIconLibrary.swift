@@ -23,7 +23,8 @@ enum CategoryIconLibrary {
                 "en": [
                     "Shopping",
                     "Cart",
-                    "Groceries"
+                    "Groceries",
+                    "Shop"
                 ]
             ]
         ),
@@ -31,28 +32,28 @@ enum CategoryIconLibrary {
             systemName: "tshirt.fill",
             keywords: [
                 "de": ["Kleidung", "Shoppen", "Mode", "T-Shirt", "Schuhe"],
-                "en": ["Clothing", "Shopping", "Fashion", "T-Shirt", "Shoes"]
+                "en": ["Clothing", "Clothes", "Shopping", "Fashion", "T-Shirt", "Shirt", "Shoes"]
             ]
         ),
         CategoryIconOption(
             systemName: "bag.fill",
             keywords: [
                 "de": ["Shopping", "Einkaufen", "Tasche", "Kaufhaus"],
-                "en": ["Shopping", "Bag", "Department Store"]
+                "en": ["Shopping", "Bag", "Purse", "Department Store", "Store", "Mall"]
             ]
         ),
         CategoryIconOption(
             systemName: "receipt.fill",
             keywords: [
                 "de": ["Rechnung", "Abrechnung", "Beleg", "Zahlung"],
-                "en": ["Receipt", "Bill", "Payment", "Invoice"]
+                "en": ["Receipt", "Bill", "Bills", "Payment", "Invoice"]
             ]
         ),
         CategoryIconOption(
             systemName: "building.columns.fill",
             keywords: [
                 "de": ["Bank", "Konto", "Gebühren", "Finanzen"],
-                "en": ["Bank", "Account", "Fees", "Finance"]
+                "en": ["Bank", "Account", "Fees", "Charges", "Finance"]
             ]
         ),
         CategoryIconOption(
@@ -420,21 +421,21 @@ enum CategoryIconLibrary {
             systemName: "music.note",
             keywords: [
                 "de": ["Musik", "Streaming", "Spotify", "Unterhaltung"],
-                "en": ["Music", "Streaming", "Entertainment"]
+                "en": ["Music", "Streaming", "Spotify", "Entertainment"]
             ]
         ),
         CategoryIconOption(
             systemName: "scissors",
             keywords: [
                 "de": ["Friseur", "Kosmetik", "Beauty", "Pflege"],
-                "en": ["Hairdresser", "Beauty", "Grooming"]
+                "en": ["Hairdresser", "Hairstylist", "Barber", "Haircut", "Salon", "Beauty", "Cosmetics", "Grooming"]
             ]
         ),
         CategoryIconOption(
             systemName: "figure.2.and.child.holdinghands",
             keywords: [
                 "de": ["Kinder", "Familie", "Kindergarten", "Betreuung"],
-                "en": ["Children", "Family", "Childcare"]
+                "en": ["Children", "Kids", "Family", "Kindergarten", "Daycare", "Childcare"]
             ]
         )
     ]

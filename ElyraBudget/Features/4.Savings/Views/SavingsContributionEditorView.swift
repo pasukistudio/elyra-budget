@@ -9,8 +9,8 @@ enum SavingsContributionKind: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .deposit: "Einzahlen"
-        case .withdrawal: "Auszahlen"
+        case .deposit: String(localized: "Einzahlen")
+        case .withdrawal: String(localized: "Auszahlen")
         }
     }
 }
@@ -76,7 +76,7 @@ struct SavingsContributionEditorView: View {
                                 }
                             }
                         } label: {
-                            Text(selectedBudget?.name ?? "Kein Budget")
+                            Text(selectedBudget?.name ?? String(localized: "Kein Budget"))
                                 .foregroundStyle(
                                     selectedBudget == nil
                                         ? AnyShapeStyle(.tint)
@@ -146,11 +146,11 @@ struct SavingsContributionEditorView: View {
         guard let amount, amount > 0 else { return }
         let signedAmount = kind == .deposit ? amount : -amount
         guard kind == .deposit || goal.savedAmount + signedAmount >= 0 else {
-            saveErrorMessage = "Die Auszahlung darf den aktuellen Sparstand nicht überschreiten."
+            saveErrorMessage = String(localized: "Die Auszahlung darf den aktuellen Sparstand nicht überschreiten.")
             return
         }
         guard BudgetGroupRelationshipValidator.isValid(budget: selectedBudget, in: effectiveGroup) else {
-            saveErrorMessage = "Die Zuordnung gehört zu einem anderen Budgetbereich."
+            saveErrorMessage = String(localized: "Die Zuordnung gehört zu einem anderen Budgetbereich.")
             return
         }
 

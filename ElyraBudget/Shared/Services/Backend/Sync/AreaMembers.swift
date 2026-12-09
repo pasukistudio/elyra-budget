@@ -10,8 +10,8 @@ struct AreaMember: Identifiable, Equatable {
     var joined: Date?
 
     var title: String {
-        let base = name.isEmpty ? "Ohne Namen" : name
-        return isMe ? "\(base) (du)" : base
+        let base = name.isEmpty ? String(localized: "Ohne Namen") : name
+        return isMe ? String(localized: "\(base) (du)") : base
     }
 }
 
@@ -22,9 +22,9 @@ enum AreaMemberError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notRemoved:
-            "Das hat nicht geklappt. Entfernen kann nur, wer den Bereich verwaltet."
+            String(localized: "Das hat nicht geklappt. Entfernen kann nur, wer den Bereich verwaltet.")
         case .notSynced:
-            "Deine Änderungen konnten noch nicht gesendet werden. Prüfe die Internetverbindung und versuche es noch einmal. Der Bereich bleibt, wie er ist."
+            String(localized: "Deine Änderungen konnten noch nicht gesendet werden. Prüfe die Internetverbindung und versuche es noch einmal. Der Bereich bleibt, wie er ist.")
         }
     }
 }

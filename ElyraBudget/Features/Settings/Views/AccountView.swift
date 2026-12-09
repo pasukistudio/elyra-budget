@@ -23,14 +23,14 @@ enum AccountPageState: Equatable {
         !(AccountState.isAccountOnly(defaults) && !defaults.bool(forKey: AccountState.completedKey))
     }
 
-    static let localOnlyHint = "Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert."
+    static let localOnlyHint = String(localized: "Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert.")
 
     /// Short line below "Konto" in the settings.
     func summary(email: String?) -> String {
         switch self {
-        case .signedOut: "Nicht angemeldet"
-        case .signedOutAgain: "Abgemeldet – kein Abgleich"
-        case .syncing: email ?? "Mit Apple angemeldet"
+        case .signedOut: String(localized: "Nicht angemeldet")
+        case .signedOutAgain: String(localized: "Abgemeldet – kein Abgleich")
+        case .syncing: email ?? String(localized: "Mit Apple angemeldet")
         }
     }
 }
@@ -88,9 +88,9 @@ struct AccountView: View {
         AccountPageState(isSignedIn: account.isSignedIn, hasSignedInBefore: AccountPageState.hasSignedInBefore())
     }
 
-    static let signedOutIntro = "Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert, auf deinen Geräten abgeglichen, und du kannst Budgetbereiche mit anderen teilen."
-    static let signedOutHint = "Du bist abgemeldet. Deine Daten bleiben auf diesem Gerät, es wird aber nichts abgeglichen."
-    static let signOutAlertText = "Deine Daten bleiben auf diesem Gerät. Bis du dich wieder anmeldest, wird nichts abgeglichen."
+    static let signedOutIntro = String(localized: "Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert, auf deinen Geräten abgeglichen, und du kannst Budgetbereiche mit anderen teilen.")
+    static let signedOutHint = String(localized: "Du bist abgemeldet. Deine Daten bleiben auf diesem Gerät, es wird aber nichts abgeglichen.")
+    static let signOutAlertText = String(localized: "Deine Daten bleiben auf diesem Gerät. Bis du dich wieder anmeldest, wird nichts abgeglichen.")
 
     var body: some View {
         Form {
@@ -147,7 +147,7 @@ struct AccountView: View {
 
     private var identitySection: some View {
         Section {
-            LabeledContent("Angemeldet als", value: account.email ?? "Apple-Konto")
+            LabeledContent("Angemeldet als", value: account.email ?? String(localized: "Apple-Konto"))
         }
     }
 
@@ -351,7 +351,7 @@ private struct LostAreaSection: View {
                     }
                     Button("Abbrechen", role: .cancel) {}
                 } message: {
-                    Text("Entfernt werden von diesem Gerät: \(group?.contentsSummary ?? "keine Einträge"). Das lässt sich nicht rückgängig machen.")
+                    Text("Entfernt werden von diesem Gerät: \(group?.contentsSummary ?? String(localized: "keine Einträge")). Das lässt sich nicht rückgängig machen.")
                 }
             }
         } footer: {

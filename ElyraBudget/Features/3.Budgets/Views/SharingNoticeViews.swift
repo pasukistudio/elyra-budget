@@ -34,7 +34,7 @@ struct SharingNoticeRow: View {
                         .font(.subheadline)
                         .buttonStyle(.borderless)
                         .sheet(isPresented: $showingUpgrade) {
-                            ProUpgradeView(feature: "Geteilte Budgetbereiche")
+                            ProUpgradeView(feature: String(localized: "Geteilte Budgetbereiche"))
                         }
                 }
             }

@@ -191,13 +191,13 @@ enum ElyraBudgetBackupError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidFile:
-            return "Die Sicherungsdatei ist ungültig oder unvollständig."
+            return String(localized: "Die Sicherungsdatei ist ungültig oder unvollständig.")
         case .unsupportedVersion(let version):
-            return "Diese Sicherungsdatei benötigt eine neuere App-Version (Version \(version))."
+            return String(localized: "Diese Sicherungsdatei benötigt eine neuere App-Version (Version \(version)).")
         case .cleanupFailed(let error):
-            return "Die bestehenden Daten konnten vor dem Import nicht sicher vorbereitet werden: \(error.localizedDescription)"
+            return String(localized: "Die bestehenden Daten konnten vor dem Import nicht sicher vorbereitet werden: \(error.localizedDescription)")
         case .saveFailed(let error):
-            return "Die importierten Daten konnten nicht gespeichert werden: \(error.localizedDescription)"
+            return String(localized: "Die importierten Daten konnten nicht gespeichert werden: \(error.localizedDescription)")
         }
     }
 }

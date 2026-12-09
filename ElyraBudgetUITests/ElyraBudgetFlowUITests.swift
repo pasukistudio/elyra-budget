@@ -8,7 +8,7 @@ final class ElyraBudgetFlowUITests: XCTestCase {
 
     @MainActor
     private func launch() -> XCUIApplication {
-        let app = XCUIApplication()
+        let app = XCUIApplication.germanApp()
         app.launchArguments += ["-ui-testing-skip-onboarding"]
         app.launchEnvironment["ELYRA_BUDGET_USE_CLOUDKIT"] = "NO"
         app.launch()
@@ -239,7 +239,7 @@ final class ElyraBudgetFlowUITests: XCTestCase {
 
     @MainActor
     func testRoundUpCreatesReserve() throws {
-        let app = XCUIApplication()
+        let app = XCUIApplication.germanApp()
         app.launchArguments += ["-ui-testing-skip-onboarding", "-elyraBudget.debug.proEnabled", "YES"]
         app.launchEnvironment["ELYRA_BUDGET_USE_CLOUDKIT"] = "NO"
         app.launch()
@@ -295,7 +295,7 @@ final class ElyraBudgetFlowUITests: XCTestCase {
 
     @MainActor
     func testFreeUsersSeeAPreviewAndAComparison() throws {
-        let app = XCUIApplication()
+        let app = XCUIApplication.germanApp()
         app.launchArguments += ["-ui-testing-skip-onboarding", "-elyraBudget.debug.showFreeVersion", "YES"]
         app.launchEnvironment["ELYRA_BUDGET_USE_CLOUDKIT"] = "NO"
         app.launch()

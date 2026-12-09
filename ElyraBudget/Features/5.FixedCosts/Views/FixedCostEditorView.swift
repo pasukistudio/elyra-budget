@@ -275,7 +275,7 @@ struct FixedCostEditorView: View {
                     .zIndex(2)
                 }
             }
-            .navigationTitle(isInstallment ? "Raten" : "Fixkosten")
+            .navigationTitle(isInstallment ? String(localized: "Raten") : String(localized: "Fixkosten"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -361,15 +361,15 @@ struct FixedCostEditorView: View {
     private var installmentPreview: String? {
         guard let result = enteredPlan else { return nil }
         if result.overpaid > 0 {
-            return "Damit ist alles bezahlt, \(result.overpaid.formatted(.currency(code: currencyCode))) zu viel."
+            return String(localized: "Damit ist alles bezahlt, \(result.overpaid.formatted(.currency(code: currencyCode))) zu viel.")
         }
-        if result.isPaidOff { return "Damit ist alles bezahlt." }
+        if result.isPaidOff { return String(localized: "Damit ist alles bezahlt.") }
         guard let end = result.endDate, let last = result.upcoming.last else { return nil }
         let amount = last.amount.formatted(.currency(code: currencyCode))
         let date = end.formatted(.dateTime.day().month().year())
         return result.upcoming.count == 1
-            ? "Noch eine Rate über \(amount) am \(date)."
-            : "Noch \(result.upcoming.count) Raten, die letzte über \(amount) am \(date)."
+            ? String(localized: "Noch eine Rate über \(amount) am \(date).")
+            : String(localized: "Noch \(result.upcoming.count) Raten, die letzte über \(amount) am \(date).")
     }
 
     private var installmentNotice: String? {
@@ -393,7 +393,7 @@ struct FixedCostEditorView: View {
     private func save() {
         guard let amount else { return }
         guard BudgetGroupRelationshipValidator.isValid(budget: selectedBudget, in: effectiveGroup) else {
-            saveErrorMessage = "Das ausgewählte Budget gehört zu einem anderen Budgetbereich."
+            saveErrorMessage = String(localized: "Das ausgewählte Budget gehört zu einem anderen Budgetbereich.")
             return
         }
         let draft = draft(amount: amount)
