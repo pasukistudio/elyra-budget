@@ -40,6 +40,13 @@ object Texts {
     /** Ein Plural; die Zahl steht in der Vorlage als `%1$d`, weitere Argumente folgen als `%2$s` usw. */
     fun n(@PluralsRes id: Int, count: Int, vararg args: Any?): String = src().plural(id, count, args)
 
+    /**
+     * Ein Datumsmuster aus den Ressourcen (`fmt_…`), mit der Sprache der App. Das Muster steht je Sprache im Katalog,
+     * weil die JVM-Tests keine ICU-Skelette kennen, etwa „d. MMM“ (de) und „MMM d“ (en).
+     */
+    fun formatter(@StringRes patternId: Int): java.time.format.DateTimeFormatter =
+        java.time.format.DateTimeFormatter.ofPattern(s(patternId), locale)
+
     /** Setzt die Quelle aus dem Kontext der Anwendung (Application, Empfänger, Dienst). */
     fun install(context: Context) {
         if (source == null) source = AndroidSource(context.applicationContext)
