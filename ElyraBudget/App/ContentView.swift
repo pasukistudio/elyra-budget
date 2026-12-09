@@ -40,8 +40,12 @@ struct ContentView: View {
     @Query(sort: [SortDescriptor<SavingsContribution>(\.date)])
     var savingsContributions: [SavingsContribution]
 
+    /// The currency of the area on screen. Everything in an area is in its
+    /// currency, whatever the person's own default is.
     var appCurrencyCode: String {
-        userSettings.first?.currencyRawValue ?? AppCurrency.eur.rawValue
+        selectedBudgetGroup?.currencyRawValue
+            ?? userSettings.first?.currencyRawValue
+            ?? AppCurrency.regionDefault().rawValue
     }
 
     // MARK: - Environment

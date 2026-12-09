@@ -219,14 +219,13 @@ struct SettingsView: View {
     // MARK: - Währung
 
     private var currencySection: some View {
-        Section("Währung") {
+        Section {
             if let profile = profiles.first {
                 Picker(
-                    "Hauptwährung",
+                    "Standardwährung für neue Bereiche",
                     selection: Binding(
                         get: {
-                            AppCurrency(rawValue: profile.currencyRawValue)
-                                ?? .eur
+                            AppCurrency.resolved(profile.currencyRawValue)
                         },
                         set: { currency in
                             profile.currencyRawValue = currency.rawValue
@@ -235,11 +234,17 @@ struct SettingsView: View {
                         }
                     )
                 ) {
-                    ForEach(AppCurrency.allCases) { currency in
+                    ForEach(
+                        CurrencyFeature.choicesForOwn(current: AppCurrency.resolved(profile.currencyRawValue))
+                    ) { currency in
                         Text(currency.title).tag(currency)
                     }
                 }
             }
+        } header: {
+            Text("Währung")
+        } footer: {
+            Text("Jeder Bereich hat seine eigene Währung. Diese gilt nur für neue Bereiche; bestehende Beträge ändern sich nicht.")
         }
     }
 

@@ -1618,6 +1618,16 @@
         }
       }
     },
+    "Alle Beträge in diesem Bereich gelten in dieser Währung. Es wird nie umgerechnet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All amounts in this area are in this currency. Nothing is ever converted."
+          }
+        }
+      }
+    },
     "Alle Budgets" : {
       "localizations" : {
         "en" : {
@@ -4438,6 +4448,16 @@
         }
       }
     },
+    "Die Währung lässt sich nicht mehr ändern, weil der Bereich schon Buchungen, Fixkosten oder Sparziele enthält. Lege für eine andere Währung einen neuen Bereich an." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The currency can no longer be changed because the area already contains transactions, fixed costs, or savings goals. Create a new area to use another currency."
+          }
+        }
+      }
+    },
     "Die Zuordnung gehört zu einem anderen Budgetbereich." : {
       "localizations" : {
         "en" : {
@@ -6358,6 +6378,16 @@
         }
       }
     },
+    "Jeder Bereich hat seine eigene Währung. Diese gilt nur für neue Bereiche; bestehende Beträge ändern sich nicht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each area has its own currency. This applies to new areas only; existing amounts don’t change."
+          }
+        }
+      }
+    },
     "Jetzt abgleichen" : {
       "localizations" : {
         "en" : {
@@ -7618,6 +7648,16 @@
         }
       }
     },
+    "Nur die Besitzerin oder der Besitzer des Bereichs kann die Währung ändern." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the owner of the area can change the currency."
+          }
+        }
+      }
+    },
     "Nur für dich" : {
       "localizations" : {
         "en" : {
@@ -8628,6 +8668,16 @@
         }
       }
     },
+    "Standardwährung für neue Bereiche" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default Currency for New Areas"
+          }
+        }
+      }
+    },
     "Startdatum" : {
       "localizations" : {
         "en" : {
@@ -9324,6 +9374,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Currency"
+          }
+        }
+      }
+    },
+    "Währung der Bereiche: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Area currency: %@"
           }
         }
       }

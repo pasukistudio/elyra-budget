@@ -7,7 +7,7 @@ struct BudgetGroupEditorView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.appCurrencyCode) private var currencyCode
+    @Environment(\.appCurrencyCode) private var inheritedCurrencyCode
     @Query private var allGroups: [BudgetGroup]
     @Query private var savingsGoals: [SavingsGoal]
     @State private var name: String
@@ -21,6 +21,10 @@ struct BudgetGroupEditorView: View {
     @State private var monthlyOverride: Decimal?
     @State private var showingIconPicker = false
     @State private var roundUpTransactionsEnabled: Bool
+    @State private var currencyCode: String
+    /// What the account says about this area, for the question who may choose its currency.
+    @State private var accountStatus: AccountAreaStatus = .checking
+    @Query private var settings: [UserSettings]
     @State private var showingRoundUpConfirmation = false
     @State private var saveErrorMessage: String?
     /// Carried out once the page is gone, so it never shows a deleted area.
@@ -51,6 +55,7 @@ struct BudgetGroupEditorView: View {
         _hasMonthlyOverride = State(initialValue: group?.monthlyAllocation(for: month) != nil)
         _monthlyOverride = State(initialValue: group?.monthlyAllocation(for: month)?.amount)
         _roundUpTransactionsEnabled = State(initialValue: group?.roundUpTransactionsEnabled ?? false)
+        _currencyCode = State(initialValue: group?.currencyRawValue ?? "")
     }
 
     var body: some View {
@@ -75,6 +80,8 @@ struct BudgetGroupEditorView: View {
                 if let group {
                     BudgetGroupSharingSection(group: group, remove: close)
                 }
+
+                currencySection
 
                 Section {
                     HStack {
@@ -212,6 +219,62 @@ struct BudgetGroupEditorView: View {
         }
     }
 
+    // MARK: - Währung
+
+    private var ownCurrency: AppCurrency {
+        AppCurrency.resolved(settings.first?.currencyRawValue)
+    }
+
+    /// The currency shown and used; a new area starts with the person's own.
+    private var chosenCurrency: String {
+        currencyCode.isEmpty ? ownCurrency.rawValue : currencyCode
+    }
+
+    private var currencyChoices: [AppCurrency] {
+        CurrencyFeature.choicesForArea(current: AppCurrency.resolved(chosenCurrency), own: ownCurrency)
+    }
+
+    /// Why the currency cannot be changed, if it cannot.
+    private var currencyLockReason: String? {
+        guard let group else { return nil }
+        if group.hasCurrencyContent {
+            return String(localized: "Die Währung lässt sich nicht mehr ändern, weil der Bereich schon Buchungen, Fixkosten oder Sparziele enthält. Lege für eine andere Währung einen neuen Bereich an.")
+        }
+        if case .member = accountStatus {
+            return String(localized: "Nur die Besitzerin oder der Besitzer des Bereichs kann die Währung ändern.")
+        }
+        return nil
+    }
+
+    private var currencySection: some View {
+        Section {
+            Picker("Währung", selection: Binding(
+                get: { AppCurrency.resolved(chosenCurrency) },
+                set: { currencyCode = $0.rawValue }
+            )) {
+                // A code this version does not know stays as it is.
+                if AppCurrency(rawValue: chosenCurrency) == nil {
+                    Text(chosenCurrency).tag(AppCurrency.resolved(chosenCurrency))
+                }
+                ForEach(currencyChoices) { currency in
+                    Text(currency.title).tag(currency)
+                }
+            }
+            .disabled(currencyLockReason != nil || AppCurrency(rawValue: chosenCurrency) == nil)
+        } header: {
+            Text("Währung")
+        } footer: {
+            if let reason = currencyLockReason {
+                Text(reason)
+            } else {
+                Text("Alle Beträge in diesem Bereich gelten in dieser Währung. Es wird nie umgerechnet.")
+            }
+        }
+        .task(id: group?.id) {
+            if let group { accountStatus = await AreaOwnership.status(of: group.id) }
+        }
+    }
+
     private var keepsName: Bool {
         BudgetGroup.keepsName(group, among: allGroups)
     }
@@ -274,7 +337,8 @@ struct BudgetGroupEditorView: View {
             orangeBudgetThreshold: orangeBudgetThreshold,
             monthStart: monthStart,
             monthlyOverride: hasMonthlyOverride ? normalizedMonthlyOverride : nil,
-            roundUpTransactionsEnabled: roundUpTransactionsEnabled
+            roundUpTransactionsEnabled: roundUpTransactionsEnabled,
+            currencyRawValue: savedCurrency
         )
         let roundUp = RoundUpActivationContext(savingsGoals: savingsGoals)
 
@@ -311,7 +375,13 @@ struct BudgetGroupEditorView: View {
     }
 
     private var currencySymbol: String {
-        AppCurrency(rawValue: currencyCode)?.symbol ?? currencyCode
+        AppCurrency(rawValue: chosenCurrency)?.symbol ?? chosenCurrency
+    }
+
+    /// Nil leaves the area's currency as it is. A locked area keeps its own.
+    private var savedCurrency: String? {
+        guard currencyLockReason == nil else { return nil }
+        return group == nil ? chosenCurrency : (currencyCode == group?.currencyRawValue ? nil : currencyCode)
     }
 
     private var normalizedStandardMonthlyBudget: Decimal {

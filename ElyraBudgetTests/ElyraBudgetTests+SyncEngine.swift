@@ -99,6 +99,16 @@ final class FakeSyncServer: SyncBackend {
             throw SyncError.householdBelongsToSomeoneElse
         }
         if separateAccounts { members[id] = [account] }
+        var row = row
+        // As the column does: its default is the euro, and a server without it
+        // answers a row that has it with an error, which the app answers by
+        // sending the row without.
+        if supportsAreaCurrency {
+            if row["currency"] == nil { row["currency"] = .string("EUR") }
+            owners[id] = account
+        } else if row["currency"] != nil {
+            row["currency"] = nil
+        }
         try store(row, in: .households)
     }
 
@@ -195,6 +205,32 @@ final class FakeSyncServer: SyncBackend {
             areaPrefUploads += 1
         }
         return true
+    }
+
+    /// False: a database without the column `households.currency`.
+    var supportsAreaCurrency = true
+    /// Household key to the account that owns it; unknown owners let anyone write.
+    var owners: [String: String] = [:]
+    var areaCurrencyRequests = 0
+    var areaCurrencyWrites = 0
+
+    func areaCurrencies() async throws -> [String: String]? {
+        areaCurrencyRequests += 1
+        guard supportsAreaCurrency else { return nil }
+        var result: [String: String] = [:]
+        for (id, row) in tables[.households] ?? [:] where mayWrite(id) {
+            result[id] = row.string("currency") ?? "EUR"
+        }
+        return result
+    }
+
+    func saveAreaCurrency(_ code: String, household: UUID) async throws -> AreaCurrencyWrite {
+        guard supportsAreaCurrency else { return .unavailable }
+        let key = SyncFormat.key(household)
+        if let owner = owners[key], owner != account { return .notOwner }
+        tables[.households]?[key]?["currency"] = .string(code)
+        areaCurrencyWrites += 1
+        return .saved
     }
 
     func markDeleted(_ ids: [String], in table: SyncTable) async throws {

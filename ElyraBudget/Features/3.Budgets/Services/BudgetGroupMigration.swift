@@ -2,6 +2,36 @@ import Foundation
 import SwiftData
 
 enum BudgetGroupMigration {
+    /// Set once the areas of an earlier version have taken the currency their
+    /// owner had chosen for the whole app.
+    static let areaCurrencyKey = "elyraBudget.areaCurrency.migrated.v1"
+
+    /// Before areas had a currency, the person's own setting applied to all of
+    /// them. From the first start with this version on, every existing area
+    /// keeps showing exactly that currency, so nothing changes visibly. Runs
+    /// once. A store without a profile is a new installation, whose areas are
+    /// created with the right currency, so there is nothing to carry over.
+    /// Returns whether areas were changed.
+    @discardableResult
+    static func assignOwnCurrencyToAreas(
+        in modelContext: ModelContext,
+        defaults: UserDefaults = .standard
+    ) throws -> Bool {
+        guard !defaults.bool(forKey: areaCurrencyKey) else { return false }
+        let profile = try modelContext.fetch(FetchDescriptor<UserSettings>()).first
+        defer { defaults.set(true, forKey: areaCurrencyKey) }
+        guard let profile else { return false }
+
+        var didChange = false
+        for group in try modelContext.fetch(FetchDescriptor<BudgetGroup>())
+        where group.currencyRawValue != profile.currencyRawValue {
+            group.currencyRawValue = profile.currencyRawValue
+            didChange = true
+        }
+        if didChange { try modelContext.save() }
+        return didChange
+    }
+
     static func migrateBudgetStatusThresholds(
         in modelContext: ModelContext
     ) throws {
@@ -83,7 +113,7 @@ enum BudgetGroupMigration {
             ?? activeGroups.first
             ?? groups.first(where: \.isPersonal)
             ?? groups.first
-            ?? BudgetGroup.personal()
+            ?? BudgetGroup.personal(currency: .newAreaDefault(in: modelContext))
 
         var didChange = false
         if group.isArchived {

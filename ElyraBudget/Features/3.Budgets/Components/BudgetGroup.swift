@@ -12,6 +12,10 @@ final class BudgetGroup {
     var isArchived: Bool = false
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
+    /// The currency everything in this area is kept in, as an ISO code. It is
+    /// never converted. Stored as text so a code a later version adds is kept
+    /// as it is.
+    var currencyRawValue: String = AppCurrency.eur.rawValue
 
     /// The fallback monthly allowance used when a month has no override.
     /// A value of `0` means that no group allowance has been configured yet.
@@ -62,9 +66,11 @@ final class BudgetGroup {
         sortOrder: Int = 0,
         standardMonthlyBudget: Decimal = 0,
         greenBudgetThreshold: Int = 70,
-        orangeBudgetThreshold: Int = 100
+        orangeBudgetThreshold: Int = 100,
+        currencyRawValue: String = AppCurrency.eur.rawValue
     ) {
         self.id = UUID()
+        self.currencyRawValue = currencyRawValue
         self.name = name
         self.iconName = iconName
         self.iconColorHex = iconColorHex
@@ -76,6 +82,19 @@ final class BudgetGroup {
         self.roundUpReserveID = nil
         self.createdAt = .now
         self.updatedAt = .now
+    }
+
+    /// The currency if this app knows it; the euro otherwise.
+    var currency: AppCurrency {
+        AppCurrency.resolved(currencyRawValue)
+    }
+
+    /// Whether anything in the area has an amount. From then on its currency
+    /// stays: a new one would only change the symbol of the amounts.
+    var hasCurrencyContent: Bool {
+        !(transactions ?? []).isEmpty
+            || !(fixedCosts ?? []).isEmpty
+            || !(savingsGoals ?? []).isEmpty
     }
 
     /// The area for oneself, recognised by its name. It is not offered for
