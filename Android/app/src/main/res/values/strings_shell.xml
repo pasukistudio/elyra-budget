@@ -189,6 +189,7 @@
     <string name="shell_fmt_weekday_date">EEEE, MMMM d</string>
     <string name="shell_fmt_date_long_year">MMMM d, yyyy</string>
     <string name="shell_fmt_day_month_short">MMM d</string>
-    <string name="shell_fmt_greeting_date">MMMM dd</string>
+    <string name="shell_fmt_greeting_date">MMMM d</string>
     <string name="shell_fmt_weekday">EEEE</string>
+    <string name="shell_goal_of_target">of %1$s</string>
 </resources>

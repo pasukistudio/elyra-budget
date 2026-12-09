@@ -933,7 +933,7 @@ fun SavingsScreen(
                         Text(goal.name, Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(money(saved), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                            if (target != null) Text("von ${money(target)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (target != null) Text(stringResource(R.string.shell_goal_of_target, money(target)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     if (!goal.isReserve) {
