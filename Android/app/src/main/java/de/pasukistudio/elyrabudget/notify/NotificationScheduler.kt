@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import de.pasukistudio.elyrabudget.AppSettings
 import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import de.pasukistudio.elyrabudget.data.LocalStore
 import de.pasukistudio.elyrabudget.data.Repository
 import de.pasukistudio.elyrabudget.data.Snapshot
@@ -74,6 +75,7 @@ object NotificationScheduler {
         now: LocalDateTime = LocalDateTime.now(),
     ) {
         val app = context.applicationContext
+        Texts.install(app)
         val state = NotifyState(app)
         state.lastPro = isPro
         for (id in state.registered) cancelAlarm(app, id)
@@ -97,10 +99,13 @@ object NotificationScheduler {
     // MARK: - Kanäle und Zeigen
 
     fun ensureChannels(context: Context) {
+        Texts.install(context)
         val manager = context.getSystemService(NotificationManager::class.java)
         for (channel in Channel.entries) {
+            // Gleiche Kennung: Name und Beschreibung folgen so auch nach einem Sprachwechsel.
             manager.createNotificationChannel(
-                NotificationChannel(channel.id, channel.title, NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(channel.id, channel.title, NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = channel.description },
             )
         }
     }
@@ -190,6 +195,7 @@ object NotificationScheduler {
 /** Nimmt die Alarme entgegen und zeigt die Meldung. */
 class NotificationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        Texts.install(context)
         NotificationScheduler.handleAlarm(context, intent)
     }
 }
@@ -198,6 +204,7 @@ class NotificationReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        Texts.install(context)
         val pending = goAsync()
         Thread {
             try {
@@ -224,13 +231,13 @@ object Notifier {
         attached = context.applicationContext
     }
 
-    private fun resolve(context: Context?): Context? = (context ?: attached)?.applicationContext
+    private fun resolve(context: Context?): Context? = (context ?: attached)?.applicationContext?.also { Texts.install(it) }
 
     private fun config(context: Context) = NotificationPrefs(context).values.value
 
     /** Höchstens einmal am Tag. */
     fun automaticBookingFailed(
-        message: String = "Eine automatische Fixkostenbuchung konnte nicht erstellt werden.",
+        message: String? = null,
         context: Context? = null,
     ) {
         val app = resolve(context) ?: return
@@ -241,7 +248,8 @@ object Notifier {
         NotificationScheduler.deliver(
             app,
             NotificationPlanner.immediate(
-                "automatic-booking-failure-$day", Channel.BOOKINGS, "Automatische Buchung fehlgeschlagen", message,
+                "automatic-booking-failure-$day", Channel.BOOKINGS, Texts.s(R.string.system_notify_booking_failed_title),
+                message ?: Texts.s(R.string.system_notify_booking_failed_body),
                 config, now, "booking-failure.$day",
             ),
             now,
@@ -249,7 +257,7 @@ object Notifier {
     }
 
     /** Abgleich fehlgeschlagen. Merkt sich den Fehler, damit `syncRecovered` weiß, dass er behoben wurde. */
-    fun syncFailed(message: String = "Bitte prüfe deine Internetverbindung.", context: Context? = null) {
+    fun syncFailed(message: String? = null, context: Context? = null) {
         val app = resolve(context) ?: return
         NotifyState(app).syncFailureActive = true
         val config = config(app)
@@ -259,7 +267,8 @@ object Notifier {
         NotificationScheduler.deliver(
             app,
             NotificationPlanner.immediate(
-                "sync-error-$day", Channel.SYNC, "Abgleich fehlgeschlagen", message, config, now, "sync-error.$day",
+                "sync-error-$day", Channel.SYNC, Texts.s(R.string.system_notify_sync_failed_title),
+                message ?: Texts.s(R.string.system_notify_sync_failed_body), config, now, "sync-error.$day",
             ),
             now,
         )
@@ -282,8 +291,8 @@ object Notifier {
         NotificationScheduler.deliver(
             app,
             NotificationPlanner.immediate(
-                "sync-recovered-$day", Channel.SYNC, "Abgleich wieder aktiv",
-                "Deine Daten werden wieder erfolgreich synchronisiert.", config, now,
+                "sync-recovered-$day", Channel.SYNC, Texts.s(R.string.system_notify_sync_recovered_title),
+                Texts.s(R.string.system_notify_sync_recovered_body), config, now,
             ),
             now,
         )

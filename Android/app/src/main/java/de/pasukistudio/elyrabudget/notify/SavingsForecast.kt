@@ -1,5 +1,7 @@
 package de.pasukistudio.elyrabudget.notify
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import de.pasukistudio.elyrabudget.data.Frequency
 import de.pasukistudio.elyrabudget.data.Goal
 import de.pasukistudio.elyrabudget.data.Recurrence
@@ -39,10 +41,10 @@ data class SavingsForecast(
             val saved = goal.saved(asOf)
             val rate = monthlyRate(goal, asOf, zone)
             val target = goal.targetAmount?.takeIf { it.signum() > 0 }
-                ?: return SavingsForecast(rate, null, null, null, "Für dieses Sparziel ist kein Zielbetrag festgelegt.")
+                ?: return SavingsForecast(rate, null, null, null, Texts.s(R.string.system_forecast_no_target))
             val remaining = (target - saved).max(BigDecimal.ZERO)
             if (remaining.signum() == 0) {
-                return SavingsForecast(rate, BigDecimal.ZERO, null, true, "Dieses Sparziel ist erreicht.")
+                return SavingsForecast(rate, BigDecimal.ZERO, null, true, Texts.s(R.string.system_forecast_reached))
             }
 
             val required = requiredMonthly(remaining, goal.targetDate, asOf)
@@ -57,9 +59,9 @@ data class SavingsForecast(
                 if (automaticCompletion != null) done <= targetDate else done <= targetDate.withDayOfMonth(1)
             }
             val explanation = when {
-                rate == null -> "Noch nicht genug Einzahlungen für eine verlässliche Prognose."
-                goal.targetDate != null && goal.targetDate < asOf -> "Das Zieldatum ist bereits überschritten."
-                onTrack == false -> "Der aktuelle Sparbetrag reicht voraussichtlich nicht bis zum Zieldatum."
+                rate == null -> Texts.s(R.string.system_forecast_not_enough)
+                goal.targetDate != null && goal.targetDate < asOf -> Texts.s(R.string.system_forecast_date_passed)
+                onTrack == false -> Texts.s(R.string.system_forecast_not_on_track)
                 else -> null
             }
             return SavingsForecast(rate, required, completion, onTrack, explanation)

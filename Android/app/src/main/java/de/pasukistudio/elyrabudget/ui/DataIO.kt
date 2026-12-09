@@ -55,12 +55,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import de.pasukistudio.elyrabudget.AppViewModel
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import de.pasukistudio.elyrabudget.data.BackupException
 import de.pasukistudio.elyrabudget.data.BackupCodec
 import de.pasukistudio.elyrabudget.data.BackupPlan
@@ -115,7 +119,7 @@ internal fun shareBackup(context: Context, file: File) {
 }
 
 private fun readBytes(context: Context, uri: Uri): ByteArray =
-    context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw java.io.IOException("Datei nicht lesbar")
+    context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw java.io.IOException(Texts.s(R.string.system_file_unreadable))
 
 @Composable
 private fun MessageDialog(title: String, text: String, onClose: () -> Unit) {
@@ -123,7 +127,7 @@ private fun MessageDialog(title: String, text: String, onClose: () -> Unit) {
         onDismissRequest = onClose,
         title = { Text(title) },
         text = { Text(text) },
-        confirmButton = { TextButton(onClick = onClose) { Text("OK") } },
+        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.system_ok)) } },
     )
 }
 
@@ -152,14 +156,14 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
         scope.launch {
             val result = withContext(Dispatchers.IO) { runCatching { TransactionCsv.parseResult(readBytes(context, uri)) } }
             result.onSuccess { importResult = it }.onFailure {
-                failure = ScreenTexts.IMPORT_ERROR_TITLE to (if (it is CsvImportException) it.message.orEmpty() else "Die CSV-Datei konnte nicht gelesen werden.")
+                failure = Texts.s(R.string.system_import_error_title) to (if (it is CsvImportException) it.message.orEmpty() else Texts.s(R.string.system_csv_unreadable))
             }
         }
     }
 
     val currencyCode = LocalCurrency.current
     fun export(pdf: Boolean) {
-        vm.requirePro(if (pdf) "PDF-Export" else "CSV-Export") {
+        vm.requirePro(Texts.s(if (pdf) R.string.system_feature_pdf_export else R.string.system_feature_csv_export)) {
             scope.launch {
                 val result = withContext(Dispatchers.IO) {
                     runCatching {
@@ -177,8 +181,8 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
                             context, TransactionCsv.fileName(month, if (pdf) "pdf" else "csv"), it,
                             if (pdf) "application/pdf" else "text/csv",
                         )
-                    }.onFailure { failure = ScreenTexts.EXPORT_ERROR_TITLE to "Die Exportdatei konnte nicht erstellt werden." }
-                }.onFailure { failure = ScreenTexts.EXPORT_ERROR_TITLE to "Die Exportdatei konnte nicht erstellt werden." }
+                    }.onFailure { failure = Texts.s(R.string.system_export_error_title) to Texts.s(R.string.system_export_failed) }
+                }.onFailure { failure = Texts.s(R.string.system_export_error_title) to Texts.s(R.string.system_export_failed) }
             }
         }
     }
@@ -187,24 +191,24 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
         trigger { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
-                text = { Text("Neue Buchung") }, leadingIcon = { Icon(Icons.Filled.AddCircle, null, tint = MaterialTheme.colorScheme.primary) },
+                text = { Text(stringResource(R.string.system_menu_new_transaction)) }, leadingIcon = { Icon(Icons.Filled.AddCircle, null, tint = MaterialTheme.colorScheme.primary) },
                 onClick = { open = false; onNewTransaction() },
             )
             DropdownMenuItem(
-                text = { Text("CSV exportieren") }, leadingIcon = { Icon(Icons.Filled.TableChart, null, tint = MaterialTheme.colorScheme.primary) },
+                text = { Text(stringResource(R.string.system_menu_export_csv)) }, leadingIcon = { Icon(Icons.Filled.TableChart, null, tint = MaterialTheme.colorScheme.primary) },
                 onClick = { open = false; export(pdf = false) },
             )
             DropdownMenuItem(
-                text = { Text("PDF exportieren") }, leadingIcon = { Icon(Icons.Filled.PictureAsPdf, null, tint = MaterialTheme.colorScheme.primary) },
+                text = { Text(stringResource(R.string.system_menu_export_pdf)) }, leadingIcon = { Icon(Icons.Filled.PictureAsPdf, null, tint = MaterialTheme.colorScheme.primary) },
                 onClick = { open = false; export(pdf = true) },
             )
             DropdownMenuItem(
-                text = { Text("CSV importieren") }, leadingIcon = { Icon(Icons.Filled.FileDownload, null, tint = MaterialTheme.colorScheme.primary) },
-                onClick = { open = false; vm.requirePro("CSV-Import") { picker.launch(arrayOf("*/*")) } },
+                text = { Text(stringResource(R.string.system_menu_import_csv)) }, leadingIcon = { Icon(Icons.Filled.FileDownload, null, tint = MaterialTheme.colorScheme.primary) },
+                onClick = { open = false; vm.requirePro(Texts.s(R.string.system_feature_csv_import)) { picker.launch(arrayOf("*/*")) } },
             )
             DropdownMenuItem(
-                text = { Text("Wiederkehrende Buchungen") }, leadingIcon = { Icon(Icons.Filled.Autorenew, null, tint = MaterialTheme.colorScheme.primary) },
-                onClick = { open = false; vm.requirePro("Wiederkehrende Buchungen") { showRecurring = true } },
+                text = { Text(stringResource(R.string.system_menu_recurring)) }, leadingIcon = { Icon(Icons.Filled.Autorenew, null, tint = MaterialTheme.colorScheme.primary) },
+                onClick = { open = false; vm.requirePro(Texts.s(R.string.system_feature_recurring)) { showRecurring = true } },
             )
         }
     }
@@ -221,11 +225,11 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
                 val household = selected ?: snapshot.households.firstOrNull { !it.isArchived }?.id
                 if (household == null) {
                     importResult = null
-                    failure = ScreenTexts.IMPORT_ERROR_TITLE to "Lege zuerst einen Bereich an."
+                    failure = Texts.s(R.string.system_import_error_title) to Texts.s(R.string.system_import_no_area)
                 } else {
                     val result = runCatching { vm.repo.importTransactions(TransactionCsv.drafts(rows, snapshot, household)) }
                     importResult = null
-                    result.onFailure { failure = ScreenTexts.IMPORT_ERROR_TITLE to "Die Buchungen konnten nicht gespeichert werden." }
+                    result.onFailure { failure = Texts.s(R.string.system_import_error_title) to Texts.s(R.string.system_import_save_failed) }
                 }
             },
         )
@@ -256,9 +260,9 @@ private fun CsvImportPreview(
         androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    BarPill("Abbrechen", true, onCancel, Modifier.align(Alignment.CenterStart))
-                    Text("CSV importieren", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                    BarPill("Importieren", importCount > 0, { onImport(skipDuplicates) }, Modifier.align(Alignment.CenterEnd))
+                    BarPill(stringResource(R.string.system_cancel), true, onCancel, Modifier.align(Alignment.CenterStart))
+                    Text(stringResource(R.string.system_import_title), style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    BarPill(stringResource(R.string.system_import), importCount > 0, { onImport(skipDuplicates) }, Modifier.align(Alignment.CenterEnd))
                 }
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
@@ -267,32 +271,31 @@ private fun CsvImportPreview(
                     FormCard {
                         Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(
-                                importSummary(importCount),
+                                pluralStringResource(R.plurals.system_import_summary, importCount, importCount),
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             if (duplicates.isNotEmpty()) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        if (duplicates.size == 1) "1 mögliche Doppelbuchung überspringen" else "${duplicates.size} mögliche Doppelbuchungen überspringen",
+                                        pluralStringResource(R.plurals.system_import_skip_duplicates, duplicates.size, duplicates.size),
                                         Modifier.weight(1f),
                                     )
                                     Switch(checked = skipDuplicates, onCheckedChange = { skipDuplicates = it })
                                 }
                                 Text(
-                                    "Gleicher Tag, gleicher Titel und gleicher Betrag wie eine vorhandene Buchung.",
+                                    stringResource(R.string.system_import_duplicates_hint),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             if (skippedCount > 0) {
                                 Text(
-                                    if (skippedCount == 1) "1 Zeile wurde übersprungen, weil Datum, Titel oder Betrag nicht erkannt wurden."
-                                    else "$skippedCount Zeilen wurden übersprungen, weil Datum, Titel oder Betrag nicht erkannt wurden.",
+                                    pluralStringResource(R.plurals.system_import_skipped_rows, skippedCount, skippedCount),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
                                 )
                             }
                         }
                     }
-                    FormSection("Vorschau") {
+                    FormSection(stringResource(R.string.system_import_preview)) {
                         val shown = rows.take(50)
                         shown.forEachIndexed { index, row ->
                             Row(
@@ -304,7 +307,7 @@ private fun CsvImportPreview(
                                     Text(day(row.date(zone)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 if (index in duplicates) {
-                                    Text("Doppelt?", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(end = 8.dp))
+                                    Text(stringResource(R.string.system_import_duplicate_flag), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(end = 8.dp))
                                 }
                                 Text(money(row.amount))
                             }
@@ -336,7 +339,7 @@ private fun RecurringTransactionsDialog(vm: AppViewModel, snapshot: Snapshot, se
     }
     var added by remember { mutableStateOf(setOf<String>()) }
     var failure by remember { mutableStateOf<String?>(null) }
-    failure?.let { MessageDialog("Fixkosten", it) { failure = null } }
+    failure?.let { MessageDialog(stringResource(R.string.system_recurring_failed_title), it) { failure = null } }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
         val dark = LocalDark.current
@@ -346,17 +349,17 @@ private fun RecurringTransactionsDialog(vm: AppViewModel, snapshot: Snapshot, se
         androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    BarPill("Schließen", true, onClose, Modifier.align(Alignment.CenterStart))
-                    Text("Wiederkehrende Buchungen", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 100.dp))
+                    BarPill(stringResource(R.string.system_close), true, onClose, Modifier.align(Alignment.CenterStart))
+                    Text(stringResource(R.string.system_recurring_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 100.dp))
                 }
                 if (candidates.isEmpty()) {
                     Column(Modifier.weight(1f).fillMaxWidth().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Filled.Autorenew, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(40.dp))
                         Gap(12)
-                        Text("Keine Muster gefunden", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.system_recurring_none), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Gap(4)
                         Text(
-                            "Sobald eine Ausgabe regelmäßig wiederkehrt, wird sie hier vorgeschlagen.",
+                            stringResource(R.string.system_recurring_none_text),
                             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         )
@@ -375,20 +378,20 @@ private fun RecurringTransactionsDialog(vm: AppViewModel, snapshot: Snapshot, se
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(candidate.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                         Text(
-                                            "${candidate.occurrences} Buchungen · ungefähr monatlich",
+                                            pluralStringResource(R.plurals.system_recurring_count, candidate.occurrences, candidate.occurrences),
                                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
                                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Text(money(candidate.amount), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                         Text(
-                                            if (done) "Hinzugefügt" else "Als Fixkosten übernehmen",
+                                            stringResource(if (done) R.string.system_recurring_added else R.string.system_recurring_adopt),
                                             style = MaterialTheme.typography.labelMedium,
                                             color = if (done) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.clickable(enabled = !done) {
                                                 runCatching { addFixedCost(vm, candidate) }
                                                     .onSuccess { added = added + candidate.title }
-                                                    .onFailure { failure = "Die Fixkosten konnten nicht angelegt werden." }
+                                                    .onFailure { failure = Texts.s(R.string.system_recurring_failed) }
                                             },
                                         )
                                     }
@@ -441,10 +444,10 @@ fun DataTransferSection(vm: AppViewModel) {
                     // Belege, die nur auf dem Server liegen, kommen vorher aufs Gerät.
                     kotlinx.coroutines.runBlocking { vm.ensureReceiptsLocal() }
                     val data = service.export()
-                    (context.contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("Datei nicht schreibbar")).use { it.write(data) }
+                    (context.contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException(Texts.s(R.string.system_file_unwritable))).use { it.write(data) }
                 }
             }
-            result.onFailure { failure = "Backup exportieren" to "Die Sicherung konnte nicht exportiert werden: ${it.message.orEmpty()}" }
+            result.onFailure { failure = Texts.s(R.string.system_backup_export) to Texts.s(R.string.system_backup_export_failed, it.message.orEmpty()) }
         }
     }
     val opener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -452,33 +455,29 @@ fun DataTransferSection(vm: AppViewModel) {
         scope.launch {
             val result = withContext(Dispatchers.IO) { runCatching { service.check(readBytes(context, uri)) } }
             result.onSuccess { pending = it }.onFailure {
-                failure = "Backup importieren" to (if (it is BackupException) it.message.orEmpty() else "Die Sicherungsdatei konnte nicht gelesen werden.")
+                failure = Texts.s(R.string.system_backup_import) to (if (it is BackupException) it.message.orEmpty() else Texts.s(R.string.system_backup_unreadable))
             }
         }
     }
 
     Column {
-        SettingsAction(Icons.Filled.FileUpload, "Backup exportieren") { saver.launch(BackupCodec.DEFAULT_FILENAME) }
+        SettingsAction(Icons.Filled.FileUpload, stringResource(R.string.system_backup_export)) { saver.launch(BackupCodec.DEFAULT_FILENAME) }
         FormDivider()
-        SettingsAction(Icons.Filled.FileDownload, "Backup importieren") { opener.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) }
+        SettingsAction(Icons.Filled.FileDownload, stringResource(R.string.system_backup_import)) { opener.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) }
         // Die Sicherung vor dem Zurücksetzen (Kontowechsel) bleibt auf dem Gerät und lässt sich hier noch einmal ablegen.
         val latest = remember { AccountSwitch.latestBackup(File(context.filesDir, "Sicherungen")) }
         if (latest != null) {
             FormDivider()
-            SettingsAction(Icons.Filled.FileUpload, "Letzte Sicherung teilen") { shareBackup(context, latest) }
+            SettingsAction(Icons.Filled.FileUpload, stringResource(R.string.system_backup_share_latest)) { shareBackup(context, latest) }
         }
     }
 
     pending?.let { plan ->
         AlertDialog(
             onDismissRequest = { pending = null },
-            title = { Text("Backup importieren?") },
+            title = { Text(stringResource(R.string.system_backup_import_title)) },
             text = {
-                Text(
-                    "Die Daten auf diesem Gerät werden durch die Sicherung ersetzt. " +
-                        "Auch Name, Darstellung, Währung und Mitteilungen werden aus der Sicherung übernommen. " +
-                        "Ist ein Konto angemeldet, gleicht die App den neuen Stand beim nächsten Abgleich auch mit dem Server ab. Bereiche deines Kontos, die in der Sicherung fehlen, kommen dann wieder aufs Gerät.",
-                )
+                Text(stringResource(R.string.system_backup_import_text))
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -495,11 +494,11 @@ fun DataTransferSection(vm: AppViewModel) {
                             }
                         }
                         vm.selectedHousehold.value = null
-                        result.onFailure { failure = "Backup importieren" to it.message.orEmpty() }
+                        result.onFailure { failure = Texts.s(R.string.system_backup_import) to it.message.orEmpty() }
                     }
-                }) { Text("Bestehende Daten ersetzen", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.system_backup_replace), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { pending = null }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.system_cancel)) } },
         )
     }
     failure?.let { (title, text) -> MessageDialog(title, text) { failure = null } }

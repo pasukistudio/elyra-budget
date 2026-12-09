@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notification channels -->
+    <string name="system_channel_budget">Budget</string>
+    <string name="system_channel_budget_desc">Budget warnings and the reminder at the start of the month</string>
+    <string name="system_channel_savings">Savings</string>
+    <string name="system_channel_savings_desc">Savings contributions, reached savings goals, and forecasts</string>
+    <string name="system_channel_fixed_costs">Fixed Costs</string>
+    <string name="system_channel_fixed_costs_desc">Fixed costs that are due or overdue</string>
+    <string name="system_channel_summary">Summary</string>
+    <string name="system_channel_summary_desc">Monthly and daily summaries</string>
+    <string name="system_channel_transactions">Expenses</string>
+    <string name="system_channel_transactions_desc">Unusually high expenses</string>
+    <string name="system_channel_bookings">Automatic Transactions</string>
+    <string name="system_channel_bookings_desc">Notices when an automatic transaction fails</string>
+    <string name="system_channel_sync">Sync</string>
+    <string name="system_channel_sync_desc">Notices about syncing with your account</string>
+
+    <!-- Notifications: summary, lists -->
+    <string name="system_notify_off">Off</string>
+    <string name="system_notify_active_count">%1$d active</string>
+    <string name="system_list_two">%1$s and %2$s</string>
+    <string name="system_list_many">%1$s, and %2$s</string>
+    <plurals name="system_bookings_count">
+        <item quantity="one">%1$d transaction</item>
+        <item quantity="other">%1$d transactions</item>
+    </plurals>
+
+    <!-- Notifications: content -->
+    <string name="system_notify_month_title">New Month, New Budget</string>
+    <string name="system_notify_month_body">Don’t forget to set your budget for this month.</string>
+    <string name="system_notify_budget_title">Budget Warning</string>
+    <string name="system_notify_budget_one">%1$s has reached %2$d%% of its monthly budget.</string>
+    <string name="system_notify_budget_several">%1$s have reached their warning threshold.</string>
+    <string name="system_notify_contribution_title">Savings Contribution Due</string>
+    <string name="system_notify_contribution_unnamed">An automatic savings contribution will be booked today.</string>
+    <string name="system_notify_contribution_named">The savings contribution for %1$s will be booked today.</string>
+    <string name="system_notify_goal_title">Savings Goal Reached</string>
+    <string name="system_notify_goal_unnamed">You’ve reached your savings goal.</string>
+    <string name="system_notify_goal_named">You’ve reached your %1$s savings goal.</string>
+    <string name="system_notify_monthly_title">Your Monthly Summary</string>
+    <string name="system_notify_monthly_body">Last month: expenses %1$s, income %2$s.</string>
+    <string name="system_notify_forecast_title">Check Savings Goal Forecast</string>
+    <string name="system_notify_forecast_unnamed">You’re not on track to reach your savings goal in time.</string>
+    <string name="system_notify_forecast_named">You’re not on track to reach %1$s in time.</string>
+    <string name="system_notify_overdue_title">Fixed Costs Overdue</string>
+    <string name="system_notify_overdue_unnamed">A manual fixed cost transaction is still open.</string>
+    <string name="system_notify_overdue_named">%1$s hasn’t been booked yet.</string>
+    <plurals name="system_notify_overdue_several">
+        <item quantity="one">%1$d manual fixed cost transaction is still open.</item>
+        <item quantity="other">%1$d manual fixed cost transactions are still open.</item>
+    </plurals>
+    <string name="system_notify_unusual_title">Unusually High Expense</string>
+    <string name="system_notify_unusual_one">%1$s is much higher than your usual expenses.</string>
+    <plurals name="system_notify_unusual_several">
+        <item quantity="one">%1$d expense is much higher than your usual expenses.</item>
+        <item quantity="other">%1$d expenses are much higher than your usual expenses.</item>
+    </plurals>
+    <string name="system_notify_digest_title">Your Daily Summary</string>
+    <string name="system_notify_digest_body">Today: %1$s, expenses %2$s.</string>
+    <string name="system_notify_due_title">Fixed Cost Due</string>
+    <string name="system_notify_due_unnamed">A manual fixed cost transaction is due today.</string>
+    <string name="system_notify_due_named">%1$s is due today.</string>
+    <string name="system_notify_booking_failed_title">Automatic Transaction Failed</string>
+    <string name="system_notify_booking_failed_body">An automatic fixed cost transaction couldn’t be created.</string>
+    <string name="system_notify_sync_failed_title">Sync Failed</string>
+    <string name="system_notify_sync_failed_body">Please check your internet connection.</string>
+    <string name="system_notify_sync_recovered_title">Sync Active Again</string>
+    <string name="system_notify_sync_recovered_body">Your data is syncing successfully again.</string>
+
+    <!-- Savings goal forecast -->
+    <string name="system_forecast_no_target">No target amount is set for this savings goal.</string>
+    <string name="system_forecast_reached">This savings goal has been reached.</string>
+    <string name="system_forecast_not_enough">Not enough deposits yet for a reliable forecast.</string>
+    <string name="system_forecast_date_passed">The target date has already passed.</string>
+    <string name="system_forecast_not_on_track">At the current savings amount, you likely won’t reach your goal by the target date.</string>
+
+    <!-- Notification permission and settings -->
+    <string name="system_permission_denied">Notifications are turned off for Elyra Budget in system settings. The switches here only take effect once you allow them there.</string>
+    <string name="system_permission_not_asked">Elyra Budget isn’t allowed to send you notifications yet.</string>
+    <string name="system_permission_open_settings">Open Settings</string>
+    <string name="system_permission_allow">Allow Notifications</string>
+    <string name="system_settings_notifications">Notifications</string>
+    <string name="system_switch_budget">Budget Alerts and Month Start</string>
+    <string name="system_switch_contributions">Savings Contributions</string>
+    <string name="system_switch_sync_error">Sync Errors</string>
+    <string name="system_switch_goal">Savings Goal Reached</string>
+    <string name="system_switch_booking_failure">Failed Automatic Transactions</string>
+    <string name="system_switch_monthly">Monthly Financial Summary</string>
+    <string name="system_switch_forecast">Savings Goal Forecast (Pro)</string>
+    <string name="system_switch_overdue">Overdue Fixed Costs</string>
+    <string name="system_switch_sync_recovery">Sync Active Again</string>
+    <string name="system_switch_unusual">Unusually High Expenses</string>
+    <string name="system_switch_digest">Daily Summary</string>
+    <string name="system_switch_quiet">Quiet Hours</string>
+    <string name="system_quiet_from">From %1$s</string>
+    <string name="system_quiet_until">Until %1$s</string>
+    <string name="fmt_notify_hour">h a</string>
+    <string name="system_earlier">Earlier</string>
+    <string name="system_later">Later</string>
+    <string name="system_fixed_cost_note">Fixed cost reminders are managed directly on each fixed cost.</string>
+
+    <!-- Onboarding -->
+    <string name="system_template_food">Groceries</string>
+    <string name="system_template_home">Housing</string>
+    <string name="system_template_mobility">Transportation</string>
+    <string name="system_template_fun">Leisure</string>
+    <string name="system_template_subs">Subscriptions</string>
+    <string name="system_example_emergency">Emergency Fund</string>
+    <string name="system_example_emergency_text">monthly for unexpected expenses</string>
+    <string name="system_example_vacation">Vacation</string>
+    <string name="system_example_vacation_text">monthly for your next trip</string>
+    <string name="system_example_rent">Rent</string>
+    <string name="system_example_rent_text">monthly on the 1st</string>
+    <string name="system_example_streaming">Streaming</string>
+    <string name="system_example_streaming_text">monthly for a subscription</string>
+    <string name="system_example_supermarket">Supermarket</string>
+    <string name="system_example_transaction_note">Sample transaction to try things out</string>
+    <string name="system_onboarding_welcome_title">Your Finances at a Glance</string>
+    <string name="system_onboarding_welcome_text">Budgets, transactions, fixed costs, and savings goals in one place.</string>
+    <string name="system_onboarding_name">Your Name (optional)</string>
+    <string name="system_onboarding_name_hint">It appears in the greeting.</string>
+    <string name="system_onboarding_frame_title">Your Monthly Limit</string>
+    <string name="system_onboarding_frame_text">The Total Budget is your monthly limit. Budgets show you what you spend it on.</string>
+    <string name="system_onboarding_total_budget">Total Budget per Month</string>
+    <string name="system_onboarding_amount_example">For example, %1$s</string>
+    <string name="system_onboarding_amount_hint">You can adjust the amount for each month later.</string>
+    <string name="system_onboarding_starter_budgets">Starter Budgets (optional)</string>
+    <string name="system_onboarding_settings_hint">You can change budgets, currency, and other settings anytime later.</string>
+    <string name="system_onboarding_try_title">Try It Out</string>
+    <string name="system_onboarding_try_text">Everything here is optional. You can edit or delete examples later.</string>
+    <string name="system_onboarding_sample_transaction">Sample Transaction</string>
+    <string name="system_onboarding_goals">Savings Goals</string>
+    <string name="system_onboarding_goals_hint">What you regularly set money aside for.</string>
+    <string name="system_onboarding_fixed">Fixed Costs</string>
+    <string name="system_onboarding_fixed_hint">What repeats every month.</string>
+    <string name="system_onboarding_ready_title">All Set</string>
+    <string name="system_onboarding_ready_text">Three things to make getting started easier.\n\nMultiple devices? With an account (Settings › Account), they stay in sync, including with the iPhone app. Without an account, everything stays on this device.</string>
+    <string name="system_onboarding_top_right">Top Right</string>
+    <string name="system_onboarding_top_right_text">New transaction, budget, fixed cost, or savings goal.</string>
+    <string name="system_onboarding_top_left">Top Left</string>
+    <string name="system_onboarding_top_left_text">Areas and settings.</string>
+    <string name="system_onboarding_hold">Press and Hold</string>
+    <string name="system_onboarding_hold_text">Edit, archive, or delete entries.</string>
+    <string name="system_back">Back</string>
+    <string name="system_continue">Continue</string>
+    <string name="system_lets_go">Let’s Go</string>
+
+    <!-- What's new -->
+    <string name="system_whatsnew_title">New in Elyra Budget</string>
+    <string name="system_whatsnew_android_title">Elyra Budget for Android</string>
+    <string name="system_whatsnew_android_text">With an account, Android and iPhone stay in sync. Without an account, everything stays on this device.</string>
+    <string name="system_whatsnew_sharing_title">Share Areas</string>
+    <string name="system_whatsnew_sharing_text">Invite others to an area with a code and manage the members.</string>
+    <string name="system_whatsnew_reminders_title">Reminders</string>
+    <string name="system_whatsnew_reminders_text">Budget warnings, fixed costs that are due, and savings contributions let you know in good time.</string>
+
+    <!-- Export and import -->
+    <string name="system_feature_csv_export">CSV Export</string>
+    <string name="system_feature_pdf_export">PDF Export</string>
+    <string name="system_feature_csv_import">CSV Import</string>
+    <string name="system_feature_recurring">Recurring Transactions</string>
+    <string name="system_menu_new_transaction">New Transaction</string>
+    <string name="system_menu_export_csv">Export CSV</string>
+    <string name="system_menu_export_pdf">Export PDF</string>
+    <string name="system_menu_import_csv">Import CSV</string>
+    <string name="system_menu_recurring">Recurring Transactions</string>
+    <string name="system_ok">OK</string>
+    <string name="system_cancel">Cancel</string>
+    <string name="system_close">Close</string>
+    <string name="system_import">Import</string>
+    <string name="system_file_unreadable">File can’t be read</string>
+    <string name="system_file_unwritable">File can’t be written</string>
+    <string name="system_csv_unreadable">The CSV file couldn’t be read.</string>
+    <string name="system_export_failed">The export file couldn’t be created.</string>
+    <string name="system_export_error_title">Export Unavailable</string>
+    <string name="system_import_error_title">CSV Import Unavailable</string>
+    <string name="system_import_no_area">Create an area first.</string>
+    <string name="system_import_save_failed">The transactions couldn’t be saved.</string>
+    <string name="system_import_title">Import CSV</string>
+    <plurals name="system_import_summary">
+        <item quantity="one">%1$d transaction will be imported. Existing transactions stay unchanged.</item>
+        <item quantity="other">%1$d transactions will be imported. Existing transactions stay unchanged.</item>
+    </plurals>
+    <plurals name="system_import_skip_duplicates">
+        <item quantity="one">Skip %1$d possible duplicate transaction</item>
+        <item quantity="other">Skip %1$d possible duplicate transactions</item>
+    </plurals>
+    <string name="system_import_duplicates_hint">Same day, title, and amount as an existing transaction.</string>
+    <plurals name="system_import_skipped_rows">
+        <item quantity="one">%1$d row was skipped because its date, title, or amount wasn’t recognized.</item>
+        <item quantity="other">%1$d rows were skipped because their date, title, or amount wasn’t recognized.</item>
+    </plurals>
+    <string name="system_import_preview">Preview</string>
+    <string name="system_import_duplicate_flag">Duplicate?</string>
+    <string name="system_recurring_title">Recurring Transactions</string>
+    <string name="system_recurring_none">No Patterns Found</string>
+    <string name="system_recurring_none_text">Once an expense recurs regularly, it will be suggested here.</string>
+    <plurals name="system_recurring_count">
+        <item quantity="one">%1$d transaction · about monthly</item>
+        <item quantity="other">%1$d transactions · about monthly</item>
+    </plurals>
+    <string name="system_recurring_added">Added</string>
+    <string name="system_recurring_adopt">Add as Fixed Cost</string>
+    <string name="system_recurring_failed_title">Fixed Costs</string>
+    <string name="system_recurring_failed">The fixed cost couldn’t be created.</string>
+
+    <!-- Transfer data -->
+    <string name="system_backup_export">Export Backup</string>
+    <string name="system_backup_import">Import Backup</string>
+    <string name="system_backup_share_latest">Share Latest Backup</string>
+    <string name="system_backup_import_title">Import backup?</string>
+    <string name="system_backup_import_text">The data on this device will be replaced by the backup. Name, appearance, currency, and notifications are also taken from the backup. If an account is signed in, the app also syncs the new state with the server at the next sync. Areas in your account that are missing from the backup will then come back to the device.</string>
+    <string name="system_backup_replace">Replace Existing Data</string>
+    <string name="system_backup_export_failed">The backup couldn’t be exported: %1$s</string>
+    <string name="system_backup_unreadable">The backup file couldn’t be read.</string>
+
+    <!-- Error texts of the model -->
+    <string name="system_error_not_signed_in">Not signed in.</string>
+    <string name="system_error_no_previous_account">No previous account.</string>
+    <string name="system_error_receipts_missing">Not all receipts could be loaded. Check your connection and try again.</string>
+    <string name="system_error_no_connection">No connection to the server.</string>
+</resources>

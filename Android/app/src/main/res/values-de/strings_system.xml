@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Benachrichtigungskanäle -->
+    <string name="system_channel_budget">Budget</string>
+    <string name="system_channel_budget_desc">Warnungen zu Budgets und der Erinnerung zum Monatsstart</string>
+    <string name="system_channel_savings">Sparen</string>
+    <string name="system_channel_savings_desc">Sparbeiträge, erreichte Sparziele und Prognosen</string>
+    <string name="system_channel_fixed_costs">Fixkosten</string>
+    <string name="system_channel_fixed_costs_desc">Fällige und überfällige Fixkosten</string>
+    <string name="system_channel_summary">Überblick</string>
+    <string name="system_channel_summary_desc">Monats- und Tagesüberblick</string>
+    <string name="system_channel_transactions">Ausgaben</string>
+    <string name="system_channel_transactions_desc">Ungewöhnlich hohe Ausgaben</string>
+    <string name="system_channel_bookings">Automatische Buchungen</string>
+    <string name="system_channel_bookings_desc">Hinweise, wenn eine automatische Buchung fehlschlägt</string>
+    <string name="system_channel_sync">Abgleich</string>
+    <string name="system_channel_sync_desc">Hinweise zum Abgleich mit deinem Konto</string>
+
+    <!-- Benachrichtigungen: Kurzfassung, Listen -->
+    <string name="system_notify_off">Aus</string>
+    <string name="system_notify_active_count">%1$d aktiv</string>
+    <string name="system_list_two">%1$s und %2$s</string>
+    <string name="system_list_many">%1$s und %2$s</string>
+    <plurals name="system_bookings_count">
+        <item quantity="one">%1$d Buchung</item>
+        <item quantity="other">%1$d Buchungen</item>
+    </plurals>
+
+    <!-- Benachrichtigungen: Inhalte -->
+    <string name="system_notify_month_title">Neuer Monat, neues Budget</string>
+    <string name="system_notify_month_body">Vergiss nicht, dein Monatsbudget für diesen Monat festzulegen.</string>
+    <string name="system_notify_budget_title">Budgetwarnung</string>
+    <string name="system_notify_budget_one">%1$s hat %2$d %% des Monatsbudgets erreicht.</string>
+    <string name="system_notify_budget_several">%1$s haben ihre Warnschwelle erreicht.</string>
+    <string name="system_notify_contribution_title">Sparbeitrag steht an</string>
+    <string name="system_notify_contribution_unnamed">Ein automatischer Sparbeitrag wird heute gebucht.</string>
+    <string name="system_notify_contribution_named">Der Sparbeitrag für %1$s wird heute gebucht.</string>
+    <string name="system_notify_goal_title">Sparziel erreicht</string>
+    <string name="system_notify_goal_unnamed">Du hast dein Sparziel erreicht.</string>
+    <string name="system_notify_goal_named">Du hast dein Sparziel %1$s erreicht.</string>
+    <string name="system_notify_monthly_title">Dein Monatsüberblick</string>
+    <string name="system_notify_monthly_body">Letzten Monat: Ausgaben %1$s, Einnahmen %2$s.</string>
+    <string name="system_notify_forecast_title">Sparziel-Prognose prüfen</string>
+    <string name="system_notify_forecast_unnamed">Dein Sparziel wird voraussichtlich nicht rechtzeitig erreicht.</string>
+    <string name="system_notify_forecast_named">%1$s wird voraussichtlich nicht rechtzeitig erreicht.</string>
+    <string name="system_notify_overdue_title">Fixkosten überfällig</string>
+    <string name="system_notify_overdue_unnamed">Eine manuelle Fixkostenbuchung ist noch offen.</string>
+    <string name="system_notify_overdue_named">%1$s ist noch nicht gebucht.</string>
+    <plurals name="system_notify_overdue_several">
+        <item quantity="one">%1$d manuelle Fixkostenbuchung ist noch offen.</item>
+        <item quantity="other">%1$d manuelle Fixkostenbuchungen sind noch offen.</item>
+    </plurals>
+    <string name="system_notify_unusual_title">Ungewöhnlich hohe Ausgabe</string>
+    <string name="system_notify_unusual_one">%1$s ist deutlich höher als deine üblichen Ausgaben.</string>
+    <plurals name="system_notify_unusual_several">
+        <item quantity="one">%1$d Ausgabe ist deutlich höher als deine üblichen Ausgaben.</item>
+        <item quantity="other">%1$d Ausgaben sind deutlich höher als deine üblichen Ausgaben.</item>
+    </plurals>
+    <string name="system_notify_digest_title">Dein Tagesüberblick</string>
+    <string name="system_notify_digest_body">Heute: %1$s, Ausgaben %2$s.</string>
+    <string name="system_notify_due_title">Fixkosten fällig</string>
+    <string name="system_notify_due_unnamed">Eine manuelle Fixkostenbuchung ist heute fällig.</string>
+    <string name="system_notify_due_named">%1$s ist heute fällig.</string>
+    <string name="system_notify_booking_failed_title">Automatische Buchung fehlgeschlagen</string>
+    <string name="system_notify_booking_failed_body">Eine automatische Fixkostenbuchung konnte nicht erstellt werden.</string>
+    <string name="system_notify_sync_failed_title">Abgleich fehlgeschlagen</string>
+    <string name="system_notify_sync_failed_body">Bitte prüfe deine Internetverbindung.</string>
+    <string name="system_notify_sync_recovered_title">Abgleich wieder aktiv</string>
+    <string name="system_notify_sync_recovered_body">Deine Daten werden wieder erfolgreich synchronisiert.</string>
+
+    <!-- Prognose für Sparziele -->
+    <string name="system_forecast_no_target">Für dieses Sparziel ist kein Zielbetrag festgelegt.</string>
+    <string name="system_forecast_reached">Dieses Sparziel ist erreicht.</string>
+    <string name="system_forecast_not_enough">Noch nicht genug Einzahlungen für eine verlässliche Prognose.</string>
+    <string name="system_forecast_date_passed">Das Zieldatum ist bereits überschritten.</string>
+    <string name="system_forecast_not_on_track">Der aktuelle Sparbetrag reicht voraussichtlich nicht bis zum Zieldatum.</string>
+
+    <!-- Berechtigung und Einstellungen der Benachrichtigungen -->
+    <string name="system_permission_denied">Benachrichtigungen sind für Elyra Budget in den Systemeinstellungen ausgeschaltet. Die Schalter hier wirken erst, wenn du sie dort erlaubst.</string>
+    <string name="system_permission_not_asked">Elyra Budget darf dir noch keine Benachrichtigungen senden.</string>
+    <string name="system_permission_open_settings">Einstellungen öffnen</string>
+    <string name="system_permission_allow">Benachrichtigungen erlauben</string>
+    <string name="system_settings_notifications">Benachrichtigungen</string>
+    <string name="system_switch_budget">Budgetwarnungen und Monatsstart</string>
+    <string name="system_switch_contributions">Sparbeiträge</string>
+    <string name="system_switch_sync_error">Abgleichfehler</string>
+    <string name="system_switch_goal">Sparziel erreicht</string>
+    <string name="system_switch_booking_failure">Fehlgeschlagene automatische Buchungen</string>
+    <string name="system_switch_monthly">Monatlicher Finanzüberblick</string>
+    <string name="system_switch_forecast">Sparziel-Prognose (Pro)</string>
+    <string name="system_switch_overdue">Überfällige Fixkosten</string>
+    <string name="system_switch_sync_recovery">Abgleich wieder aktiv</string>
+    <string name="system_switch_unusual">Ungewöhnlich hohe Ausgaben</string>
+    <string name="system_switch_digest">Tägliche Zusammenfassung</string>
+    <string name="system_switch_quiet">Ruhezeiten</string>
+    <string name="system_quiet_from">Ab %1$s Uhr</string>
+    <string name="system_quiet_until">Bis %1$s Uhr</string>
+    <string name="fmt_notify_hour">H:00</string>
+    <string name="system_earlier">Früher</string>
+    <string name="system_later">Später</string>
+    <string name="system_fixed_cost_note">Fixkosten-Erinnerungen werden direkt bei der jeweiligen Fixkostenregel gesteuert.</string>
+
+    <!-- Einführung -->
+    <string name="system_template_food">Lebensmittel</string>
+    <string name="system_template_home">Wohnen</string>
+    <string name="system_template_mobility">Mobilität</string>
+    <string name="system_template_fun">Freizeit</string>
+    <string name="system_template_subs">Abonnements</string>
+    <string name="system_example_emergency">Notgroschen</string>
+    <string name="system_example_emergency_text">monatlich für unerwartete Ausgaben</string>
+    <string name="system_example_vacation">Urlaub</string>
+    <string name="system_example_vacation_text">monatlich für dein nächstes Reiseziel</string>
+    <string name="system_example_rent">Miete</string>
+    <string name="system_example_rent_text">monatlich am 1. des Monats</string>
+    <string name="system_example_streaming">Streaming</string>
+    <string name="system_example_streaming_text">monatlich für ein Abonnement</string>
+    <string name="system_example_supermarket">Supermarkt</string>
+    <string name="system_example_transaction_note">Beispielbuchung zum Ausprobieren</string>
+    <string name="system_onboarding_welcome_title">Deine Finanzen, einfach im Blick</string>
+    <string name="system_onboarding_welcome_text">Budgets, Buchungen, Fixkosten und Sparziele an einem Ort.</string>
+    <string name="system_onboarding_name">Dein Name (freiwillig)</string>
+    <string name="system_onboarding_name_hint">Er erscheint in der Begrüßung.</string>
+    <string name="system_onboarding_frame_title">Dein Monatsrahmen</string>
+    <string name="system_onboarding_frame_text">Das Gesamtbudget ist dein monatlicher Rahmen. Budgets zeigen dir, wofür du ihn ausgibst.</string>
+    <string name="system_onboarding_total_budget">Gesamtbudget pro Monat</string>
+    <string name="system_onboarding_amount_example">Zum Beispiel %1$s</string>
+    <string name="system_onboarding_amount_hint">Du kannst den Betrag später für jeden Monat anpassen.</string>
+    <string name="system_onboarding_starter_budgets">Budgets zum Start (freiwillig)</string>
+    <string name="system_onboarding_settings_hint">Du kannst Budgets, Währung und weitere Einstellungen später jederzeit ändern.</string>
+    <string name="system_onboarding_try_title">Zum Ausprobieren</string>
+    <string name="system_onboarding_try_text">Alles hier ist freiwillig. Beispiele kannst du später ändern oder löschen.</string>
+    <string name="system_onboarding_sample_transaction">Beispielbuchung</string>
+    <string name="system_onboarding_goals">Sparziele</string>
+    <string name="system_onboarding_goals_hint">Wofür du regelmäßig Geld zurücklegst.</string>
+    <string name="system_onboarding_fixed">Fixkosten</string>
+    <string name="system_onboarding_fixed_hint">Was jeden Monat wiederkehrt.</string>
+    <string name="system_onboarding_ready_title">Alles bereit</string>
+    <string name="system_onboarding_ready_text">Drei Dinge, die dir den Start leichter machen.\n\nMehrere Geräte? Mit einem Konto (Einstellungen › Konto) gleichen sie sich ab, auch mit der iPhone-App. Ohne Konto bleibt alles auf diesem Gerät.</string>
+    <string name="system_onboarding_top_right">Oben rechts</string>
+    <string name="system_onboarding_top_right_text">Neue Buchung, Budget, Fixkosten oder Sparziel.</string>
+    <string name="system_onboarding_top_left">Oben links</string>
+    <string name="system_onboarding_top_left_text">Budgetbereiche und Einstellungen.</string>
+    <string name="system_onboarding_hold">Gedrückt halten</string>
+    <string name="system_onboarding_hold_text">Einträge bearbeiten, archivieren oder löschen.</string>
+    <string name="system_back">Zurück</string>
+    <string name="system_continue">Weiter</string>
+    <string name="system_lets_go">Los geht\'s</string>
+
+    <!-- Was ist neu -->
+    <string name="system_whatsnew_title">Neu in Elyra Budget</string>
+    <string name="system_whatsnew_android_title">Elyra Budget für Android</string>
+    <string name="system_whatsnew_android_text">Mit einem Konto gleichen sich Android und iPhone ab. Ohne Konto bleibt alles auf diesem Gerät.</string>
+    <string name="system_whatsnew_sharing_title">Bereiche gemeinsam nutzen</string>
+    <string name="system_whatsnew_sharing_text">Lade andere mit einem Code in einen Bereich ein und verwalte die Mitglieder.</string>
+    <string name="system_whatsnew_reminders_title">Erinnerungen</string>
+    <string name="system_whatsnew_reminders_text">Budgetwarnungen, fällige Fixkosten und Sparbeiträge melden sich rechtzeitig.</string>
+
+    <!-- Export und Import -->
+    <string name="system_feature_csv_export">CSV-Export</string>
+    <string name="system_feature_pdf_export">PDF-Export</string>
+    <string name="system_feature_csv_import">CSV-Import</string>
+    <string name="system_feature_recurring">Wiederkehrende Buchungen</string>
+    <string name="system_menu_new_transaction">Neue Buchung</string>
+    <string name="system_menu_export_csv">CSV exportieren</string>
+    <string name="system_menu_export_pdf">PDF exportieren</string>
+    <string name="system_menu_import_csv">CSV importieren</string>
+    <string name="system_menu_recurring">Wiederkehrende Buchungen</string>
+    <string name="system_ok">OK</string>
+    <string name="system_cancel">Abbrechen</string>
+    <string name="system_close">Schließen</string>
+    <string name="system_import">Importieren</string>
+    <string name="system_file_unreadable">Datei nicht lesbar</string>
+    <string name="system_file_unwritable">Datei nicht schreibbar</string>
+    <string name="system_csv_unreadable">Die CSV-Datei konnte nicht gelesen werden.</string>
+    <string name="system_export_failed">Die Exportdatei konnte nicht erstellt werden.</string>
+    <string name="system_export_error_title">Export nicht möglich</string>
+    <string name="system_import_error_title">CSV-Import nicht möglich</string>
+    <string name="system_import_no_area">Lege zuerst einen Bereich an.</string>
+    <string name="system_import_save_failed">Die Buchungen konnten nicht gespeichert werden.</string>
+    <string name="system_import_title">CSV importieren</string>
+    <plurals name="system_import_summary">
+        <item quantity="one">%1$d Buchung wird importiert. Bestehende Buchungen bleiben unverändert.</item>
+        <item quantity="other">%1$d Buchungen werden importiert. Bestehende Buchungen bleiben unverändert.</item>
+    </plurals>
+    <plurals name="system_import_skip_duplicates">
+        <item quantity="one">%1$d mögliche Doppelbuchung überspringen</item>
+        <item quantity="other">%1$d mögliche Doppelbuchungen überspringen</item>
+    </plurals>
+    <string name="system_import_duplicates_hint">Gleicher Tag, gleicher Titel und gleicher Betrag wie eine vorhandene Buchung.</string>
+    <plurals name="system_import_skipped_rows">
+        <item quantity="one">%1$d Zeile wurde übersprungen, weil Datum, Titel oder Betrag nicht erkannt wurden.</item>
+        <item quantity="other">%1$d Zeilen wurden übersprungen, weil Datum, Titel oder Betrag nicht erkannt wurden.</item>
+    </plurals>
+    <string name="system_import_preview">Vorschau</string>
+    <string name="system_import_duplicate_flag">Doppelt?</string>
+    <string name="system_recurring_title">Wiederkehrende Buchungen</string>
+    <string name="system_recurring_none">Keine Muster gefunden</string>
+    <string name="system_recurring_none_text">Sobald eine Ausgabe regelmäßig wiederkehrt, wird sie hier vorgeschlagen.</string>
+    <plurals name="system_recurring_count">
+        <item quantity="one">%1$d Buchung · ungefähr monatlich</item>
+        <item quantity="other">%1$d Buchungen · ungefähr monatlich</item>
+    </plurals>
+    <string name="system_recurring_added">Hinzugefügt</string>
+    <string name="system_recurring_adopt">Als Fixkosten übernehmen</string>
+    <string name="system_recurring_failed_title">Fixkosten</string>
+    <string name="system_recurring_failed">Die Fixkosten konnten nicht angelegt werden.</string>
+
+    <!-- Daten übertragen -->
+    <string name="system_backup_export">Backup exportieren</string>
+    <string name="system_backup_import">Backup importieren</string>
+    <string name="system_backup_share_latest">Letzte Sicherung teilen</string>
+    <string name="system_backup_import_title">Backup importieren?</string>
+    <string name="system_backup_import_text">Die Daten auf diesem Gerät werden durch die Sicherung ersetzt. Auch Name, Darstellung, Währung und Mitteilungen werden aus der Sicherung übernommen. Ist ein Konto angemeldet, gleicht die App den neuen Stand beim nächsten Abgleich auch mit dem Server ab. Bereiche deines Kontos, die in der Sicherung fehlen, kommen dann wieder aufs Gerät.</string>
+    <string name="system_backup_replace">Bestehende Daten ersetzen</string>
+    <string name="system_backup_export_failed">Die Sicherung konnte nicht exportiert werden: %1$s</string>
+    <string name="system_backup_unreadable">Die Sicherungsdatei konnte nicht gelesen werden.</string>
+
+    <!-- Fehlertexte des Modells -->
+    <string name="system_error_not_signed_in">Nicht angemeldet.</string>
+    <string name="system_error_no_previous_account">Kein bisheriges Konto.</string>
+    <string name="system_error_receipts_missing">Nicht alle Belege konnten geladen werden. Prüfe die Verbindung und versuche es erneut.</string>
+    <string name="system_error_no_connection">Keine Verbindung zum Server.</string>
+</resources>

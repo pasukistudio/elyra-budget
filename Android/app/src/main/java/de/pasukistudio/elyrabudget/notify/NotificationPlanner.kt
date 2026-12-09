@@ -1,5 +1,7 @@
 package de.pasukistudio.elyrabudget.notify
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import de.pasukistudio.elyrabudget.data.Currencies
 import de.pasukistudio.elyrabudget.data.DeterministicId
 import de.pasukistudio.elyrabudget.data.Recurrence
@@ -9,6 +11,7 @@ import de.pasukistudio.elyrabudget.data.Snapshot
 import de.pasukistudio.elyrabudget.data.TransactionType
 import de.pasukistudio.elyrabudget.data.Tx
 import de.pasukistudio.elyrabudget.data.plannedPayments
+import androidx.annotation.StringRes
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -18,14 +21,19 @@ import java.time.ZoneId
 import java.time.YearMonth
 
 /** Die Kanäle, entsprechend den Threads der iOS-App. */
-enum class Channel(val id: String, val title: String) {
-    BUDGET("budget", "Budget"),
-    SAVINGS("savings", "Sparen"),
-    FIXED_COSTS("fixed-costs", "Fixkosten"),
-    SUMMARY("summary", "Überblick"),
-    TRANSACTIONS("transactions", "Ausgaben"),
-    BOOKINGS("bookings", "Automatische Buchungen"),
-    SYNC("sync", "Abgleich"),
+enum class Channel(val id: String, @StringRes private val titleRes: Int, @StringRes private val descriptionRes: Int) {
+    BUDGET("budget", R.string.system_channel_budget, R.string.system_channel_budget_desc),
+    SAVINGS("savings", R.string.system_channel_savings, R.string.system_channel_savings_desc),
+    FIXED_COSTS("fixed-costs", R.string.system_channel_fixed_costs, R.string.system_channel_fixed_costs_desc),
+    SUMMARY("summary", R.string.system_channel_summary, R.string.system_channel_summary_desc),
+    TRANSACTIONS("transactions", R.string.system_channel_transactions, R.string.system_channel_transactions_desc),
+    BOOKINGS("bookings", R.string.system_channel_bookings, R.string.system_channel_bookings_desc),
+    SYNC("sync", R.string.system_channel_sync, R.string.system_channel_sync_desc),
+    ;
+
+    /** Name und Beschreibung folgen der Sprache des Geräts. */
+    val title: String get() = Texts.s(titleRes)
+    val description: String get() = Texts.s(descriptionRes)
 }
 
 /** Die Schalter der Benachrichtigungen, mit den Vorgaben der iOS-App. */
@@ -56,7 +64,7 @@ data class NotifyConfig(
 
     /** Wie iOS zählen die beiden Abgleich-Schalter nicht mit, sonst springt die Zahl beim Anmelden. */
     val activeCount: Int get() = toggles.count { it } - listOf(syncError, syncRecovery).count { it }
-    val summary: String get() = if (activeCount == 0) "Aus" else "$activeCount aktiv"
+    val summary: String get() = if (activeCount == 0) Texts.s(R.string.system_notify_off) else Texts.s(R.string.system_notify_active_count, activeCount)
 }
 
 /**
@@ -93,11 +101,12 @@ object NotificationPlanner {
     fun listed(names: List<String>): String = when {
         names.isEmpty() -> ""
         names.size == 1 -> names.single()
-        else -> names.dropLast(1).joinToString(", ") + " und " + names.last()
+        names.size == 2 -> Texts.s(R.string.system_list_two, names[0], names[1])
+        else -> Texts.s(R.string.system_list_many, names.dropLast(1).joinToString(", "), names.last())
     }
 
     /** „1 Buchung“ oder „n Buchungen“ wie `bookingCount` in iOS. */
-    fun bookingCount(count: Int) = if (count == 1) "1 Buchung" else "$count Buchungen"
+    fun bookingCount(count: Int) = Texts.n(R.plurals.system_bookings_count, count)
 
     fun money(value: BigDecimal, currency: String = Currencies.DEFAULT): String = Currencies.format(value, currency)
 
@@ -156,8 +165,8 @@ object NotificationPlanner {
 
     private fun monthlyBudgetReminder(config: NotifyConfig, now: LocalDateTime) = listOf(
         PlannedNotification(
-            "monthly-budget-reminder-recurring", Channel.BUDGET, "Neuer Monat, neues Budget",
-            "Vergiss nicht, dein Monatsbudget für diesen Monat festzulegen.", deliveryTime(nextMonthStart(now), config),
+            "monthly-budget-reminder-recurring", Channel.BUDGET, Texts.s(R.string.system_notify_month_title),
+            Texts.s(R.string.system_notify_month_body), deliveryTime(nextMonthStart(now), config),
             repeatsMonthly = true,
         ),
     )
@@ -193,15 +202,15 @@ object NotificationPlanner {
         if (warnings.size == 1) {
             return listOf(
                 immediate(
-                    "budget-warning-${first.id}-$highest", Channel.BUDGET, "Budgetwarnung",
-                    "${first.name} hat $highest % des Monatsbudgets erreicht.", config, now, key,
+                    "budget-warning-${first.id}-$highest", Channel.BUDGET, Texts.s(R.string.system_notify_budget_title),
+                    Texts.s(R.string.system_notify_budget_one, first.name, highest), config, now, key,
                 ),
             )
         }
         return listOf(
             immediate(
-                "budget-warning-several-${dayKey(now.toLocalDate())}", Channel.BUDGET, "Budgetwarnung",
-                "${listed(warnings.map { it.first.name })} haben ihre Warnschwelle erreicht.", config, now, key,
+                "budget-warning-several-${dayKey(now.toLocalDate())}", Channel.BUDGET, Texts.s(R.string.system_notify_budget_title),
+                Texts.s(R.string.system_notify_budget_several, listed(warnings.map { it.first.name })), config, now, key,
             ).copy(coveredKeys = warnings.map { it.third }),
         )
     }
@@ -231,9 +240,9 @@ object NotificationPlanner {
                 }
                 val at = reminderDate(occurrence, now, config) ?: continue
                 result += PlannedNotification(
-                    "savings-contribution-${goal.id}-${dayKey(occurrence)}", Channel.SAVINGS, "Sparbeitrag steht an",
-                    if (goal.name.isEmpty()) "Ein automatischer Sparbeitrag wird heute gebucht."
-                    else "Der Sparbeitrag für ${goal.name} wird heute gebucht.",
+                    "savings-contribution-${goal.id}-${dayKey(occurrence)}", Channel.SAVINGS, Texts.s(R.string.system_notify_contribution_title),
+                    if (goal.name.isEmpty()) Texts.s(R.string.system_notify_contribution_unnamed)
+                    else Texts.s(R.string.system_notify_contribution_named, goal.name),
                     at,
                 )
             }
@@ -247,8 +256,8 @@ object NotificationPlanner {
             !goal.isArchived && target != null && target.signum() > 0 && goal.saved >= target && !isDone("goal-completed.${goal.id}")
         }.map { goal ->
             immediate(
-                "savings-goal-completed-${goal.id}", Channel.SAVINGS, "Sparziel erreicht",
-                if (goal.name.isEmpty()) "Du hast dein Sparziel erreicht." else "Du hast dein Sparziel ${goal.name} erreicht.",
+                "savings-goal-completed-${goal.id}", Channel.SAVINGS, Texts.s(R.string.system_notify_goal_title),
+                if (goal.name.isEmpty()) Texts.s(R.string.system_notify_goal_unnamed) else Texts.s(R.string.system_notify_goal_named, goal.name),
                 config, now, "goal-completed.${goal.id}",
             )
         }
@@ -274,8 +283,8 @@ object NotificationPlanner {
         val income = transactions.filter { it.type == TransactionType.INCOME }.fold(BigDecimal.ZERO) { s, t -> s + absolute(t) }
         return listOf(
             immediate(
-                "monthly-summary-$monthKey", Channel.SUMMARY, "Dein Monatsüberblick",
-                "Letzten Monat: Ausgaben ${money(expenses, config.currency)}, Einnahmen ${money(income, config.currency)}.", config, now, key,
+                "monthly-summary-$monthKey", Channel.SUMMARY, Texts.s(R.string.system_notify_monthly_title),
+                Texts.s(R.string.system_notify_monthly_body, money(expenses, config.currency), money(income, config.currency)), config, now, key,
             ),
         )
     }
@@ -292,9 +301,9 @@ object NotificationPlanner {
             val key = "forecast-risk.${goal.id}.${dayKey(targetDate)}"
             if (isDone(key)) continue
             result += immediate(
-                "savings-forecast-risk-${goal.id}", Channel.SAVINGS, "Sparziel-Prognose prüfen",
-                if (goal.name.isEmpty()) "Dein Sparziel wird voraussichtlich nicht rechtzeitig erreicht."
-                else "${goal.name} wird voraussichtlich nicht rechtzeitig erreicht.",
+                "savings-forecast-risk-${goal.id}", Channel.SAVINGS, Texts.s(R.string.system_notify_forecast_title),
+                if (goal.name.isEmpty()) Texts.s(R.string.system_notify_forecast_unnamed)
+                else Texts.s(R.string.system_notify_forecast_named, goal.name),
                 config, now, key,
             )
         }
@@ -327,16 +336,16 @@ object NotificationPlanner {
         if (open.size == 1) {
             return listOf(
                 immediate(
-                    "fixed-cost-overdue-${cost.id}-${dayKey(due)}", Channel.FIXED_COSTS, "Fixkosten überfällig",
-                    if (cost.title.isEmpty()) "Eine manuelle Fixkostenbuchung ist noch offen." else "${cost.title} ist noch nicht gebucht.",
+                    "fixed-cost-overdue-${cost.id}-${dayKey(due)}", Channel.FIXED_COSTS, Texts.s(R.string.system_notify_overdue_title),
+                    if (cost.title.isEmpty()) Texts.s(R.string.system_notify_overdue_unnamed) else Texts.s(R.string.system_notify_overdue_named, cost.title),
                     config, now, key,
                 ),
             )
         }
         return listOf(
             immediate(
-                "fixed-cost-overdue-several-${dayKey(today)}", Channel.FIXED_COSTS, "Fixkosten überfällig",
-                "${open.size} manuelle Fixkostenbuchungen sind noch offen.", config, now, key,
+                "fixed-cost-overdue-several-${dayKey(today)}", Channel.FIXED_COSTS, Texts.s(R.string.system_notify_overdue_title),
+                Texts.n(R.plurals.system_notify_overdue_several, open.size), config, now, key,
             ).copy(coveredKeys = open.map { it.third }),
         )
     }
@@ -365,9 +374,9 @@ object NotificationPlanner {
         return listOf(
             immediate(
                 if (due.size == 1) "unusual-expense-${first.id}" else "unusual-expense-several-${dayKey(now.toLocalDate())}",
-                Channel.TRANSACTIONS, "Ungewöhnlich hohe Ausgabe",
-                if (due.size == 1) "${first.title} ist deutlich höher als deine üblichen Ausgaben."
-                else "${due.size} Ausgaben sind deutlich höher als deine üblichen Ausgaben.",
+                Channel.TRANSACTIONS, Texts.s(R.string.system_notify_unusual_title),
+                if (due.size == 1) Texts.s(R.string.system_notify_unusual_one, first.title)
+                else Texts.n(R.plurals.system_notify_unusual_several, due.size),
                 config, now, "unusual-expense.${first.id}",
             ).copy(coveredKeys = due.map { "unusual-expense.${it.id}" }),
         )
@@ -383,8 +392,8 @@ object NotificationPlanner {
         val expenses = netExpenses(transactions)
         return listOf(
             PlannedNotification(
-                "daily-digest", Channel.SUMMARY, "Dein Tagesüberblick",
-                "Heute: ${bookingCount(transactions.size)}, Ausgaben ${money(expenses, config.currency)}.", delivery,
+                "daily-digest", Channel.SUMMARY, Texts.s(R.string.system_notify_digest_title),
+                Texts.s(R.string.system_notify_digest_body, bookingCount(transactions.size), money(expenses, config.currency)), delivery,
             ),
         )
     }
@@ -401,8 +410,8 @@ object NotificationPlanner {
                 if (DeterministicId.marker(cost.id, occurrence) in booked) continue
                 val at = reminderDate(occurrence, now, config) ?: continue
                 result += PlannedNotification(
-                    "fixed-cost-due-${cost.id}-${dayKey(occurrence)}", Channel.FIXED_COSTS, "Fixkosten fällig",
-                    if (cost.title.isEmpty()) "Eine manuelle Fixkostenbuchung ist heute fällig." else "${cost.title} ist heute fällig.",
+                    "fixed-cost-due-${cost.id}-${dayKey(occurrence)}", Channel.FIXED_COSTS, Texts.s(R.string.system_notify_due_title),
+                    if (cost.title.isEmpty()) Texts.s(R.string.system_notify_due_unnamed) else Texts.s(R.string.system_notify_due_named, cost.title),
                     at,
                 )
             }
