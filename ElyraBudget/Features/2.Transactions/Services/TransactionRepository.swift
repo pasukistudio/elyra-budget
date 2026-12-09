@@ -74,6 +74,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
     func update(_ transaction: Transaction, with draft: TransactionDraft, roundUp: RoundUpContext) throws {
         let previousReceipt = transaction.receiptFilename
         if let old = transaction.effectiveGroup, let new = draft.group, old !== new {
+            try BudgetGroup.requireSameCurrency(from: old, to: new)
             try move(transaction, with: draft, roundUp: roundUp)
             removeReceiptFileIfUnused(previousReceipt, keeping: draft.receiptFilename)
             return

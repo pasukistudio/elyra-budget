@@ -31,6 +31,8 @@ struct BudgetGroupContextRow: View {
 struct BudgetGroupPickerRow: View {
     let group: BudgetGroup?
     let choices: [BudgetGroup]
+    /// Areas that cannot be chosen, shown but dimmed.
+    var blocked: Set<UUID> = []
     let choose: (BudgetGroup) -> Void
 
     var body: some View {
@@ -42,6 +44,7 @@ struct BudgetGroupPickerRow: View {
                 } label: {
                     Label(area.name, systemImage: area === group ? "checkmark" : area.iconName)
                 }
+                .disabled(blocked.contains(area.id))
             }
         } label: {
             HStack(spacing: 8) {

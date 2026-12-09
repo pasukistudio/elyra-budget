@@ -61,6 +61,8 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
 
     @discardableResult
     func save(_ draft: FixedCostDraft, to existing: FixedCost?) throws -> FixedCost {
+        // Checked before anything is changed.
+        try BudgetGroup.requireSameCurrency(from: existing?.group, to: draft.group)
         let value = existing ?? FixedCost()
         let settings = resolve(draft, for: existing)
 
