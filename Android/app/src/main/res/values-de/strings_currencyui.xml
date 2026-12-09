@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="currencyui_currency">Währung</string>
+    <string name="currencyui_currency_footer">Alle Beträge in diesem Bereich gelten in dieser Währung. Es wird nie umgerechnet.</string>
+    <string name="currencyui_blocked_areas">Bereiche mit einer anderen Währung stehen nicht zur Auswahl. Beträge werden nie umgerechnet.</string>
+    <string name="currencyui_default_for_new">Standardwährung für neue Bereiche</string>
+    <string name="currencyui_default_footer">Jeder Bereich hat seine eigene Währung. Diese gilt nur für neue Bereiche; bestehende Beträge ändern sich nicht.</string>
+    <string name="currencyui_demo_hotel">Hotel</string>
+    <string name="currencyui_demo_food">Essen</string>
+    <string name="currencyui_demo_pub">Pub</string>
+    <string name="currencyui_demo_tube">Tube</string>
+    <string name="currencyui_demo_oyster">Oyster Card</string>
+</resources>

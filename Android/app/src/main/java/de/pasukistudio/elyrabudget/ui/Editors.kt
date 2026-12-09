@@ -5,6 +5,13 @@ import de.pasukistudio.elyrabudget.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import de.pasukistudio.elyrabudget.data.AmountInputText
+import de.pasukistudio.elyrabudget.data.AreaCurrencyForm
+import de.pasukistudio.elyrabudget.data.AreaCurrencyLocked
+import de.pasukistudio.elyrabudget.data.AreaMoveChoices
+import de.pasukistudio.elyrabudget.data.currencyLock
+import de.pasukistudio.elyrabudget.sync.AccountAreaStatus
+import de.pasukistudio.elyrabudget.data.AreaMoveError
 import de.pasukistudio.elyrabudget.data.Currencies
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -101,6 +108,8 @@ fun EditorScaffold(
     saveEnabled: Boolean,
     onDelete: (() -> Unit)? = null,
     deleteText: String = stringResource(R.string.editors_confirm_delete),
+    /** Die Währung der Beträge: die des Bereichs, zu dem der Editor gehört. */
+    currency: String? = null,
     content: @Composable () -> Unit,
 ) {
     var confirm by remember { mutableStateOf(false) }
@@ -121,7 +130,7 @@ fun EditorScaffold(
             Column(
                 Modifier.padding(padding).padding(16.dp).verticalScroll(rememberScrollState()).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) { content() }
+            ) { androidx.compose.runtime.CompositionLocalProvider(LocalCurrency provides (currency ?: LocalCurrency.current)) { content() } }
         }
     }
     if (confirm && onDelete != null) {
@@ -195,9 +204,18 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
     var note by remember { mutableStateOf(existing?.note.orEmpty()) }
     val value = parseAmount(amount)
     var confirmingMove by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
     val moved = existing != null && existing.householdId != household
+    // Eine bestehende Buchung geht nicht in einen Bereich mit anderer Währung.
+    val areas = activeHouseholds(snapshot)
+    val blockedAreas = if (existing != null) AreaMoveChoices.blocked(areas, existing.householdId) else emptySet()
     fun save() {
-        repo.saveTransaction(existing, household, budgetId, title, value!!, date, note, type, receiptPath, transactionId)
+        try {
+            repo.saveTransaction(existing, household, budgetId, title, value!!, date, note, type, receiptPath, transactionId)
+        } catch (error: AreaMoveError) {
+            problem = error.message
+            return
+        }
         savedReceipt = receiptPath
         vm.keepReceipt(receiptPath)
         // Ersetzt oder entfernt: Die alte Datei braucht niemand mehr.
@@ -225,6 +243,8 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
     val chosen = budgets.firstOrNull { it.id == budgetId }
     EditorPage(
         title = stringResource(if (existing == null) R.string.editors_new_transaction else R.string.editors_transaction),
+        currency = snapshot.household(household)?.currency,
+        problem = problem, onProblemDismissed = { problem = null },
         onClose = onClose,
         saveEnabled = title.isNotBlank() && value != null && value.signum() > 0,
         onSave = { if (moved) confirmingMove = true else save() },
@@ -280,7 +300,7 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
                 },
             )
         }
-        AreaRow(activeHouseholds(snapshot), household, locked = existing?.fixedCostId != null || existing?.savingsGoalId != null) { area ->
+        AreaRow(areas, household, locked = existing?.fixedCostId != null || existing?.savingsGoalId != null, blocked = blockedAreas) { area ->
             if (area != household) {
                 // Budgets gehören zu einem Bereich; das gleichnamige im neuen Bereich übernehmen.
                 val name = snapshot.budget(budgetId)?.name
@@ -320,6 +340,7 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
     val limitValue = parseAmount(limit)
     EditorPage(
         title = stringResource(if (existing == null) R.string.editors_new_budget else R.string.editors_budget),
+        currency = snapshot.household(household)?.currency,
         onClose = onClose,
         saveEnabled = name.isNotBlank(),
         onSave = {
@@ -336,11 +357,11 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
                 SquareBadge(icon, color, 48)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(name.trim().ifEmpty { stringResource(R.string.editors_budget_name) }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Text(stringResource(R.string.editors_expenses_preview, money(BigDecimal.ZERO)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.editors_expenses_preview, areaMoney(BigDecimal.ZERO)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(stringResource(R.string.editors_limit), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (limitValue != null && limitValue.signum() > 0) Text(money(limitValue), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    if (limitValue != null && limitValue.signum() > 0) Text(areaMoney(limitValue), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     else Text(stringResource(R.string.editors_no_limit), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -348,11 +369,13 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
         FormSection(stringResource(R.string.editors_budget), footer = stringResource(R.string.editors_limit_footer)) {
             FormTextField(name, { name = it }, stringResource(R.string.editors_name), autoCorrect = false)
             FormDivider()
+            val symbol = rememberSymbolStyle()
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (symbol.leads) Text(symbol.text, Modifier.padding(start = 17.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Box(Modifier.weight(1f)) {
                     FormTextField(limit, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) limit = normalizeAmountInput(t) }, stringResource(R.string.editors_no_limit), keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
                 }
-                Text(Currencies.symbol(LocalCurrency.current), Modifier.padding(end = 17.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!symbol.leads) Text(symbol.text, Modifier.padding(end = 17.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         FormSection(stringResource(R.string.editors_assignment)) {
@@ -417,6 +440,8 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
     var goalEditor by remember { mutableStateOf<Editor.Saving?>(null) }
     val costScope = androidx.compose.runtime.rememberCoroutineScope()
     var savingCost by remember { mutableStateOf(false) }
+    var costProblem by remember { mutableStateOf<String?>(null) }
+    val areaCurrency = snapshot.household(household)?.currency
     // Bei einer Ratenzahlung auch mit Tausendertrennzeichen („1.234,56“).
     val value = if (isPlan) parseTypedAmount(amount) else parseAmount(amount)
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
@@ -450,6 +475,8 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
     goalEditor?.let { GoalEditor(it, snapshot, repo) { goalEditor = null } }
     EditorPage(
         title = stringResource(if (isPlan) R.string.editors_installments else R.string.editors_fixed_costs),
+        currency = areaCurrency,
+        problem = costProblem, onProblemDismissed = { costProblem = null },
         onClose = onClose,
         saveEnabled = title.isNotBlank() && value != null && value.signum() > 0 && (!isPlan || form.isComplete),
         onSave = {
@@ -457,14 +484,19 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
             if (!savingCost) {
                 savingCost = true
                 costScope.launch {
-                    withContext(Dispatchers.IO) {
-                        repo.saveFixedCost(
-                            existing, household, budgetId, title, if (isPlan) form.rate!! else value!!,
-                            if (isPlan) Frequency.MONTHLY else frequency, schedule, start, automatic, note, reminder, paused, pauseUntil,
-                            bookDue = true, installment = installment,
-                        )
+                    try {
+                        withContext(Dispatchers.IO) {
+                            repo.saveFixedCost(
+                                existing, household, budgetId, title, if (isPlan) form.rate!! else value!!,
+                                if (isPlan) Frequency.MONTHLY else frequency, schedule, start, automatic, note, reminder, paused, pauseUntil,
+                                bookDue = true, installment = installment,
+                            )
+                        }
+                        onClose()
+                    } catch (error: AreaMoveError) {
+                        costProblem = error.message
+                        savingCost = false
                     }
-                    onClose()
                 }
             }
         },
@@ -488,8 +520,8 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
         if (isPlan) {
             InstallmentSection(
                 form = form, rateText = rateText, countText = countText, paidText = paidText, offersCount = existing == null,
-                preview = enteredPlan?.let { InstallmentText.preview(it, ::money, ::day) },
-                notice = enteredPlan?.let { InstallmentText.dueNotice(it, automatic, existing == null, ::money) },
+                preview = enteredPlan?.let { InstallmentText.preview(it, { v -> Currencies.format(v, areaCurrency) }, ::day) },
+                notice = enteredPlan?.let { InstallmentText.dueNotice(it, automatic, existing == null, { v -> Currencies.format(v, areaCurrency) }) },
                 state = enteredPlan.takeIf { existing != null },
                 onMode = { mode = it }, onRate = { rateText = it }, onCount = { countText = it }, onPaid = { paidText = it },
             )
@@ -551,13 +583,15 @@ internal fun isAmountInput(text: String): Boolean {
 }
 
 @Composable
-private fun AmountFormRow(label: String, value: String, onChange: (String) -> Unit, placeholder: String = stringResource(R.string.editors_amount_placeholder)) {
+private fun AmountFormRow(label: String, value: String, onChange: (String) -> Unit, placeholder: String = AmountInputText.placeholder()) {
+    val symbol = rememberSymbolStyle()
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f).padding(start = 17.dp))
+        if (symbol.leads) Text(symbol.text, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Box(Modifier.width(90.dp)) {
             FormTextField(value, { t -> if (isAmountInput(t)) onChange(normalizeAmountInput(t)) }, placeholder, keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
         }
-        Text(Currencies.symbol(LocalCurrency.current), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!symbol.leads) Text(symbol.text, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -640,8 +674,11 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
+    var goalProblem by remember { mutableStateOf<String?>(null) }
     EditorPage(
         title = ScreenTexts.goalEditorTitle(reserve),
+        currency = snapshot.household(household)?.currency,
+        problem = goalProblem, onProblemDismissed = { goalProblem = null },
         onClose = onClose,
         saveEnabled = name.isNotBlank() && (reserve || (targetValue != null && targetValue.signum() > 0)),
         onSave = {
@@ -649,14 +686,19 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
             if (!saving) {
                 saving = true
                 scope.launch {
-                    withContext(Dispatchers.IO) {
-                        repo.saveGoal(
-                            existing, household, name, reserve, if (reserve) null else targetValue, if (hasDate && !reserve) targetDate else null,
-                            parseAmount(contribution) ?: BigDecimal.ZERO, icon, color, automatic, anchor, frequency, schedule,
-                            fixedCostId, if (chosenBudget != null) chosenBudget.id else null, true, note, true,
-                        )
+                    try {
+                        withContext(Dispatchers.IO) {
+                            repo.saveGoal(
+                                existing, household, name, reserve, if (reserve) null else targetValue, if (hasDate && !reserve) targetDate else null,
+                                parseAmount(contribution) ?: BigDecimal.ZERO, icon, color, automatic, anchor, frequency, schedule,
+                                fixedCostId, if (chosenBudget != null) chosenBudget.id else null, true, note, true,
+                            )
+                        }
+                        onClose()
+                    } catch (error: AreaMoveError) {
+                        goalProblem = error.message
+                        saving = false
                     }
-                    onClose()
                 }
             }
         },
@@ -679,8 +721,8 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
                     )
                 }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(money(BigDecimal.ZERO), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    if (!reserve && targetValue != null && targetValue.signum() > 0) Text(stringResource(R.string.editors_of_target, money(targetValue)), style = MaterialTheme.typography.bodySmall, color = grey)
+                    Text(areaMoney(BigDecimal.ZERO), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    if (!reserve && targetValue != null && targetValue.signum() > 0) Text(stringResource(R.string.editors_of_target, areaMoney(targetValue)), style = MaterialTheme.typography.bodySmall, color = grey)
                 }
             }
         }
@@ -787,6 +829,7 @@ fun ContributionEditor(editor: Editor.Contribution, snapshot: Snapshot, repo: Re
     val value = parseAmount(amount)
     EditorPage(
         title = stringResource(if (withdraw) R.string.editors_withdrawal else R.string.editors_deposit),
+        currency = snapshot.household(goal.householdId)?.currency,
         onClose = onClose,
         saveEnabled = value != null && value.signum() > 0,
         onSave = {
@@ -803,7 +846,7 @@ fun ContributionEditor(editor: Editor.Contribution, snapshot: Snapshot, repo: Re
                 SquareBadge(goal.iconName, goal.colorHex, 44)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(goal.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Text(stringResource(R.string.editors_saved_so_far, money(goal.saved)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.editors_saved_so_far, areaMoney(goal.saved)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             FormDivider()
@@ -864,15 +907,35 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
     var allIcons by remember { mutableStateOf(false) }
     val keepsName = Household.keepsName(existing, snapshot.households)
     val nameTaken = Household.isNameTaken(name, existing, snapshot.households)
+    // Die Währung: ein neuer Bereich beginnt mit der Standardwährung der Person; mit Inhalt oder als Mitglied steht sie fest.
+    val own = vm.settings.values.collectAsState().value.currency
+    val session by vm.session.collectAsState()
+    var accountStatus by remember { mutableStateOf<AccountAreaStatus>(AccountAreaStatus.Checking) }
+    androidx.compose.runtime.LaunchedEffect(existing?.id, session) {
+        accountStatus = existing?.let { vm.areas.status(it.id) } ?: AccountAreaStatus.Unknown
+    }
+    var currencyCode by remember { mutableStateOf(existing?.currency ?: "") }
+    var problem by remember { mutableStateOf<String?>(null) }
+    val chosenCurrency = AreaCurrencyForm.chosen(currencyCode, own)
+    val currencyLock = remember(snapshot, existing?.id, accountStatus) { existing?.let { repo.currencyLock(it, accountStatus) } }
     EditorPage(
         title = existing?.name ?: stringResource(R.string.editors_new_area),
+        currency = chosenCurrency,
+        problem = problem, onProblemDismissed = { problem = null },
         onClose = onClose,
         saveEnabled = name.isNotBlank() && !nameTaken,
         onSave = {
-            val id = repo.saveHousehold(existing, name, icon, color, parseAmount(budget) ?: BigDecimal.ZERO)
-            repo.saveAreaOptions(id, green, orange.coerceAtLeast(green + 1), roundUp)
-            if (existing != null) repo.setMonthlyBudget(id, month, parseAmount(override))
-            onClose()
+            try {
+                val id = repo.saveHousehold(
+                    existing, name, icon, color, parseAmount(budget) ?: BigDecimal.ZERO,
+                    currency = AreaCurrencyForm.saved(existing, currencyCode, own, currencyLock),
+                )
+                repo.saveAreaOptions(id, green, orange.coerceAtLeast(green + 1), roundUp)
+                if (existing != null) repo.setMonthlyBudget(id, month, parseAmount(override))
+                onClose()
+            } catch (error: AreaCurrencyLocked) {
+                problem = error.message
+            }
         },
     ) {
         val grey = MaterialTheme.colorScheme.onSurfaceVariant
@@ -887,23 +950,37 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
                 }
             }
         }
+        FormSection(
+            stringResource(R.string.currencyui_currency),
+            footer = currencyLock?.text ?: stringResource(R.string.currencyui_currency_footer),
+        ) {
+            val known = AreaCurrencyForm.isKnown(chosenCurrency)
+            FormRow(stringResource(R.string.currencyui_currency)) {
+                val options = AreaCurrencyForm.choices(chosenCurrency, own)
+                if (currencyLock != null || !known) Text(Currencies.title(chosenCurrency), color = grey)
+                else MenuFormValue(options.map { it to Currencies.title(it) }, chosenCurrency) { currencyCode = it }
+            }
+        }
+        val symbol = rememberSymbolStyle()
         FormSection(stringResource(R.string.editors_default_budget), footer = stringResource(R.string.editors_default_footer)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 17.dp, end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.editors_each_month), Modifier.weight(1f))
+                if (symbol.leads) Text(symbol.text, color = grey)
                 Box(Modifier.width(160.dp)) {
                     FormTextField(budget, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) budget = normalizeAmountInput(t) }, stringResource(R.string.editors_no_allowance), keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
                 }
-                Text("€", color = grey)
+                if (!symbol.leads) Text(symbol.text, color = grey)
             }
         }
         if (existing != null) {
             FormSection(stringResource(R.string.editors_budget_this_month), footer = stringResource(R.string.editors_budget_this_month_footer, monthTitle(month))) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 17.dp, end = 17.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.editors_custom_amount, monthTitle(month)), Modifier.weight(1f))
+                    if (symbol.leads) Text(symbol.text, color = grey)
                     Box(Modifier.width(130.dp)) {
                         FormTextField(override, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) override = normalizeAmountInput(t) }, stringResource(R.string.editors_default), keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
                     }
-                    Text("€", color = grey)
+                    if (!symbol.leads) Text(symbol.text, color = grey)
                 }
                 FormDivider()
                 if (override.isNotBlank()) Text(stringResource(R.string.editors_use_default), Modifier.fillMaxWidth().clickable { override = "" }.padding(17.dp), color = MaterialTheme.colorScheme.primary)
@@ -977,6 +1054,7 @@ fun MonthlyBudgetEditor(editor: Editor.MonthlyBudget, snapshot: Snapshot, repo: 
     var amount by remember { mutableStateOf(current?.let(::amountText).orEmpty()) }
     EditorScaffold(
         title = stringResource(R.string.editors_budget_for, monthTitle(editor.month)),
+        currency = (snapshot.household(editor.household.id) ?: editor.household).currency,
         onClose = onClose,
         saveEnabled = parseAmount(amount) != null,
         onSave = {

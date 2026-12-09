@@ -65,6 +65,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.pasukistudio.elyrabudget.AppViewModel
+import de.pasukistudio.elyrabudget.data.Currencies
+import de.pasukistudio.elyrabudget.data.CurrencyFeature
 import java.text.DateFormat
 import java.util.Date
 
@@ -329,17 +331,14 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
                 Segmented(listOf("system" to stringResource(R.string.account_appearance_system), "light" to stringResource(R.string.account_appearance_light), "dark" to stringResource(R.string.account_appearance_dark)), settings.appearance, onSelect = { raw -> vm.settings.update { copy(appearance = raw) } })
             }
         }
-        FormSection(stringResource(R.string.account_currency)) {
-            val currencyNames = listOf(
-                "EUR" to stringResource(R.string.account_currency_eur), "USD" to stringResource(R.string.account_currency_usd),
-                "GBP" to stringResource(R.string.account_currency_gbp), "CHF" to stringResource(R.string.account_currency_chf),
-            )
-            FormRow(stringResource(R.string.account_main_currency)) {
+        FormSection(stringResource(R.string.account_currency), footer = stringResource(R.string.currencyui_default_footer)) {
+            // Gilt nur für neue Bereiche; jeder Bereich hat seine eigene Währung.
+            val choices = CurrencyFeature.choicesForOwn(settings.currency)
+            FormRow(stringResource(R.string.currencyui_default_for_new)) {
                 MenuValue(
-                    currencyNames
-                        .map { Triple<String, String, @Composable (() -> Unit)?>(it.first, it.second, null) },
+                    choices.map { Triple<String, String, @Composable (() -> Unit)?>(it, Currencies.title(it), null) },
                     settings.currency,
-                    valueContent = { Text((currencyNames.firstOrNull { it.first == settings.currency } ?: currencyNames.first()).second, color = MaterialTheme.colorScheme.primary) },
+                    valueContent = { Text(Currencies.title(settings.currency), color = MaterialTheme.colorScheme.primary) },
                     onSelect = { code -> vm.settings.update { copy(currency = code) } },
                 )
             }

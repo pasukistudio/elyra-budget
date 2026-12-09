@@ -3,7 +3,8 @@ package de.pasukistudio.elyrabudget.ui
 import androidx.compose.ui.res.stringResource
 import de.pasukistudio.elyrabudget.R
 import androidx.compose.ui.focus.focusRequester
-import de.pasukistudio.elyrabudget.data.Currencies
+import de.pasukistudio.elyrabudget.data.AmountInputText
+import de.pasukistudio.elyrabudget.data.SymbolStyle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -76,9 +78,22 @@ fun EditorPage(
     deleteText: String = stringResource(R.string.editors_confirm_delete),
     busy: Boolean = false,
     saveTitle: String = stringResource(R.string.editors_save),
+    /** Die Währung der Beträge im Editor: die des Bereichs, in dem er gerade steht. Ohne Angabe gilt die der Anzeige. */
+    currency: String? = null,
+    /** Eine Meldung, wenn Speichern nicht geht (etwa ein anderer Währungsbereich); der Editor bleibt offen. */
+    problem: String? = null,
+    onProblemDismissed: () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     var confirm by remember { mutableStateOf(false) }
+    if (problem != null) {
+        AlertDialog(
+            onDismissRequest = onProblemDismissed,
+            title = { Text(stringResource(R.string.editors_not_possible)) },
+            text = { Text(problem) },
+            confirmButton = { TextButton(onClick = onProblemDismissed) { Text(stringResource(R.string.editors_ok)) } },
+        )
+    }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
         val dark = LocalDark.current
@@ -96,7 +111,7 @@ fun EditorPage(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
                     verticalArrangement = Arrangement.spacedBy(26.dp),
                 ) {
-                    content()
+                    androidx.compose.runtime.CompositionLocalProvider(LocalCurrency provides (currency ?: LocalCurrency.current)) { content() }
                     if (onDelete != null) {
                         FormCard {
                             Text(deleteTitle, Modifier.fillMaxWidth().clickable { confirm = true }.padding(17.dp), color = Ios.red())
@@ -196,17 +211,31 @@ fun BigAmount(text: String, autoFocus: Boolean = false, keepSeparators: Boolean 
     if (autoFocus) androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val size = (36 - (maxOf(0, text.count { it.isDigit() } - 5)) * 4).coerceIn(22, 36).sp
     val style = TextStyle(fontSize = size, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.SansSerif, textAlign = TextAlign.End, color = MaterialTheme.colorScheme.onSurface)
+    val symbol = rememberSymbolStyle()
+    val symbolText: @Composable () -> Unit = {
+        Text(symbol.text, fontSize = size, fontWeight = FontWeight.SemiBold, color = if (text.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f) else MaterialTheme.colorScheme.onSurface)
+    }
     Row(Modifier.fillMaxWidth().heightIn(min = 84.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-        Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.padding(end = 4.dp)) {
-            if (text.isEmpty()) Text(stringResource(R.string.editors_amount_placeholder), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
+        // Das Zeichen steht vorn, wo die Sprache „$12.50“ schreibt, sonst hinten („12,50 €“).
+        if (symbol.leads) { symbolText(); Spacer(Modifier.width(4.dp)) }
+        Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.padding(end = if (symbol.leads) 0.dp else 4.dp)) {
+            if (text.isEmpty()) Text(AmountInputText.placeholder(), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
             BasicTextField(
                 text, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) onChange(if (keepSeparators) t else normalizeAmountInput(t)) }, textStyle = style, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 modifier = Modifier.width((maxOf(text.length, 1) * size.value * 0.58f + 18f).coerceIn(82f, 300f).dp).focusRequester(focus),
             )
         }
-        Text(Currencies.symbol(LocalCurrency.current), fontSize = size, fontWeight = FontWeight.SemiBold, color = if (text.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f) else MaterialTheme.colorScheme.onSurface)
+        if (!symbol.leads) symbolText()
     }
+}
+
+/** Das Zeichen der Währung des Bereichs und seine Seite für die Sprache der App. */
+@Composable
+fun rememberSymbolStyle(): SymbolStyle {
+    val code = LocalCurrency.current
+    val locale = de.pasukistudio.elyrabudget.Texts.locale
+    return remember(code, locale) { AmountInputText.symbol(code, locale) }
 }
 
 /** Datum als graue Pille, tippen öffnet die Auswahl. */
@@ -244,7 +273,12 @@ fun DatePill(date: LocalDate, earliest: LocalDate? = null, latest: LocalDate? = 
 
 /** Auswahl in einer Zeile: Wert und Auf-Ab-Pfeil, tippen öffnet ein Menü. */
 @Composable
-fun <T> MenuValue(options: List<Triple<T, String, @Composable (() -> Unit)?>>, selected: T, valueContent: @Composable () -> Unit, onSelect: (T) -> Unit) {
+fun <T> MenuValue(
+    options: List<Triple<T, String, @Composable (() -> Unit)?>>, selected: T, valueContent: @Composable () -> Unit,
+    /** Werte, die zu sehen, aber nicht wählbar sind (abgeblendet). */
+    disabled: Set<T> = emptySet(),
+    onSelect: (T) -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     Box {
         Row(Modifier.clickable { open = true }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -257,6 +291,7 @@ fun <T> MenuValue(options: List<Triple<T, String, @Composable (() -> Unit)?>>, s
                     text = { Text(title) },
                     leadingIcon = icon?.let { { it() } },
                     trailingIcon = if (value == selected) { { Icon(Icons.Filled.Check, null, modifier = Modifier.size(18.dp)) } } else null,
+                    enabled = value !in disabled,
                     onClick = { open = false; onSelect(value) },
                 )
             }
@@ -266,7 +301,12 @@ fun <T> MenuValue(options: List<Triple<T, String, @Composable (() -> Unit)?>>, s
 
 /** Zeile „Budgetbereich“ wie in iOS: Symbol und Name, bei mehreren Bereichen als Menü mit Auf-Ab-Pfeil. */
 @Composable
-fun AreaRow(areas: List<de.pasukistudio.elyrabudget.data.Household>, selected: String, locked: Boolean = false, onSelect: (String) -> Unit) {
+fun AreaRow(
+    areas: List<de.pasukistudio.elyrabudget.data.Household>, selected: String, locked: Boolean = false,
+    /** Bereiche, in die nichts verschoben werden darf (andere Währung): abgeblendet, mit Hinweis. */
+    blocked: Set<String> = emptySet(),
+    onSelect: (String) -> Unit,
+) {
     val current = areas.firstOrNull { it.id == selected }
     val value: @Composable () -> Unit = {
         if (current != null) {
@@ -281,10 +321,11 @@ fun AreaRow(areas: List<de.pasukistudio.elyrabudget.data.Household>, selected: S
             if (locked || areas.size < 2) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { value() }
             else MenuValue(
                 areas.map { a -> Triple<String, String, @Composable (() -> Unit)?>(a.id, a.name) { Icon(Icons2.of(a.iconName), null, tint = hex(a.colorHex), modifier = Modifier.size(20.dp)) } },
-                selected, valueContent = value, onSelect = onSelect,
+                selected, valueContent = value, disabled = blocked, onSelect = onSelect,
             )
         }
         if (locked && areas.size > 1) FormFooter(stringResource(R.string.editors_area_locked))
+        else if (blocked.isNotEmpty()) FormFooter(stringResource(R.string.currencyui_blocked_areas))
     }
 }
 
