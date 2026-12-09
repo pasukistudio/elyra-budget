@@ -66,8 +66,8 @@ internal object IconSearch {
         Normalizer.normalize(text.trim().lowercase(Locale.ROOT), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
 
     /**
-     * Passende Symbolnamen; ohne Suchtext alle. Gesucht wird im Namen und in beiden Sprachen: Die Oberfläche
-     * ist deutsch, auch wenn das Gerät auf Englisch steht.
+     * Passende Symbolnamen; ohne Suchtext alle. Gesucht wird im Namen und in beiden Sprachen, unabhängig von
+     * der Sprache der Oberfläche: ein deutscher Begriff findet das Symbol auch auf einem englischen Gerät und umgekehrt.
      */
     fun matching(query: String): List<String> {
         val needle = fold(query)
