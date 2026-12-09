@@ -3,6 +3,7 @@ package de.pasukistudio.elyrabudget.notify
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
 import de.pasukistudio.elyrabudget.data.Currencies
+import de.pasukistudio.elyrabudget.data.CurrencyTotals
 import de.pasukistudio.elyrabudget.data.DeterministicId
 import de.pasukistudio.elyrabudget.data.Recurrence
 import de.pasukistudio.elyrabudget.data.SavingsPlan
@@ -279,12 +280,15 @@ object NotificationPlanner {
         val monthKey = dayKey(previous.atDay(1))
         val key = "monthly-summary.$monthKey"
         if (isDone(key)) return emptyList()
-        val expenses = netExpenses(transactions)
-        val income = transactions.filter { it.type == TransactionType.INCOME }.fold(BigDecimal.ZERO) { s, t -> s + absolute(t) }
+        // Jeder Bereich zählt in seiner Währung: eine Summe je Währung, nie eine gemischte.
+        val expenses = CurrencyTotals.text(transactions, snapshot, config.currency) { netExpenses(it) }
+        val income = CurrencyTotals.text(transactions, snapshot, config.currency) { group ->
+            group.filter { it.type == TransactionType.INCOME }.fold(BigDecimal.ZERO) { s, t -> s + absolute(t) }
+        }
         return listOf(
             immediate(
                 "monthly-summary-$monthKey", Channel.SUMMARY, Texts.s(R.string.system_notify_monthly_title),
-                Texts.s(R.string.system_notify_monthly_body, money(expenses, config.currency), money(income, config.currency)), config, now, key,
+                Texts.s(R.string.system_notify_monthly_body, expenses, income), config, now, key,
             ),
         )
     }
@@ -389,11 +393,11 @@ object NotificationPlanner {
         // Nach 18 Uhr (mit Ruhezeiten) entfällt er: einer für morgen zeigte die Zahlen von heute.
         val delivery = deliveryTime(today.atTime(DIGEST_HOUR, 0), config)
         if (!delivery.isAfter(now) || delivery.toLocalDate() != today) return emptyList()
-        val expenses = netExpenses(transactions)
+        val expenses = CurrencyTotals.text(transactions, snapshot, config.currency) { netExpenses(it) }
         return listOf(
             PlannedNotification(
                 "daily-digest", Channel.SUMMARY, Texts.s(R.string.system_notify_digest_title),
-                Texts.s(R.string.system_notify_digest_body, bookingCount(transactions.size), money(expenses, config.currency)), delivery,
+                Texts.s(R.string.system_notify_digest_body, bookingCount(transactions.size), expenses), delivery,
             ),
         )
     }

@@ -16,6 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import de.pasukistudio.elyrabudget.data.setCurrency
 import org.junit.Test
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -270,6 +271,7 @@ class TransactionCsvTest {
         val d = Device(FakeServer(), "me")
         d.repo.ensureDefaultHousehold()
         val household = d.repo.snapshot().households.first().id
+        d.repo.setCurrency(household, "USD")
         d.repo.saveBudget(null, household, "Food", "cart.fill", "#FF9500", BigDecimal("300"), true)
         val budget = d.repo.snapshot().budgets.first().id
         d.repo.saveTransaction(null, household, budget, "Coffee, large", BigDecimal("4.30"), LocalDate.of(2026, 3, 7), "", TransactionType.EXPENSE)

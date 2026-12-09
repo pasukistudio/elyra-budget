@@ -42,6 +42,17 @@ class FakeServer {
     val owners = mutableMapOf<String, String>()
     var areaCurrencyRequests = 0
     var areaCurrencyWrites = 0
+    /** Einladungscode (bereinigt) zu Name und Währung des Bereichs, für `invitation_preview`. */
+    val invitations = mutableMapOf<String, Pair<String, String>>()
+    /** Falsch: ein Server ohne die Funktion `invitation_preview`. */
+    var hasInvitationPreview = true
+
+    /** Die Antwort der Funktion `invitation_preview` wie PostgREST: eine Liste mit einer Zeile, bei falschem Code leer. */
+    fun invitationPreview(code: String): String {
+        if (!hasInvitationPreview) throw IllegalStateException("Could not find the function public.invitation_preview(code)")
+        val found = invitations[code] ?: return "[]"
+        return """[{"name":"${found.first}","currency":"${found.second}"}]"""
+    }
     var storageFull = false
     /** Die Uhr des Servers; `updated_at` jeder geschriebenen Zeile. */
     var clock: java.time.Instant = java.time.Instant.parse("2026-12-01T08:00:00Z")

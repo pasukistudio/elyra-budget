@@ -21,16 +21,25 @@ object TransactionPdf {
     private const val BOTTOM = HEIGHT - 42f
 
     /** Setzt die Zeilen auf Seiten; eine neue Seite beginnt, wenn der Platz unten nicht reicht. */
-    fun layout(transactions: List<Tx>, monthTitle: String, zone: ZoneId = ZoneId.systemDefault(), currency: String = "EUR"): List<List<PdfLine>> {
-        val expenses = transactions.filter { it.type == TransactionType.EXPENSE }.fold(BigDecimal.ZERO) { s, t -> s + t.amount.abs() }
-        val income = transactions.filter { it.type == TransactionType.INCOME }.fold(BigDecimal.ZERO) { s, t -> s + t.amount.abs() }
+    fun layout(
+        transactions: List<Tx>,
+        monthTitle: String,
+        zone: ZoneId = ZoneId.systemDefault(),
+        currency: String = "EUR",
+        currencyOf: (String) -> String? = { null },
+    ): List<List<PdfLine>> {
+        // Eine Summe je Währung; Beträge verschiedener Währungen werden nie addiert (iOS `CurrencyTotals`).
+        fun total(type: TransactionType) = CurrencyTotals.text(transactions, currency, currencyOf) { group ->
+            group.filter { it.type == type }.fold(BigDecimal.ZERO) { s, t -> s + t.amount.abs() }
+        }
         val entries = mutableListOf(
             Triple(Texts.s(R.string.data_pdf_title), true, 20f),
             Triple(monthTitle, false, 10f),
-            Triple(Texts.s(R.string.data_pdf_totals, amount(income, currency), amount(expenses, currency)), true, 10f),
+            Triple(Texts.s(R.string.data_pdf_totals, total(TransactionType.INCOME), total(TransactionType.EXPENSE)), true, 10f),
         )
         for (t in transactions.sortedBy { it.bookedAt }) {
-            entries += Triple("${TransactionCsv.exportDate(t.bookedAt.atZone(zone).toLocalDate())}   ${t.title}   ${t.type.title}   ${amount(t.amount, currency)}", false, 10f)
+            val code = CurrencyTotals.code(t, currency, currencyOf)
+            entries += Triple("${TransactionCsv.exportDate(t.bookedAt.atZone(zone).toLocalDate())}   ${t.title}   ${t.type.title}   ${amount(t.amount, code)}", false, 10f)
         }
         val pages = mutableListOf<MutableList<PdfLine>>(mutableListOf())
         var y = TOP + 10f
@@ -48,13 +57,19 @@ object TransactionPdf {
     }
 
     /** Betrag mit Währung in der Sprache der App, z. B. „1.234,50 €“ oder „€1,234.50“ (iOS `formatAmount`). */
-    private fun amount(value: BigDecimal, currency: String): String = Currencies.format(value, currency)
+    private fun amount(value: BigDecimal, currency: String): String = CurrencyTotals.format(value, currency)
 
-    fun render(transactions: List<Tx>, monthTitle: String, zone: ZoneId = ZoneId.systemDefault(), currency: String = "EUR"): ByteArray {
+    fun render(
+        transactions: List<Tx>,
+        monthTitle: String,
+        zone: ZoneId = ZoneId.systemDefault(),
+        currency: String = "EUR",
+        currencyOf: (String) -> String? = { null },
+    ): ByteArray {
         val document = PdfDocument()
         val regular = Paint().apply { isAntiAlias = true; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL); color = 0xFF000000.toInt() }
         val bold = Paint(regular).apply { typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) }
-        val pages = layout(transactions, monthTitle, zone, currency)
+        val pages = layout(transactions, monthTitle, zone, currency, currencyOf)
         for ((number, lines) in pages.withIndex()) {
             val page = document.startPage(PdfDocument.PageInfo.Builder(WIDTH, HEIGHT, number + 1).create())
             for (line in lines) {
