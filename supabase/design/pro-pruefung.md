@@ -14,6 +14,8 @@ eingerichtet.
 | `check-pro-pruefung.sql` | 28 Prüffälle, bricht absichtlich ab |
 | `pro-pruefung-kaeufe.sql` | Schritt 2: Schreibfunktionen für die Edge Functions, nur für `service_role`; drei Spalten mehr. Wiederholbar. |
 | `check-pro-pruefung-kaeufe.sql` | 30 Prüffälle zu Schritt 2, bricht absichtlich ab |
+| `pro-pruefung-fristen.sql` | Nächtliches Löschen alter Käufe und Meldungen. Wiederholbar. **Noch nicht ausgeführt.** |
+| `check-pro-pruefung-fristen.sql` | 12 Prüffälle zu den Löschfristen, bricht absichtlich ab |
 | `pro-pruefung-einrichtung.md` | Einrichtung von Schritt 2 in Supabase und App Store Connect |
 | `../functions/link-purchase`, `../functions/apple-notifications`, `../functions/_shared` | Die beiden Edge Functions; Tests in `../functions/_tests` |
 | `pro-pruefung-scharf.sql` | **Noch nicht ausführen.** Regeln, Einladungsregel, Zählerstand in der Pause, Rückweg |
@@ -717,9 +719,10 @@ StoreKit-Daten der App, die Rechte-Voreinstellungen im echten Projekt.
 
 1. **Neu-Verknüpfen begrenzen?** (Missbrauchsweg 1) Heute gilt ohne
    Einschränkung "der letzte gewinnt".
-2. **Aufbewahrung** von `apple_notifications`: wächst mit jeder Meldung (klein,
-   ohne Personenbezug außer der Kaufkennung). Vorschlag: nach einem Jahr
-   löschen, später.
+2. **Aufbewahrung:** entschieden am 09.12.2026, feste Fristen
+   (`pro-pruefung-fristen.sql`): Meldungen 12 Monate, Abos 12 Monate nach
+   ihrem Ende, Einmalkäufe ohne Konto 12 Monate, erstattete Einmalkäufe 3
+   Jahre. Ein Einmalkauf mit Konto bleibt, solange das Konto besteht.
 3. **Wann die Production-URL eintragen:** Vorschlag zuerst Sandbox, nach einem
    erfolgreichen TestFlight-Kauf Production; beides vor der App-Version mit
    Schritt 3, damit Verlängerungen schon ankommen.
