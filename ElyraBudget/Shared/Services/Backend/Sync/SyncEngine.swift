@@ -35,6 +35,11 @@ protocol SyncBackend {
     func saveAreaPrefs(_ rows: [SyncRow]) async throws -> Bool
     /// Nil if the account is no member of the area.
     func sharingStatus(of household: UUID) async throws -> SharingStatus?
+    /// The currency of each area by household key. Nil if the server has no
+    /// column for it yet.
+    func areaCurrencies() async throws -> [String: String]?
+    /// Writes the currency of an area; only its owner may.
+    func saveAreaCurrency(_ code: String, household: UUID) async throws -> AreaCurrencyWrite
 }
 
 /// What this device knows the server has.
@@ -79,6 +84,10 @@ struct SyncState: Codable, Equatable {
     var account: [String: [String: String]]?
     /// Sorting and archiving of each area as last synced, by household key.
     var areaPrefs: [String: AreaPref]?
+    /// The currency of each area as last synced, by household key.
+    var areaCurrencies: [String: String]?
+    /// The server had no column for it; not asked again before this time.
+    var areaCurrencyRetry: Date?
     /// The server had no place for `areaPrefs`; not asked again before this time.
     var areaPrefsRetry: Date?
     /// "table/rowKey" of entries the user chose to keep on this device only.
@@ -314,6 +323,13 @@ struct SyncEngine {
             report.problems.append(String(localized: "Reihenfolge der Bereiche: \(ServerMessage.german(error))"))
         }
         do {
+            try await syncAreaCurrencies(remote: remote, state: &state)
+        } catch let error as CancellationError {
+            throw error
+        } catch {
+            report.problems.append(String(localized: "Währung der Bereiche: \(ServerMessage.german(error))"))
+        }
+        do {
             try await syncSettings(state: &state)
         } catch let error as CancellationError {
             throw error
@@ -503,7 +519,11 @@ struct SyncEngine {
             }
             let rows = outgoing.sorted { $0.key < $1.key }.map(\.value)
             if table == .households && !exists {
-                try await backend.createHousehold(rows[0])
+                // The currency is chosen when the area is made; later changes
+                // go through `syncAreaCurrencies`.
+                var first = rows[0]
+                first[SyncMapping.currencyColumn] = .string(group.currencyRawValue)
+                try await backend.createHousehold(first)
                 exists = true
             } else {
                 // One request must not mix rows with different columns, or the

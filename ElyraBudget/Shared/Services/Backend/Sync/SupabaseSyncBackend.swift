@@ -80,9 +80,18 @@ struct SupabaseSyncBackend: SyncBackend {
         // A plain insert: the membership only exists after the database
         // trigger ran, so the new row cannot be returned yet.
         do {
-            try await client.from(SyncTable.households.rawValue)
-                .insert(row, returning: .minimal)
-                .execute()
+            do {
+                try await client.from(SyncTable.households.rawValue)
+                    .insert(row, returning: .minimal)
+                    .execute()
+            } catch let error as PostgrestError where Self.lacksColumn(SyncMapping.currencyColumn, error) {
+                // A server without the currency column: the area is made without it.
+                var withoutCurrency = row
+                withoutCurrency[SyncMapping.currencyColumn] = nil
+                try await client.from(SyncTable.households.rawValue)
+                    .insert(withoutCurrency, returning: .minimal)
+                    .execute()
+            }
         } catch let error as PostgrestError where error.code == "23505" {
             // Duplicate key: someone else, for example another member of this
             // area, already created it.
@@ -180,6 +189,48 @@ extension SupabaseSyncBackend {
             return true
         } catch let error as PostgrestError where Self.lacksAreaPrefs(error) {
             return false
+        }
+    }
+}
+
+extension SupabaseSyncBackend {
+    func areaCurrencies() async throws -> [String: String]? {
+        var result: [String: String] = [:]
+        var from = 0
+        while true {
+            let page: [SyncRow]
+            do {
+                page = try await client.from(SyncTable.households.rawValue)
+                    .select("id, currency")
+                    .order("id")
+                    .range(from: from, to: from + pageSize - 1)
+                    .execute()
+                    .value
+            } catch let error as PostgrestError where error.code == "42703" || error.code == "PGRST204" {
+                // The column does not exist yet.
+                return nil
+            }
+            for row in page {
+                if let id = row.string("id"), let currency = row.string("currency") { result[id] = currency }
+            }
+            from += page.count
+            if page.count < pageSize { return result }
+        }
+    }
+
+    func saveAreaCurrency(_ code: String, household: UUID) async throws -> AreaCurrencyWrite {
+        do {
+            try await client.from(SyncTable.households.rawValue)
+                .update([SyncMapping.currencyColumn: code], returning: .minimal)
+                .eq("id", value: SyncFormat.key(household))
+                .execute()
+            return .saved
+        } catch let error as PostgrestError {
+            // The trigger of the server raises for anyone but the owner; the
+            // column check for a code it does not know.
+            if error.code == "P0001" || error.code == "23514" { return .notOwner }
+            if error.code == "42703" || error.code == "PGRST204" || Self.refuses(error) { return .unavailable }
+            throw error
         }
     }
 }

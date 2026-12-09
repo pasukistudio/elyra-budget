@@ -103,6 +103,11 @@ extension ContentView {
         removeDuplicateRecords()
         migrateBudgetStatusThresholds()
         do {
+            try BudgetGroupMigration.assignOwnCurrencyToAreas(in: modelContext)
+        } catch {
+            AppLogger.persistence.error("Währung der Bereiche nicht übernommen: \(error)")
+        }
+        do {
             try BudgetGroupMigration.useBrandColorForPersonalArea(in: modelContext)
         } catch {
             AppLogger.persistence.error("Farbe von Persönlich nicht übernommen: \(error)")

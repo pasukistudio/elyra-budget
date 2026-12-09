@@ -15,6 +15,9 @@ struct BudgetGroupDraft {
     /// `nil` means the standard budget applies in that month.
     var monthlyOverride: Decimal?
     var roundUpTransactionsEnabled: Bool
+    /// ISO code of the area's currency. Nil keeps what the area has, or takes
+    /// the person's default for a new one.
+    var currencyRawValue: String? = nil
 }
 
 /// Data needed when round-up is switched on. Existing bookings are not
@@ -30,8 +33,14 @@ enum BudgetGroupRepositoryError: Error {
 
 extension BudgetGroup {
     /// The personal area as the app creates it.
-    static func personal() -> BudgetGroup {
-        BudgetGroup(name: String(localized: "Persönlich"), iconName: "person.fill", iconColorHex: BrandColor.lightHex, sortOrder: 0)
+    static func personal(currency: AppCurrency = .regionDefault()) -> BudgetGroup {
+        BudgetGroup(
+            name: String(localized: "Persönlich"),
+            iconName: "person.fill",
+            iconColorHex: BrandColor.lightHex,
+            sortOrder: 0,
+            currencyRawValue: currency.rawValue
+        )
     }
 
     /// "Persönlich" stays for good. Only a surplus second one, or the copy of
@@ -81,6 +90,11 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
         value.standardMonthlyBudget = draft.standardMonthlyBudget
         value.greenBudgetThreshold = draft.greenBudgetThreshold
         value.orangeBudgetThreshold = draft.orangeBudgetThreshold
+        if let code = draft.currencyRawValue {
+            value.currencyRawValue = code
+        } else if existing == nil {
+            value.currencyRawValue = AppCurrency.newAreaDefault(in: modelContext).rawValue
+        }
         if existing == nil {
             value.sortOrder = 0
             modelContext.insert(value)

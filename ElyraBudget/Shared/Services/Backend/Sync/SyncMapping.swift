@@ -18,6 +18,8 @@ struct SyncMapping {
     }
 
     static let archiveDateColumn = "archived_at"
+    /// Not part of the rows of an area: see `syncAreaCurrencies`.
+    static let currencyColumn = "currency"
 
     // MARK: - Reading
 

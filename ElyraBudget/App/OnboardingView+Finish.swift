@@ -9,7 +9,7 @@ extension OnboardingView {
 
     func finishOnboarding() {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let profile = profiles.first ?? UserSettings()
+        let profile = profiles.first ?? UserSettings(currencyRawValue: AppCurrency.regionDefault().rawValue)
         profile.name = trimmedName
         profile.updatedAt = .now
         if profiles.isEmpty {
