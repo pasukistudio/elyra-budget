@@ -1,5 +1,8 @@
 package de.pasukistudio.elyrabudget.ui
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -223,5 +226,4 @@ fun OverviewCard(title: String, icon: androidx.compose.ui.graphics.vector.ImageV
 @Composable
 fun OverviewEmpty(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-fun shortDay(date: java.time.LocalDate): String =
-    String.format(java.util.Locale.GERMANY, "%d. %s", date.dayOfMonth, date.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.GERMANY))
+fun shortDay(date: java.time.LocalDate): String = Texts.formatter(R.string.shell_fmt_day_month_short).format(date)

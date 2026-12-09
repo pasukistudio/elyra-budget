@@ -1,5 +1,8 @@
 package de.pasukistudio.elyrabudget.ui
 
+import androidx.compose.ui.res.stringResource
+import de.pasukistudio.elyrabudget.R
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -59,11 +62,11 @@ fun AreaManagementSheet(vm: AppViewModel, snapshot: Snapshot, onEdit: (Household
             modifier = Modifier.fillMaxSize(),
             topBar = {
                 TopAppBar(
-                    title = { Text("Budgetbereiche") },
+                    title = { Text(stringResource(R.string.shell_area_management_title)) },
                     navigationIcon = {
-                        if (active.size > 1 && !reordering) TextButton(onClick = { reordering = true }) { Text("Reihenfolge") }
+                        if (active.size > 1 && !reordering) TextButton(onClick = { reordering = true }) { Text(stringResource(R.string.shell_reorder)) }
                     },
-                    actions = { TextButton(onClick = { if (reordering) reordering = false else onClose() }) { Text("Fertig") } },
+                    actions = { TextButton(onClick = { if (reordering) reordering = false else onClose() }) { Text(stringResource(R.string.shell_done)) } },
                 )
             },
         ) { padding ->
@@ -71,7 +74,7 @@ fun AreaManagementSheet(vm: AppViewModel, snapshot: Snapshot, onEdit: (Household
                 Modifier.padding(padding).padding(16.dp).verticalScroll(rememberScrollState()).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                FormSection("Budgetbereiche") {
+                FormSection(stringResource(R.string.shell_area_management_title)) {
                     active.forEachIndexed { index, area ->
                         if (index > 0) FormDivider()
                         Row(
@@ -84,10 +87,10 @@ fun AreaManagementSheet(vm: AppViewModel, snapshot: Snapshot, onEdit: (Household
                             if (reordering) {
                                 val ids = active.map { it.id }
                                 IconButton(onClick = { vm.repo.reorder(Table.HOUSEHOLDS, movedIds(ids, index, -1)) }, enabled = index > 0) {
-                                    Icon(Icons.Filled.ArrowUpward, "${area.name} nach oben")
+                                    Icon(Icons.Filled.ArrowUpward, stringResource(R.string.shell_area_move_up, area.name))
                                 }
                                 IconButton(onClick = { vm.repo.reorder(Table.HOUSEHOLDS, movedIds(ids, index, 1)) }, enabled = index < ids.lastIndex) {
-                                    Icon(Icons.Filled.ArrowDownward, "${area.name} nach unten")
+                                    Icon(Icons.Filled.ArrowDownward, stringResource(R.string.shell_area_move_down, area.name))
                                 }
                             } else {
                                 Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -95,13 +98,13 @@ fun AreaManagementSheet(vm: AppViewModel, snapshot: Snapshot, onEdit: (Household
                         }
                     }
                 }
-                FormSection(null, footer = "Mit einem Einladungscode von jemand anderem.") {
-                    FormRow("Bereich beitreten", onClick = { joining = true }) {
+                FormSection(null, footer = stringResource(R.string.shell_join_hint)) {
+                    FormRow(stringResource(R.string.shell_join_area), onClick = { joining = true }) {
                         Icon(Icons.Filled.GroupAdd, null, tint = MaterialTheme.colorScheme.primary)
                     }
                 }
                 if (archived.isNotEmpty()) {
-                    FormSection("Archivierte Bereiche") {
+                    FormSection(stringResource(R.string.shell_archived_areas)) {
                         archived.forEachIndexed { index, area ->
                             if (index > 0) FormDivider()
                             Row(
@@ -113,11 +116,11 @@ fun AreaManagementSheet(vm: AppViewModel, snapshot: Snapshot, onEdit: (Household
                                 TextButton(onClick = {
                                     vm.repo.archiveHousehold(area.id, false)
                                     vm.repo.reorder(Table.HOUSEHOLDS, active.map { it.id } + area.id)
-                                }) { Text("Wiederherstellen") }
+                                }) { Text(stringResource(R.string.shell_restore)) }
                                 // Nach der Umstellung weiß die Seite des Bereichs, was Entfernen bedeutet.
                                 if (!vm.areas.isPermanent(area.id)) {
                                     IconButton(onClick = { onEdit(area) }) {
-                                        Icon(Icons.Filled.Delete, "${area.name} löschen", tint = MaterialTheme.colorScheme.error)
+                                        Icon(Icons.Filled.Delete, stringResource(R.string.shell_delete_named, area.name), tint = MaterialTheme.colorScheme.error)
                                     }
                                 }
                             }
