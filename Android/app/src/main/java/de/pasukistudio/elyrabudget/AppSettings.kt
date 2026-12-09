@@ -1,7 +1,10 @@
 package de.pasukistudio.elyrabudget
 
 import android.content.Context
+import de.pasukistudio.elyrabudget.data.AreaCurrencyMigration
 import de.pasukistudio.elyrabudget.data.Currencies
+import de.pasukistudio.elyrabudget.data.RowStore
+import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.sync.AccountTable
 import de.pasukistudio.elyrabudget.sync.SyncEngine
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +22,8 @@ class AppSettings(context: Context) : SyncEngine.SettingsSource {
         val appearance: String = "system",
         val accent: String = "blue",
         val customHex: String = "#007AFF",
-        val currency: String = "EUR",
+        /** Der Standard für neue Bereiche. Der Wert hier ist der des Servers für ein Konto ohne Wahl (Euro); eine neue Installation nimmt beim Laden die Währung der Region. */
+        val currency: String = Currencies.DEFAULT,
     )
 
     private val _values = MutableStateFlow(load())
@@ -30,7 +34,7 @@ class AppSettings(context: Context) : SyncEngine.SettingsSource {
         appearance = prefs.getString("appearance", "system") ?: "system",
         accent = prefs.getString("accent", "blue") ?: "blue",
         customHex = prefs.getString("custom_hex", "#007AFF") ?: "#007AFF",
-        currency = prefs.getString("currency", "EUR") ?: "EUR",
+        currency = Currencies.valid(prefs.getString("currency", null)) ?: Currencies.regionDefault(),
     )
 
     fun update(change: Values.() -> Values) {
@@ -77,7 +81,26 @@ class AppSettings(context: Context) : SyncEngine.SettingsSource {
         /** Die Währung aus dem Speicher, auch für Teile der App ohne Oberfläche (Mitteilungen im Hintergrund). */
         fun storedCurrency(context: Context): String =
             Currencies.valid(context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("currency", null))
-                ?: Currencies.DEFAULT
+                ?: Currencies.regionDefault()
+    }
+
+    /** Die vorhandenen Bereiche haben die bisherige Währung der Person übernommen (einmalig, siehe [migrateAreaCurrency]). */
+    var areaCurrencyMigrated: Boolean
+        get() = prefs.getBoolean("area_currency_migrated_v1", false)
+        set(value) { prefs.edit().putBoolean("area_currency_migrated_v1", value).apply() }
+
+    /**
+     * Vor der Währung je Bereich galt die eigene Währung der Person für alle Bereiche; eine Installation ohne
+     * gespeicherte Wahl rechnete in Euro. Jeder vorhandene Bereich übernimmt sie einmal. Ein leerer Speicher ist
+     * eine neue Installation: nichts zu übernehmen, ihre Bereiche entstehen mit der Währung der Region.
+     * Gibt zurück, ob Bereiche geändert wurden.
+     */
+    fun migrateAreaCurrency(store: RowStore): Boolean {
+        if (areaCurrencyMigrated) return false
+        val stored = Currencies.valid(prefs.getString("currency", null))
+        val own = stored ?: Currencies.DEFAULT
+        if (stored == null && store.all(Table.HOUSEHOLDS).isNotEmpty()) update { copy(currency = own) }
+        return AreaCurrencyMigration.assignOwnCurrencyToAreas(store, own, { areaCurrencyMigrated }, { areaCurrencyMigrated = true })
     }
 
     /** Wem die lokalen Daten zuletzt gehörten, damit sie nicht in ein fremdes Konto wandern. */

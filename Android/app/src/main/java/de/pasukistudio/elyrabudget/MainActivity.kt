@@ -22,6 +22,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Nur in Debug-Builds: Die Wahl fremder Währungen zum Testen öffnen (`--ez currencyChoiceOpen true`).
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+            if (intent?.hasExtra(de.pasukistudio.elyrabudget.data.CurrencyFeature.DEBUG_EXTRA) == true) {
+                prefs.edit().putBoolean(de.pasukistudio.elyrabudget.data.CurrencyFeature.DEBUG_PREFERENCE, intent.getBooleanExtra(de.pasukistudio.elyrabudget.data.CurrencyFeature.DEBUG_EXTRA, false)).apply()
+            }
+            de.pasukistudio.elyrabudget.data.CurrencyFeature.debugOpen = prefs.getBoolean(de.pasukistudio.elyrabudget.data.CurrencyFeature.DEBUG_PREFERENCE, false)
+        }
         if (intent?.getBooleanExtra("demoData", false) == true && applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
             de.pasukistudio.elyrabudget.data.DemoData.seed(vm.repo, vm.store)
             vm.settings.onboardingDone = true

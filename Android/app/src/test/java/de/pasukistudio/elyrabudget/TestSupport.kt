@@ -6,6 +6,7 @@ import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.id
 import de.pasukistudio.elyrabudget.data.str
 import de.pasukistudio.elyrabudget.sync.AccountTable
+import de.pasukistudio.elyrabudget.sync.AreaCurrencyWrite
 import de.pasukistudio.elyrabudget.sync.ReceiptFiles
 import de.pasukistudio.elyrabudget.sync.ReceiptRefused
 import de.pasukistudio.elyrabudget.sync.SyncBackend
@@ -35,6 +36,12 @@ class FakeServer {
     /** `user_area_prefs`: Konto zu Bereich zu Zeile; ohne Tabelle (false) wie ein Server ohne die Migration. */
     val areaPrefs = mutableMapOf<String, MutableMap<String, Row>>()
     var hasAreaPrefsTable = true
+    /** Falsch: eine Datenbank ohne die Spalte `households.currency`. */
+    var supportsAreaCurrency = true
+    /** Bereich zu dem Konto, das ihn besitzt; bei unbekanntem Besitzer darf jeder schreiben. */
+    val owners = mutableMapOf<String, String>()
+    var areaCurrencyRequests = 0
+    var areaCurrencyWrites = 0
     var storageFull = false
     /** Die Uhr des Servers; `updated_at` jeder geschriebenen Zeile. */
     var clock: java.time.Instant = java.time.Instant.parse("2026-12-01T08:00:00Z")
@@ -79,7 +86,15 @@ class FakeServer {
             val id = row.id()
             if (tables.getValue(Table.HOUSEHOLDS).containsKey(id)) throw IllegalStateException("duplicate")
             members.getOrPut(id) { mutableSetOf() } += user
-            stamp(Table.HOUSEHOLDS, row, id)
+            var created = row
+            // Wie die Spalte: Ihr Standard ist Euro, und ein Server ohne sie lässt sie weg (die App schickt es dann ohne).
+            if (supportsAreaCurrency) {
+                if (created["currency"] == null) created = created + ("currency" to JsonPrimitive("EUR"))
+                owners[id] = user
+            } else {
+                created = created - "currency"
+            }
+            stamp(Table.HOUSEHOLDS, created, id)
         }
         override suspend fun upsert(rows: List<Row>, table: Table) {
             for (row in rows) stamp(table, row, row.str(table.householdColumn)!!)
@@ -105,6 +120,20 @@ class FakeServer {
             if (!hasAreaPrefsTable) return false
             for (row in rows) areaPrefs.getOrPut(user) { mutableMapOf() }[row.str("household_id")!!] = row
             return true
+        }
+        override suspend fun areaCurrencies(): Map<String, String>? {
+            areaCurrencyRequests++
+            if (!supportsAreaCurrency) return null
+            return tables.getValue(Table.HOUSEHOLDS).filterKeys { user in members[it].orEmpty() }
+                .mapValues { (it.value["currency"] as? JsonPrimitive)?.takeIf { p -> p !is JsonNull }?.content ?: "EUR" }
+        }
+        override suspend fun saveAreaCurrency(code: String, household: String): AreaCurrencyWrite {
+            if (!supportsAreaCurrency) return AreaCurrencyWrite.UNAVAILABLE
+            val owner = owners[household]
+            if (owner != null && owner != user) return AreaCurrencyWrite.NOT_OWNER
+            tables.getValue(Table.HOUSEHOLDS)[household]?.set("currency", JsonPrimitive(code))
+            areaCurrencyWrites++
+            return AreaCurrencyWrite.SAVED
         }
         override suspend fun accountRow(table: AccountTable): Row? =
             account["$user/${table.raw}"]?.mapValues { JsonPrimitive(it.value) }

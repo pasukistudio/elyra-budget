@@ -2,6 +2,7 @@ package de.pasukistudio.elyrabudget.sync
 
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
+import de.pasukistudio.elyrabudget.data.Currencies
 import de.pasukistudio.elyrabudget.data.F
 import de.pasukistudio.elyrabudget.data.Row
 import de.pasukistudio.elyrabudget.data.RowStore
@@ -122,6 +123,13 @@ class SyncEngine(
             throw error
         } catch (error: Exception) {
             report.problems += Texts.s(R.string.sync_problem_area_order, error.message ?: error.javaClass.simpleName)
+        }
+        try {
+            syncAreaCurrencies(remote)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            report.problems += Texts.s(R.string.currency_problem_sync, error.message ?: error.javaClass.simpleName)
         }
         try {
             syncSettings()
@@ -266,7 +274,8 @@ class SyncEngine(
                 }
             }
             // Die Wahl der Person (Reihenfolge, Archiv) geht über user_area_prefs, nicht mit dem Bereich.
-            if (table == Table.HOUSEHOLDS) outgoing.values.forEach { row -> PERSONAL_AREA_COLUMNS.forEach(row::remove) }
+            // Die Währung schreibt nur der Besitzer, in einem eigenen Schritt; der normale Weg sendet sie nie.
+            if (table == Table.HOUSEHOLDS) outgoing.values.forEach { row -> (PERSONAL_AREA_COLUMNS + CURRENCY_COLUMN).forEach(row::remove) }
             val obsoleteFiles = mutableListOf<String>()
             if (table == Table.TRANSACTIONS) {
                 uploadReceipts(outgoing, known, report)
@@ -291,7 +300,9 @@ class SyncEngine(
             }
             val rows: List<Row> = outgoing.entries.sortedBy { it.key }.map { it.value }
             if (table == Table.HOUSEHOLDS && !exists) {
-                backend.createHousehold(rows[0])
+                // Die Währung wird beim Anlegen gewählt; spätere Änderungen gehen über `syncAreaCurrencies`.
+                val first = changed.getValue(rows[0].id())
+                backend.createHousehold(rows[0] + (CURRENCY_COLUMN to F.s(first.str(CURRENCY_COLUMN) ?: Currencies.DEFAULT)))
                 exists = true
             } else {
                 // Eine Anfrage darf keine Zeilen mit verschiedenen Spalten mischen,
@@ -441,6 +452,8 @@ class SyncEngine(
                         // Reihenfolge und Archiv bleiben, wie die Person sie hier gewählt hat; neu ist beides ungesetzt.
                         val mine = before[table]?.get(row.id())
                         clean = clean + ("sort_order" to (mine?.get("sort_order") ?: F.i(0))) + ("is_archived" to (mine?.get("is_archived") ?: F.b(false)))
+                        // Die Währung kommt nur über `syncAreaCurrencies`; hier bleibt, was das Gerät hat.
+                        mine?.get(CURRENCY_COLUMN)?.takeIf { it != JsonNull }?.let { clean = clean + (CURRENCY_COLUMN to it) }
                     }
                     if (table == Table.TRANSACTIONS) {
                         // Nur eine Datei im Ordner dieser Buchung gilt; sonst läuft die Zeile ohne Beleg weiter.
@@ -560,6 +573,62 @@ class SyncEngine(
         saveState(state)
     }
 
+    // MARK: - Währung je Bereich
+
+    /**
+     * Wie `syncAreaCurrencies` in iOS. Die Währung eines Bereichs gehört dem Bereich, und nur sein Besitzer darf
+     * sie ändern. Sie reist nicht mit den anderen Spalten: Ein Mitglied darf sie nie senden, und ein Server ohne
+     * die Spalte darf den Upload von allem anderen nicht stören.
+     *
+     * Eine Änderung hier seit dem letzten Abgleich wird gesendet; lehnt der Server sie ab (Mitglied), gilt der Wert
+     * des Bereichs. Sonst gilt der Wert des Bereichs. Beim ersten Kontakt wird eine hier gewählte Währung, die nicht
+     * Euro ist, gesendet, wenn der Server noch seinen Standard hat; in jedem anderen Fall gewinnt der Server. Ein Code,
+     * den diese Version nicht kennt, bleibt auf beiden Seiten unberührt.
+     */
+    private suspend fun syncAreaCurrencies(remote: List<String>) {
+        state.areaCurrencyRetry?.let { if (now().toEpochMilli() < it) return }
+        val theirs = backend.areaCurrencies()
+        if (theirs == null) {
+            state.areaCurrencyRetry = now().toEpochMilli() + AREA_CURRENCY_PAUSE
+            saveState(state)
+            return
+        }
+        state.areaCurrencyRetry = null
+
+        val known = state.areaCurrencies ?: mutableMapOf()
+        for (area in store.all(Table.HOUSEHOLDS)) {
+            val key = area.id()
+            val synced = state.households[key]
+            if (key !in remote || synced == null || synced.detached || synced.pullFirst) continue
+            val server = theirs[key]?.takeIf { it in Currencies.known } ?: continue
+            val local = area.str(CURRENCY_COLUMN)?.takeIf { it.isNotEmpty() } ?: Currencies.DEFAULT
+            val last = known[key]
+
+            /** Der Wert des Servers gilt. */
+            fun take() {
+                if (local != server) store.put(Table.HOUSEHOLDS, area + (CURRENCY_COLUMN to F.s(server)))
+                known[key] = server
+            }
+            suspend fun send() {
+                when (backend.saveAreaCurrency(local, key)) {
+                    AreaCurrencyWrite.SAVED -> known[key] = local
+                    AreaCurrencyWrite.NOT_OWNER -> take()
+                    AreaCurrencyWrite.UNAVAILABLE -> Unit
+                }
+            }
+
+            when {
+                last != null && local != last -> send()
+                last != null -> if (server != last) take()
+                local == server -> known[key] = server
+                local == Currencies.DEFAULT || server != Currencies.DEFAULT -> take()
+                else -> send()
+            }
+        }
+        state.areaCurrencies = known
+        saveState(state)
+    }
+
     // MARK: - Einstellungen
 
     private suspend fun syncSettings() {
@@ -647,6 +716,9 @@ class SyncEngine(
         /** Fehlt die Tabelle auf dem Server, so lange keine neue Anfrage (eine Stunde). */
         const val AREA_PREFS_PAUSE = 3_600_000L
 
+        /** Fehlt die Spalte der Währung auf dem Server, so lange keine neue Anfrage (eine Stunde). */
+        const val AREA_CURRENCY_PAUSE = 3_600_000L
+
         fun holdsDeletions(count: Int, synced: Int, allowed: Int?): Boolean {
             if (!(count > 20 && count * 2 > synced)) return false
             return allowed == null || count > allowed
@@ -682,6 +754,9 @@ class SyncEngine(
 
         /** Spalten einer Bereichszeile, die jede Person für sich wählt. */
         const val ARCHIVE_DATE = "archived_at"
+
+        /** Gehört nicht zu den Spalten eines Bereichs: siehe `syncAreaCurrencies`. */
+        const val CURRENCY_COLUMN = "currency"
         val PERSONAL_AREA_COLUMNS = setOf("sort_order", "is_archived")
 
         private fun isHouseholdRow(row: Row) = row.containsKey("green_budget_threshold")
@@ -690,7 +765,8 @@ class SyncEngine(
         fun fingerprint(row: Row): String {
             // Reihenfolge und Archiv eines Bereichs sind die Wahl der Person (user_area_prefs), nicht des Bereichs:
             // Sie gehören nicht zum Stand der Bereichszeile und lösen keinen Upload aus.
-            val sorted = JsonObject((if (isHouseholdRow(row)) row - PERSONAL_AREA_COLUMNS else row).toSortedMap())
+            // Die Währung hat ihren eigenen Abgleich und gehört auch nicht zum Stand der Zeile.
+            val sorted = JsonObject((if (isHouseholdRow(row)) row - PERSONAL_AREA_COLUMNS - CURRENCY_COLUMN else row).toSortedMap())
             val text = json.encodeToString(JsonObject.serializer(), sorted)
             return MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
                 .joinToString("") { "%02x".format(it) }

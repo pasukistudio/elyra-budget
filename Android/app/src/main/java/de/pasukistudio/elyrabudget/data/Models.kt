@@ -21,8 +21,13 @@ data class Household(
     val greenThreshold: Int,
     val orangeThreshold: Int,
     val roundUpEnabled: Boolean = false,
+    /** Die Währung, in der alles im Bereich geführt wird (ISO-Code); nie umgerechnet. Ein Code, den diese Version nicht kennt, bleibt, wie er ist. */
+    val currency: String = Currencies.DEFAULT,
 ) {
     val isPersonal get() = isPersonalName(name)
+
+    /** Die Währung als Eintrag der Tabelle; `null`, wenn diese Version sie nicht kennt. */
+    val knownCurrency: String? get() = Currencies.valid(currency)
 
     companion object {
         /**
@@ -56,6 +61,7 @@ data class Household(
             greenThreshold = row.int("green_budget_threshold") ?: 70,
             orangeThreshold = row.int("orange_budget_threshold") ?: 100,
             roundUpEnabled = row.bool("round_up_enabled") ?: false,
+            currency = row.str("currency")?.takeIf { it.isNotEmpty() } ?: Currencies.DEFAULT,
         )
     }
 }

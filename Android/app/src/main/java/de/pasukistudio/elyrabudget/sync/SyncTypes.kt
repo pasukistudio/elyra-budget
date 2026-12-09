@@ -35,6 +35,26 @@ interface SyncBackend {
 
     /** Schreibt die Wahl (je Zeile `household_id`, `sort_order`, `is_archived`); false, wenn es die Tabelle nicht gibt. */
     suspend fun saveAreaPrefs(rows: List<Row>): Boolean = false
+
+    /**
+     * Die Währung je Bereich (Schlüssel des Bereichs zu Code). Null, wenn der Server die Spalte noch nicht hat;
+     * dann behält die App, was sie hat.
+     */
+    suspend fun areaCurrencies(): Map<String, String>? = null
+
+    /** Schreibt die Währung eines Bereichs; der Server erlaubt es nur dem Besitzer. */
+    suspend fun saveAreaCurrency(code: String, household: String): AreaCurrencyWrite = AreaCurrencyWrite.UNAVAILABLE
+}
+
+/** Was der Server zum Schreiben der Währung eines Bereichs sagte. */
+enum class AreaCurrencyWrite {
+    SAVED,
+
+    /** Der Server lässt nur den Besitzer ändern. */
+    NOT_OWNER,
+
+    /** Der Server hat die Spalte noch nicht oder ist gerade nicht zu fragen. */
+    UNAVAILABLE,
 }
 
 /** Wie eine Person einen Bereich sortiert und archiviert; wie `AreaPref` in iOS. */
@@ -65,6 +85,10 @@ data class SyncState(
     var areaPrefs: MutableMap<String, AreaPref>? = null,
     /** Fehlt die Tabelle auf dem Server, fragt der Abgleich erst danach wieder (Millisekunden). */
     var areaPrefsRetry: Long? = null,
+    /** Die Währung je Bereich beim letzten Abgleich. */
+    var areaCurrencies: MutableMap<String, String>? = null,
+    /** Fehlt die Spalte auf dem Server, fragt der Abgleich erst danach wieder (Millisekunden). */
+    var areaCurrencyRetry: Long? = null,
 ) {
     @Serializable
     data class HouseholdState(
