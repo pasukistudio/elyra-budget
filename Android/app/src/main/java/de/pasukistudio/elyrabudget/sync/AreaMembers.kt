@@ -2,10 +2,14 @@ package de.pasukistudio.elyrabudget.sync
 
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
+import de.pasukistudio.elyrabudget.data.Currencies
 import de.pasukistudio.elyrabudget.data.Row
 import de.pasukistudio.elyrabudget.data.str
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import okhttp3.Request
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -96,6 +100,34 @@ data class AccountRemovalText(val button: String, val confirm: String, val messa
     }
 }
 
+/** Was eine Einladung vor dem Beitritt über den Bereich sagt (`InvitationPreview` in iOS). */
+data class InvitationPreview(val name: String, val currency: String) {
+    /** Der Name der Währung in der Sprache der App mit Zeichen; ein Code, den diese Version nicht kennt, bleibt, wie er ist. */
+    val currencyTitle: String get() = Currencies.title(currency)
+
+    companion object {
+        /** Liest die Antwort von `invitation_preview`: eine Liste mit einer Zeile oder keiner. Alles andere ist null. */
+        fun first(text: String): InvitationPreview? = runCatching {
+            val row = (Json.parseToJsonElement(text) as JsonArray).firstOrNull()?.jsonObject ?: return null
+            val name = row.str("name") ?: return null
+            InvitationPreview(name, row.str("currency")?.takeIf { it.isNotEmpty() } ?: Currencies.DEFAULT)
+        }.getOrNull()
+
+        /**
+         * Name und Währung des Bereichs hinter einem Code. Null, wenn der Code nicht stimmt, niemand angemeldet ist
+         * oder der Server die Funktion noch nicht hat: Beitreten geht auch ohne vorher zu sehen. `rpc` bekommt den
+         * bereinigten Code und liefert die Antwort des Servers.
+         */
+        suspend fun load(code: String, rpc: suspend (String) -> String): InvitationPreview? = try {
+            first(rpc(Invitation.normalize(code)))
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            null
+        }
+    }
+}
+
 /** Wer einen Bereich teilt und wie man es beendet (`AreaMembers` und `AreaOwnership`). */
 class SharingApi(private val backend: SupabaseBackend) {
 
@@ -121,6 +153,14 @@ class SharingApi(private val backend: SupabaseBackend) {
             },
         )
         return AreaMembersMapping.members(rows, profiles, me)
+    }
+
+    /** Name und Währung des Bereichs hinter einem Code; null ohne Antwort (siehe [InvitationPreview.load]). */
+    suspend fun invitationPreview(code: String): InvitationPreview? = InvitationPreview.load(code) { normalized ->
+        backend.call {
+            Request.Builder().url(backend.url("/rest/v1/rpc/invitation_preview"))
+                .post(backend.body(buildJsonObject { put("code", JsonPrimitive(normalized)) })).build()
+        }
     }
 
     /** Entfernt jemand anderen, oder sich selbst beim Verlassen. */

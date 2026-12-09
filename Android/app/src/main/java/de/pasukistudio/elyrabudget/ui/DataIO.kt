@@ -65,6 +65,7 @@ import androidx.core.content.FileProvider
 import de.pasukistudio.elyrabudget.AppViewModel
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
+import de.pasukistudio.elyrabudget.data.AreaScope
 import de.pasukistudio.elyrabudget.data.BackupException
 import de.pasukistudio.elyrabudget.data.BackupCodec
 import de.pasukistudio.elyrabudget.data.BackupPlan
@@ -72,6 +73,7 @@ import de.pasukistudio.elyrabudget.data.BackupService
 import de.pasukistudio.elyrabudget.data.CsvImportException
 import de.pasukistudio.elyrabudget.data.CsvImportResult
 import de.pasukistudio.elyrabudget.data.CsvImportRow
+import de.pasukistudio.elyrabudget.data.CurrencyTotals
 import de.pasukistudio.elyrabudget.data.Frequency
 import de.pasukistudio.elyrabudget.data.RecurringCandidate
 import de.pasukistudio.elyrabudget.data.RecurringDetector
@@ -149,7 +151,10 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
     var showRecurring by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<Pair<String, String>?>(null) }
 
-    val shown = snapshot.transactions.filter { (selected == null || it.householdId == selected) && YearMonth.from(it.date) == month }
+    val currencyCode = LocalCurrency.current
+    val shown = snapshot.transactions.filter {
+        AreaScope.contains(snapshot.household(it.householdId), selected, currencyCode) && YearMonth.from(it.date) == month
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -161,7 +166,6 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
         }
     }
 
-    val currencyCode = LocalCurrency.current
     fun export(pdf: Boolean) {
         vm.requirePro(Texts.s(if (pdf) R.string.system_feature_pdf_export else R.string.system_feature_csv_export)) {
             scope.launch {
@@ -169,7 +173,7 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
                     runCatching {
                         val zone = ZoneId.systemDefault()
                         if (pdf) {
-                            TransactionPdf.render(shown, monthTitle(month), zone, currencyCode)
+                            TransactionPdf.render(shown, monthTitle(month), zone, currencyCode) { snapshot.household(it)?.currency }
                         } else {
                             TransactionCsv.exportBytes(shown, snapshot, zone, currencyCode)
                         }
@@ -215,14 +219,21 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
 
     importResult?.let { parsed ->
         val duplicates = remember(parsed, snapshot) { TransactionCsv.likelyDuplicates(parsed.rows, snapshot.transactions) }
+        val target = selected ?: snapshot.households.firstOrNull { !it.isArchived }?.id
+        // Zeilen in einer anderen Währung als ihr Bereich kommen nie hinein; es wird nicht umgerechnet.
+        val otherCurrency = remember(parsed, snapshot, target, currencyCode) {
+            TransactionCsv.rowsInOtherCurrency(parsed.rows, snapshot, target, currencyCode)
+        }
         CsvImportPreview(
             rows = parsed.rows,
             skippedCount = parsed.skippedCount,
             duplicates = duplicates,
+            otherCurrency = otherCurrency,
+            fallbackCurrency = currencyCode,
             onCancel = { importResult = null },
             onImport = { skipDuplicates ->
-                val rows = parsed.rows.filterIndexed { index, _ -> !(skipDuplicates && index in duplicates) }
-                val household = selected ?: snapshot.households.firstOrNull { !it.isArchived }?.id
+                val rows = parsed.rows.filterIndexed { index, _ -> index !in otherCurrency && !(skipDuplicates && index in duplicates) }
+                val household = target
                 if (household == null) {
                     importResult = null
                     failure = Texts.s(R.string.system_import_error_title) to Texts.s(R.string.system_import_no_area)
@@ -245,12 +256,15 @@ private fun CsvImportPreview(
     rows: List<CsvImportRow>,
     skippedCount: Int,
     duplicates: Set<Int>,
+    otherCurrency: Set<Int>,
+    fallbackCurrency: String,
     onCancel: () -> Unit,
     onImport: (skipDuplicates: Boolean) -> Unit,
 ) {
     val zone = ZoneId.systemDefault()
     var skipDuplicates by remember { mutableStateOf(true) }
-    val importCount = if (skipDuplicates) rows.size - duplicates.size else rows.size
+    val left = if (skipDuplicates) duplicates + otherCurrency else otherCurrency
+    val importCount = rows.size - left.size
     Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
         val dark = LocalDark.current
@@ -287,6 +301,12 @@ private fun CsvImportPreview(
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
+                            if (otherCurrency.isNotEmpty()) {
+                                Text(
+                                    pluralStringResource(R.plurals.currencysum_import_other_currency, otherCurrency.size, otherCurrency.size),
+                                    style = MaterialTheme.typography.bodySmall, color = Ios.orange(),
+                                )
+                            }
                             if (skippedCount > 0) {
                                 Text(
                                     pluralStringResource(R.plurals.system_import_skipped_rows, skippedCount, skippedCount),
@@ -309,7 +329,10 @@ private fun CsvImportPreview(
                                 if (index in duplicates) {
                                     Text(stringResource(R.string.system_import_duplicate_flag), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(end = 8.dp))
                                 }
-                                Text(money(row.amount))
+                                Text(
+                                    CurrencyTotals.format(row.amount, row.currencyCode ?: fallbackCurrency),
+                                    color = if (index in otherCurrency) MaterialTheme.colorScheme.onSurfaceVariant else androidx.compose.ui.graphics.Color.Unspecified,
+                                )
                             }
                             if (index < shown.lastIndex) FormDivider()
                         }

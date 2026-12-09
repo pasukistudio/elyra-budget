@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="currencysum_import_other_currency">
+        <item quantity="one">%1$d Zeile wird übersprungen, weil ihre Währung nicht die des Bereichs ist. Es wird nie umgerechnet.</item>
+        <item quantity="other">%1$d Zeilen werden übersprungen, weil ihre Währung nicht die des Bereichs ist. Es wird nie umgerechnet.</item>
+    </plurals>
+    <string name="currencysum_invitation_area">Bereich</string>
+    <string name="currencysum_invitation_currency">Währung</string>
+    <string name="currencysum_invitation_footer">Alle Beträge in diesem Bereich sind in dieser Währung, unabhängig von deiner eigenen Einstellung.</string>
+</resources>

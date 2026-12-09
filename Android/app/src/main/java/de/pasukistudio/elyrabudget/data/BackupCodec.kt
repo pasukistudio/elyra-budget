@@ -206,6 +206,7 @@ object BackupCodec {
                         "orangeBudgetThreshold" to JsonPrimitive(r.int("orange_budget_threshold") ?: 100),
                         "roundUpTransactionsEnabled" to JsonPrimitive(r.bool("round_up_enabled") ?: false),
                         "roundUpReserveID" to r.str("round_up_reserve_id")?.let(::uuid),
+                        "currencyRawValue" to JsonPrimitive(r.str("currency")?.takeIf(String::isNotEmpty) ?: Currencies.DEFAULT),
                     )
                 },
             ),
@@ -399,6 +400,7 @@ object BackupCodec {
             .firstOrNull()?.uuid("id")
         fun fallback(): String = firstGroup ?: throw BackupException.invalidFile()
 
+        val profileCurrency = profiles.firstOrNull()?.text("currencyRawValue")?.takeIf(String::isNotEmpty) ?: Currencies.DEFAULT
         val out = Table.entries.associateWith { mutableListOf<Row>() }
         val budgetHousehold = HashMap<String, String>()
         val costHousehold = HashMap<String, String>()
@@ -420,7 +422,10 @@ object BackupCodec {
                 "round_up_enabled" to F.b(item.flag("roundUpTransactionsEnabled") ?: false),
                 "round_up_reserve_id" to F.s(item.uuid("roundUpReserveID")),
                 "created_at" to F.s(item.timestamp("createdAt")?.toString()),
-            )
+            ) + (
+                // Ältere Sicherungen kennen die Währung des Bereichs nicht: Es gilt die des Profils der Sicherung.
+                "currency" to F.s(item.text("currencyRawValue")?.takeIf(String::isNotEmpty) ?: profileCurrency)
+                )
         }
         out.getValue(Table.ALLOCATIONS) += allocationRows.values
 

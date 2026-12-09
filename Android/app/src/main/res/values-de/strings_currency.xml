@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="currency_move_different">Der andere Bereich hat eine andere Währung. Beträge werden nie umgerechnet, deshalb lässt sich hier nichts dorthin verschieben.</string>
+    <string name="currency_locked_content">Die Währung lässt sich nicht mehr ändern, weil der Bereich schon Buchungen, Fixkosten oder Sparziele enthält. Lege für eine andere Währung einen neuen Bereich an.</string>
+    <string name="currency_locked_not_owner">Nur die Besitzerin oder der Besitzer des Bereichs kann die Währung ändern.</string>
+    <string name="currency_problem_sync">Währung der Bereiche: %1$s</string>
+</resources>

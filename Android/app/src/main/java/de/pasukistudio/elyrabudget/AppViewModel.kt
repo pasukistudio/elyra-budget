@@ -66,8 +66,8 @@ data class SyncStatus(
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     val store = LocalStore(app)
-    val repo = Repository(store)
     val settings = AppSettings(app)
+    val repo = Repository(store, newAreaCurrency = { settings.values.value.currency })
     val auth = AuthService(app)
     val receipts = ReceiptStore(app)
     internal val backend = SupabaseBackend(auth)
@@ -75,6 +75,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val json = Json { ignoreUnknownKeys = true }
 
     init {
+        // Einmalig, vor allem anderen: Bereiche früherer Versionen übernehmen die bisherige Währung der Person.
+        runCatching { settings.migrateAreaCurrency(store) }
         // Verwaiste Belegdateien vom letzten Lauf aufräumen.
         viewModelScope.launch(Dispatchers.IO) { syncLock.withLock { runCatching { pruneReceipts() } } }
     }

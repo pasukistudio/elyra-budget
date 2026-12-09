@@ -37,6 +37,8 @@ data class CsvImportRow(
     val budgetName: String?,
     val areaName: String?,
     val note: String,
+    /** Der Code der Spalte „Währung“/„Currency“ in Großbuchstaben; null ohne Spalte oder bei leerer Zelle: dann gilt die des Bereichs. */
+    val currencyCode: String? = null,
 ) {
     fun date(zone: ZoneId): LocalDate = bookedAt.atZone(zone).toLocalDate()
 }
@@ -145,7 +147,8 @@ object TransactionCsv {
                 protectFromFormulaInjection(t.title),
                 protectFromFormulaInjection(t.type.title),
                 exportAmount(t.amount, dialect),
-                currency,
+                // Die Währung des Bereichs, in dem die Buchung liegt.
+                CurrencyTotals.code(t, snapshot, currency),
                 protectFromFormulaInjection(snapshot.budget(t.budgetId)?.name.orEmpty()),
                 protectFromFormulaInjection(snapshot.household(t.householdId)?.name.orEmpty()),
                 protectFromFormulaInjection(t.note),
@@ -216,6 +219,7 @@ object TransactionCsv {
         val budgetIndex = column("budget")
         val areaIndex = column("bereich", "area")
         val noteIndex = column("notiz", "note")
+        val currencyIndex = column("wahrung", "currency")
 
         val rows = mutableListOf<CsvImportRow>()
         var invalid = 0
@@ -236,6 +240,7 @@ object TransactionCsv {
                 budgetName = optional(budgetIndex, values)?.let(::unprotect),
                 areaName = optional(areaIndex, values)?.let(::unprotect),
                 note = optional(noteIndex, values)?.let(::unprotect).orEmpty(),
+                currencyCode = optional(currencyIndex, values)?.uppercase(),
             )
         }
         if (rows.isEmpty()) {
@@ -243,6 +248,34 @@ object TransactionCsv {
         }
         return CsvImportResult(rows, invalid)
     }
+
+    /**
+     * Zeilen, deren Währung nicht die des Bereichs ist, in den sie kämen. Sie bleiben draußen und werden nie
+     * umgerechnet. Eine Zeile ohne Währung (alte Datei) nimmt die ihres Bereichs. `currencyOfArea` antwortet für
+     * die Zeile; null heißt, kein Bereich ist bekannt, dann gibt es nichts zu vergleichen. Liefert die Positionen in `rows`.
+     */
+    fun rowsInOtherCurrency(rows: List<CsvImportRow>, currencyOfArea: (CsvImportRow) -> String?): Set<Int> =
+        rows.indices.filter { index ->
+            val code = rows[index].currencyCode ?: return@filter false
+            val area = currencyOfArea(rows[index]) ?: return@filter false
+            code != area.uppercase()
+        }.toSet()
+
+    /**
+     * Der Bereich, in den eine Zeile kommt: der aus der Spalte, sonst `fallbackHousehold`. Wie bei [drafts].
+     */
+    fun targetHousehold(row: CsvImportRow, snapshot: Snapshot, fallbackHousehold: String?): String? =
+        row.areaName?.let { name ->
+            snapshot.households.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id
+                // „Persönlich“ aus einer deutschen Datei und „Personal“ aus einer englischen sind derselbe Bereich.
+                ?: if (Household.isPersonalName(name)) snapshot.households.firstOrNull { it.isPersonal && !it.isArchived }?.id else null
+        } ?: fallbackHousehold
+
+    /** Wie [rowsInOtherCurrency], mit den Bereichen eines Standes; ohne Bereich zählt `fallbackCurrency`. */
+    fun rowsInOtherCurrency(rows: List<CsvImportRow>, snapshot: Snapshot, fallbackHousehold: String?, fallbackCurrency: String): Set<Int> =
+        rowsInOtherCurrency(rows) { row ->
+            targetHousehold(row, snapshot, fallbackHousehold)?.let { snapshot.household(it)?.currency } ?: fallbackCurrency
+        }
 
     /**
      * Zeilen, die einer vorhandenen Buchung gleichen: gleicher Tag, gleicher Titel (ohne Groß-/Kleinschreibung
@@ -382,11 +415,7 @@ object TransactionCsv {
      */
     fun drafts(rows: List<CsvImportRow>, snapshot: Snapshot, fallbackHousehold: String): List<ImportedTransaction> =
         rows.map { row ->
-            val household = row.areaName?.let { name ->
-                snapshot.households.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id
-                    // „Persönlich“ aus einer deutschen Datei und „Personal“ aus einer englischen sind derselbe Bereich.
-                    ?: if (Household.isPersonalName(name)) snapshot.households.firstOrNull { it.isPersonal && !it.isArchived }?.id else null
-            } ?: fallbackHousehold
+            val household = targetHousehold(row, snapshot, fallbackHousehold) ?: fallbackHousehold
             val budget = row.budgetName?.let { name ->
                 snapshot.budgets.firstOrNull { it.name.equals(name, ignoreCase = true) && it.householdId == household }?.id
             }

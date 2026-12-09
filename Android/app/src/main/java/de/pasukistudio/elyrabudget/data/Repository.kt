@@ -18,7 +18,12 @@ import java.util.UUID
 /** Was eine Ratenzahlung neben der Rate braucht. */
 data class Installment(val total: BigDecimal, val paidBeforeAmount: BigDecimal, val paidBeforeCount: Int)
 
-class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.systemDefault() }) {
+class Repository(
+    val store: RowStore,
+    /** Die Währung eines neuen Bereichs: die eigene der Person (die App gibt sie mit; ohne Angabe Euro). */
+    private val newAreaCurrency: () -> String = { Currencies.DEFAULT },
+    private val zone: () -> ZoneId = { ZoneId.systemDefault() },
+) {
 
     // MARK: - Lesen
 
@@ -73,9 +78,20 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         saveHousehold(null, Texts.s(R.string.data_personal_area), "person.fill", BRAND_HEX, BigDecimal.ZERO)
     }
 
-    fun saveHousehold(existing: Household?, name: String, icon: String, colorHex: String, monthlyBudget: BigDecimal): String {
+    /**
+     * Legt einen Bereich an oder ändert ihn. `currency` null lässt die Währung des Bereichs, wie sie ist; ein neuer
+     * bekommt die Standardwährung. Eine andere Währung bei einem Bereich mit Inhalt wirft [AreaCurrencyLocked],
+     * ohne etwas zu ändern.
+     */
+    fun saveHousehold(existing: Household?, name: String, icon: String, colorHex: String, monthlyBudget: BigDecimal, currency: String? = null): String {
         val id = existing?.id ?: newId()
         val old = store.get(Table.HOUSEHOLDS, id)
+        val chosen = Currencies.valid(currency)
+        val oldCurrency = old?.str("currency")?.takeIf { it.isNotEmpty() }
+        if (chosen != null && old != null && chosen != (oldCurrency ?: Currencies.DEFAULT)) {
+            currencyLock(Household.of(old))?.let { throw AreaCurrencyLocked(it) }
+        }
+        val areaCurrency = chosen ?: oldCurrency ?: if (old == null) newAreaCurrency().let { Currencies.valid(it) ?: Currencies.DEFAULT } else Currencies.DEFAULT
         // "Persönlich" behält seinen Namen.
         val finalName = if (Household.keepsName(existing, store.all(Table.HOUSEHOLDS).map(Household::of))) existing!!.name else name.trim()
         store.put(
@@ -94,7 +110,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
                 "round_up_enabled" to F.b(old?.bool("round_up_enabled") ?: false),
                 "round_up_reserve_id" to F.s(old?.str("round_up_reserve_id")),
                 "created_at" to creation(old),
-            ),
+            ) + ("currency" to F.s(areaCurrency)),
         )
         return id
     }
@@ -203,6 +219,8 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
     ) {
         val id = existing?.id ?: id ?: newId()
         val old = store.get(Table.TRANSACTIONS, id)
+        // Vor jeder Änderung: In einen Bereich mit anderer Währung geht nichts.
+        old?.str("household_id")?.let { requireSameCurrency(it, household) }
         // Die Uhrzeit einer bestehenden Buchung bleibt, wenn der Tag gleich ist.
         // Zieht die Buchung in einen anderen Bereich um und bleibt der Betrag der gerundete, gilt
         // wieder der echte Betrag (wie iOS `move`); der neue Bereich rundet nach seinen Regeln neu.
@@ -420,6 +438,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
         val isPlan = existing?.isInstallment ?: (installment != null)
         val table = if (isPlan) Table.INSTALLMENT_PLANS else Table.FIXED_COSTS
         val old = store.get(table, id)
+        old?.str("household_id")?.let { requireSameCurrency(it, household) }
         val effective = effectiveDate(
             existing, household, budgetId, amount, frequency, schedule, anchor, automatic,
             reminder ?: old?.bool("reminder_enabled") ?: true,
@@ -550,6 +569,7 @@ class Repository(val store: RowStore, private val zone: () -> ZoneId = { ZoneId.
     ) {
         val id = existing?.id ?: newId()
         val old = store.get(Table.SAVINGS_GOALS, id)
+        old?.str("household_id")?.let { requireSameCurrency(it, household) }
         // Beträge auf ganze Cent, kaufmännisch wie iOS (`NSDecimalRound(.plain)`).
         val target = target?.setScale(2, RoundingMode.HALF_UP)
         val contribution = contribution.setScale(2, RoundingMode.HALF_UP)

@@ -66,6 +66,7 @@ import de.pasukistudio.elyrabudget.sync.AccountAreaStatus
 import de.pasukistudio.elyrabudget.sync.AccountRemovalText
 import de.pasukistudio.elyrabudget.sync.AreaMember
 import de.pasukistudio.elyrabudget.sync.Invitation
+import de.pasukistudio.elyrabudget.sync.InvitationPreview
 import de.pasukistudio.elyrabudget.sync.SharingText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -327,6 +328,13 @@ fun JoinSheet(vm: AppViewModel, onClose: () -> Unit) {
     var code by remember { mutableStateOf("") }
     var working by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
+    // Name und Währung des Bereichs, sobald der Code vollständig ist; ohne Antwort bleibt es leer.
+    var preview by remember { mutableStateOf<InvitationPreview?>(null) }
+    val complete = Invitation.normalize(code)
+    LaunchedEffect(complete, session) {
+        preview = null
+        if (session != null && complete.length == 12) preview = vm.areas.invitationPreview(complete)
+    }
 
     FullScreenSheet(stringResource(R.string.sharing_join_title), stringResource(R.string.account_cancel), closeIsAction = false, onClose = onClose) {
         if (session == null) {
@@ -337,6 +345,14 @@ fun JoinSheet(vm: AppViewModel, onClose: () -> Unit) {
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
                 modifier = Modifier.fillMaxWidth(),
             )
+            preview?.let { shown ->
+                Column {
+                    ValueRow(stringResource(R.string.currencysum_invitation_area), shown.name)
+                    Divider()
+                    ValueRow(stringResource(R.string.currencysum_invitation_currency), shown.currencyTitle)
+                }
+                Footer(stringResource(R.string.currencysum_invitation_footer))
+            }
             Button(
                 enabled = Invitation.normalize(code).length == 12 && !working,
                 onClick = {

@@ -8,11 +8,20 @@ import java.time.YearMonth
 
 /**
  * Beispielhaushalt wie `DemoData.swift` der iOS-App, nur für Debug-Builds und nur auf Anforderung
- * (`adb shell am start ... --ez demoData true`). Er ersetzt alle Daten auf dem Gerät.
+ * (`adb shell am start ... --ez demoData true`). Er ersetzt alle Daten auf dem Gerät. Mit `--ez demoPound true`
+ * kommt ein zweiter Bereich „London“ in Pfund dazu, um einen Bereich mit anderer Währung anzusehen.
  */
 object DemoData {
-    fun seed(repo: Repository, store: LocalStore, wholeMonth: Boolean = true) {
+    /** Der Name des Pfund-Bereichs; ein Ortsname bleibt in jeder Sprache gleich. */
+    const val POUND_AREA = "London"
+
+    fun seed(repo: Repository, store: LocalStore, wholeMonth: Boolean = true, pound: Boolean = false) {
         store.clear()
+        populate(repo, wholeMonth, pound)
+    }
+
+    /** Legt die Beispieldaten in einen leeren Speicher (auch für Tests auf der JVM). */
+    fun populate(repo: Repository, wholeMonth: Boolean = true, pound: Boolean = false) {
         val now = LocalDate.now()
         val month = YearMonth.from(now)
         val today = if (wholeMonth) 31 else now.dayOfMonth
@@ -80,5 +89,25 @@ object DemoData {
         goal(Texts.s(R.string.data_demo_summer_trip), 2400, 200, listOf(400, 200, 250, 200))
         goal(Texts.s(R.string.data_demo_new_bike), 900, 100, listOf(150, 100, 100, 100))
         goal(Texts.s(R.string.data_demo_emergency_fund), 3000, 150, listOf(600, 450, 450, 450))
+
+        if (pound) seedPound(repo, ::date, wholeMonth)
+    }
+
+    /** Ein zweiter Bereich in Pfund, mit Budgets, Buchungen und Fixkosten (wie `elyraBudget.demoData.pound` in iOS). */
+    private fun seedPound(repo: Repository, date: (Int, Long) -> LocalDate, wholeMonth: Boolean) {
+        val trip = repo.saveHousehold(null, POUND_AREA, "airplane", "#007AFF", BigDecimal(900), currency = "GBP")
+        fun budget(name: String, icon: String, color: String, limit: Int): String {
+            repo.saveBudget(null, trip, name, icon, color, BigDecimal(limit), true)
+            return repo.snapshot().budgets.first { it.householdId == trip && it.name == name }.id
+        }
+        val hotel = budget(Texts.s(R.string.currencyui_demo_hotel), "bed.double.fill", "#AF52DE", 600)
+        val food = budget(Texts.s(R.string.currencyui_demo_food), "fork.knife", "#FF9500", 300)
+        fun spend(title: String, amount: String, day: Int, budget: String) =
+            repo.saveTransaction(null, trip, budget, title, BigDecimal(amount), date(day, 0), "", TransactionType.EXPENSE)
+        spend(Texts.s(R.string.currencyui_demo_hotel), "412.50", 3, hotel)
+        spend(Texts.s(R.string.currencyui_demo_pub), "23.40", 4, food)
+        spend(Texts.s(R.string.currencyui_demo_tube), "9.80", 5, food)
+        val anchor = date(10, 1).plusMonths(if (wholeMonth) 1 else 2)
+        repo.saveFixedCost(null, trip, food, Texts.s(R.string.currencyui_demo_oyster), BigDecimal("35.00"), Frequency.MONTHLY, Schedule.FIXED_DAY, anchor, false, "")
     }
 }

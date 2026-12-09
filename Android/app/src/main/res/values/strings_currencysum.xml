@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="currencysum_import_other_currency">
+        <item quantity="one">%1$d row will be skipped because its currency isn’t the currency of the area. Nothing is ever converted.</item>
+        <item quantity="other">%1$d rows will be skipped because their currency isn’t the currency of the area. Nothing is ever converted.</item>
+    </plurals>
+    <string name="currencysum_invitation_area">Area</string>
+    <string name="currencysum_invitation_currency">Currency</string>
+    <string name="currencysum_invitation_footer">All amounts in this area are in this currency, whatever your own setting is.</string>
+</resources>

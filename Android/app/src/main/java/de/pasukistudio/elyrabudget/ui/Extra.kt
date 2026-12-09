@@ -63,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.pasukistudio.elyrabudget.AppViewModel
 import de.pasukistudio.elyrabudget.data.AnalyticsSummary
+import de.pasukistudio.elyrabudget.data.AreaScope
 import de.pasukistudio.elyrabudget.data.Budget
 import de.pasukistudio.elyrabudget.data.BudgetMonthFigures
 import de.pasukistudio.elyrabudget.data.Repository
@@ -204,7 +205,7 @@ private fun StatisticsContent(vm: AppViewModel, snapshot: Snapshot, selected: St
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val currency = LocalCurrency.current
     var failure by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
-    val households = snapshot.households.filter { !it.isArchived && (selected == null || it.id == selected) }
+    val households = snapshot.households.filter { !it.isArchived && AreaScope.contains(it, selected, currency) }
     val ids = households.map { it.id }.toSet()
     val inMonth = snapshot.transactions.filter { it.householdId in ids && YearMonth.from(it.date) == month }
     val summary = AnalyticsSummary.of(snapshot, inMonth)
@@ -260,7 +261,7 @@ private fun StatisticsContent(vm: AppViewModel, snapshot: Snapshot, selected: St
             onClick = {
                 scope.launch {
                     val result = withContext(Dispatchers.IO) {
-                        runCatching { TransactionPdf.render(inMonth, monthTitle(month), java.time.ZoneId.systemDefault(), currency) }
+                        runCatching { TransactionPdf.render(inMonth, monthTitle(month), java.time.ZoneId.systemDefault(), currency) { snapshot.household(it)?.currency } }
                     }
                     result.onSuccess { bytes ->
                         runCatching { shareFile(context, TransactionCsv.fileName(month, "pdf"), bytes, "application/pdf") }

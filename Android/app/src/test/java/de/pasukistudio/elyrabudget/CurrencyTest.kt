@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import de.pasukistudio.elyrabudget.data.setCurrency
 import org.junit.Test
 import java.math.BigDecimal
 import java.time.Instant
@@ -176,7 +177,8 @@ class CurrencyTest {
 
     @Test
     fun notificationTextUsesTheCurrency() {
-        val area = Household("h", "Persönlich", "person.fill", "#000000", 0, false, BigDecimal.ZERO, 70, 100)
+        // Die Währung des Bereichs gilt; die der Einstellung nur ohne Bereich.
+        val area = Household("h", "Persönlich", "person.fill", "#000000", 0, false, BigDecimal.ZERO, 70, 100, currency = "USD")
         val today = LocalDate.of(2026, 12, 2)
         val tx = Tx(
             "a", "h", null, "Einkauf", BigDecimal(10), today.atTime(10, 0).atZone(zone).toInstant(), "", TransactionType.EXPENSE,
@@ -194,11 +196,12 @@ class CurrencyTest {
         val d = Device(FakeServer(), "me")
         d.repo.ensureDefaultHousehold()
         val household = d.repo.snapshot().households.first().id
+        d.repo.setCurrency(household, "CHF")
         d.repo.saveTransaction(null, household, null, "Kaffee", BigDecimal("3.50"), LocalDate.of(2026, 12, 2), "", TransactionType.EXPENSE)
         val snapshot = d.repo.snapshot()
         val csv = TransactionCsv.export(snapshot.transactions, snapshot, zone, "CHF")
         assertTrue(csv.lines()[1].contains(";CHF;"))
-        val lines = TransactionPdf.layout(snapshot.transactions, "Dezember 2026", zone, "CHF")[0]
+        val lines = TransactionPdf.layout(snapshot.transactions, "Dezember 2026", zone, "CHF") { snapshot.household(it)?.currency }[0]
         assertTrue(lines[2].text.contains("CHF"))
         assertTrue(!lines[2].text.contains("EUR"))
     }

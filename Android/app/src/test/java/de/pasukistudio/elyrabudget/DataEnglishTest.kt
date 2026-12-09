@@ -128,7 +128,7 @@ class DataEnglishTest {
             assertEquals("€1.00", norm(Currencies.format(BigDecimal.ONE, "JPY")))
         }
         assertEquals("1.800 €", norm(Currencies.formatWhole(BigDecimal("1800"), "EUR")))
-        assertEquals(listOf("EUR", "USD", "GBP", "CHF"), Currencies.known)
+        assertEquals(listOf("EUR", "USD", "GBP", "CHF", "CAD", "AUD", "NZD", "SEK", "NOK", "DKK", "PLN", "CZK"), Currencies.known)
     }
 
     // MARK: PDF

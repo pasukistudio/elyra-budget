@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="currency_move_different">The other area uses a different currency. Amounts are never converted, so nothing can be moved there.</string>
+    <string name="currency_locked_content">The currency can no longer be changed because the area already contains transactions, fixed costs, or savings goals. Create a new area to use another currency.</string>
+    <string name="currency_locked_not_owner">Only the owner of the area can change the currency.</string>
+    <string name="currency_problem_sync">Area currency: %1$s</string>
+</resources>

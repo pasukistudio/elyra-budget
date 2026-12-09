@@ -62,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import de.pasukistudio.elyrabudget.data.AreaScope
 import de.pasukistudio.elyrabudget.data.MonthlyBudgetStatus
 import de.pasukistudio.elyrabudget.data.Repository
 import de.pasukistudio.elyrabudget.data.Snapshot
@@ -125,8 +126,9 @@ internal fun MonthPickerDialog(month: YearMonth, onPick: (YearMonth) -> Unit, on
     )
 }
 
-private fun Snapshot.visibleHouseholds(selected: String?) =
-    households.filter { !it.isArchived && (selected == null || it.id == selected) }
+/** Ohne gewählten Bereich zählen nur die in der gezeigten Währung, damit nie Währungen in einer Summe landen. */
+private fun Snapshot.visibleHouseholds(selected: String?, currency: String) =
+    households.filter { !it.isArchived && AreaScope.contains(it, selected, currency) }
 
 fun Snapshot.householdName(id: String) = household(id)?.name.orEmpty()
 
@@ -149,7 +151,7 @@ fun OverviewScreen(
     onMonth: (YearMonth) -> Unit, onEdit: (Editor) -> Unit, onOpenTab: (Int) -> Unit,
     name: String = "", reviewKey: String? = null, onReview: () -> Unit = {}, onDismissReview: () -> Unit = {},
 ) {
-    val households = snapshot.visibleHouseholds(selected)
+    val households = snapshot.visibleHouseholds(selected, LocalCurrency.current)
     val limit = households.fold(BigDecimal.ZERO) { sum, h -> sum + snapshot.effectiveMonthlyBudget(h, month) }
     val used = snapshot.used(selected, month).let { _ ->
         households.fold(BigDecimal.ZERO) { sum, h -> sum + snapshot.used(h.id, month) }

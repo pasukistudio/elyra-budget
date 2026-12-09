@@ -75,7 +75,7 @@ fun InstallmentSection(
                 InputRow(stringResource(R.string.editors_mode_rate), rateText, stringResource(R.string.editors_enter), KeyboardType.Decimal) { if (isTypedAmount(it)) onRate(it) }
             } else {
                 InputRow(stringResource(R.string.editors_installment_count), countText, stringResource(R.string.editors_enter), KeyboardType.Number) { if (it.length <= 4 && it.all(Char::isDigit)) onCount(it) }
-                form.rate?.let { FormDivider(); ValueRow(stringResource(R.string.editors_mode_rate), money(it)) }
+                form.rate?.let { FormDivider(); ValueRow(stringResource(R.string.editors_mode_rate), areaMoney(it)) }
             }
             FormDivider()
             // Bei einem bestehenden Plan stehen die Buchungen darunter.
@@ -84,10 +84,10 @@ fun InstallmentSection(
             }
             if (state != null) {
                 FormDivider()
-                ValueRow(stringResource(R.string.editors_booked_since), "${InstallmentText.rates(state.bookedCount)}, ${money(state.bookedAmount)}")
-                if (state.specialAmount.signum() > 0) { FormDivider(); ValueRow(stringResource(R.string.editors_special_payments), money(state.specialAmount)) }
+                ValueRow(stringResource(R.string.editors_booked_since), "${InstallmentText.rates(state.bookedCount)}, ${areaMoney(state.bookedAmount)}")
+                if (state.specialAmount.signum() > 0) { FormDivider(); ValueRow(stringResource(R.string.editors_special_payments), areaMoney(state.specialAmount)) }
                 FormDivider()
-                ValueRow(stringResource(R.string.editors_remaining), money(state.open))
+                ValueRow(stringResource(R.string.editors_remaining), areaMoney(state.open))
             }
         }
         val footer = Modifier.padding(horizontal = 17.dp)
@@ -133,14 +133,15 @@ fun SpecialPaymentEditor(cost: FixedCost, snapshot: Snapshot, repo: Repository, 
     val valid = amount != null && amount.signum() > 0 && amount <= plan.open
     val hint = when {
         text.isNotBlank() && amount == null -> stringResource(R.string.editors_special_invalid)
-        amount == null || amount.signum() <= 0 -> stringResource(R.string.editors_special_open, money(plan.open))
-        amount > plan.open -> stringResource(R.string.editors_special_max, money(plan.open))
+        amount == null || amount.signum() <= 0 -> stringResource(R.string.editors_special_open, areaMoneyOf(snapshot, cost, plan.open))
+        amount > plan.open -> stringResource(R.string.editors_special_max, areaMoneyOf(snapshot, cost, plan.open))
         amount.compareTo(plan.open) == 0 -> stringResource(R.string.editors_special_all)
         else -> InstallmentSchedule.of(cost, snapshot.transactions, amount)?.endDate?.let { stringResource(R.string.editors_special_new_last, day(it)) }
     }
     var saved by remember { mutableStateOf(false) }
     EditorPage(
         title = stringResource(R.string.editors_special_payment),
+        currency = snapshot.household(cost.householdId)?.currency,
         onClose = onClose,
         saveEnabled = valid && !saved,
         saveTitle = stringResource(R.string.editors_book),
@@ -154,3 +155,7 @@ fun SpecialPaymentEditor(cost: FixedCost, snapshot: Snapshot, repo: Repository, 
         FormSection(null) { FormRow(stringResource(R.string.editors_date)) { DatePill(date, latest = LocalDate.now()) { date = it } } }
     }
 }
+
+/** Ein Betrag in der Währung des Bereichs der Fixkosten. */
+private fun areaMoneyOf(snapshot: Snapshot, cost: FixedCost, value: java.math.BigDecimal): String =
+    de.pasukistudio.elyrabudget.data.Currencies.format(value, snapshot.household(cost.householdId)?.currency)

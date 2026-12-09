@@ -28,6 +28,9 @@ class AreaActions(private val vm: AppViewModel) {
         api.members(household, me ?: throw SyncException(Texts.s(R.string.sync_not_signed_in)))
     }
 
+    /** Name und Währung des Bereichs hinter einem vollständigen Code; null, wenn es nichts zu zeigen gibt. */
+    suspend fun invitationPreview(code: String): InvitationPreview? = withContext(Dispatchers.IO) { api.invitationPreview(code) }
+
     suspend fun status(household: String): AccountAreaStatus = withContext(Dispatchers.IO) { api.status(household, me) }
 
     suspend fun invite(household: String): String = withContext(Dispatchers.IO) {

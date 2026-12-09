@@ -131,15 +131,75 @@ class SupabaseBackend(private val auth: AuthService) : SyncBackend {
 
     override suspend fun createHousehold(row: Row) {
         // Ein einfaches insert: Die Mitgliedschaft entsteht erst durch den Trigger.
+        suspend fun insert(values: Row) = call {
+            Request.Builder().url(url("/rest/v1/${Table.HOUSEHOLDS.raw}"))
+                .header("Prefer", "return=minimal")
+                .post(body(JsonObject(values))).build()
+        }
         try {
-            call {
-                Request.Builder().url(url("/rest/v1/${Table.HOUSEHOLDS.raw}"))
-                    .header("Prefer", "return=minimal")
-                    .post(body(JsonObject(row))).build()
+            try {
+                insert(row)
+            } catch (error: HttpFailure) {
+                if (!lacksColumn(SyncEngine.CURRENCY_COLUMN, error)) throw error
+                // Ein Server ohne die Spalte der Währung: Der Bereich entsteht ohne sie.
+                insert(row - SyncEngine.CURRENCY_COLUMN)
             }
         } catch (error: HttpFailure) {
             if (error.code == "23505") throw HouseholdBelongsToSomeoneElse()
             throw error
+        }
+    }
+
+    // MARK: - Währung je Bereich
+
+    /** Der Server meldet, dass es die Spalte nicht gibt (Postgres `42703`, PostgREST `PGRST204`). */
+    private fun lacksColumn(column: String, error: HttpFailure) =
+        (error.code == "42703" || error.code == "PGRST204") && error.message.orEmpty().contains(column)
+
+    override suspend fun areaCurrencies(): Map<String, String>? {
+        val result = mutableMapOf<String, String>()
+        var from = 0
+        while (true) {
+            val page = try {
+                parseRows(
+                    call {
+                        Request.Builder().url(url("/rest/v1/${Table.HOUSEHOLDS.raw}") {
+                            addQueryParameter("select", "id,currency")
+                            addQueryParameter("order", "id")
+                            addQueryParameter("offset", from.toString())
+                            addQueryParameter("limit", pageSize.toString())
+                        }).get().build()
+                    },
+                )
+            } catch (error: HttpFailure) {
+                // Die Spalte gibt es noch nicht.
+                if (lacksColumn(SyncEngine.CURRENCY_COLUMN, error)) return null
+                throw error
+            }
+            for (row in page) {
+                val id = row.str("id")
+                val code = row.str(SyncEngine.CURRENCY_COLUMN)
+                if (id != null && code != null) result[id.lowercase()] = code
+            }
+            from += page.size
+            if (page.size < pageSize) return result
+        }
+    }
+
+    override suspend fun saveAreaCurrency(code: String, household: String): AreaCurrencyWrite = try {
+        call {
+            Request.Builder().url(url("/rest/v1/${Table.HOUSEHOLDS.raw}") {
+                addQueryParameter("id", "eq.$household")
+            }).header("Prefer", "return=minimal")
+                .patch(body(buildJsonObject { put(SyncEngine.CURRENCY_COLUMN, JsonPrimitive(code)) })).build()
+        }
+        AreaCurrencyWrite.SAVED
+    } catch (error: HttpFailure) {
+        when {
+            // Die Regel des Servers lehnt jede andere Person als den Besitzer ab; die Prüfung der Spalte einen unbekannten Code.
+            error.code == "P0001" || error.code == "23514" -> AreaCurrencyWrite.NOT_OWNER
+            lacksColumn(SyncEngine.CURRENCY_COLUMN, error) || error.status == 403 || error.code == "42501" -> AreaCurrencyWrite.UNAVAILABLE
+            else -> throw error
         }
     }
 
