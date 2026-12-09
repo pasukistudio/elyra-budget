@@ -356,7 +356,7 @@
 				};
 			};
 			buildConfigurationList = 50A48CA83022049E00A33848 /* Build configuration list for PBXProject "ElyraBudget" */;
-			developmentRegion = de;
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,

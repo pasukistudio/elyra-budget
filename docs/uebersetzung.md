@@ -19,6 +19,7 @@ Stand: Version 1.6.5, iOS. Quellsprache ist Deutsch, der deutsche Text ist der S
 - Plurale: `String(localized: "\(count) Raten")` und im Katalog „Vary by plural“ (de und en je one/other). Keine Verzweigung `n == 1 ? … : …` im Code.
 - Datum, Zahl, Währung nur über `.formatted(…)`/`FormatStyle` mit der Umgebungs-Locale. Fest bleiben nur maschinenlesbare Formate (Sync, IDs, CSV-Dialekt).
 - Gespeicherte Werte (Bereichs-, Budget-, Sparzielnamen, Notizen) werden beim Anlegen in der Gerätesprache gesetzt und danach nie übersetzt. Der Standardbereich heißt „Persönlich“ (de) bzw. „Personal“ (en); `BudgetGroup.isPersonalName` erkennt beide.
+- Rückfallsprache ist Englisch (`developmentRegion = en`): Gerätesprachen ohne Übersetzung (z. B. Französisch) bekommen Englisch. Damit Deutsch Deutsch bleibt, trägt jeder Schlüssel in den Katalogen auch ausdrücklich `de` (Wert = Schlüssel); Xcode erzeugt sonst keine deutsche Tabelle. Neue Schlüssel also mit `de` anlegen.
 - Neue Schlüssel: nach dem Build prüfen, dass der Katalog sie enthält (Xcode ergänzt sie beim Öffnen des Katalogs; neue Einträge sofort ins Englische übersetzen und für Plurale „Vary by plural“ anlegen).
 - UI-Tests laufen immer auf Deutsch (`XCUIApplication.germanApp()`), Unit-Tests über das Schema (`-AppleLanguages (de)`).
 
@@ -59,7 +60,7 @@ Stil: amerikanisches Englisch, „you/your“. Buttons und Titel in Title Case, 
 
 ## Für Android (1:1-Übernahme)
 
-- `strings.xml` je Sprache (`values/` = Deutsch, `values-en/` = Englisch), Schlüssel aus dem iOS-Katalog übernehmen; Plurale als `<plurals>`.
+- `strings.xml` je Sprache (`values/` = Englisch als Standard, `values-de/` = Deutsch), Schlüssel aus dem iOS-Katalog übernehmen; Plurale als `<plurals>`.
 - Standardbereich: „Persönlich“/„Personal“ beide als persönlicher Bereich erkennen.
 - CSV: derselbe Dialekt je Sprache (`CSVDialect`), Import beider Kopfzeilen, Datumsformate und Trennzeichen.
 - Texte aus diesem Glossar übernehmen, damit iOS und Android gleich lauten.
