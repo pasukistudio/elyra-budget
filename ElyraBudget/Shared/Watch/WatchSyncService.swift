@@ -77,9 +77,9 @@ extension WatchSyncService {
         calendar: Calendar = .autoupdatingCurrent
     ) throws -> WatchSnapshot {
         let settings = try context.fetch(FetchDescriptor<UserSettings>()).first
-        let currency = settings?.currencyRawValue ?? AppCurrency.eur.rawValue
+        let ownCurrency = settings?.currencyRawValue ?? AppCurrency.eur.rawValue
         guard hasPro else {
-            return .locked(currencyCode: currency, generatedAt: now)
+            return .locked(currencyCode: ownCurrency, generatedAt: now)
         }
 
         let areas = try context.fetch(FetchDescriptor<BudgetGroup>(
@@ -91,7 +91,9 @@ extension WatchSyncService {
         let area = AreaSelection.resolve(selected: nil, among: areas, persistedID: persistedAreaID)
 
         func build(_ area: BudgetGroup?) -> WatchSnapshot {
-            WatchSnapshotBuilder.build(
+            // Everything in an area is in its currency.
+            let currency = area?.currencyRawValue ?? ownCurrency
+            return WatchSnapshotBuilder.build(
                 area: area,
                 areas: areas,
                 budgets: budgets,
@@ -111,7 +113,8 @@ extension WatchSyncService {
             let own = build(group)
             return WatchSnapshot.Area(
                 id: group.id, name: group.name, limit: own.limit, spent: own.spent,
-                remaining: own.remaining, status: own.status, budgets: own.budgets
+                remaining: own.remaining, status: own.status, budgets: own.budgets,
+                currencyCode: group.currencyRawValue
             )
         }
         return snapshot.fitting()

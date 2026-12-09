@@ -460,8 +460,26 @@ struct TransactionEditorView: View {
                 }
             }
         } else {
-            BudgetGroupPickerRow(group: effectiveGroup, choices: areaChoices, choose: choose)
+            VStack(alignment: .leading, spacing: 6) {
+                BudgetGroupPickerRow(
+                    group: effectiveGroup,
+                    choices: areaChoices,
+                    blocked: blockedAreas,
+                    choose: choose
+                )
+                if !blockedAreas.isEmpty {
+                    Text("Bereiche mit einer anderen Währung stehen nicht zur Auswahl. Beträge werden nie umgerechnet.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
+    }
+
+    /// An existing booking cannot go to an area with another currency.
+    private var blockedAreas: Set<UUID> {
+        guard let origin = transaction?.effectiveGroup else { return [] }
+        return Set(areaChoices.filter { !BudgetGroup.canMove(from: origin, to: $0) }.map(\.id))
     }
 
     private var receiptSection: some View {
@@ -592,6 +610,8 @@ struct TransactionEditorView: View {
             dismiss()
         } catch TransactionRepositoryError.roundUpFailed {
             saveErrorMessage = String(localized: "Die Buchung konnte nicht aufgerundet werden.")
+        } catch let error as AreaMoveError {
+            saveErrorMessage = error.localizedDescription
         } catch {
             AppLogger.persistence.error(
                 "Buchung konnte nicht gespeichert werden: \(error)"

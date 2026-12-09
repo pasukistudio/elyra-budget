@@ -35,6 +35,9 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
         var remaining: Decimal
         var status: Status
         var budgets: [BudgetLine]
+        /// The currency of the area. Missing from a phone before areas had
+        /// one: the snapshot's own currency applies then.
+        var currencyCode: String?
     }
 
     /// Platz im Application Context ist knapp (rund 65 KB).
@@ -67,6 +70,7 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
         var copy = self
         copy.areaID = area.id
         copy.areaName = area.name
+        copy.currencyCode = area.currencyCode ?? currencyCode
         copy.limit = area.limit
         copy.spent = area.spent
         copy.remaining = area.remaining
@@ -192,13 +196,14 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
 
 nonisolated extension WatchSnapshot.Area {
     enum CodingKeys: String, CodingKey {
-        case id, name, limit, spent, remaining, status, budgets
+        case id, name, limit, spent, remaining, status, budgets, currencyCode
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)
         name = try c.decode(String.self, forKey: .name)
+        currencyCode = try c.decodeIfPresent(String.self, forKey: .currencyCode)
         limit = try c.decodeDecimal(.limit)
         spent = try c.decodeDecimal(.spent)
         remaining = try c.decodeDecimal(.remaining)
@@ -210,6 +215,7 @@ nonisolated extension WatchSnapshot.Area {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(id, forKey: .id)
         try c.encode(name, forKey: .name)
+        try c.encodeIfPresent(currencyCode, forKey: .currencyCode)
         try c.encodeDecimal(limit, forKey: .limit)
         try c.encodeDecimal(spent, forKey: .spent)
         try c.encodeDecimal(remaining, forKey: .remaining)

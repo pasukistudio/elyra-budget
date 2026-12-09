@@ -103,6 +103,36 @@ enum HouseholdInvitation {
             .value
     }
 }
+/// What an invitation says about the area before anyone joins.
+struct InvitationPreview: Decodable, Equatable {
+    var name: String
+    var currency: String
+
+    /// The name of the currency in the language of the app, with its symbol; a
+    /// code this version does not know as it is.
+    var currencyTitle: String {
+        AppCurrency(rawValue: currency)?.title ?? currency
+    }
+
+    /// Decodes the answer of `invitation_preview`: a list with one row, or none.
+    static func first(in data: Data) -> InvitationPreview? {
+        (try? JSONDecoder().decode([InvitationPreview].self, from: data))?.first
+    }
+}
+
+extension HouseholdInvitation {
+    /// Name and currency of the area behind a code. Nil if the code is not
+    /// valid, nobody is signed in, or the server does not offer the preview
+    /// yet: joining works without it.
+    static func preview(_ code: String) async -> InvitationPreview? {
+        let data = try? await BackendClient.shared
+            .rpc("invitation_preview", params: ["code": normalize(code)])
+            .execute()
+            .data
+        return data.flatMap(InvitationPreview.first(in:))
+    }
+}
+
 enum InvitationError: Error, LocalizedError, Equatable {
     case notUploaded
 

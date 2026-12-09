@@ -275,6 +275,8 @@ struct AccountJoinView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var account = AccountService()
     @State private var code = ""
+    /// Name and currency of the area the code leads to, once it is complete.
+    @State private var preview: InvitationPreview?
 
     var body: some View {
         NavigationStack {
@@ -295,6 +297,15 @@ struct AccountJoinView: View {
                     } footer: {
                         Text("Den Code bekommst du von der Person, die den Bereich verwaltet. Alle im Bereich sehen deinen Namen aus den Einstellungen.")
                     }
+
+                    if let preview {
+                        Section {
+                            LabeledContent("Bereich", value: preview.name)
+                            LabeledContent("Währung", value: preview.currencyTitle)
+                        } footer: {
+                            Text("Alle Beträge in diesem Bereich sind in dieser Währung, unabhängig von deiner eigenen Einstellung.")
+                        }
+                    }
                 }
 
                 AccountSharingProblem(message: account.errorMessage)
@@ -310,6 +321,14 @@ struct AccountJoinView: View {
                 }
             }
             .task { await account.observeSession() }
+            .task(id: HouseholdInvitation.normalize(code)) {
+                let complete = HouseholdInvitation.normalize(code)
+                guard account.isSignedIn, complete.count == 12 else {
+                    preview = nil
+                    return
+                }
+                preview = await HouseholdInvitation.preview(complete)
+            }
             #if os(iOS)
             .scrollDismissesKeyboard(.never)
             #endif

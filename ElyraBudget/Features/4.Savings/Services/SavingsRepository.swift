@@ -74,6 +74,8 @@ struct SwiftDataSavingsRepository: SavingsRepository {
 
     @discardableResult
     func save(_ draft: SavingsGoalDraft, to existing: SavingsGoal?) throws -> SavingsGoal {
+        // Checked before anything is changed.
+        try BudgetGroup.requireSameCurrency(from: existing?.group, to: draft.group)
         let value = existing ?? SavingsGoal()
         let isGoal = draft.type == .goal
         value.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)

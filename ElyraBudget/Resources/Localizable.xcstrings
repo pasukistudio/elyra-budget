@@ -1668,6 +1668,16 @@
         }
       }
     },
+    "Alle Beträge in diesem Bereich sind in dieser Währung, unabhängig von deiner eigenen Einstellung." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All amounts in this area are in this currency, whatever your own setting is."
+          }
+        }
+      }
+    },
     "Alle Budgets" : {
       "localizations" : {
         "en" : {
@@ -2554,6 +2564,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hand Over Area?"
+          }
+        }
+      }
+    },
+    "Bereiche mit einer anderen Währung stehen nicht zur Auswahl. Beträge werden nie umgerechnet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Areas with a different currency can’t be selected. Amounts are never converted."
           }
         }
       }
@@ -4114,6 +4134,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "At the current savings amount, you likely won’t reach your goal by the target date."
+          }
+        }
+      }
+    },
+    "Der andere Bereich hat eine andere Währung. Beträge werden nie umgerechnet, deshalb lässt sich hier nichts dorthin verschieben." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The other area uses a different currency. Amounts are never converted, so nothing can be moved there."
           }
         }
       }
