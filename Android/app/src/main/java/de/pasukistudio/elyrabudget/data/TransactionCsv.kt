@@ -268,7 +268,7 @@ object TransactionCsv {
         row.areaName?.let { name ->
             snapshot.households.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id
                 // „Persönlich“ aus einer deutschen Datei und „Personal“ aus einer englischen sind derselbe Bereich.
-                ?: if (Household.isPersonalName(name)) snapshot.households.firstOrNull { it.isPersonal && !it.isArchived }?.id else null
+                ?: if (Household.isPersonalName(name)) snapshot.households.let { all -> all.firstOrNull { it.isPersonal(all) && !it.isArchived } }?.id else null
         } ?: fallbackHousehold
 
     /** Wie [rowsInOtherCurrency], mit den Bereichen eines Standes; ohne Bereich zählt `fallbackCurrency`. */

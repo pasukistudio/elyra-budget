@@ -163,10 +163,10 @@ extension ElyraBudgetTests {
     }
 
     @Test @MainActor func onlyThePersonalAreaStaysPrivate() {
-        #expect(BudgetGroup(name: "Persönlich").isPersonal)
-        #expect(BudgetGroup(name: " persönlich ").isPersonal)
-        #expect(!BudgetGroup(name: "Haushalt").isPersonal)
-        #expect(!BudgetGroup(name: "Persönliche Ausgaben").isPersonal)
+        #expect(BudgetGroup(name: "Persönlich").hasPersonalName)
+        #expect(BudgetGroup(name: " persönlich ").hasPersonalName)
+        #expect(!BudgetGroup(name: "Haushalt").hasPersonalName)
+        #expect(!BudgetGroup(name: "Persönliche Ausgaben").hasPersonalName)
     }
 
     @Test func personalAreaIsNeverInvitedTo() async throws {
@@ -174,9 +174,9 @@ extension ElyraBudgetTests {
         let home = BudgetGroup(name: "Haushalt")
         let archived = BudgetGroup(name: "Alt")
         archived.isArchived = true
-        #expect(!AccountService.canInvite(to: personal))
-        #expect(AccountService.canInvite(to: home))
-        #expect(!AccountService.canInvite(to: archived))
+        #expect(!AccountService.canInvite(to: personal, among: [personal, home, archived]))
+        #expect(AccountService.canInvite(to: home, among: [personal, home, archived]))
+        #expect(!AccountService.canInvite(to: archived, among: [personal, home, archived]))
 
         // The service itself refuses, before anything is synced or created.
         let container = try ModelContainer(

@@ -32,13 +32,19 @@ final class FakeSyncServer: SyncBackend {
     var paused: Set<String> = []
     /// Households that refuse uploads although the account may sync.
     var refusing: Set<String> = []
+    /// How many people are in an area; one if not set.
+    var peopleInArea: [String: Int] = [:]
     /// Run once right before the server takes deletions or a file.
     var beforeDeletion: (() -> Void)?
     var beforeReceipt: (() -> Void)?
 
     func sharingStatus(of household: UUID) async throws -> SharingStatus? {
         let isPaused = paused.contains(SyncFormat.key(household))
-        return SharingStatus(state: isPaused ? .paused : .active, canSync: !isPaused)
+        return SharingStatus(
+            state: isPaused ? .paused : .active,
+            shared: (peopleInArea[SyncFormat.key(household)] ?? 1) > 1,
+            canSync: !isPaused
+        )
     }
 
     struct Offline: Error {}

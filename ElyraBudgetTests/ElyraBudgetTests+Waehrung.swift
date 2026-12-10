@@ -158,6 +158,17 @@ extension ElyraBudgetTests {
         try context.save()
         #expect(area.hasCurrencyContent)
 
+        // A limit or an allowance is an amount as well.
+        let planned = BudgetGroup(name: "Geplant")
+        context.insert(planned)
+        #expect(!planned.hasCurrencyContent)
+        planned.standardMonthlyBudget = 100
+        #expect(planned.hasCurrencyContent)
+        planned.standardMonthlyBudget = 0
+        let limited = Budget(name: "Essen", limit: 50, group: planned)
+        context.insert(limited)
+        #expect(planned.hasCurrencyContent)
+
         let empty = BudgetGroup(name: "Leer")
         context.insert(empty)
         context.insert(FixedCost(title: "Miete", amount: 500, group: empty))
@@ -177,6 +188,44 @@ extension ElyraBudgetTests {
 
     private func firstArea(_ device: FakeDevice) throws -> BudgetGroup {
         try #require(device.all(BudgetGroup.self).first)
+    }
+
+    /// Restoring on a new iPhone, then the first start: the area keeps the
+    /// currency the account holds, and nothing is sent.
+    @Test func restoreThenStartKeepsTheCurrencyOfTheAccount() async throws {
+        let name = "RestoreStart-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let (server, old, fresh) = try await areaCurrencyPair()
+        let area = BudgetGroup(name: "Haushalt", currencyRawValue: "EUR")
+        old.context.insert(area)
+        try await old.sync()
+
+        #expect(try await AccountRestore.run(
+            context: fresh.context, backend: server,
+            loadState: { fresh.state }, saveState: { fresh.state = $0 },
+            defaults: defaults
+        ) == .restored)
+        // The profile of the person says CHF.
+        fresh.context.insert(UserSettings(currencyRawValue: "CHF"))
+        let writes = server.areaCurrencyWrites
+
+        #expect(try !BudgetGroupMigration.assignOwnCurrencyToAreas(in: fresh.context, defaults: defaults))
+        try await fresh.sync()
+        #expect(try firstArea(fresh).currencyRawValue == "EUR")
+        #expect(server.areaCurrencyWrites == writes)
+    }
+
+    @Test func aStartWithoutAStoreMarksTheCarryOverAsDone() throws {
+        let name = "NoStore-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        var noted = false
+        let marker = SwitchMarker(isSet: { noted }, set: { noted = true })
+        SwitchMemory.prepare(storeExists: true, defaults: defaults, marker: marker)
+        #expect(!defaults.bool(forKey: BudgetGroupMigration.areaCurrencyKey))
+        SwitchMemory.prepare(storeExists: false, defaults: defaults, marker: marker)
+        #expect(defaults.bool(forKey: BudgetGroupMigration.areaCurrencyKey))
     }
 
     @Test func aNewAreaIsMadeWithItsCurrencyAndAnotherDeviceTakesIt() async throws {

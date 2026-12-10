@@ -177,13 +177,13 @@ final class AccountService {
     static var personalAreaNotShareable: String { String(localized: "Der Bereich „Persönlich“ bleibt privat und lässt sich nicht teilen oder einladen.") }
 
     /// „Persönlich“ is never shared, and an archived area is not invited to.
-    static func canInvite(to group: BudgetGroup) -> Bool {
-        !group.isPersonal && !group.isArchived
+    static func canInvite(to group: BudgetGroup, among all: [BudgetGroup]) -> Bool {
+        !group.isPersonal(among: all) && !group.isArchived
     }
 
     /// Syncs first, so the area exists on the server.
     func invite(to group: BudgetGroup, context: ModelContext) async -> String? {
-        guard Self.canInvite(to: group) else {
+        guard Self.canInvite(to: group, among: (try? context.fetch(FetchDescriptor<BudgetGroup>())) ?? [group]) else {
             errorMessage = Self.personalAreaNotShareable
             return nil
         }

@@ -95,11 +95,15 @@ final class BudgetGroup {
         !(transactions ?? []).isEmpty
             || !(fixedCosts ?? []).isEmpty
             || !(savingsGoals ?? []).isEmpty
+            || (budgets ?? []).contains { $0.limit != 0 }
+            || (monthlyAllocations ?? []).contains { $0.amount != 0 }
+            || standardMonthlyBudget != 0
     }
 
-    /// The area for oneself, recognised by its name. It is not offered for
-    /// sharing.
-    var isPersonal: Bool {
+    /// Whether the name is one of the personal area's. For the area itself use
+    /// `isPersonal(among:)`: an area called "Personal" may also be an ordinary
+    /// one made in an earlier version.
+    var hasPersonalName: Bool {
         Self.isPersonalName(name)
     }
 
@@ -112,16 +116,40 @@ final class BudgetGroup {
         return personalNames.contains { trimmed.localizedCaseInsensitiveCompare($0) == .orderedSame }
     }
 
+    /// The areas for oneself. "Persönlich" is the one the app makes; "Personal"
+    /// only counts where the device has no "Persönlich", because a person's own
+    /// area is never called both. An ordinary area an earlier version let be
+    /// called "Personal" stays an ordinary one next to the real personal area.
+    static func personalAreas(in all: [BudgetGroup]) -> [BudgetGroup] {
+        let named = all.filter(\.hasPersonalName)
+        let german = named.filter {
+            $0.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                .localizedCaseInsensitiveCompare(personalNames[0]) == .orderedSame
+        }
+        return german.isEmpty ? named : german
+    }
+
+    /// The area for oneself. It is not offered for sharing.
+    func isPersonal(among all: [BudgetGroup]) -> Bool {
+        Self.personalAreas(in: all).contains { $0 === self }
+    }
+
     /// The personal area keeps its name. If there are two of them, one has to
     /// be renamable.
     static func keepsName(_ group: BudgetGroup?, among all: [BudgetGroup]) -> Bool {
-        guard let group, group.isPersonal else { return false }
-        return !all.contains { $0 !== group && $0.isPersonal }
+        guard let group, group.isPersonal(among: all) else { return false }
+        return personalAreas(in: all).allSatisfy { $0 === group }
     }
 
-    /// Only one area can be the personal one.
+    /// Only one area can be the personal one. An area that already has the
+    /// name keeps it.
     static func isNameTaken(_ name: String, for group: BudgetGroup?, among all: [BudgetGroup]) -> Bool {
-        isPersonalName(name) && group?.isPersonal != true && all.contains { $0 !== group && $0.isPersonal }
+        guard isPersonalName(name), group?.isPersonal(among: all) != true else { return false }
+        if let group, group.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            == name.trimmingCharacters(in: .whitespacesAndNewlines) {
+            return false
+        }
+        return !personalAreas(in: all.filter { $0 !== group }).isEmpty
     }
 
     func monthlyBudget(for month: Date, calendar: Calendar = .current) -> Decimal {

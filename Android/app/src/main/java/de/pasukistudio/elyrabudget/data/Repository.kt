@@ -125,7 +125,7 @@ class Repository(
 
     fun archiveHousehold(id: String, archived: Boolean) {
         val old = store.get(Table.HOUSEHOLDS, id) ?: return
-        if (Household.of(old).isPersonal) return
+        if (Household.of(old).isPersonal(store.all(Table.HOUSEHOLDS).map(Household::of))) return
         store.put(Table.HOUSEHOLDS, old + ("is_archived" to F.b(archived)))
     }
 
@@ -897,7 +897,7 @@ class Repository(
     /** Hat der Speicher nur den unberührten Standardbereich? */
     fun isPristine(): Boolean {
         val households = store.all(Table.HOUSEHOLDS)
-        if (households.size != 1 || !Household.of(households[0]).isPersonal) return false
+        if (households.size != 1 || !Household.of(households[0]).isPersonal(households.map(Household::of))) return false
         return Table.entries.filter { it != Table.HOUSEHOLDS }.all { store.all(it).isEmpty() }
     }
 

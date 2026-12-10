@@ -76,9 +76,15 @@ fun RowStore.currencyOf(household: String): String? =
  * Ob im Bereich schon etwas mit einem Betrag liegt. Ab dann bleibt seine Währung: eine neue änderte nur das
  * Zeichen der Beträge. Gelöschte und archivierte Einträge zählen mit, wie in iOS.
  */
-fun Repository.hasCurrencyContent(household: String): Boolean =
-    listOf(Table.TRANSACTIONS, Table.FIXED_COSTS, Table.INSTALLMENT_PLANS, Table.SAVINGS_GOALS)
-        .any { store.all(it, household).isNotEmpty() }
+fun Repository.hasCurrencyContent(household: String): Boolean {
+    fun nonZero(row: Row, column: String) = (row.dec(column) ?: java.math.BigDecimal.ZERO).signum() != 0
+    return listOf(Table.TRANSACTIONS, Table.FIXED_COSTS, Table.INSTALLMENT_PLANS, Table.SAVINGS_GOALS)
+        .any { store.all(it, household).isNotEmpty() } ||
+        // Auch Budgetgrenzen, das Standardbudget und Monatsbudgets sind Beträge.
+        store.all(Table.BUDGETS, household).any { nonZero(it, "spending_limit") } ||
+        store.all(Table.ALLOCATIONS, household).any { nonZero(it, "amount") } ||
+        store.get(Table.HOUSEHOLDS, household)?.let { nonZero(it, "standard_monthly_budget") } == true
+}
 
 /** Warum die Währung des Bereichs feststeht; null, wenn sie sich ändern lässt. */
 fun Repository.currencyLock(household: Household, status: AccountAreaStatus = AccountAreaStatus.Unknown): CurrencyLock? = when {
@@ -129,8 +135,8 @@ object AreaCurrencyMigration {
     /** Gibt zurück, ob Bereiche geändert wurden. `isDone` und `markDone` führen den Merker in den Einstellungen. */
     fun assignOwnCurrencyToAreas(store: RowStore, ownCurrency: String, isDone: () -> Boolean, markDone: () -> Unit): Boolean {
         if (isDone()) return false
-        try {
-            var changed = false
+        var changed = false
+        run {
             store.transaction {
                 for (area in store.all(Table.HOUSEHOLDS)) {
                     if (area.str("currency") == ownCurrency) continue
@@ -138,9 +144,9 @@ object AreaCurrencyMigration {
                     changed = true
                 }
             }
-            return changed
-        } finally {
-            markDone()
         }
+        // Erst nach dem Speichern gemerkt: Schlägt es fehl, versucht der nächste Start es erneut.
+        markDone()
+        return changed
     }
 }

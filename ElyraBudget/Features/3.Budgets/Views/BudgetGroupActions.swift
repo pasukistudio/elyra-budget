@@ -58,11 +58,12 @@ struct BudgetGroupSharingSection: View {
     /// The page closes and then carries this out.
     let remove: (AreaRemoval) -> Void
 
+    @Query private var allGroups: [BudgetGroup]
     @State private var inviting = false
     @State private var left = false
 
     var body: some View {
-        if group.isPersonal {
+        if group.isPersonal(among: allGroups) {
             Section {
                 Label("Nur für dich", systemImage: "lock")
                     .foregroundStyle(.secondary)
