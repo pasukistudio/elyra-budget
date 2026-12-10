@@ -19,8 +19,15 @@ function utc(date: Date): string {
 export interface Chain {
   /** Wurzel als DER, für AppleCheck. */
   rootDer: Uint8Array;
-  /** Signiert einen Inhalt wie Apple (ES256, x5c mit drei Zertifikaten). */
-  sign(payload: unknown): string;
+  /** Signiert einen Inhalt wie Apple (ES256, x5c mit drei Zertifikaten).
+   * `header` ersetzt Felder des Kopfes (etwa alg oder x5c), die Signatur
+   * gilt dann für diesen Kopf. */
+  sign(payload: unknown, header?: Record<string, unknown>): string;
+  /** Zertifikate als Base64 (DER), wie in x5c. `rootLeaf`: Blatt mit
+   * demselben Schlüssel, aber direkt von der Wurzel ausgestellt. */
+  certs: { leaf: string; intermediate: string; root: string; rootLeaf: string };
+  /** Für weitere Ketten unter derselben Wurzel (Option `sameRootAs`). */
+  rootKey: { key: unknown; pem: string };
   close(): Promise<void>;
 }
 
@@ -30,6 +37,9 @@ export interface ChainOptions {
   /** Wie Apples echte Kette: Namen mit mehreren Teilen (C, O, OU, CN) und
    * Schlüssel P-384 mit SHA-384 für Wurzel und Zwischenzertifikat. */
   apple?: boolean;
+  /** Dieselbe Wurzel (Schlüssel und Zertifikat) wie eine andere Kette: Die
+   * Kette ist dann vertraut und scheitert nur an dem, was man ändert. */
+  sameRootAs?: Chain;
 }
 
 export async function makeChain(rs: Rs, options: ChainOptions = {}): Promise<Chain> {
@@ -70,12 +80,14 @@ export async function makeChain(rs: Rs, options: ChainOptions = {}): Promise<Cha
     }).getPEM();
 
   const root = key(caCurve), intermediate = key(caCurve), leaf = key();
-  const rootPem = certificate({
+  const shared = options.sameRootAs?.rootKey as { key: typeof root; pem: string } | undefined;
+  const rootKey = shared?.key ?? root;
+  const rootPem = shared?.pem ?? certificate({
     subject: names.root, issuer: names.root, pub: root.pubKeyObj, cakey: root.prvKeyObj, ca: true, serial: 1,
     alg: caAlg,
   });
   const intermediatePem = certificate({
-    subject: names.intermediate, issuer: names.root, pub: intermediate.pubKeyObj, cakey: root.prvKeyObj,
+    subject: names.intermediate, issuer: names.root, pub: intermediate.pubKeyObj, cakey: rootKey.prvKeyObj,
     ca: true, serial: 2, alg: caAlg,
     ext: [
       ...(options.intermediateOid === false ? [] : [{ extname: APPLE_INTERMEDIATE_OID, extn: "0500" }]),
@@ -87,12 +99,33 @@ export async function makeChain(rs: Rs, options: ChainOptions = {}): Promise<Cha
     ext: options.leafOid === false ? [] : [{ extname: APPLE_LEAF_OID, extn: "0500" }],
   });
 
+  const rootLeafPem = certificate({
+    subject: names.leaf, issuer: names.root, pub: leaf.pubKeyObj, cakey: rootKey.prvKeyObj,
+    serial: 4, alg: caAlg,
+    ext: [{ extname: APPLE_LEAF_OID, extn: "0500" }],
+  });
+
   const der = (pem: string) => Buffer.from(new X509(pem).hex, "hex");
-  const x5c = [leafPem, intermediatePem, rootPem].map((pem) => der(pem).toString("base64"));
+  const certs = {
+    leaf: der(leafPem).toString("base64"),
+    intermediate: der(intermediatePem).toString("base64"),
+    root: der(rootPem).toString("base64"),
+    rootLeaf: der(rootLeafPem).toString("base64"),
+  };
   return {
     rootDer: new Uint8Array(der(rootPem)),
-    sign: (payload) =>
-      KJUR.jws.JWS.sign("ES256", JSON.stringify({ alg: "ES256", x5c }), JSON.stringify(payload), leaf.prvKeyObj),
+    certs,
+    rootKey: { key: rootKey, pem: rootPem },
+    sign: (payload, header = {}) => {
+      const { alg, ...rest } = header;
+      const head = { alg: "ES256", x5c: [certs.leaf, certs.intermediate, certs.root], ...rest };
+      const jws = KJUR.jws.JWS.sign("ES256", JSON.stringify(head), JSON.stringify(payload), leaf.prvKeyObj);
+      if (alg === undefined) return jws;
+      // Anderes alg: jsrsasign signiert nur ES256; den Kopf tauschen wir aus.
+      // Die Signatur passt dann nicht, geprüft wird das alg aber zuerst.
+      const [, body, signature] = jws.split(".");
+      return `${Buffer.from(JSON.stringify({ ...head, alg })).toString("base64url")}.${body}.${signature}`;
+    },
     close: () => Promise.resolve(),
   };
 }

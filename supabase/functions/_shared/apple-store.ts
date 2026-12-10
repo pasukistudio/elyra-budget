@@ -165,6 +165,11 @@ export class AppleCheck {
     // Funktionen, die im Deno des Servers fehlen); die Kette prüft apple-chain.ts.
     const make = (environment: Environment): Verifier => {
       const verifier = new lib.SignedDataVerifier(trusted, false, environment as never, BUNDLE_ID, APP_APPLE_ID);
+      // Heißt die Methode in einer anderen Fassung der Bibliothek anders, wäre
+      // die eigene Prüfung wirkungslos: dann lieber beim Start abbrechen.
+      if (typeof (verifier as unknown as { verifyJWT?: unknown }).verifyJWT !== "function") {
+        throw new Error("app-store-server-library: verifyJWT not found");
+      }
       (verifier as unknown as { verifyJWT: unknown }).verifyJWT = (
         jws: string,
         validator: { validate(value: unknown): boolean },

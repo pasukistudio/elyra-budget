@@ -28,6 +28,8 @@ import { APPLE_ROOT_CA_G3 } from "../_shared/apple-root.ts";
 import { authServerCaller, type Caller, handleLink, MAX_TRANSACTIONS } from "../link-purchase/handler.ts";
 import { handleNotification } from "../apple-notifications/handler.ts";
 import { type Chain, makeChain } from "./chain.ts";
+import { REAL_APPLE_DATE, REAL_APPLE_INTERMEDIATE, REAL_APPLE_LEAF, REAL_APPLE_ROOT } from "./apple-real.ts";
+import { verifyAppleJws, verifyChain } from "../_shared/apple-chain.ts";
 
 // deno-lint-ignore no-explicit-any
 type Any = any;
@@ -217,9 +219,9 @@ describe("link-purchase", () => {
     const good = chain.sign(transaction());
     const [head, body] = good.split(".");
     const otherBody = Buffer.from(JSON.stringify(transaction({ productId: YEARLY }))).toString("base64url");
-    const noIntermediateOid = await makeChain(rs, { intermediateOid: false });
-    const noLeafOid = await makeChain(rs, { leafOid: false });
-    const stranger = await makeChain(rs);
+    const noIntermediateOid = await makeChain(rs, { apple: true, sameRootAs: chain, intermediateOid: false });
+    const noLeafOid = await makeChain(rs, { apple: true, sameRootAs: chain, leafOid: false });
+    const stranger = await makeChain(rs, { apple: true });
     const { rpc, calls } = fakeRpc();
     const response = await handleLink(
       post({
@@ -486,6 +488,100 @@ describe("Gültigkeit der Zertifikate", () => {
     const [head, body, signature] = good.split(".");
     const flipped = signature.slice(0, -2) + (signature.endsWith("AA") ? "BB" : "AA");
     assert.match(await answer(`${head}.${body}.${flipped}`), /signature does not match/);
+  });
+});
+
+describe("Zertifikatskette", () => {
+  const reasonOf = async (jws: string, at = check): Promise<string> => {
+    try {
+      await at.transaction(jws);
+    } catch (error) {
+      if (error instanceof Rejected) return error.reason;
+      throw error;
+    }
+    return "accepted";
+  };
+
+  it("unter vertrauter Wurzel zählen Apples Kennungen, nicht nur die Wurzel", async () => {
+    const noIntermediateOid = await makeChain(rs, { apple: true, sameRootAs: chain, intermediateOid: false });
+    const noLeafOid = await makeChain(rs, { apple: true, sameRootAs: chain, leafOid: false });
+    assert.equal(await reasonOf(chain.sign(transaction())), "accepted");
+    assert.match(await reasonOf(noIntermediateOid.sign(transaction())), /\(1: intermediate lacks Apple OID\)/);
+    assert.match(await reasonOf(noLeafOid.sign(transaction())), /\(1: leaf lacks Apple OID\)/);
+  });
+
+  it("falsches alg, falsche Länge, Reihenfolge und Wurzel als Zwischenzertifikat", async () => {
+    const { leaf, intermediate, root, rootLeaf } = chain.certs;
+    const payload = transaction();
+    for (const alg of ["none", "HS256", "ES384", "RS256"]) {
+      assert.match(await reasonOf(chain.sign(payload, { alg })), /alg is not ES256/, alg);
+    }
+    assert.match(await reasonOf(chain.sign(payload, { x5c: [leaf, intermediate] })), /\(5: x5c is not 3 certificates\)/);
+    assert.match(
+      await reasonOf(chain.sign(payload, { x5c: [leaf, intermediate, root, root] })),
+      /\(5: x5c is not 3 certificates\)/,
+    );
+    assert.match(await reasonOf(chain.sign(payload, { x5c: [] })), /x5c is not 3 certificates/);
+    assert.match(await reasonOf(chain.sign(payload, { x5c: [leaf, intermediate, 5] })), /x5c is not 3 certificates/);
+    // Vertauscht: Zwischenzertifikat vorn, Blatt in der Mitte.
+    assert.match(
+      await reasonOf(chain.sign(payload, { x5c: [intermediate, leaf, root] })),
+      /intermediate not issued by trusted root/,
+    );
+    assert.match(
+      await reasonOf(chain.sign(payload, { x5c: [root, intermediate, leaf] })),
+      /leaf not issued by intermediate/,
+    );
+    // Blatt direkt von der Wurzel; die Wurzel selbst als "Zwischenzertifikat".
+    assert.match(
+      await reasonOf(chain.sign(payload, { x5c: [rootLeaf, root, root] })),
+      /intermediate lacks Apple OID/,
+    );
+    // Kaputte Zertifikate.
+    assert.match(await reasonOf(chain.sign(payload, { x5c: ["AAAA", intermediate, root] })), /\(6: /);
+    assert.match(await reasonOf(chain.sign(payload, { x5c: [leaf, leaf.slice(0, 200), root] })), /\(6: /);
+  });
+
+  it("ungültiges Prüfdatum wird abgelehnt", async () => {
+    const jws = chain.sign(transaction());
+    const validator = { validate: () => true };
+    await assert.rejects(
+      verifyAppleJws(jws, validator, () => new Date(NaN), [chain.rootDer], false),
+      /check date is invalid/,
+    );
+    await verifyAppleJws(jws, validator, () => new Date(NOW), [chain.rootDer], false);
+  });
+
+  it("Apples echte Kette (Receipt Signing, WWDR G6, Root G3) wird gelesen und geprüft", async () => {
+    const root = Uint8Array.from(Buffer.from(REAL_APPLE_ROOT, "base64"));
+    const at = new Date(REAL_APPLE_DATE);
+    // Kette und Kennungen stimmen: Das ist die Form, die der Server sieht.
+    const leaf = await verifyChain([REAL_APPLE_LEAF, REAL_APPLE_INTERMEDIATE, REAL_APPLE_ROOT], [root], at);
+    assert.ok(leaf.spki.length > 50);
+    assert.equal(leaf.curve, "1.2.840.10045.3.1.7");
+    // Eine andere Wurzel (oder vertauscht) gilt nicht.
+    await assert.rejects(
+      verifyChain([REAL_APPLE_LEAF, REAL_APPLE_INTERMEDIATE, REAL_APPLE_ROOT], [chain.rootDer], at),
+      /intermediate not issued by trusted root/,
+    );
+    await assert.rejects(
+      verifyChain([REAL_APPLE_INTERMEDIATE, REAL_APPLE_LEAF, REAL_APPLE_ROOT], [root], at),
+      /intermediate not issued by trusted root/,
+    );
+    // Außerhalb der Gültigkeit des Signierzertifikats.
+    await assert.rejects(
+      verifyChain([REAL_APPLE_LEAF, REAL_APPLE_INTERMEDIATE, REAL_APPLE_ROOT], [root], new Date(NOW + 20 * 365 * DAY)),
+      /not valid at check date/,
+    );
+    // Ganzes JWS mit Apples Kette, aber ohne Apples Schlüssel: kommt bis zur
+    // Signatur und scheitert dort.
+    const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+    const jws = `${b64({ alg: "ES256", x5c: [REAL_APPLE_LEAF, REAL_APPLE_INTERMEDIATE, REAL_APPLE_ROOT] })}.${
+      b64(transaction({ signedDate: REAL_APPLE_DATE }))
+    }.${Buffer.alloc(64, 7).toString("base64url")}`;
+    assert.match(await reasonOf(jws, new AppleCheck(apple, false, [root])), /\(1: signature does not match\)/);
+    // Mit Apples echter Wurzel (fest eingebaut) ebenso.
+    assert.match(await reasonOf(jws, new AppleCheck(apple, false)), /\(1: signature does not match\)/);
   });
 });
 

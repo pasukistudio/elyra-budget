@@ -72,6 +72,7 @@ function children(bytes: Uint8Array, node: Node): Node[] {
   let at = node.body;
   while (at < node.end) {
     const child = read(bytes, at);
+    if (child.end > node.end) throw new ChainError(STATUS.INVALID_CERTIFICATE, "der: child exceeds parent");
     result.push(child);
     at = child.end;
   }
@@ -126,8 +127,9 @@ interface Certificate {
   extensions: Set<string>;
 }
 
+const P256 = "1.2.840.10045.3.1.7";
 const CURVES: Record<string, { name: "P-256" | "P-384" | "P-521"; size: number }> = {
-  "1.2.840.10045.3.1.7": { name: "P-256", size: 32 },
+  [P256]: { name: "P-256", size: 32 },
   "1.3.132.0.34": { name: "P-384", size: 48 },
   "1.3.132.0.35": { name: "P-521", size: 66 },
 };
@@ -140,7 +142,9 @@ const SIGNATURE_HASH: Record<string, "SHA-256" | "SHA-384" | "SHA-512"> = {
 function parseCertificate(der: Uint8Array): Certificate {
   const cert = expect(read(der, 0), 0x30, "certificate");
   if (cert.end !== der.length) throw new ChainError(STATUS.INVALID_CERTIFICATE, "der: trailing data");
-  const [tbsNode, algNode, sigNode] = children(der, cert);
+  const parts = children(der, cert);
+  if (parts.length !== 3) throw new ChainError(STATUS.INVALID_CERTIFICATE, "der: certificate needs 3 parts");
+  const [tbsNode, algNode, sigNode] = parts;
   expect(tbsNode, 0x30, "tbs");
   const tbs = children(der, tbsNode);
   let i = 0;
@@ -243,6 +247,7 @@ async function signedBy(child: Certificate, issuer: Certificate): Promise<boolea
 }
 
 function checkDates(cert: Certificate, at: Date, which: string): void {
+  if (!Number.isFinite(at.getTime())) throw new ChainError(STATUS.INVALID_CERTIFICATE, "check date is invalid");
   if (cert.notBefore > at.getTime() + MAX_SKEW || cert.notAfter < at.getTime() - MAX_SKEW) {
     throw new ChainError(STATUS.INVALID_CERTIFICATE, `${which} certificate not valid at check date`);
   }
@@ -258,7 +263,7 @@ function fromBase64(text: string): Uint8Array {
 
 /** Prüft die Kette (x5c: Blatt, Zwischen, Wurzel) gegen die festen Wurzeln;
  * gibt den Schlüssel des Blattzertifikats zurück. */
-async function verifyChain(x5c: unknown, roots: Uint8Array[], at: Date): Promise<{ spki: Uint8Array; curve: string }> {
+export async function verifyChain(x5c: unknown, roots: Uint8Array[], at: Date): Promise<{ spki: Uint8Array; curve: string }> {
   if (!Array.isArray(x5c) || x5c.length !== 3 || x5c.some((c) => typeof c !== "string")) {
     throw new ChainError(STATUS.INVALID_CHAIN_LENGTH, "x5c is not 3 certificates");
   }
@@ -319,6 +324,8 @@ export async function verifyAppleJws(
 
   const at = online ? new Date() : signedDate(payload);
   const leaf = await verifyChain(header.x5c, roots, at);
+  // ES256 heißt P-256; das Blattzertifikat darf keine andere Kurve haben.
+  if (leaf.curve !== P256) throw new ChainError(STATUS.FAILURE_OF_VERIFICATION, "leaf key is not P-256");
   const key = await importKey(leaf.spki, leaf.curve);
   const signature = own(fromBase64(parts[2]));
   const ok = signature.length === 64 &&
