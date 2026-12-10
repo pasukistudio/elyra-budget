@@ -4,7 +4,7 @@ import SwiftUI
 enum WhatsNew {
     /// The version the list below describes. Change both together; builds
     /// without anything new to tell keep it, so the page does not come back.
-    static let version = "1.6.4"
+    static let version = "1.6.5"
     static let seenKey = "elyraBudget.whatsNew.seenVersion"
 
     struct Item: Identifiable {
@@ -17,19 +17,9 @@ enum WhatsNew {
 
     static let items = [
         Item(
-            systemImage: "creditcard",
-            title: String(localized: "Ratenzahlungen"),
-            text: String(localized: "Lege unter Fixkosten eine Ratenzahlung an. Du siehst, was schon bezahlt ist, was noch offen ist und wann die letzte Rate fällig wird. Halte den Eintrag gedrückt und wähle „Verlauf anzeigen“, um eine Sonderzahlung einzutragen.")
-        ),
-        Item(
-            systemImage: "applewatch",
-            title: String(localized: "Apple Watch bleibt aktuell"),
-            text: String(localized: "Der neue Stand kommt jetzt auch auf der Uhr an, wenn die App auf iPhone oder Uhr nicht geöffnet ist.")
-        ),
-        Item(
-            systemImage: "icloud.slash",
-            title: String(localized: "Abgleich über iCloud beendet"),
-            text: String(localized: "Der Abgleich über iCloud ist beendet. Deine Daten bleiben auf diesem Gerät. Melde dich mit einem Konto an (Einstellungen › Konto), um sie zu sichern und auf anderen Geräten zu nutzen.")
+            systemImage: "globe",
+            title: String(localized: "Jetzt auch auf Englisch"),
+            text: String(localized: "Elyra Budget gibt es jetzt auch auf Englisch. Die App folgt der Sprache deines iPhones; ist sie weder Deutsch noch Englisch, zeigt die App Englisch. CSV-Dateien folgen der Sprache, der Import liest beide Formate.")
         )
     ]
 
