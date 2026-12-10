@@ -128,3 +128,42 @@ extension ElyraBudgetTests {
         #expect(try context.fetch(FetchDescriptor<SavingsContribution>()).isEmpty)
     }
 }
+
+@MainActor
+extension ElyraBudgetTests {
+    /// A reserve made in the other language is still the reserve, and its
+    /// contribution keeps the note it has.
+    @Test(arguments: ["Aufrundungs-Rücklage", "Round-Up Reserve"])
+    func aReserveOfEitherLanguageIsFoundAgain(name: String) throws {
+        let container = try ModelContainer(
+            for: Schema([
+                UserSettings.self, BudgetGroup.self, BudgetGroupMonthlyAllocation.self,
+                Budget.self, Transaction.self, FixedCost.self, SavingsGoal.self,
+                SavingsContribution.self, SharedBudgetAreaTombstoneRecord.self
+            ]),
+            configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
+        )
+        let context = container.mainContext
+        let group = BudgetGroup(name: "Bereich")
+        group.roundUpTransactionsEnabled = true
+        context.insert(group)
+        let reserve = SavingsGoal(name: name, type: .reserve, group: group)
+        context.insert(reserve)
+        let booking = Transaction(title: "Brot", amount: Decimal(string: "2.3")!, type: .expense, group: group)
+        context.insert(booking)
+
+        try TransactionRoundUpService.applyIfNeeded(
+            to: booking, group: group, savingsGoals: [reserve], contributions: [], modelContext: context
+        )
+
+        #expect(group.roundUpReserveID == reserve.id)
+        #expect(try context.fetch(FetchDescriptor<SavingsGoal>()).count == 1)
+        let contribution = try #require(context.fetch(FetchDescriptor<SavingsContribution>()).first)
+        let other = "Round-up for Brot"
+        contribution.note = other
+        try TransactionRoundUpService.applyIfNeeded(
+            to: booking, group: group, savingsGoals: [reserve], contributions: [contribution], modelContext: context
+        )
+        #expect(contribution.note == other)
+    }
+}

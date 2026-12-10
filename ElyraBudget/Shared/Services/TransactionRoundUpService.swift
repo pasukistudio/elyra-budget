@@ -2,7 +2,23 @@ import Foundation
 import SwiftData
 
 enum TransactionRoundUpService {
-    static let reserveName = "Aufrundungs-Rücklage"
+    /// What the reserve is called when it is made, in the language of the
+    /// device. It is found again by `roundUpReserveID`; the name only matters
+    /// for reserves that were made before, in either language.
+    static var reserveName: String { String(localized: "Aufrundungs-Rücklage") }
+    private static let knownReserveNames = ["Aufrundungs-Rücklage", "Round-Up Reserve"]
+
+    private static func note(for title: String) -> String {
+        String(localized: "Aufrundung für \(title)")
+    }
+
+    /// The note as either language writes it, so a contribution made on a
+    /// device in the other language is not rewritten and sent back and forth.
+    private static func isKnownNote(_ note: String, for title: String) -> Bool {
+        note == Self.note(for: title)
+            || note == "Aufrundung für \(title)"
+            || note == "Round-up for \(title)"
+    }
 
     /// Switches round-up on for bookings made from now on. Existing bookings
     /// keep their amounts: switching on must not change the past.
@@ -171,7 +187,7 @@ enum TransactionRoundUpService {
             )
         }
 
-        let note = "Aufrundung für \(transaction.title)"
+        let note = Self.note(for: transaction.title)
         // The same booking gets the same ID on every device, so two devices
         // that round it up (for example an automatic fixed-cost booking made
         // offline on both) do not leave two contributions in the reserve.
@@ -183,7 +199,7 @@ enum TransactionRoundUpService {
             transaction.roundUpSavingsContributionID = existing.id
             if existing.amount != difference
                 || existing.date != transaction.date
-                || existing.note != note
+                || !Self.isKnownNote(existing.note, for: transaction.title)
                 || existing.goal !== reserve {
                 existing.amount = difference
                 existing.date = transaction.date
@@ -240,7 +256,7 @@ enum TransactionRoundUpService {
         }
 
         if let existing = savingsGoals.first(where: {
-            !$0.isArchived && $0.type == .reserve && $0.group === group && $0.name == reserveName
+            !$0.isArchived && $0.type == .reserve && $0.group === group && knownReserveNames.contains($0.name)
         }) {
             group.roundUpReserveID = existing.id
             return existing
@@ -251,7 +267,7 @@ enum TransactionRoundUpService {
             type: .reserve,
             group: group
         )
-        created.note = "Automatisch gesammelte Rundungsdifferenzen"
+        created.note = String(localized: "Automatisch gesammelte Rundungsdifferenzen")
         modelContext.insert(created)
         group.roundUpReserveID = created.id
         return created

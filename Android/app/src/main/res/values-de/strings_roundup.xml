@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="round_up_reserve_name">Aufrundungs-Rücklage</string>
+    <string name="round_up_note">Aufrundung für %1$s</string>
+    <string name="round_up_reserve_note">Automatisch gesammelte Rundungsdifferenzen</string>
+</resources>

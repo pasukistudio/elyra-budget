@@ -15554,6 +15554,54 @@
           }
         }
       }
+    },
+    "Aufrundungs-Rücklage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufrundungs-Rücklage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Round-Up Reserve"
+          }
+        }
+      }
+    },
+    "Aufrundung für %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufrundung für %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Round-up for %@"
+          }
+        }
+      }
+    },
+    "Automatisch gesammelte Rundungsdifferenzen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch gesammelte Rundungsdifferenzen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatically collected rounding differences"
+          }
+        }
+      }
     }
   },
   "version" : "1.2"
