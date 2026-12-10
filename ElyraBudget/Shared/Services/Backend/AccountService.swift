@@ -183,7 +183,9 @@ final class AccountService {
 
     /// Syncs first, so the area exists on the server.
     func invite(to group: BudgetGroup, context: ModelContext) async -> String? {
-        guard Self.canInvite(to: group, among: (try? context.fetch(FetchDescriptor<BudgetGroup>())) ?? [group]) else {
+        var all = (try? context.fetch(FetchDescriptor<BudgetGroup>())) ?? []
+        if !all.contains(where: { $0 === group }) { all.append(group) }
+        guard Self.canInvite(to: group, among: all) else {
             errorMessage = Self.personalAreaNotShareable
             return nil
         }
