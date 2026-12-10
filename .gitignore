@@ -57,3 +57,4 @@ AppStore/Screenshots/
 *.jks
 *.keystore
 signing.properties
+supabase/.temp/
