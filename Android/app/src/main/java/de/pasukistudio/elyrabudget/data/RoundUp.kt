@@ -1,11 +1,23 @@
 package de.pasukistudio.elyrabudget.data
 
+import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.UUID
 import kotlinx.serialization.json.JsonElement
 
-const val ROUND_UP_RESERVE_NAME = "Aufrundungs-Rücklage"
+/** So hießen die Rücklagen früherer Versionen in beiden Sprachen; sie werden weiter gefunden. */
+private val KNOWN_RESERVE_NAMES = setOf("Aufrundungs-Rücklage", "Round-Up Reserve")
+
+/** Der Name einer neuen Rücklage, in der Sprache des Geräts. Gefunden wird sie über `round_up_reserve_id`. */
+fun roundUpReserveName(): String = Texts.s(R.string.round_up_reserve_name)
+
+private fun roundUpNote(title: String): String = Texts.s(R.string.round_up_note, title)
+
+/** Die Notiz in jeder Sprache, damit eine Einzahlung eines Geräts in der anderen Sprache nicht umgeschrieben wird. */
+private fun isKnownRoundUpNote(note: String?, title: String): Boolean =
+    note == roundUpNote(title) || note == "Aufrundung für $title" || note == "Round-up for $title"
 
 private fun Table.complete(vararg values: Pair<String, JsonElement>): Row {
     val given = values.toMap()
@@ -43,19 +55,19 @@ private class RoundUpRun(val repo: Repository, val householdId: String) {
         val current = store.get(Table.HOUSEHOLDS, householdId) ?: error("Bereich fehlt")
         val known = current.str("round_up_reserve_id")?.lowercase()?.takeIf { store.get(Table.SAVINGS_GOALS, it) != null }
         val found = known ?: store.all(Table.SAVINGS_GOALS, householdId).firstOrNull {
-            !it.isDeleted() && it.bool("is_archived") != true && it.str("type") == "reserve" && it.str("name") == ROUND_UP_RESERVE_NAME
+            !it.isDeleted() && it.bool("is_archived") != true && it.str("type") == "reserve" && it.str("name") in KNOWN_RESERVE_NAMES
         }?.id()
         val id = found ?: F.key(UUID.randomUUID()).also { created ->
             store.put(
                 Table.SAVINGS_GOALS,
                 Table.SAVINGS_GOALS.complete(
                     "id" to F.s(created), "household_id" to F.s(householdId),
-                    "name" to F.s(ROUND_UP_RESERVE_NAME), "type" to F.s("reserve"),
+                    "name" to F.s(roundUpReserveName()), "type" to F.s("reserve"),
                     "contribution_amount" to F.n(BigDecimal.ZERO),
                     "frequency" to F.s("monthly"), "schedule" to F.s("fixedDay"),
                     "anchor_date" to F.day(java.time.LocalDate.now()), "day_of_month" to F.i(1),
                     "automatic_booking" to F.b(false),
-                    "note" to F.s("Automatisch gesammelte Rundungsdifferenzen"),
+                    "note" to F.s(Texts.s(R.string.round_up_reserve_note)),
                     "icon_name" to F.s("arrow.up.right.circle.fill"), "icon_color_hex" to F.s(Repository.BRAND_HEX),
                     "sort_order" to F.i(store.all(Table.SAVINGS_GOALS, householdId).size),
                     "is_archived" to F.b(false), "skipped_occurrences" to F.s(""),
@@ -113,7 +125,8 @@ private class RoundUpRun(val repo: Repository, val householdId: String) {
             removeContribution(current); return
         }
         val reserveKey = reserve()
-        val note = "Aufrundung für ${tx.str("title").orEmpty()}"
+        val title = tx.str("title").orEmpty()
+        val note = roundUpNote(title)
         // Dieselbe Buchung bekommt auf jedem Gerät dieselbe ID (wie iOS), so entstehen nie zwei Einzahlungen.
         val fixedKey = DeterministicId.roundUpContribution(tx.id())
         val contributionKey = tx.str("round_up_contribution_id")?.lowercase()
@@ -123,7 +136,7 @@ private class RoundUpRun(val repo: Repository, val householdId: String) {
                 store.get(Table.TRANSACTIONS, tx.id())?.let { store.put(Table.TRANSACTIONS, it + ("round_up_contribution_id" to F.s(existing.id()))) }
             }
             val same = (existing.dec("amount") ?: BigDecimal.ZERO).compareTo(difference) == 0 &&
-                existing.str("booked_at") == tx.str("booked_at") && existing.str("note") == note &&
+                existing.str("booked_at") == tx.str("booked_at") && isKnownRoundUpNote(existing.str("note"), title) &&
                 existing.str("savings_goal_id")?.lowercase() == reserveKey &&
                 existing.str("household_id")?.lowercase() == householdId.lowercase()
             if (!same) {

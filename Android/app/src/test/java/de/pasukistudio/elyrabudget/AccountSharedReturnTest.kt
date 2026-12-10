@@ -120,7 +120,7 @@ class AccountSharedReturnTest {
     @Test fun movingAnEntryOutOfTheCopyDoesNotTakeItFromTheSharedArea() = runTest {
         val (area, _) = shared()
         switchTo("ben")
-        val personal = phone.repo.snapshot().households.single { it.isPersonal }.id
+        val personal = phone.repo.snapshot().households.single { it.hasPersonalName }.id
         val theirs = booking("Doras Einkauf")
         phone.repo.saveTransaction(theirs, personal, null, theirs.title, theirs.amount, day, "", theirs.type)
         syncCleanly()

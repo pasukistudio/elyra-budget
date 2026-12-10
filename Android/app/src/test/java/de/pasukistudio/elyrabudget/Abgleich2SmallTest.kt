@@ -52,7 +52,7 @@ class Abgleich2SmallTest {
 
     @Test
     fun personalIsRecognisedWithoutWhitespaceAndKeepsItsNameOnlyWhenAlone() {
-        assertTrue(area("a", " persönlich ").isPersonal)
+        assertTrue(area("a", " persönlich ").hasPersonalName)
         val personal = area("a", "Persönlich")
         val other = area("b", "Urlaub")
         assertTrue(Household.keepsName(personal, listOf(personal, other)))

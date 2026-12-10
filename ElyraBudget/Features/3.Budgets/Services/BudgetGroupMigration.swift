@@ -19,8 +19,10 @@ enum BudgetGroupMigration {
     ) throws -> Bool {
         guard !defaults.bool(forKey: areaCurrencyKey) else { return false }
         let profile = try modelContext.fetch(FetchDescriptor<UserSettings>()).first
-        defer { defaults.set(true, forKey: areaCurrencyKey) }
-        guard let profile else { return false }
+        guard let profile else {
+            defaults.set(true, forKey: areaCurrencyKey)
+            return false
+        }
 
         var didChange = false
         for group in try modelContext.fetch(FetchDescriptor<BudgetGroup>())
@@ -28,7 +30,16 @@ enum BudgetGroupMigration {
             group.currencyRawValue = profile.currencyRawValue
             didChange = true
         }
-        if didChange { try modelContext.save() }
+        if didChange {
+            do {
+                try modelContext.save()
+            } catch {
+                // The flag stays unset, so the next start tries again.
+                modelContext.rollback()
+                throw error
+            }
+        }
+        defaults.set(true, forKey: areaCurrencyKey)
         return didChange
     }
 
@@ -92,7 +103,7 @@ enum BudgetGroupMigration {
         defaults: UserDefaults = .standard
     ) throws {
         guard !defaults.bool(forKey: personalColorKey) else { return }
-        let personal = try modelContext.fetch(FetchDescriptor<BudgetGroup>()).filter(\.isPersonal)
+        let personal = BudgetGroup.personalAreas(in: try modelContext.fetch(FetchDescriptor<BudgetGroup>()))
         // Without the area, for example before an import, try again later.
         guard !personal.isEmpty else { return }
         for group in personal where group.iconColorHex.caseInsensitiveCompare(ColorPreset.blue.hex) == .orderedSame {
@@ -109,9 +120,10 @@ enum BudgetGroupMigration {
     ) throws -> BudgetGroup {
         let groups = try modelContext.fetch(FetchDescriptor<BudgetGroup>())
         let activeGroups = groups.filter { !$0.isArchived }
-        let group = activeGroups.first(where: \.isPersonal)
+        let personal = BudgetGroup.personalAreas(in: groups)
+        let group = activeGroups.first { g in personal.contains { $0 === g } }
             ?? activeGroups.first
-            ?? groups.first(where: \.isPersonal)
+            ?? personal.first
             ?? groups.first
             ?? BudgetGroup.personal(currency: .newAreaDefault(in: modelContext))
 

@@ -24,6 +24,43 @@ extension ElyraBudgetTests {
         #expect(Set(try second.all(Transaction.self).map(\.title)) == ["Alt", "Neu"])
     }
 
+    /// Another person's shared area called "Personal" is never taken for the
+    /// own personal area.
+    @Test func aSharedAreaCalledPersonalIsNotAdopted() async throws {
+        let server = FakeSyncServer()
+        let first = try FakeDevice(server: server)
+        let shared = BudgetGroup(name: "Personal")
+        first.context.insert(shared)
+        try await first.sync()
+        server.peopleInArea[SyncFormat.key(shared.id)] = 2
+
+        let second = try FakeDevice(server: server)
+        let local = BudgetGroup(name: "Persönlich")
+        let localID = local.id
+        second.context.insert(local)
+        try await second.sync()
+
+        let groups = try second.all(BudgetGroup.self)
+        #expect(groups.count == 2)
+        #expect(groups.contains { $0.id == localID && $0.name == "Persönlich" })
+    }
+
+    @Test func personalCountsByNameOnlyWithoutPersonlich() {
+        let real = BudgetGroup(name: "Persönlich")
+        let older = BudgetGroup(name: "Personal")
+        #expect(real.isPersonal(among: [real, older]))
+        #expect(!older.isPersonal(among: [real, older]))
+        #expect(AccountService.canInvite(to: older, among: [real, older]))
+        // An English device has only "Personal".
+        #expect(older.isPersonal(among: [older]))
+        // The real one stays permanent, the older one can go.
+        #expect(BudgetGroup.isPermanent(real, among: [real, older]))
+        #expect(!BudgetGroup.isPermanent(older, among: [real, older]))
+        // Saving the older area again with its name is no clash.
+        #expect(!BudgetGroup.isNameTaken("Personal", for: older, among: [real, older]))
+        #expect(BudgetGroup.isNameTaken("Personal", for: nil, among: [real, older]))
+    }
+
     @Test func oldBackupsBeforeAResetOrSwitchAreCleanedUp() throws {
         let directory = FileManager.default.temporaryDirectory
             .appending(path: "backups-\(UUID().uuidString)", directoryHint: .isDirectory)

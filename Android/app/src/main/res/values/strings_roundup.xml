@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="round_up_reserve_name">Round-Up Reserve</string>
+    <string name="round_up_note">Round-up for %1$s</string>
+    <string name="round_up_reserve_note">Automatically collected rounding differences</string>
+</resources>

@@ -24,14 +24,17 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 suspend fun mergeLocalPersonalIntoAccount(repo: Repository, backend: SyncBackend, files: AccountTakeover.ReceiptWriter? = null): Boolean {
     val store = repo.store
-    val local = store.all(Table.HOUSEHOLDS).map(Household::of).filter { it.isPersonal && !it.isArchived }
+    val allLocal = store.all(Table.HOUSEHOLDS).map(Household::of)
+    val local = Household.personalAreas(allLocal).filter { !it.isArchived }
     if (local.size != 1) return false
     val mine = local.single()
 
-    val remote = backend.householdIds().filter { it != mine.id }.mapNotNull { id ->
+    // Nur ein Bereich, in dem niemand sonst ist, kann der eigene sein: Ein geteilter Bereich namens „Personal“ gehört seinem Besitzer.
+    val shared = backend.sharedHouseholds()
+    val remote = backend.householdIds().filter { it != mine.id && it !in shared }.mapNotNull { id ->
         backend.rows(Table.HOUSEHOLDS, id, 0, backend.sequence(id))
             .lastOrNull { it.id() == id && it.str("deleted_at") == null }
-    }.map(Household::of).filter { it.isPersonal && !it.isArchived }
+    }.map(Household::of).filter { it.hasPersonalName && !it.isArchived }
     if (remote.size != 1 || backend.householdIds().contains(mine.id)) return false
     val target = remote.single().id
 

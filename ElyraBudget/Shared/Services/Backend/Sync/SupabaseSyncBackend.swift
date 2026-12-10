@@ -220,11 +220,15 @@ extension SupabaseSyncBackend {
 
     func saveAreaCurrency(_ code: String, household: UUID) async throws -> AreaCurrencyWrite {
         do {
-            try await client.from(SyncTable.households.rawValue)
-                .update([SyncMapping.currencyColumn: code], returning: .minimal)
+            // The access rules change nothing for anyone but the owner and say
+            // nothing, so ask which rows were changed.
+            let changed: [SyncRow] = try await client.from(SyncTable.households.rawValue)
+                .update([SyncMapping.currencyColumn: code], returning: .representation)
                 .eq("id", value: SyncFormat.key(household))
+                .select("id")
                 .execute()
-            return .saved
+                .value
+            return changed.isEmpty ? .notOwner : .saved
         } catch let error as PostgrestError {
             // The trigger of the server raises for anyone but the owner; the
             // column check for a code it does not know.

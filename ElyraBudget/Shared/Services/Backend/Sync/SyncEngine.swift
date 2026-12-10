@@ -204,7 +204,8 @@ struct SyncEngine {
     /// area and nothing is lost. If it is not clear (several of that name on
     /// either side), both stay as they are.
     private func adoptAccountPersonal(remote: [UUID]) async throws {
-        let mine = try mapping.groups().filter { $0.isPersonal && !$0.isArchived }
+        let all = try mapping.groups()
+        let mine = BudgetGroup.personalAreas(in: all).filter { !$0.isArchived }
         guard mine.count == 1, let group = mine.first, !remote.contains(group.id) else { return }
         var candidates: [UUID] = []
         for id in remote {
@@ -220,6 +221,9 @@ struct SyncEngine {
                   row.string("deleted_at") == nil,
                   row.bool("is_archived") != true,
                   BudgetGroup.isPersonalName(row.string("name") ?? "") else { continue }
+            // Only an area nobody else is in can be the own one: a shared area
+            // that happens to be called "Personal" belongs to its owner.
+            guard let status = (try? await backend.sharingStatus(of: id)) ?? nil, !status.shared else { continue }
             candidates.append(id)
         }
         guard candidates.count == 1, let target = candidates.first else { return }

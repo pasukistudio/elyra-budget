@@ -80,7 +80,7 @@ object AccountSwitch {
             val known = oldState.households[household.id()]?.takeUnless { detached }
             // Der leere Standardbereich ist keine Daten.
             val empty = Table.entries.filter { it != Table.HOUSEHOLDS }.all { store.all(it, household.id()).isEmpty() }
-            val untouched = empty && Household.of(household).isPersonal && known == null
+            val untouched = empty && Household.of(household).isPersonal(store.all(Table.HOUSEHOLDS).map(Household::of)) && known == null
             if (untouched) continue
             for (table in Table.entries) {
                 val rows: List<Row> = if (table == Table.HOUSEHOLDS) listOf(household) else store.all(table, household.id())

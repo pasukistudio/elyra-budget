@@ -47,8 +47,8 @@ extension BudgetGroup {
     /// a copy of someone else's area of that name, can go.
     @MainActor
     static func isPermanent(_ group: BudgetGroup, among all: [BudgetGroup]) -> Bool {
-        group.isPersonal
-            && !all.contains { $0.id != group.id && $0.isPersonal && !$0.isArchived }
+        group.isPersonal(among: all)
+            && !BudgetGroup.personalAreas(in: all).contains { $0.id != group.id && !$0.isArchived }
     }
 }
 

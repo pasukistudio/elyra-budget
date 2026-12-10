@@ -75,7 +75,8 @@ import java.util.Locale
 
 // MARK: - Formate
 
-private var currencyCode = Currencies.DEFAULT
+// Als Zustand, damit jede Ansicht, die `money` aufruft, beim Bereichswechsel neu zeichnet.
+private var currencyCode by androidx.compose.runtime.mutableStateOf(Currencies.DEFAULT)
 
 /** Stellt die Währung für alle Beträge um: die des gewählten Bereichs. */
 fun setCurrency(code: String) {

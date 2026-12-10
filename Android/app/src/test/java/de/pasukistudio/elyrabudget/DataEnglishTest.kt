@@ -53,7 +53,7 @@ class DataEnglishTest {
         val english = inEnglish { Device(FakeServer(), "me").also { it.repo.ensureDefaultHousehold() } }
         val area = english.repo.snapshot().households.single()
         assertEquals("Personal", area.name)
-        assertTrue(area.isPersonal)
+        assertTrue(area.hasPersonalName)
         // Ein vorhandener Bereich wird nie umbenannt, auch wenn die Sprache wechselt.
         inEnglish { german.repo.ensureDefaultHousehold() }
         english.repo.ensureDefaultHousehold()

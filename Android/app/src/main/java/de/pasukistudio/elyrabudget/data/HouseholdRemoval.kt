@@ -40,4 +40,4 @@ private const val ReceiptColumn = "receipt_path"
 
 /** „Persönlich“ bleibt für immer; nur ein überzähliger zweiter darf weg. */
 fun isPermanentArea(area: Household, all: List<Household>): Boolean =
-    area.isPersonal && all.none { it.id != area.id && it.isPersonal && !it.isArchived }
+    area.isPersonal(all) && Household.personalAreas(all).none { it.id != area.id && !it.isArchived }

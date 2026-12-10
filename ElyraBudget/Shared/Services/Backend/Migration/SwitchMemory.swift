@@ -53,6 +53,12 @@ enum SwitchMemory {
         defaults: UserDefaults,
         marker: SwitchMarker
     ) {
+        // Without a store there is nothing from an earlier version to carry
+        // over: new areas are made with the right currency, and areas coming
+        // from the account keep the currency the account holds.
+        if !storeExists {
+            defaults.set(true, forKey: BudgetGroupMigration.areaCurrencyKey)
+        }
         if AccountState.hasUsedAccount(defaults) {
             marker.set()
         } else if !storeExists && marker.isSet() {
@@ -147,6 +153,9 @@ enum AccountRestore {
         ).sync()
         guard report.problems.isEmpty else { return .failed(report.problems) }
         try context.save()
+        // The areas have the currency of the account. Taking over the own
+        // currency afterwards would overwrite it, for everyone in a shared area.
+        defaults.set(true, forKey: BudgetGroupMigration.areaCurrencyKey)
         AccountState.markCompleted(defaults)
         defaults.set(true, forKey: SyncCoordinator.automaticKey)
         defaults.set(true, forKey: SwitchMemory.restoredKey)

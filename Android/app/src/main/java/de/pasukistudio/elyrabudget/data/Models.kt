@@ -24,7 +24,11 @@ data class Household(
     /** Die Währung, in der alles im Bereich geführt wird (ISO-Code); nie umgerechnet. Ein Code, den diese Version nicht kennt, bleibt, wie er ist. */
     val currency: String = Currencies.DEFAULT,
 ) {
-    val isPersonal get() = isPersonalName(name)
+    /** Nur der Name; für den Bereich selbst [isPersonal] mit allen Bereichen (ein älterer Bereich „Personal“ kann ein gewöhnlicher sein). */
+    val hasPersonalName get() = isPersonalName(name)
+
+    /** Der Bereich für einen selbst; er wird nicht zum Teilen angeboten. */
+    fun isPersonal(among: List<Household>): Boolean = personalAreas(among).any { it.id == id }
 
     /** Die Währung als Eintrag der Tabelle; `null`, wenn diese Version sie nicht kennt. */
     val knownCurrency: String? get() = Currencies.valid(currency)
@@ -42,13 +46,27 @@ data class Household(
             return personalNames.any { it.equals(trimmed, ignoreCase = true) }
         }
 
+        /**
+         * Die Bereiche für einen selbst. „Persönlich“ legt die App an; „Personal“ zählt nur, wo das Gerät kein
+         * „Persönlich“ hat, denn der eigene Bereich heißt nie beides. Ein gewöhnlicher Bereich, den eine frühere
+         * Version „Personal“ nennen ließ, bleibt neben dem echten ein gewöhnlicher (wie iOS `personalAreas`).
+         */
+        fun personalAreas(all: List<Household>): List<Household> {
+            val named = all.filter { it.hasPersonalName }
+            val german = named.filter { it.name.trim().equals(personalNames[0], ignoreCase = true) }
+            return german.ifEmpty { named }
+        }
+
         /** „Persönlich“ behält seinen Namen; gibt es zwei, muss einer umbenannt werden können (wie iOS `keepsName`). */
         fun keepsName(area: Household?, among: List<Household>): Boolean =
-            area != null && area.isPersonal && among.none { it.id != area.id && it.isPersonal }
+            area != null && area.isPersonal(among) && personalAreas(among).all { it.id == area.id }
 
-        /** Nur ein Bereich kann „Persönlich“ sein (wie iOS `isNameTaken`). */
-        fun isNameTaken(name: String, area: Household?, among: List<Household>): Boolean =
-            isPersonalName(name) && area?.isPersonal != true && among.any { it.id != area?.id && it.isPersonal }
+        /** Nur ein Bereich kann „Persönlich“ sein; ein Bereich behält seinen Namen (wie iOS `isNameTaken`). */
+        fun isNameTaken(name: String, area: Household?, among: List<Household>): Boolean {
+            if (!isPersonalName(name) || area?.isPersonal(among) == true) return false
+            if (area != null && area.name.trim() == name.trim()) return false
+            return personalAreas(among.filter { it.id != area?.id }).isNotEmpty()
+        }
 
         fun of(row: Row) = Household(
             id = row.id(),
