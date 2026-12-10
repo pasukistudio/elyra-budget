@@ -50,7 +50,7 @@ Danach im Dashboard unter Edge Functions je Funktion prüfen:
 | `apple-notifications` | **aus** (Pflicht) | Apple schickt kein Token. Echt ist eine Meldung allein durch Apples Signatur. |
 | `link-purchase` | aus | Wie `revoke-apple`: Die Funktion fragt selbst beim Auth-Server nach, wer anfragt, und lehnt ohne gültige Anmeldung mit 401 ab. |
 
-Secrets: keine neuen. Nur im Notfall `APPLE_OCSP=off` (siehe unten).
+Secrets: keine neuen.
 
 ### Kurzer Test ohne Apple
 
@@ -109,11 +109,11 @@ Kauf-Kennungen, Token oder Konto-IDs.
 
 ## Notschalter und Fehlerbilder
 
-- **OCSP:** `apple-notifications` fragt bei Apple nach, ob das Signierzertifikat
-  gesperrt ist. Scheitert das, antwortet die Funktion 503 und Apple
-  wiederholt (mehrmals über einige Tage). Scheitert es dauerhaft, Secret
-  `APPLE_OCSP=off` setzen; danach wird die Kette wie bei `link-purchase` ohne
-  Sperrliste geprüft. Wieder entfernen, sobald es geht.
+- **Signatur abgelehnt:** Im Log steht `verification failed (<Status>: <Grund>)`,
+  etwa `6: leaf certificate not valid at check date` oder
+  `1: intermediate not issued by trusted root`. Der Grund ist ein fester Text
+  aus `_shared/apple-chain.ts`, nie Inhalt des Kaufs. Eine Sperrliste (OCSP)
+  wird nicht abgefragt.
 - **Datenbank nicht erreichbar:** 500, Apple wiederholt. Die App wiederholt
   `link-purchase` beim nächsten Start.
 - **Neues Pro-Produkt** (etwa `lifetime.v2`): muss in

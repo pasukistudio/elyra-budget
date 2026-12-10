@@ -9,10 +9,10 @@ import { authServerCaller, handleLink } from "./handler.ts";
 const url = Deno.env.get("SUPABASE_URL") ?? "";
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
-// Ohne Sperrlisten-Abfrage (OCSP): Die App schickt Käufe, die sie auf dem
-// Gerät gespeichert hat; deren Signatur kann älter sein als die Laufzeit von
-// Apples Signierzertifikat. Geprüft wird die Kette deshalb zum Zeitpunkt der
-// Signatur. Apples Meldungen (apple-notifications) prüfen mit OCSP.
+// Zertifikate zum Zeitpunkt der Signatur prüfen: Die App schickt Käufe, die
+// sie auf dem Gerät gespeichert hat; deren Signatur kann älter sein als die
+// Laufzeit von Apples Signierzertifikat. Apples Meldungen
+// (apple-notifications) prüfen gegen jetzt.
 const check = new AppleCheck(apple as unknown as AppleLibrary, false);
 const deps = {
   check,

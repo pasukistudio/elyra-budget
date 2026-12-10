@@ -8,7 +8,6 @@
 //   400  keine gültige Meldung von Apple für diese App
 //   405  nicht POST, 413 zu groß
 //   500  Datenbank nicht erreichbar: Apple soll es noch einmal versuchen
-//   503  Sperrlisten-Abfrage (OCSP) bei Apple gerade nicht möglich: ebenso
 // Keine Deno-APIs hier (Tests mit Node); index.ts verbindet mit Supabase.
 import {
   type AppleCheck,
