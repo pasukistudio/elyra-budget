@@ -9,13 +9,10 @@ import { handleNotification } from "./handler.ts";
 const url = Deno.env.get("SUPABASE_URL") ?? "";
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
-// Mit Sperrlisten-Abfrage (OCSP) bei Apple: Meldungen sind frisch signiert.
-// Notschalter, falls die Abfrage dauerhaft scheitert (Apple wiederholt sonst
-// nur einige Tage): Secret APPLE_OCSP=off, danach ohne Neuveröffentlichung
-// wirksam, sobald die Funktion neu startet.
-const online = Deno.env.get("APPLE_OCSP") !== "off";
+// Zertifikate gegen die aktuelle Zeit prüfen: Meldungen sind frisch signiert.
+// Sperrlisten (OCSP) werden nicht abgefragt (siehe _shared/apple-chain.ts).
 const deps = {
-  check: new AppleCheck(apple as unknown as AppleLibrary, online),
+  check: new AppleCheck(apple as unknown as AppleLibrary, true),
   rpc: restRpc(url, serviceKey),
 };
 

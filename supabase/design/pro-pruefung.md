@@ -580,7 +580,7 @@ gemeinsam `functions/_shared` (Prüfung, Wurzelzertifikat, Datenbank),
 | Umgebung nur `Production` oder `Sandbox`; `Xcode` und `LocalTesting` (nicht von Apple signiert) werden abgelehnt. Je Umgebung ein eigener Prüfer, die Transaktion muss zur Umgebung der Meldung passen | Funktion und Bibliothek |
 | Produkt: nur `…pro.monthly`, `…pro.yearly` (Typ Abo), `…pro.lifetime.v1` (Typ einmalig); anderes wird nicht gespeichert | Funktion |
 | Form: Kennungen nur Ziffern, Zeiten plausibel, Abo mit Ablaufdatum | Funktion und Datenbank |
-| Sperrliste (OCSP) bei Apple | nur `apple-notifications` (Notschalter `APPLE_OCSP=off`) |
+| Zertifikate gelten | `apple-notifications` gegen die aktuelle Zeit, `link-purchase` gegen das Signaturdatum. Keine Sperrliste (OCSP): Die Bibliothek braucht dafür Funktionen von node:crypto, die im Deno des Servers fehlen (Stand 10.12.2026) |
 
 `link-purchase` prüft die Kette zum Zeitpunkt der Signatur und ohne
 Sperrliste: Die App schickt Käufe, die StoreKit auf dem Gerät gespeichert hat;
@@ -644,7 +644,7 @@ Fehlermeldung der Datenbank (nur deren Code). Der Test prüft das.
   schreiben und `private` dort nicht erreichbar ist. Ausführen darf sie nur
   `service_role`; die eigentliche Arbeit machen `private.store_apple_purchase`
   und `private.store_apple_renewal`, die niemand direkt aufrufen darf.
-- **OCSP** nur für Apples Meldungen, nicht für die App (siehe oben).
+- **Zertifikatsprüfung** eigen in `_shared/apple-chain.ts` (WebCrypto statt `X509Certificate` der Bibliothek, das im Deno des Servers teils nicht umgesetzt ist). Ohne OCSP.
 - **Wurzelzertifikat** aus dem Zertifikatsspeicher von macOS übernommen statt
   von apple.com geladen; byte-gleich mit der Kopie in Apples Bibliothek, der
   Fingerabdruck ist im Code vermerkt und wird im Test geprüft. Nachprüfen mit
@@ -676,7 +676,7 @@ Fehlermeldung der Datenbank (nur deren Code). Der Test prüft das.
 5. **Last auf die Funktionen:** `apple-notifications` ist ohne Anmeldung
    erreichbar. Gefälschte Meldungen werden abgelehnt, bevor die Datenbank
    gefragt wird; mit einer kopierten echten Apple-Kette kostet eine Fälschung
-   höchstens eine OCSP-Abfrage bei Apple (15 Minuten zwischengespeichert).
+   nur Rechenzeit für die Signaturprüfung.
    Jede kostet aber einen Aufruf (Kontingent des Supabase-Tarifs). `link-purchase` nur für angemeldete Konten, höchstens 10
    Prüfungen je Aufruf. Eine eigene Drosselung gibt es nicht.
 6. **Sandbox:** TestFlight-Käufe kosten nichts. Sie werden gespeichert, zählen
@@ -701,18 +701,21 @@ Fehlermeldung der Datenbank (nur deren Code). Der Test prüft das.
   eingebauten Fehlern (Recht für `authenticated`, Reihenfolge abgeschaltet)
   schlagen 8 bzw. 6 Fälle an.
 - **Edge Functions** mit Apples Bibliothek 3.1.0 und einer selbst erzeugten
-  Kette (`_tests/chain.ts`), in Node 26 und Deno 2.9: 21 Tests, unter anderem
+  Kette (`_tests/chain.ts`), in Node 26 und Deno 2.9: 22 Tests, unter anderem
   fremde App und Apple-ID, Xcode-Umgebung, falsche Signatur, Kette ohne
   Apples Kennzeichen, fremde Wurzel, falsches Produkt, Größe, Anmeldung,
-  Antworten für Apples Wiederholung, OCSP (gut, widerrufen, Dienst gestört,
-  mit einem kleinen OCSP-Dienst im Test) und dass die Logs nichts preisgeben.
+  Antworten für Apples Wiederholung, Gültigkeit der Zertifikate (Signaturdatum
+  gegen jetzt), Fehlergründe im Log und dass die Logs nichts preisgeben.
+  Die Kette im Test hat Apples Form (Namen mit C/O/OU/CN, P-384). Eigene
+  Prüfung zusätzlich in Deno 2.1.4 geprüft, das wie der Server `X509Certificate`
+  nur teilweise kann.
   `deno check` für beide Funktionen ohne Fehler.
 - **Zusammenspiel** einmalig: Handler, Bibliothek und PGlite mit den
   SQL-Dateien (Parameternamen und Typen passen; verknüpfen, Meldung,
   Wiederholung, Rückerstattung, TEST, der letzte gewinnt).
 
 **Nicht getestet:** die Laufzeit von Supabase (älteres Deno), die echte
-Veröffentlichung, Apples echte Meldungen und OCSP-Antworten, echte
+Veröffentlichung, Apples echte Meldungen, echte
 StoreKit-Daten der App, die Rechte-Voreinstellungen im echten Projekt.
 
 ### Offen, vom Eigentümer zu entscheiden

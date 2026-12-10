@@ -54,6 +54,7 @@ const original = { log: console.log, error: console.error };
 console.log = (...args: unknown[]) => logged.push(args.map(String).join(" "));
 console.error = (...args: unknown[]) => logged.push(args.map(String).join(" "));
 
+const lastLog = () => logged[logged.length - 1] ?? "";
 const USER = "11111111-2222-4333-8444-555555555555";
 const TOKEN = "AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE";
 const NOW = Date.now();
@@ -131,7 +132,7 @@ let check: AppleCheck;
 
 before(async () => {
   ({ apple, rs } = await libraries());
-  chain = await makeChain(rs);
+  chain = await makeChain(rs, { apple: true });
   check = new AppleCheck(apple, false, [chain.rootDer]);
 });
 
@@ -453,27 +454,38 @@ describe("apple-notifications", () => {
   });
 });
 
-describe("Sperrlisten (OCSP)", () => {
-  it("gut: angenommen; widerrufen: 400; Dienst gestört: 503", async () => {
-    const online = await makeChain(rs, { ocsp: true });
-    try {
-      const { rpc } = fakeRpc("updated");
-      const jws = notification(online, { signedTransactionInfo: online.sign(transaction()) });
-      // Je Durchgang eine neue Prüfung: Die Bibliothek merkt sich eine geprüfte
-      // Kette 15 Minuten lang.
-      const status = async () =>
-        (await handleNotification(post({ signedPayload: jws }), {
-          check: new AppleCheck(apple, true, [online.rootDer]),
-          rpc,
-        })).status;
-      assert.equal(await status(), 200);
-      online.ocsp.status = "revoked";
-      assert.equal(await status(), 400);
-      online.ocsp.status = "down";
-      assert.equal(await status(), 503);
-    } finally {
-      await online.close();
-    }
+describe("Gültigkeit der Zertifikate", () => {
+  it("zum Signaturdatum (App) oder zu jetzt (Meldung); außerhalb: 400 mit Grund", async () => {
+    const { rpc } = fakeRpc("updated");
+    // Zertifikate der Testkette gelten von vor 30 Tagen bis in einem Jahr.
+    const old = notification(chain, { signedTransactionInfo: chain.sign(transaction()) }, { signedDate: NOW - 400 * DAY });
+    const future = notification(chain, { signedTransactionInfo: chain.sign(transaction()) }, { signedDate: NOW + 400 * DAY });
+    const status = async (jws: string, atNow: boolean) =>
+      handleNotification(post({ signedPayload: jws }), { check: new AppleCheck(apple, atNow, [chain.rootDer]), rpc });
+    // Gegen das Signaturdatum geprüft: davor und danach ungültig.
+    assert.equal((await status(old, false)).status, 400);
+    assert.match(lastLog(), /verification failed \(6: leaf certificate not valid at check date\)/);
+    assert.equal((await status(future, false)).status, 400);
+    // Gegen jetzt geprüft: gültig, egal was im JWS steht.
+    assert.equal((await status(old, true)).status, 200);
+    assert.equal((await status(future, true)).status, 200);
+  });
+
+  it("falsche Wurzel und kaputte Signatur nennen den Grund", async () => {
+    const stranger = await makeChain(rs, { apple: true });
+    const { rpc } = fakeRpc("updated");
+    const answer = async (jws: string) => {
+      assert.equal((await handleNotification(post({ signedPayload: jws }), { check, rpc })).status, 400);
+      return lastLog();
+    };
+    assert.match(
+      await answer(notification(stranger, { signedTransactionInfo: stranger.sign(transaction()) })),
+      /intermediate not issued by trusted root/,
+    );
+    const good = notification(chain, { signedTransactionInfo: chain.sign(transaction()) });
+    const [head, body, signature] = good.split(".");
+    const flipped = signature.slice(0, -2) + (signature.endsWith("AA") ? "BB" : "AA");
+    assert.match(await answer(`${head}.${body}.${flipped}`), /signature does not match/);
   });
 });
 

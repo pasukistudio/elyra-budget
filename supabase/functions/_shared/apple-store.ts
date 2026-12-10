@@ -4,6 +4,7 @@
 // Keine Deno-APIs hier, damit die Tests auch mit Node laufen. Die Bibliothek
 // wird übergeben (Deno: npm:, Node: node_modules).
 import { APPLE_ROOT_CA_G3 } from "./apple-root.ts";
+import { ChainError, verifyAppleJws } from "./apple-chain.ts";
 
 /** Nur die Store-App. Die Test-App (…elyrabudget.dev) hat bei Apple keine
  * eigenen Produkte; ihre lokalen StoreKit-Käufe sind nicht von Apple signiert
@@ -154,17 +155,24 @@ export class AppleCheck {
   private readonly retryable: number;
 
   /**
-   * @param onlineChecks Sperrlisten (OCSP) bei Apple abfragen und die
-   *   Zertifikate gegen die aktuelle Zeit prüfen statt gegen das
-   *   Signaturdatum.
+   * @param checkAtNow Die Zertifikate gegen die aktuelle Zeit prüfen statt
+   *   gegen das Signaturdatum. Sperrlisten (OCSP) werden nicht abgefragt.
    * @param roots Nur für Tests: andere Wurzelzertifikate (DER).
    */
-  constructor(lib: AppleLibrary, onlineChecks: boolean, roots?: Uint8Array[]) {
+  constructor(lib: AppleLibrary, checkAtNow: boolean, roots?: Uint8Array[]) {
     const trusted = roots ?? [Uint8Array.from(atob(APPLE_ROOT_CA_G3), (c) => c.charCodeAt(0))];
-    this.verifiers = {
-      Production: new lib.SignedDataVerifier(trusted, onlineChecks, "Production" as never, BUNDLE_ID, APP_APPLE_ID),
-      Sandbox: new lib.SignedDataVerifier(trusted, onlineChecks, "Sandbox" as never, BUNDLE_ID, APP_APPLE_ID),
+    // Online-Prüfungen der Bibliothek immer aus (sie brauchen node:crypto-
+    // Funktionen, die im Deno des Servers fehlen); die Kette prüft apple-chain.ts.
+    const make = (environment: Environment): Verifier => {
+      const verifier = new lib.SignedDataVerifier(trusted, false, environment as never, BUNDLE_ID, APP_APPLE_ID);
+      (verifier as unknown as { verifyJWT: unknown }).verifyJWT = (
+        jws: string,
+        validator: { validate(value: unknown): boolean },
+        signedDate: (payload: Decoded) => Date,
+      ) => verifyAppleJws(jws, validator, signedDate, trusted, checkAtNow);
+      return verifier;
     };
+    this.verifiers = { Production: make("Production"), Sandbox: make("Sandbox") };
     this.retryable = lib.VerificationStatus.RETRYABLE_VERIFICATION_FAILURE;
   }
 
@@ -175,7 +183,13 @@ export class AppleCheck {
       if (error instanceof Rejected) throw error;
       const status = (error as { status?: unknown })?.status;
       if (status === this.retryable) throw new Rejected(503, "verification unavailable");
-      throw new Rejected(400, typeof status === "number" ? `verification failed (${status})` : "verification failed");
+      // Grund: fester Text aus apple-chain.ts, sonst nur die Art des Fehlers.
+      // Nie Inhalte des Kaufs.
+      const detail = error instanceof ChainError ? error.detail : `${(error as Error)?.name ?? "error"}`.slice(0, 40);
+      throw new Rejected(
+        400,
+        typeof status === "number" ? `verification failed (${status}: ${detail})` : `verification failed (${detail})`,
+      );
     }
   }
 
