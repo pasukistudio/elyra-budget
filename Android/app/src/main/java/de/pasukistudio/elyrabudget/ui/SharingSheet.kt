@@ -168,7 +168,8 @@ fun SharingSheet(vm: AppViewModel, household: Household, onClose: () -> Unit, on
     LaunchedEffect(signedIn) { load() }
 
     // „Persönlich“ lässt sich nicht teilen, außer es ist schon im Konto geteilt.
-    val staysPrivate = household.isPersonal(vm.snapshot.value.households) && members.size <= 1
+    val allAreas by vm.snapshot.collectAsState()
+    val staysPrivate = household.isPersonal(allAreas.households) && members.size <= 1
 
     FullScreenSheet(stringResource(R.string.sharing_title), stringResource(R.string.sharing_done), closeIsAction = true, onClose = onClose) {
         when {
