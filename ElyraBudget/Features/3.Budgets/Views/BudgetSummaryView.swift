@@ -1,3 +1,4 @@
+import Charts
 import SwiftUI
 
 /// The month of one budget in figures that add up: counted expenses minus
@@ -33,90 +34,120 @@ struct BudgetMonthFigures: Equatable {
     }
 }
 
+/// Ring with what is left, the state in words and the figures behind it.
 struct BudgetSummaryView: View {
-    let budget: Budget
-    let budgetColor: Color
+    let limit: Decimal
     let currencyCode: String
     let figures: BudgetMonthFigures
-    let remainingAmount: Decimal
-    let visualProgress: Double
-    let onEdit: () -> Void
+    let status: MonthlyBudgetStatus
+
+    @ScaledMetric(relativeTo: .title) private var scaledRing = 190.0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            header
-            HStack(alignment: .top, spacing: 16) {
-                value(title: "Ausgaben", amount: figures.countedExpenses, alignment: .leading, color: .primary)
-                Spacer()
-                value(title: "Rückerstattungen", amount: figures.refunds, alignment: .trailing, color: figures.refunds > 0 ? .green : .primary)
+        DesignCard {
+            VStack(spacing: 14) {
+                if limit > 0 {
+                    ring
+                    Text("\(money(figures.occupied)) von \(money(limit)) verwendet")
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    StatusBadge(text: Text(status.budgetTitle), color: status.color)
+                } else {
+                    StatusBadge(text: Text("Kein Limit"), color: .gray)
+                }
+                Divider()
+                AdaptiveStack {
+                    value("Ausgaben", figures.countedExpenses)
+                    value("Rückerstattungen", figures.refunds, color: figures.refunds > 0 ? DesignColor.refund : .primary)
+                    value("Gesamt belegt", figures.occupied, color: figures.occupied < 0 ? DesignColor.ok : .primary)
+                }
+                if figures.notCounted > 0 {
+                    Text("Nicht angerechnet: \(figures.notCounted, format: .currency(code: currencyCode)) aus Fixkosten oder Sparzielen")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
-            if figures.notCounted > 0 {
-                Text("Nicht angerechnet: \(figures.notCounted, format: .currency(code: currencyCode)) aus Fixkosten oder Sparzielen")
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private var ring: some View {
+        let remaining = limit - figures.occupied
+        let side = min(scaledRing, 260)
+
+        return ProgressRing(progress: figures.occupied.progress(of: limit), color: status.color, lineWidth: 16) {
+            VStack(spacing: 2) {
+                Text(abs(remaining), format: .currency(code: currencyCode))
+                    .font(.title2.weight(.bold).monospacedDigit())
+                Text(remaining >= 0 ? String(localized: "noch frei") : String(localized: "drüber"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            Divider()
-            HStack(alignment: .top, spacing: 16) {
-                value(title: "Gesamt belegt", amount: figures.occupied, alignment: .leading, color: figures.occupied < 0 ? .green : .primary, prominent: true)
-                Spacer()
-                if budget.limit > 0 {
-                    value(title: "Verbleibend", amount: remainingAmount, alignment: .trailing, color: remainingAmount < 0 ? .red : budgetColor, prominent: true)
-                }
-            }
-            if budget.limit > 0 {
-                VStack(spacing: 7) {
-                    ProgressView(value: visualProgress)
-                        .tint(remainingAmount < 0 ? .red : budgetColor)
-                    HStack {
-                        Text("Limit")
-                        Spacer()
-                        Text(budget.limit, format: .currency(code: currencyCode))
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+        }
+        .frame(width: side, height: side)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func value(_ title: LocalizedStringKey, _ amount: Decimal, color: Color = .primary) -> some View {
+        StatValue(
+            title: Text(title),
+            value: Text(amount, format: .currency(code: currencyCode)),
+            color: color
+        )
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func money(_ amount: Decimal) -> String {
+        amount.formatted(.currency(code: currencyCode))
+    }
+}
+
+/// Bars for the months up to the chosen one, with today's limit as a line.
+struct BudgetHistoryCard: View {
+    let history: [BudgetMonthAmount]
+    let limit: Decimal
+    let currencyCode: String
+    /// The state of each month, in the order of `history`.
+    let status: (Decimal) -> MonthlyBudgetStatus
+    let accent: Color
+
+    @ScaledMetric(relativeTo: .caption) private var scaledHeight = 160.0
+
+    var body: some View {
+        DesignCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Letzte Monate")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Chart {
+                    ForEach(history) { entry in
+                        BarMark(
+                            x: .value("Monat", entry.month.formatted(.dateTime.month(.abbreviated))),
+                            y: .value("Ausgaben", max(entry.used, 0)),
+                            width: .ratio(0.45)
+                        )
+                        .foregroundStyle((limit > 0 ? status(entry.used).color : accent).gradient)
+                        .cornerRadius(5)
+                        .accessibilityLabel(entry.month.formatted(.dateTime.month(.wide).year()))
+                        .accessibilityValue(entry.used.formatted(.currency(code: currencyCode)))
                     }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    if limit > 0 {
+                        RuleMark(y: .value("Limit", limit))
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [4]))
+                            .foregroundStyle(.secondary)
+                            .annotation(position: .top, alignment: .leading) {
+                                Text("Limit")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                    }
                 }
+                .frame(height: min(scaledHeight, 260))
             }
-        }
-        .padding(.horizontal, 17)
-        .padding(.vertical, 16)
-        .background(.regularMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
-    }
-
-    private var header: some View {
-        HStack(spacing: 12) {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(budgetColor.opacity(0.14))
-                .frame(width: 44, height: 44)
-                .overlay {
-                    Image(systemName: budget.iconName)
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(budgetColor)
-                }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(budget.name).font(.title3.bold()).lineLimit(1)
-                Text("Budgetübersicht").font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Button(action: onEdit) {
-                Label("Bearbeiten", systemImage: "pencil")
-                    .font(.caption.weight(.semibold))
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .tint(budgetColor)
-            .accessibilityLabel("Budget bearbeiten")
-        }
-    }
-
-    private func value(title: LocalizedStringKey, amount: Decimal, alignment: HorizontalAlignment, color: Color, prominent: Bool = false) -> some View {
-        VStack(alignment: alignment, spacing: 3) {
-            Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            Text(amount, format: .currency(code: currencyCode))
-                .font(prominent ? .title3.bold() : .headline)
-                .foregroundStyle(color)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
         }
     }
 }

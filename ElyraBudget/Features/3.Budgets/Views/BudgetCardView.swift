@@ -3,128 +3,87 @@ import SwiftUI
 struct BudgetCardView: View {
     let budget: Budget
     let currencyCode: String
-    let selectedMonth: Date
+    let spent: Decimal
+    let status: MonthlyBudgetStatus
     let showsGroupContext: Bool
 
-    init(
-        budget: Budget,
-        currencyCode: String,
-        selectedMonth: Date,
-        showsGroupContext: Bool = false
-    ) {
-        self.budget = budget
-        self.currencyCode = currencyCode
-        self.selectedMonth = selectedMonth
-        self.showsGroupContext = showsGroupContext
-    }
-
-    private var spentAmount: Decimal {
-        budget.spentAmount(in: selectedMonth)
-    }
-
-    private var progress: Double {
-        guard budget.limit > 0 else { return 0 }
-        return spentAmount.progress(of: budget.limit)
-    }
-
-    private var remainingAmount: Decimal? {
-        guard budget.limit > 0 else { return nil }
-        return budget.limit - spentAmount
-    }
-
-    private var accentColor: Color {
-        Color(hexString: budget.iconColorHex)
-    }
-
-    private var cardBackground: Color {
-            Color(uiColor: .secondarySystemGroupedBackground)
-    }
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
-                BudgetIconView(budget: budget)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(budget.name)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-
-                    if showsGroupContext, let group = budget.group {
-                        Text(group.name)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-
-                Spacer(minLength: 8)
-
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(spentAmount, format: .currency(code: currencyCode))
-                        .font(.headline.weight(.semibold))
-                        .foregroundStyle(.primary)
-
-                    if budget.limit > 0 {
-                        Text("von \(budget.limit, format: .currency(code: currencyCode))")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+        DesignCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 12) {
+                    IconTile(
+                        symbol: budget.iconName,
+                        color: Color(hexString: budget.iconColorHex),
+                        size: 42
+                    )
+                    if typeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 4) {
+                            texts
+                            trailing
+                        }
+                        Spacer(minLength: 0)
                     } else {
-                        Text("Kein Limit")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 2) { texts }
+                            .layoutPriority(1)
+                        Spacer(minLength: 8)
+                        trailing
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
                 }
-            }
-
-            if budget.limit > 0 {
-                VStack(alignment: .leading, spacing: 8) {
-                    ProgressView(value: progress)
-                        .tint(accentColor)
-
-                    HStack {
-                        remainingLabel
-
-                        Spacer()
-
-                        Text(progressLabel)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                if budget.limit > 0 {
+                    ProgressBar(progress: spent.progress(of: budget.limit), color: status.color)
                 }
             }
         }
-        .padding(16)
-        .background(cardBackground, in: RoundedRectangle(cornerRadius: cardCornerRadius, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: cardCornerRadius, style: .continuous)
-                .stroke(.primary.opacity(0.07), lineWidth: 1)
+        .contentShape(RoundedRectangle(cornerRadius: DesignCard<EmptyView>.cornerRadius, style: .continuous))
+    }
+
+    @ViewBuilder private var texts: some View {
+        Text(budget.name)
+            .font(.headline)
+            .foregroundStyle(.primary)
+        if showsGroupContext, let group = budget.group {
+            Text(group.name)
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
-        .contentShape(RoundedRectangle(cornerRadius: cardCornerRadius, style: .continuous))
+        Text(usageText)
+            .font(typeSize.isAccessibilitySize ? .subheadline.monospacedDigit() : .caption.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+            .minimumScaleFactor(0.9)
     }
 
-    private var cardCornerRadius: CGFloat {
-        return 18
-    }
-
-    @ViewBuilder
-    private var remainingLabel: some View {
-        if let remainingAmount {
-            HStack(spacing: 4) {
-                Text(remainingAmount >= 0 ? String(localized: "Verfügbar") : String(localized: "Über Limit"))
-                Text(abs(remainingAmount), format: .currency(code: currencyCode))
-            }
-            .foregroundStyle(remainingAmount >= 0 ? Color.secondary : Color.red)
+    @ViewBuilder private var trailing: some View {
+        if budget.limit > 0 {
+            Text(remainingText)
+                .font(.headline.monospacedDigit())
+                .foregroundStyle(status == .green ? Color.secondary : status.color.readable)
         } else {
             Text("Kein Limit")
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
     }
 
-    private var progressLabel: String {
-        let percentage = Int((progress * 100).rounded())
-        return String(localized: "\(percentage) % verwendet")
+    private var usageText: String {
+        guard budget.limit > 0 else {
+            return String(localized: "\(money(spent)) ausgegeben")
+        }
+        return String(localized: "\(money(spent)) von \(money(budget.limit))")
     }
 
+    private var remainingText: String {
+        let remaining = budget.limit - spent
+        return remaining >= 0
+            ? String(localized: "\(money(remaining)) frei")
+            : String(localized: "\(money(-remaining)) drüber")
+    }
+
+    private func money(_ amount: Decimal) -> String {
+        amount.formatted(.currency(code: currencyCode))
+    }
 }
