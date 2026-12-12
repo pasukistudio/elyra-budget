@@ -30,6 +30,7 @@ struct TransactionsView: View {
     @Query var budgetGroups: [BudgetGroup]
     @Query var savingsGoals: [SavingsGoal]
     @Query var savingsContributions: [SavingsContribution]
+    @Query var userSettings: [UserSettings]
 
     @State var editingTransaction: Transaction?
     @State var transactionToDelete: Transaction?
@@ -45,65 +46,41 @@ struct TransactionsView: View {
     @State var showingRecurringTransactions = false
     @State var dayFilterEnabled = false
     @State var selectedDay = Date()
-    @State var showingFilters = false
+    @State var showingDayFilter = false
+    @State var draftDay = Date()
     @State var selectedBudgetFilter: TransactionBudgetFilter = .all
     @State var selectedTransactionType: TransactionType?
     @State var searchText = ""
     @FocusState var searchFieldFocused: Bool
 
+    /// All bookings of the chosen area, before month, search and filters.
+    var areaTransactions: [Transaction] {
+        transactions.filter {
+            AreaScope.contains($0.effectiveGroup, selected: selectedGroup, currencyCode: currencyCode)
+        }
+    }
+
     /// All bookings of the month in the chosen area, before search and
     /// filters. The export takes these, as its file name promises.
     var monthTransactions: [Transaction] {
-        transactions.filter {
-            $0.date.isInSameMonth(as: selectedDate)
-                && (AreaScope.contains($0.effectiveGroup, selected: selectedGroup, currencyCode: currencyCode))
-        }
+        areaTransactions.filter { $0.date.isInSameMonth(as: selectedDate) }
     }
 
-    var displayedTransactions: [Transaction] {
-        monthTransactions.filter { transaction in
-            let matchesDay = !dayFilterEnabled || Calendar.autoupdatingCurrent.isDate(
-                transaction.date,
-                inSameDayAs: selectedDay
-            )
-            let matchesBudget: Bool = switch selectedBudgetFilter {
-            case .all:
-                true
-            case .withoutBudget:
-                transaction.budget == nil
-            case .budget(let budgetID):
-                transaction.budget?.id == budgetID
-            }
-            let matchesType = selectedTransactionType == nil
-                || transaction.type == selectedTransactionType
-            let matchesSearch = normalizedSearchText.isEmpty
-                || searchableText(for: transaction).contains(normalizedSearchText)
-            return matchesDay && matchesBudget && matchesType && matchesSearch
-        }
-    }
-
-    var normalizedSearchText: String {
-        searchText
-            .folding(
-                options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
-                locale: .current
-            )
-            .filter { !$0.isWhitespace }
-    }
-
-    func searchableText(for transaction: Transaction) -> String {
-        [
-            transaction.title,
-            transaction.note,
-            transaction.budget?.name ?? "",
-            transaction.type.title
-        ]
-        .joined(separator: " ")
-        .folding(
-            options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
-            locale: .current
+    var listFilter: TransactionListFilter {
+        TransactionListFilter(
+            month: selectedDate,
+            day: dayFilterEnabled ? selectedDay : nil,
+            budget: selectedBudgetFilter,
+            type: selectedTransactionType,
+            searchText: showingSearch ? searchText : ""
         )
-        .filter { !$0.isWhitespace }
+    }
+
+    var accentColor: Color {
+        BrandColor.accent(
+            rawValue: userSettings.first?.accentColorRawValue,
+            customHex: userSettings.first?.customAccentHex ?? ""
+        )
     }
 
     var availableBudgetFilters: [Budget] {
@@ -140,31 +117,28 @@ struct TransactionsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            dayFilterBar
-
-            Group {
-                if displayedTransactions.isEmpty {
-                    emptyState
-                        .transition(.opacity.combined(with: .scale(scale: 0.98)))
-                } else {
-                    transactionList
-                        .transition(.opacity)
-                }
+            if showingSearch {
+                searchBar
             }
+            transactionList
         }
-        .animation(.snappy(duration: 0.3), value: displayedTransactions.isEmpty)
         .onChange(of: showingSearch) { _, isPresented in
             searchFieldFocused = isPresented
+            if !isPresented {
+                searchText = ""
+            }
         }
         .onChange(of: selectedDate) { _, newDate in
+            // Choosing a month leaves the search, which spans all of them.
+            showingSearch = false
             guard dayFilterEnabled else { return }
             selectedDay = newDate
         }
         .onChange(of: selectedGroup?.id) { _, _ in
             selectedBudgetFilter = .all
         }
-        .sheet(isPresented: $showingFilters) {
-            filterSheet
+        .sheet(isPresented: $showingDayFilter) {
+            dayFilterSheet
         }
         .onChange(of: requestedToolbarAction) { _, action in
             guard let action else { return }

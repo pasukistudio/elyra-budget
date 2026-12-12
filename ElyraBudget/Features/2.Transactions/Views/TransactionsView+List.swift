@@ -1,45 +1,38 @@
 import SwiftData
 import SwiftUI
 
-// Leere Ansicht, Buchungsliste, Gruppierung und Kontextmenü.
+// Buchungsliste, leere Ansicht und Kontextmenü.
 extension TransactionsView {
-    // MARK: - Leere Ansicht
-
-    @ViewBuilder
-    var emptyState: some View {
-        Group {
-            // With a search or a filter, the month may well have bookings.
-            if !normalizedSearchText.isEmpty || hasActiveFilters {
-                ContentUnavailableView(
-                    "Keine passenden Buchungen",
-                    systemImage: "magnifyingglass",
-                    description: Text("Ändere die Suche oder setze die Filter zurück.")
-                )
-            } else {
-                ContentUnavailableView(
-                    "Noch keine Buchungen",
-                    systemImage: "list.bullet.rectangle",
-                    description: Text(
-                        "Deine Einnahmen und Ausgaben erscheinen hier."
-                    )
-                )
-            }
-        }
-        .frame(
-            maxWidth: .infinity,
-            maxHeight: .infinity,
-            alignment: .center
-        )
-    }
-
     // MARK: - Buchungsliste
 
+    /// Chips and empty state are rows of the list, so that everything scrolls
+    /// under the large title together.
     var transactionList: some View {
-        List {
-            ForEach(
-            groupedTransactions,
-                id: \.date
-            ) { group in
+        let filter = listFilter
+        let shown = filter.apply(to: areaTransactions)
+
+        return List {
+            if filter.isSearching {
+                Section {
+                    SectionTitle(title: Text("Treffer in allen Monaten"), trailing: Text(shown.count, format: .number))
+                        .plainListRow()
+                }
+            }
+
+            Section {
+                filterChips
+                    .plainListRow()
+            }
+            .edgeToEdgeSection()
+
+            if shown.isEmpty {
+                Section {
+                    emptyState(searching: filter.isSearching)
+                        .plainListRow()
+                }
+            }
+
+            ForEach(TransactionDayGroup.groups(of: shown), id: \.date) { group in
                 Section {
                     ForEach(group.transactions, id: \.persistentModelID) { transaction in
                         TransactionRowView(
@@ -67,47 +60,45 @@ extension TransactionsView {
                             }
                     }
                 } header: {
-                    TransactionDaySectionHeader(date: group.date)
+                    TransactionDaySectionHeader(
+                        date: group.date,
+                        total: group.total,
+                        currencyCode: currencyCode
+                    )
                 }
             }
         }
         .listStyle(.insetGrouped)
+        .listSectionSpacing(8)
+        .scrollDismissesKeyboard(.immediately)
+        .designContentWidth()
     }
 
-    // MARK: - Gruppierung
+    // MARK: - Leere Ansicht
 
-    var groupedTransactions:
-        [TransactionDayGroup] {
-        let calendar = Calendar.current
-
-        let grouped = Dictionary(
-            grouping: displayedTransactions
-        ) { transaction in
-            calendar.startOfDay(
-                for: transaction.date
+    @ViewBuilder
+    func emptyState(searching: Bool) -> some View {
+        // With a search or a filter, the month may well have bookings.
+        if searching || hasActiveFilters {
+            ContentUnavailableView {
+                Label("Keine passenden Buchungen", systemImage: "magnifyingglass")
+            } description: {
+                Text("Ändere die Suche oder setze die Filter zurück.")
+            } actions: {
+                if hasActiveFilters {
+                    Button("Filter zurücksetzen", action: resetFilters)
+                        .designButtonStyle()
+                }
+            }
+        } else {
+            ContentUnavailableView(
+                "Noch keine Buchungen",
+                systemImage: "list.bullet.rectangle",
+                description: Text(
+                    "Deine Einnahmen und Ausgaben erscheinen hier."
+                )
             )
         }
-
-        return grouped
-            .map { date, transactions in
-                TransactionDayGroup(
-                    date: date,
-                    transactions:
-                        transactions.sorted {
-                            if $0.date == $1.date {
-                                if $0.createdAt == $1.createdAt {
-                                    return $0.id.uuidString > $1.id.uuidString
-                                }
-                                return $0.createdAt > $1.createdAt
-                            }
-
-                            return $0.date > $1.date
-                        }
-                )
-            }
-            .sorted {
-                $0.date > $1.date
-            }
     }
 
     // MARK: - Kontextmenü
@@ -149,6 +140,28 @@ extension TransactionsView {
                 "Löschen",
                 systemImage: "trash"
             )
+        }
+        // The app's accent would otherwise colour it too.
+        .tint(.red)
+    }
+}
+
+private extension View {
+    /// A row that sits on the page instead of on a card.
+    func plainListRow() -> some View {
+        listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+
+    /// Lets the chips run to the edge of the screen. Before iOS 26 a list
+    /// cannot change the margins of one section, so they end at the cards.
+    @ViewBuilder
+    func edgeToEdgeSection() -> some View {
+        if #available(iOS 26.0, *) {
+            listSectionMargins(.horizontal, 0)
+        } else {
+            self
         }
     }
 }

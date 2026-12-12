@@ -1,193 +1,198 @@
 import SwiftUI
 
-// Tages- und Budgetfilter inklusive Filterblatt.
+// Suchfeld, Filter-Chips und Tagesfilter.
 extension TransactionsView {
-    var dayFilterBar: some View {
+    // MARK: - Suche
+
+    var searchBar: some View {
         HStack {
-            if showingSearch {
-                TextField("Buchungen suchen", text: $searchText)
-                    .textFieldStyle(.roundedBorder)
-                    .focused($searchFieldFocused)
-                    .submitLabel(.search)
-
-                Button {
-                    searchText = ""
-                    showingSearch = false
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Suche schließen")
-            } else {
-                Button {
-                    if !dayFilterEnabled {
-                        selectedDay = selectedDate
-                    }
-                    showingFilters = true
-                } label: {
-                    Label(
-                        "Filtern",
-                        systemImage: hasActiveFilters
-                            ? "line.3.horizontal.decrease.circle.fill"
-                            : "line.3.horizontal.decrease.circle"
-                    )
-                }
-                .buttonStyle(.bordered)
-
-                Spacer(minLength: 12)
-
-                Button {
-                    showingSearch = true
-                } label: {
-                    Image(systemName: "magnifyingglass")
-                        .font(.body.weight(.medium))
-                        .frame(width: 20, height: 20)
-                }
-                .buttonStyle(.bordered)
+            TextField("Buchungen suchen", text: $searchText, prompt: Text("Alle Monate durchsuchen"))
+                .textFieldStyle(.roundedBorder)
+                .focused($searchFieldFocused)
+                .submitLabel(.search)
                 .accessibilityLabel("Buchungen suchen")
+
+            Button {
+                showingSearch = false
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Suche schließen")
         }
         .padding(.horizontal)
-        .padding(.vertical, 10)
+        .padding(.vertical, 6)
+        .designContentWidth()
         // A bar material would reach up over the month strip and the title.
         .background(DesignColor.page, ignoresSafeAreaEdges: [])
     }
 
+    // MARK: - Chips
+
+    /// The day filter counts only without a search.
     var hasActiveFilters: Bool {
-        dayFilterEnabled
+        (dayFilterEnabled && !listFilter.isSearching)
             || selectedBudgetFilter != .all
             || selectedTransactionType != nil
     }
 
-    var filterSheet: some View {
-        NavigationStack {
-            List {
-                Section("Tage") {
-                    Button {
-                        dayFilterEnabled = false
-                    } label: {
-                        filterRow(
-                            title: String(localized: "Alle Tage"),
-                            systemImage: "calendar",
-                            isSelected: !dayFilterEnabled
+    func resetFilters() {
+        dayFilterEnabled = false
+        selectedBudgetFilter = .all
+        selectedTransactionType = nil
+    }
+
+    /// Lines the first chip up with the cards, see `edgeToEdgeSection`.
+    private var chipMargin: CGFloat {
+        if #available(iOS 26.0, *) {
+            16
+        } else {
+            0
+        }
+    }
+
+    var filterChips: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                if !showingSearch {
+                    chipButton(action: { showingSearch = true }) {
+                        FilterChip(
+                            label: Text(Image(systemName: "magnifyingglass")),
+                            isSelected: false,
+                            accent: accentColor
                         )
                     }
+                    .accessibilityLabel("Buchungen suchen")
+                }
 
-                    DatePicker(
-                        "Tag auswählen",
-                        selection: $selectedDay,
-                        in: selectedMonthDateRange,
-                        displayedComponents: [.date]
-                    )
-                    // The picker also writes back the same day with another
-                    // time; that is not a choice.
-                    .onChange(of: selectedDay) { oldDay, newDay in
-                        if !Calendar.autoupdatingCurrent.isDate(oldDay, inSameDayAs: newDay) {
-                            dayFilterEnabled = true
-                        }
+                chipButton(action: resetFilters) {
+                    FilterChip(label: Text("Alle"), isSelected: !hasActiveFilters, accent: accentColor)
+                }
+
+                ForEach(TransactionType.allCases) { type in
+                    chipButton {
+                        selectedTransactionType = selectedTransactionType == type ? nil : type
+                    } label: {
+                        FilterChip(
+                            label: Text(type.title),
+                            isSelected: selectedTransactionType == type,
+                            accent: accentColor
+                        )
                     }
                 }
 
-                Section("Budget") {
-                    Button {
-                        selectedBudgetFilter = .all
-                    } label: {
-                        filterRow(
-                            title: String(localized: "Alle Budgets"),
-                            systemImage: "square.grid.2x2",
-                            isSelected: selectedBudgetFilter == .all
-                        )
-                    }
+                budgetChip
 
-                    Button {
-                        selectedBudgetFilter = .withoutBudget
-                    } label: {
-                        filterRow(
-                            title: String(localized: "Ohne Budget"),
-                            systemImage: "tray",
-                            isSelected: selectedBudgetFilter == .withoutBudget
-                        )
-                    }
-
-                    ForEach(availableBudgetFilters, id: \.id) { budget in
-                        Button {
-                            selectedBudgetFilter = .budget(budget.id)
-                        } label: {
-                            filterRow(
-                                title: budget.name,
-                                systemImage: budget.iconName,
-                                isSelected: selectedBudgetFilter == .budget(budget.id)
-                            )
-                        }
-                    }
-                }
-
-                Section("Buchungsart") {
-                    Button {
-                        selectedTransactionType = nil
-                    } label: {
-                        filterRow(
-                            title: String(localized: "Alle Arten"),
-                            systemImage: "arrow.up.arrow.down",
-                            isSelected: selectedTransactionType == nil
-                        )
-                    }
-
-                    ForEach(TransactionType.allCases) { type in
-                        Button {
-                            selectedTransactionType = type
-                        } label: {
-                            filterRow(
-                                title: type.title,
-                                systemImage: type.systemImage,
-                                isSelected: selectedTransactionType == type
-                            )
-                        }
-                    }
-                }
-
-                if hasActiveFilters {
-                    Section {
-                        Button("Filter zurücksetzen", role: .destructive) {
-                            dayFilterEnabled = false
-                            selectedBudgetFilter = .all
-                            selectedTransactionType = nil
-                        }
-                    }
+                if !listFilter.isSearching {
+                    dayChip
                 }
             }
-            .navigationTitle("Filter")
+        }
+        .scrollIndicators(.hidden)
+        .contentMargins(.horizontal, chipMargin, for: .scrollContent)
+    }
+
+    private func chipButton<Label: View>(
+        action: @escaping () -> Void,
+        @ViewBuilder label: () -> Label
+    ) -> some View {
+        Button(action: action) {
+            label()
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        // Without it, a tap anywhere in the list row would press every chip.
+        .buttonStyle(.plain)
+    }
+
+    private var budgetChip: some View {
+        Menu {
+            Picker("Budget", selection: $selectedBudgetFilter) {
+                Label("Alle Budgets", systemImage: "square.grid.2x2")
+                    .tag(TransactionBudgetFilter.all)
+                Label("Ohne Budget", systemImage: "tray")
+                    .tag(TransactionBudgetFilter.withoutBudget)
+                ForEach(availableBudgetFilters, id: \.id) { budget in
+                    Label(budget.name, systemImage: budget.iconName)
+                        .tag(TransactionBudgetFilter.budget(budget.id))
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            FilterChip(
+                label: budgetChipTitle,
+                symbol: "chevron.down",
+                isSelected: selectedBudgetFilter != .all,
+                accent: accentColor
+            )
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("transactions-budget-filter")
+    }
+
+    private var budgetChipTitle: Text {
+        switch selectedBudgetFilter {
+        case .all:
+            Text("Budget")
+        case .withoutBudget:
+            Text("Ohne Budget")
+        case .budget(let budgetID):
+            Text(availableBudgetFilters.first { $0.id == budgetID }?.name ?? String(localized: "Budget"))
+        }
+    }
+
+    private var dayChip: some View {
+        chipButton {
+            draftDay = dayFilterEnabled ? selectedDay : selectedDate
+            showingDayFilter = true
+        } label: {
+            FilterChip(
+                label: dayFilterEnabled
+                    ? Text(selectedDay, format: .dateTime.day().month(.abbreviated))
+                    : Text("Tage"),
+                symbol: "calendar",
+                isSelected: dayFilterEnabled,
+                accent: accentColor
+            )
+        }
+        .accessibilityIdentifier("transactions-day-filter")
+    }
+
+    // MARK: - Tagesfilter
+
+    var dayFilterSheet: some View {
+        NavigationStack {
+            Form {
+                DatePicker(
+                    "Tag auswählen",
+                    selection: $draftDay,
+                    in: selectedMonthDateRange,
+                    displayedComponents: [.date]
+                )
+                .datePickerStyle(.graphical)
+
+                Button("Alle Tage") {
+                    dayFilterEnabled = false
+                    showingDayFilter = false
+                }
+            }
+            .navigationTitle("Tag auswählen")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") {
-                        showingFilters = false
-                    }
-                }
-            }
+            .sheetToolbar(confirmTitle: "Fertig", onConfirm: {
+                selectedDay = draftDay
+                dayFilterEnabled = true
+                showingDayFilter = false
+            })
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-    }
-
-    func filterRow(
-        title: String,
-        systemImage: String,
-        isSelected: Bool
-    ) -> some View {
-        HStack(spacing: 12) {
-            Label(title, systemImage: systemImage)
-            Spacer(minLength: 12)
-            if isSelected {
-                Image(systemName: "checkmark")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.accentColor)
-            }
-        }
-        .foregroundStyle(isSelected ? Color.accentColor : .primary)
     }
 }
