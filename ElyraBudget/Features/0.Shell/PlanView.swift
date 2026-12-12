@@ -15,7 +15,6 @@ struct PlanView: View {
                 SavingsView(
                     managementRequested: $savingsManagementRequested,
                     archiveRequested: $savingsArchiveRequested,
-                    selectedDate: .constant(.now),
                     selectedGroup: $selectedGroup
                 )
             case .fixedCosts:

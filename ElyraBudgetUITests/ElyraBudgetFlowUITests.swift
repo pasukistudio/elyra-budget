@@ -106,14 +106,13 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         text(app, containing: "Testziel").tap()
         require(app.navigationBars.firstMatch, app, "Detailansicht")
         attach(app, "savings-detail")
-        // The deposit action sits in the menu of the detail view.
-        tap(app.navigationBars["Testziel"].buttons.element(boundBy: 1), app, "Menü der Detailansicht")
         tap(app.buttons["Einzahlen"].firstMatch, app, "Einzahlen")
         tap(app.textFields.element(boundBy: 0), app, "Betrag der Einzahlung")
         app.typeText("50")
         tap(app.navigationBars.buttons["Speichern"], app, "Einzahlung speichern")
         require(text(app, containing: "50,00"), app, "Einzahlung 50,00")
         attach(app, "savings-deposit")
+        app.navigationBars["Testziel"].buttons.element(boundBy: 0).tap()
 
         // The deposit must also exist as a transaction.
         tap(app.tabBars.buttons["Buchungen"], app, "Tab Buchungen")
@@ -181,7 +180,7 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         target.typeText("500")
         tap(app.navigationBars.buttons["Speichern"], app, "Speichern")
 
-        tap(app.buttons["Einzahlen"].firstMatch, app, "Einzahlen in der Liste")
+        tap(app.buttons["savings-deposit"].firstMatch, app, "Einzahlen in der Liste")
         tap(app.textFields.element(boundBy: 0), app, "Betrag")
         app.typeText("50")
         tap(app.navigationBars.buttons["Speichern"], app, "Einzahlung speichern")
@@ -228,8 +227,8 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         if allow.waitForExistence(timeout: 3) { allow.tap() }
 
         attach(app, "manual-pending")
-        tap(app.buttons["Jetzt buchen"], app, "Jetzt buchen")
-        XCTAssertTrue(app.buttons["Jetzt buchen"].waitForNonExistence(timeout: 8))
+        tap(app.buttons["fixedcost-book"].firstMatch, app, "Am … buchen")
+        XCTAssertTrue(app.buttons["fixedcost-book"].waitForNonExistence(timeout: 8))
 
         tap(app.tabBars.buttons["Buchungen"], app, "Tab Buchungen")
         require(text(app, containing: "Handbuchung"), app, "gebuchte Fixkoste")

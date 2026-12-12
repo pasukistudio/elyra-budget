@@ -5,7 +5,6 @@ import os
 struct SavingsView: View {
     @Binding private var managementRequested: Bool
     @Binding private var archiveRequested: Bool
-    @Binding private var selectedDate: Date
     @Binding private var selectedGroup: BudgetGroup?
 
     @Environment(\.modelContext) private var modelContext
@@ -44,28 +43,16 @@ struct SavingsView: View {
     init(
         managementRequested: Binding<Bool> = .constant(false),
         archiveRequested: Binding<Bool> = .constant(false),
-        selectedDate: Binding<Date> = .constant(.now),
         selectedGroup: Binding<BudgetGroup?> = .constant(nil)
     ) {
         _managementRequested = managementRequested
         _archiveRequested = archiveRequested
-        _selectedDate = selectedDate
         _selectedGroup = selectedGroup
-    }
-
-    private var selectedMonthEnd: Date {
-        let calendar = Calendar.autoupdatingCurrent
-        let interval = calendar.dateInterval(of: .month, for: selectedDate)
-        return interval?.end.addingTimeInterval(-1) ?? selectedDate
     }
 
     private var groupedGoals: [SavingsGoal] {
         guard let selectedGroup else { return goals }
         return goals.filter { $0.group === selectedGroup }
-    }
-
-    private var visibleGoals: [SavingsGoal] {
-        groupedGoals.filter { $0.createdAt <= selectedMonthEnd }
     }
 
     private var visibleArchivedGoals: [SavingsGoal] {
@@ -80,7 +67,7 @@ struct SavingsView: View {
 
     var body: some View {
         Group {
-            if visibleGoals.isEmpty {
+            if groupedGoals.isEmpty {
                 emptyState
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             } else {
@@ -88,7 +75,7 @@ struct SavingsView: View {
                     .transition(.opacity)
             }
         }
-        .animation(.snappy(duration: 0.3), value: visibleGoals.isEmpty)
+        .animation(.snappy(duration: 0.3), value: groupedGoals.isEmpty)
         .sheet(item: $savingsEditorRequest) { request in
             if request.type == .goal {
                 SavingsGoalEditorView(goal: request.goal, budgets: visibleBudgets, type: .goal, group: request.group)
@@ -109,23 +96,18 @@ struct SavingsView: View {
                 kind: request.kind
             )
         }
-        .sheet(item: $detailGoal) { goal in
+        .navigationDestination(item: $detailGoal) { goal in
             SavingsGoalDetailView(
                 goal: goal,
                 currencyCode: currencyCode,
-                onEdit: {
-                    detailGoal = nil
-                    savingsEditorRequest = SavingsEditorRequest(
-                        goal: goal,
-                        type: goal.type,
-                        group: selectedGroup
-                    )
-                },
-                onContribute: { kind in
-                    detailGoal = nil
-                    contributionRequest = SavingsContributionRequest(goal: goal, kind: kind)
-                }
+                budgets: visibleBudgets,
+                group: selectedGroup
             )
+        }
+        // Archived or removed by a sync, or another area was chosen.
+        .onChange(of: groupedGoals.map(\.persistentModelID)) {
+            guard let detailGoal, !groupedGoals.contains(where: { $0 === detailGoal }) else { return }
+            self.detailGoal = nil
         }
         .alert(
             "Ins Archiv verschieben?",
@@ -167,54 +149,94 @@ struct SavingsView: View {
         }
     }
 
+    /// Goals and reserves of this area in the shown currency. Without a chosen
+    /// area, the totals must not add up different currencies.
+    private var countedGoals: [SavingsGoal] {
+        goals.filter { AreaScope.contains($0.group, selected: selectedGroup, currencyCode: currencyCode) }
+    }
+
     private var content: some View {
         List {
-            let activeGoals = visibleGoals.filter { $0.type == .goal }
-            let reserves = visibleGoals.filter { $0.type == .reserve }
+            let activeGoals = groupedGoals.filter { $0.type == .goal }
+            let reserves = groupedGoals.filter { $0.type == .reserve }
 
-            if !activeGoals.isEmpty {
-                Section("Sparziele") { }
-                ForEach(activeGoals) { goal in
-                    Section { goalRow(goal) }
-                }
-            }
-            if !reserves.isEmpty {
-                Section("Freie Rücklagen") { }
-                ForEach(reserves) { goal in
-                    Section { goalRow(goal) }
-                }
-            }
-            if visibleGoals.isEmpty {
-                Section {
-                    Text("Noch keine aktiven Sparziele oder freien Rücklagen.")
-                        .foregroundStyle(.secondary)
-                }
-            }
+            Section { summary }
+
+            goalSections(activeGoals, title: Text("Sparziele"))
+            goalSections(reserves, title: Text("Freie Rücklagen"))
+
+            Section { addButtons }
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
+        .designContentWidth()
     }
 
+    private var summary: some View {
+        AdaptiveStack {
+            StatValue(
+                title: Text("Gespart"),
+                value: Text(SavingsFigures.saved(countedGoals), format: .currency(code: currencyCode)),
+                color: DesignColor.saving
+            )
+            .frame(maxWidth: .infinity, alignment: .leading)
+            StatValue(
+                title: Text("Sparrate je Monat"),
+                value: Text(SavingsFigures.monthlyRate(countedGoals), format: .currency(code: currencyCode))
+            )
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 4)
+    }
+
+    /// One card per goal, the heading above the first one.
     @ViewBuilder
+    private func goalSections(_ items: [SavingsGoal], title: Text) -> some View {
+        ForEach(items) { goal in
+            Section {
+                goalRow(goal)
+            } header: {
+                if goal === items.first {
+                    SectionTitle(title: title)
+                        .foregroundStyle(.primary)
+                        .textCase(nil)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 6, trailing: 0))
+                }
+            }
+        }
+    }
+
+    private var addButtons: some View {
+        AdaptiveStack {
+            Button { openEditor(for: .goal) } label: {
+                Label("Sparziel", systemImage: "plus")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity)
+            }
+            .designButtonStyle()
+            Button { openEditor(for: .reserve) } label: {
+                Label("Freie Rücklage", systemImage: "plus")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity)
+            }
+            .designButtonStyle()
+        }
+        .controlSize(.large)
+        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+        .listRowBackground(Color.clear)
+    }
+
     private func goalRow(_ goal: SavingsGoal) -> some View {
         SavingsGoalCardView(
             goal: goal,
             currencyCode: currencyCode,
-            asOf: selectedMonthEnd,
+            open: { detailGoal = goal },
             contribute: {
                 contributionRequest = SavingsContributionRequest(goal: goal, kind: .deposit)
             }
         )
-        .contentShape(Rectangle())
-        .onTapGesture {
-            detailGoal = goal
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint("Sparziel öffnen")
-        .accessibilityAction(named: "Einzahlen") {
-            contributionRequest = SavingsContributionRequest(goal: goal, kind: .deposit)
-        }
         .contextMenu {
             Button {
                 savingsEditorRequest = SavingsEditorRequest(
