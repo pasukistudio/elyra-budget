@@ -1,158 +1,35 @@
-import Charts
 import SwiftData
 import SwiftUI
 
+/// The statistics as a sheet, for the places that open them from outside the
+/// overview. The overview itself shows the page.
 struct ProAnalyticsView: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(ProAccessManager.self) private var proAccess
-    @Environment(\.appCurrencyCode) private var currencyCode
+    @Query private var profiles: [UserSettings]
 
-    @Query(sort: [SortDescriptor<Transaction>(\.date)])
-    private var transactions: [Transaction]
-
-    @Query(sort: [SortDescriptor<BudgetGroup>(\.sortOrder)])
-    private var groups: [BudgetGroup]
-
-    let selectedDate: Date
     let selectedGroup: BudgetGroup?
-    @State private var exportURL: URL?
-    @State private var showingUpgrade = false
-    @State private var errorMessage: String?
+    @State private var date: Date
 
-    private var visibleTransactions: [Transaction] {
-        transactions.filter {
-            $0.date.isInSameMonth(as: selectedDate)
-                && (AreaScope.contains($0.effectiveGroup, selected: selectedGroup, currencyCode: currencyCode))
-        }
-    }
-
-    private var summary: AnalyticsSummary {
-        AnalyticsSummary(transactions: visibleTransactions)
-    }
-
-    private var roundedUp: RoundUpSavings {
-        RoundUpSavings(transactions: transactions, month: selectedDate, group: selectedGroup)
+    init(selectedDate: Date, selectedGroup: BudgetGroup?) {
+        self.selectedGroup = selectedGroup
+        _date = State(initialValue: selectedDate)
     }
 
     var body: some View {
         NavigationStack {
-            Group {
-                if proAccess.hasPro {
-                    analyticsContent
-                } else {
-                    ProTeaser(
-                        title: "Dein Monat in Zahlen",
-                        message: "Wohin dein Geld geht, was übrig bleibt und wie sich Budgets entwickeln.",
-                        feature: String(localized: "Statistiken und Monatsberichte")
-                    ) {
-                        analyticsContent
-                    }
-                }
-            }
-            .navigationTitle("Statistiken")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
+            AnalyticsPage(
+                selectedDate: $date,
+                selectedGroup: selectedGroup,
+                accent: BrandColor.accent(
+                    rawValue: profiles.first?.accentColorRawValue,
+                    customHex: profiles.first?.customAccentHex ?? ""
+                )
+            )
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Schließen") { dismiss() }
                 }
             }
-            .sheet(item: Binding(
-                get: { exportURL.map(AnalyticsExportFile.init) },
-                set: { exportURL = $0?.url }
-            )) { file in
-                NavigationStack {
-                    ShareLink(item: file.url) {
-                        Label("Bericht teilen", systemImage: "square.and.arrow.up")
-                            .padding()
-                    }
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Fertig") { exportURL = nil }
-                        }
-                    }
-                }
-                .presentationDetents([.height(180)])
-            }
-            .alert("Bericht nicht möglich", isPresented: Binding(
-                get: { errorMessage != nil },
-                set: { if !$0 { errorMessage = nil } }
-            )) {
-                Button("OK") { errorMessage = nil }
-            } message: {
-                Text(errorMessage ?? String(localized: "Der Bericht konnte nicht erstellt werden."))
-            }
-        }
-    }
-
-    private var footnoteText: String {
-        let base = String(localized: "Ausgaben wie in der Übersicht: nach Abzug von Rückerstattungen und Anteilen aus Sparzielen, Fixkosten nur, wo das Budget sie anrechnet.")
-        guard roundedUp.hasRoundedUp else { return base }
-        return base + " " + String(localized: "Aufgerundet: Summe der Rundungsdifferenzen deiner Buchungen, nicht der Stand der Rücklage.")
-    }
-
-    private var analyticsContent: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Text(selectedDate, format: .dateTime.month(.wide).year())
-                    .font(.title3.bold())
-
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    AnalyticsMetric(title: "Ausgaben", value: summary.spent, color: .red, currencyCode: currencyCode)
-                    AnalyticsMetric(title: "Einnahmen", value: summary.income, color: .green, currencyCode: currencyCode)
-                    AnalyticsMetric(title: "Rückerstattungen", value: summary.refunds, color: .teal, currencyCode: currencyCode)
-                    AnalyticsMetric(title: "Buchungen", value: Decimal(visibleTransactions.count), color: .orange, currencyCode: nil)
-                    if roundedUp.hasRoundedUp {
-                        AnalyticsMetric(
-                            title: "Aufgerundet",
-                            value: roundedUp.month,
-                            color: .mint,
-                            currencyCode: currencyCode,
-                            detail: String(
-                                localized: "Seit Beginn: \(roundedUp.total.formatted(.currency(code: currencyCode)))"
-                            )
-                        )
-                    }
-                }
-
-                Text(footnoteText)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-
-                if !summary.categories.isEmpty {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Ausgaben nach Budget").font(.headline)
-                        Chart(summary.categories) { category in
-                            BarMark(x: .value("Betrag", NSDecimalNumber(decimal: category.amount).doubleValue), y: .value("Budget", category.name))
-                                .foregroundStyle(.tint)
-                        }
-                        .frame(height: max(180, CGFloat(summary.categories.count * 58)))
-                    }
-                    .padding()
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                }
-
-                Button(action: exportReport) {
-                    Label("Monatsbericht als PDF teilen", systemImage: "doc.richtext")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-            }
-            .padding()
-        }
-    }
-
-    private func exportReport() {
-        do {
-            exportURL = try TransactionExportService.write(
-                transactions: visibleTransactions,
-                month: selectedDate,
-                currencyCode: currencyCode,
-                format: .pdf
-            )
-        } catch {
-            errorMessage = error.localizedDescription
         }
     }
 }
@@ -162,6 +39,40 @@ struct AnalyticsCategory: Identifiable, Equatable {
     let id: UUID?
     let name: String
     let amount: Decimal
+    var colorHex: String? = nil
+}
+
+/// Income and spending of one month.
+struct AnalyticsMonth: Identifiable, Equatable {
+    /// The first day of the month.
+    let month: Date
+    let spent: Decimal
+    let income: Decimal
+    var id: Date { month }
+
+    /// The months up to the one of `date`, oldest first, counted like
+    /// `AnalyticsSummary`. The bookings are gone through once.
+    static func history(
+        transactions: [Transaction],
+        endingAt date: Date,
+        count: Int = 4,
+        calendar: Calendar = .current
+    ) -> [AnalyticsMonth] {
+        func start(_ date: Date) -> Date {
+            calendar.dateInterval(of: .month, for: date)?.start ?? date
+        }
+        let months = (0 ..< count).reversed().compactMap {
+            calendar.date(byAdding: .month, value: -$0, to: start(date))
+        }
+        let wanted = Set(months)
+        let byMonth = Dictionary(grouping: transactions.filter { wanted.contains(start($0.date)) }) {
+            start($0.date)
+        }
+        return months.map { month in
+            let summary = AnalyticsSummary(transactions: byMonth[month] ?? [])
+            return AnalyticsMonth(month: month, spent: summary.spent, income: summary.income)
+        }
+    }
 }
 
 /// The figures of the statistics, counted the way the overview counts:
@@ -172,6 +83,9 @@ struct AnalyticsSummary {
     let income: Decimal
     let refunds: Decimal
     let categories: [AnalyticsCategory]
+
+    /// Income minus spending.
+    var leftOver: Decimal { income - spent }
 
     init(transactions: [Transaction]) {
         func impact(_ transaction: Transaction) -> Decimal {
@@ -200,7 +114,7 @@ struct AnalyticsSummary {
             if names.filter({ $0 == budget.name }).count > 1, let area = budget.group?.name {
                 name += " (\(area))"
             }
-            return AnalyticsCategory(id: id, name: name, amount: amount)
+            return AnalyticsCategory(id: id, name: name, amount: amount, colorHex: budget.iconColorHex)
         }
         .sorted { $0.amount > $1.amount }
     }
@@ -236,35 +150,4 @@ struct RoundUpSavings: Equatable {
         self.total = total
         hasRoundedUp = any
     }
-}
-
-private struct AnalyticsMetric: View {
-    let title: LocalizedStringKey
-    let value: Decimal
-    let color: Color
-    let currencyCode: String?
-    var detail: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            if let currencyCode {
-                Text(value, format: .currency(code: currencyCode)).font(.headline)
-            } else {
-                Text(NSDecimalNumber(decimal: value).intValue, format: .number)
-                    .font(.headline)
-            }
-            if let detail {
-                Text(detail).font(.caption2).foregroundStyle(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-}
-
-private struct AnalyticsExportFile: Identifiable {
-    let url: URL
-    var id: URL { url }
 }

@@ -271,6 +271,48 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Buchung"].waitForExistence(timeout: 5))
     }
 
+    @MainActor
+    func testOverviewStatisticsCardOpensItsPage() throws {
+        let app = XCUIApplication.germanApp()
+        app.launchArguments += [
+            "-ui-testing-skip-onboarding", "-elyraBudget.demoData", "YES",
+            "-elyraBudget.debug.proEnabled", "YES"
+        ]
+        app.launchEnvironment["ELYRA_BUDGET_USE_CLOUDKIT"] = "NO"
+        app.launch()
+        let later = app.navigationBars.buttons["Später"]
+        if later.waitForExistence(timeout: 3) { later.tap() }
+
+        let card = app.buttons["overview-statistics"]
+        for _ in 0..<6 where !card.exists || !card.isHittable { app.swipeUp() }
+        tap(card, app, "Statistik-Karte")
+        XCTAssertTrue(app.navigationBars["Statistik"].waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, "Übrig geblieben").waitForExistence(timeout: 5))
+        shot(app, "statistik-seite")
+        app.navigationBars["Statistik"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Übersicht"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testDueFixedCostCanBeBookedFromTheOverview() throws {
+        let app = XCUIApplication.germanApp()
+        app.launchArguments += [
+            "-ui-testing-skip-onboarding", "-elyraBudget.demoData", "YES",
+            // Puts this month's fixed costs into this month.
+            "-elyraBudget.demoData.wholeMonth", "YES"
+        ]
+        app.launchEnvironment["ELYRA_BUDGET_USE_CLOUDKIT"] = "NO"
+        app.launch()
+        let later = app.navigationBars.buttons["Später"]
+        if later.waitForExistence(timeout: 3) { later.tap() }
+
+        // Rent is due on the first, so it is open on every day of a month.
+        let book = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Miete am ' AND label ENDSWITH ' buchen'")).firstMatch
+        tap(book, app, "Miete buchen")
+        XCTAssertTrue(book.waitForNonExistence(timeout: 8))
+        shot(app, "gebucht-aus-uebersicht")
+    }
+
     /// Everything the old menus offered is still a tap or two away.
     @MainActor
     func testShellKeepsMenusMonthsAndSheetsReachable() throws {

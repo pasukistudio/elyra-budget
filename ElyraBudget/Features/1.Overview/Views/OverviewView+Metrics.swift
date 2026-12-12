@@ -50,51 +50,17 @@ extension OverviewView {
             .reduce(into: Decimal.zero) { $0 += $1.limit }
     }
 
-    var monthlyUsed: Decimal {
-        visibleTransactions
-            .filter { $0.date.isInSameMonth(as: currentMonth) }
-            .reduce(into: Decimal.zero) { result, transaction in
-                result += transaction.budget?.budgetImpact(for: transaction)
-                    ?? transaction.budgetImpact
-            }
-    }
-
-    var monthlyAvailable: Decimal {
-        monthlyLimit - monthlyUsed
-    }
-
-    var monthlyProgress: Double {
-        guard monthlyLimit > 0 else { return 0 }
-        return min(
-            max(
-                NSDecimalNumber(decimal: monthlyUsed).doubleValue
-                    / NSDecimalNumber(decimal: monthlyLimit).doubleValue,
-                0
-            ),
-            1
-        )
-    }
-
-    var monthlyStatus: MonthlyBudgetStatus {
+    func monthlyStatus(used: Decimal) -> MonthlyBudgetStatus {
         MonthlyBudgetStatus.resolve(
-            used: monthlyUsed,
+            used: used,
             limit: monthlyLimit,
             greenThreshold: greenThreshold,
             orangeThreshold: orangeThreshold
         )
     }
 
-    var statusColor: Color {
-        switch monthlyStatus {
-        case .noLimit: return .secondary
-        case .green: return .green
-        case .orange: return .orange
-        case .warning, .exhausted, .exceeded: return .red
-        }
-    }
-
-    var statusTitle: LocalizedStringKey {
-        switch monthlyStatus {
+    func statusTitle(_ status: MonthlyBudgetStatus) -> LocalizedStringKey {
+        switch status {
         case .noLimit: return "Kein Monatslimit"
         case .green: return "Im grünen Bereich"
         case .orange, .warning: return "Achte auf dein Budget"
@@ -111,20 +77,27 @@ extension OverviewView {
         Double(selectedGroup?.orangeBudgetThreshold ?? profiles.first?.orangeBudgetThreshold ?? 100) / 100
     }
 
-    var todayTransactions: [Transaction] {
-        return visibleTransactions
-            .filter {
-                return $0.date.isInSameMonth(as: selectedDate)
-            }
+    /// Newest first.
+    var transactionsOfMonth: [Transaction] {
+        visibleTransactions
+            .filter { $0.date.isInSameMonth(as: selectedDate) }
             .sorted { $0.date > $1.date }
     }
 
-    var budgetSpendings: [OverviewBudgetSpending] {
+    /// What the month's bookings take from each budget.
+    func budgetUsage(_ monthTransactions: [Transaction]) -> [UUID: Decimal] {
+        monthTransactions.reduce(into: [:]) { result, transaction in
+            guard let budget = transaction.budget else { return }
+            result[budget.id, default: 0] += budget.budgetImpact(for: transaction)
+        }
+    }
+
+    func budgetSpendings(_ usage: [UUID: Decimal]) -> [OverviewBudgetSpending] {
         visibleBudgets
             .map { budget in
                 OverviewBudgetSpending(
                     name: budget.name,
-                    amount: budgetUsage(for: budget),
+                    amount: usage[budget.id] ?? 0,
                     color: Color(hexString: budget.iconColorHex)
                 )
             }
@@ -132,18 +105,14 @@ extension OverviewView {
             .sorted { $0.amount > $1.amount }
     }
 
-    /// Chart and list next to it show the same entries.
-    var spendingSlices: [OverviewBudgetSpending] {
-        OverviewBudgetSpending.limited(budgetSpendings, to: 4)
-    }
-
-    func budgetUsage(for budget: Budget) -> Decimal {
-        visibleTransactions
-            .filter {
-                $0.budget === budget
-                    && $0.date.isInSameMonth(as: currentMonth)
-            }
-            .reduce(.zero) { $0 + budget.budgetImpact(for: $1) }
+    /// The state of one budget, with the thresholds of its area.
+    func status(of budget: Budget, spent: Decimal) -> MonthlyBudgetStatus {
+        MonthlyBudgetStatus.resolve(
+            used: spent,
+            limit: budget.limit,
+            greenPercent: budget.group?.greenBudgetThreshold ?? profiles.first?.greenBudgetThreshold ?? 70,
+            orangePercent: budget.group?.orangeBudgetThreshold ?? profiles.first?.orangeBudgetThreshold ?? 100
+        )
     }
 
     var monthInterval: DateInterval {
@@ -180,6 +149,7 @@ extension OverviewView {
                         FixedCostScheduler.marker(for: cost.id, date: payment.date)
                     )
                     return !isBooked
+                        && !SkippedOccurrences.contains(payment.date, in: cost.skippedOccurrences, calendar: .autoupdatingCurrent)
                 }
                 .map { FixedCostDueItem(fixedCost: cost, dueDate: $0.date, amount: $0.amount) }
             }
@@ -193,18 +163,15 @@ extension OverviewView {
         }
     }
 
-    var overviewBudgets: [Budget] {
+    /// The three tightest budgets: used up first, then by how full they are.
+    func overviewBudgets(_ usage: [UUID: Decimal]) -> [Budget] {
         Array(visibleBudgets.sorted { lhs, rhs in
-            let lhsUsage = budgetUsage(for: lhs)
-            let rhsUsage = budgetUsage(for: rhs)
+            let lhsUsage = usage[lhs.id] ?? 0
+            let rhsUsage = usage[rhs.id] ?? 0
             let lhsIsOverLimit = lhs.limit > 0 && lhsUsage >= lhs.limit
             let rhsIsOverLimit = rhs.limit > 0 && rhsUsage >= rhs.limit
-            let lhsProgress = lhs.limit > 0
-                ? NSDecimalNumber(decimal: lhsUsage / lhs.limit).doubleValue
-                : 0
-            let rhsProgress = rhs.limit > 0
-                ? NSDecimalNumber(decimal: rhsUsage / rhs.limit).doubleValue
-                : 0
+            let lhsProgress = lhsUsage.progress(of: lhs.limit)
+            let rhsProgress = rhsUsage.progress(of: rhs.limit)
 
             if lhsIsOverLimit != rhsIsOverLimit {
                 return lhsIsOverLimit

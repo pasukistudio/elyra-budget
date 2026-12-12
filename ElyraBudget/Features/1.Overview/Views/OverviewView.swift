@@ -6,9 +6,11 @@ struct OverviewView: View {
     @Binding var selectedDate: Date
 
     @Environment(\.appCurrencyCode) var currencyCode
+    @Environment(\.modelContext) var modelContext
+    @Environment(\.dynamicTypeSize) var typeSize
     @Environment(ProAccessManager.self) var proAccess
-    @State var dashboardPage = 0
     @State var showingAnalytics = false
+    @State var bookingProblem: String?
     @State var showingProUpgrade = false
     @AppStorage("elyraBudget.proReviewDismissedMonth") private var dismissedReviewMonth = ""
     @State var showingSelectedGroupEditor = false
@@ -66,44 +68,73 @@ struct OverviewView: View {
             dismissed: dismissedReviewMonth,
             hasPro: proAccess.hasPro
         ) {
-            HStack(spacing: 12) {
-                Button {
-                    showingAnalytics = true
-                } label: {
-                    Label("Dein letzter Monat in Zahlen", systemImage: "sparkles")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .buttonStyle(.plain)
+            DesignCard(padding: 14) {
+                HStack(spacing: 12) {
+                    Button {
+                        showingAnalytics = true
+                    } label: {
+                        Label("Dein letzter Monat in Zahlen", systemImage: "sparkles")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
 
-                Button {
-                    dismissedReviewMonth = key
-                } label: {
-                    Image(systemName: "xmark")
-                        .foregroundStyle(.secondary)
+                    Button {
+                        dismissedReviewMonth = key
+                    } label: {
+                        Image(systemName: "xmark")
+                            .foregroundStyle(.secondary)
+                            .frame(minWidth: 32, minHeight: 32)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Hinweis ausblenden")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Hinweis ausblenden")
             }
-            .padding(14)
-            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
 
+    var accentColor: Color {
+        BrandColor.accent(
+            rawValue: profiles.first?.accentColorRawValue,
+            customHex: profiles.first?.customAccentHex ?? ""
+        )
+    }
+
     var body: some View {
+        // Filtered and added up once per update, shared by all cards.
+        let monthTransactions = transactionsOfMonth
+        let summary = AnalyticsSummary(transactions: monthTransactions)
+
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                greetingSection
+            VStack(alignment: .leading, spacing: 16) {
                 SharingOverviewHints(areas: budgetGroups)
                 monthReviewHint
-                dashboardCard
-                periodOverviewCards
+                statusCard(summary)
+                fixedCostsCard
+                budgetsCard(monthTransactions)
+                distributionCard(monthTransactions)
+                recentCard(monthTransactions)
+                savingsCard
+                statisticsCard
             }
-            .frame(maxWidth: overviewContentMaxWidth, alignment: .leading)
-            .padding(.horizontal, overviewHorizontalPadding)
-            .padding(.vertical, overviewVerticalPadding)
+            .designContentWidth()
+            .padding(16)
+            #if os(iOS)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 40)
+                    .onEnded { value in
+                        handleMonthSwipe(value)
+                    }
+            )
+            #endif
         }
-        .sheet(isPresented: $showingAnalytics) {
-            ProAnalyticsView(selectedDate: selectedDate, selectedGroup: selectedGroup)
+        .navigationDestination(isPresented: $showingAnalytics) {
+            AnalyticsPage(
+                selectedDate: $selectedDate,
+                selectedGroup: selectedGroup,
+                accent: accentColor
+            )
         }
         .sheet(isPresented: $showingProUpgrade) {
             ProUpgradeView(feature: String(localized: "Statistiken und Monatsberichte"))
@@ -116,23 +147,7 @@ struct OverviewView: View {
                 BudgetGroupEditorView(group: selectedGroup, selectedDate: selectedDate)
             }
         }
-    }
-
-    var periodOverviewCards: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            todayTransactionsCard
-            budgetSnapshot
-            fixedCostsSnapshot
-            savingsSnapshot
-        }
-        #if os(iOS)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 40)
-                .onEnded { value in
-                    handleMonthSwipe(value)
-                }
-        )
-        #endif
+        .saveErrorAlert(message: $bookingProblem)
     }
 
     #if os(iOS)
