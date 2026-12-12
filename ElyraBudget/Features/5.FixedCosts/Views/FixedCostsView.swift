@@ -39,6 +39,7 @@ struct FixedCostsView: View {
     @State private var showingSavingsGoalEditor = false
     @State private var fixedCostToDelete: FixedCost?
     @State private var historyFixedCost: FixedCost?
+    @State private var specialPaymentFixedCost: FixedCost?
     @State private var saveErrorMessage: String?
 
     init(
@@ -55,31 +56,6 @@ struct FixedCostsView: View {
     private var visibleBudgets: [Budget] {
         guard let selectedGroup else { return budgets }
         return budgets.filter { $0.group === selectedGroup }
-    }
-
-    private var paidOffPlans: [FixedCost] {
-        visibleFixedCosts.filter { InstallmentSchedule($0, transactions: transactions)?.isPaidOff == true }
-    }
-    private var openCosts: [FixedCost] {
-        let paidOff = Set(paidOffPlans.map(\.id))
-        return visibleFixedCosts.filter { !paidOff.contains($0.id) }
-    }
-    private var activeCosts: [FixedCost] { openCosts.filter { !$0.isCurrentlyPaused() } }
-    private var pausedCosts: [FixedCost] { openCosts.filter { $0.isCurrentlyPaused() } }
-
-    private var monthlyAverage: Decimal {
-        visibleFixedCosts.filter { !$0.isCurrentlyPaused() }.reduce(.zero) { $0 + $1.monthlyAmount(transactions: transactions) }
-    }
-
-    private var yearlyAverage: Decimal {
-        visibleFixedCosts.filter { !$0.isCurrentlyPaused() }.reduce(.zero) { $0 + $1.yearlyAmount(transactions: transactions) }
-    }
-
-    private var pendingItems: [FixedCostDueItem] {
-        FixedCostScheduler.pendingManualBookings(
-            fixedCosts: visibleFixedCosts,
-            transactions: transactions
-        )
     }
 
     var body: some View {
@@ -105,6 +81,9 @@ struct FixedCostsView: View {
                 linkedFixedCost: savingsGoalFromFixedCost
             )
         }
+        .sheet(item: $specialPaymentFixedCost) { fixedCost in
+            SpecialPaymentView(fixedCost: fixedCost)
+        }
         .sheet(item: $historyFixedCost) { fixedCost in
             FixedCostHistoryView(fixedCost: fixedCost)
         }
@@ -122,98 +101,122 @@ struct FixedCostsView: View {
     }
 
     private var content: some View {
-        List {
-            Section { summary }
+        let figures = FixedCostFigures(costs: visibleFixedCosts, transactions: transactions)
+        return List {
+            Section { summary(figures) }
 
-            if !pendingItems.isEmpty {
-                Section("Fällig") {
-                    if pendingItems.count > 1 {
-                        Button("Alle fälligen buchen") { bookAll(pendingItems) }
+            if !figures.due.isEmpty {
+                Section {
+                    ForEach(figures.due) { item in
+                        DueFixedCostRow(item: item, currencyCode: currencyCode) { book(item) }
                     }
-                    ForEach(pendingItems) { item in
-                        HStack {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(item.fixedCost.title).font(.headline)
-                                Text(item.dueDate, format: .dateTime.day().month().year())
-                                    .font(.subheadline).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Button("Jetzt buchen") { book(item) }
-                                .buttonStyle(.borderedProminent)
-                        }
+                    if figures.due.count > 1 {
+                        Button("Alle zum Fälligkeitstag buchen") { bookAll(figures.due) }
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                } header: {
+                    header(Text("Fällig"), trailing: Text(figures.due.count, format: .number))
+                }
+            }
+
+            ForEach(figures.plans) { fixedCost in
+                Section {
+                    InstallmentCard(
+                        fixedCost: fixedCost,
+                        figures: figures,
+                        currencyCode: currencyCode,
+                        open: { edit(fixedCost) },
+                        specialPayment: { specialPaymentFixedCost = fixedCost }
+                    )
+                    .modifier(actions(for: fixedCost))
+                } header: {
+                    if fixedCost === figures.plans.first {
+                        header(
+                            Text("Ratenzahlungen"),
+                            trailing: Text("Noch \(figures.openInPlans.formatted(.currency(code: currencyCode))) offen")
+                        )
                     }
                 }
             }
 
-            if !activeCosts.isEmpty {
-                Section("Aktiv") {
-                    ForEach(activeCosts) { row($0) }
-                }
-            }
+            rows(figures.active, title: Text("Aktiv"), figures: figures)
+            rows(figures.paused, title: Text("Pausiert"), figures: figures)
+            rows(figures.paidOff, title: Text("Abbezahlt"), figures: figures)
 
-            if !pausedCosts.isEmpty {
-                Section("Pausiert") {
-                    ForEach(pausedCosts) { row($0) }
+            Section {
+                Button { fixedCostEditorRequest = FixedCostEditorRequest(fixedCost: nil) } label: {
+                    Label("Fixkosten oder Rate hinzufügen", systemImage: "plus")
+                        .frame(maxWidth: .infinity)
                 }
-            }
-
-            if !paidOffPlans.isEmpty {
-                Section("Abbezahlt") {
-                    ForEach(paidOffPlans) { row($0) }
-                }
+                .designButtonStyle()
+                .controlSize(.large)
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                .listRowBackground(Color.clear)
             }
         }
         .listStyle(.insetGrouped)
+        .listSectionSpacing(.compact)
+        .designContentWidth()
     }
 
-    private func row(_ fixedCost: FixedCost) -> some View {
-        FixedCostRowView(fixedCost: fixedCost, transactions: transactions, currencyCode: currencyCode)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                fixedCostEditorRequest = FixedCostEditorRequest(fixedCost: fixedCost)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityHint(fixedCost.isInstallment ? String(localized: "Ratenzahlung bearbeiten") : String(localized: "Fixkosten bearbeiten"))
-            .contextMenu {
-                Button {
-                    historyFixedCost = fixedCost
-                } label: {
-                    Label("Verlauf anzeigen", systemImage: "clock.arrow.circlepath")
-                }
-                if !fixedCost.isInstallment {
-                    Button {
-                        savingsGoalFromFixedCost = fixedCost
-                        showingSavingsGoalEditor = true
-                    } label: {
-                        Label("Sparziel anlegen", systemImage: "banknote")
-                    }
-                }
-            }
-            .swipeActions {
-                Button(role: .destructive) { fixedCostToDelete = fixedCost } label: {
-                    Label("Löschen", systemImage: "trash")
-                }
-            }
-    }
-
-    private var summary: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Übersicht").font(.headline)
-            HStack {
-                summaryValue("Monatlich", monthlyAverage)
-                Spacer()
-                summaryValue("Jährlich", yearlyAverage)
-            }
+    private func summary(_ figures: FixedCostFigures) -> some View {
+        AdaptiveStack {
+            StatValue(
+                title: Text("Monatlich"),
+                value: Text(figures.monthly, format: .currency(code: currencyCode)),
+                color: DesignColor.fixedCost
+            )
+            .frame(maxWidth: .infinity, alignment: .leading)
+            StatValue(
+                title: Text("Nächste 12 Monate"),
+                value: Text(figures.yearly, format: .currency(code: currencyCode))
+            )
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 4)
     }
 
-    private func summaryValue(_ title: LocalizedStringKey, _ value: Decimal) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.subheadline).foregroundStyle(.secondary)
-            Text(value, format: .currency(code: currencyCode)).font(.title3.bold())
+    private func header(_ title: Text, trailing: Text? = nil) -> some View {
+        SectionTitle(title: title, trailing: trailing)
+            .foregroundStyle(.primary)
+            .textCase(nil)
+            .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 6, trailing: 0))
+    }
+
+    @ViewBuilder
+    private func rows(_ costs: [FixedCost], title: Text, figures: FixedCostFigures) -> some View {
+        if !costs.isEmpty {
+            Section {
+                ForEach(costs) { fixedCost in
+                    FixedCostRow(fixedCost: fixedCost, figures: figures, currencyCode: currencyCode)
+                        .contentShape(Rectangle())
+                        .onTapGesture { edit(fixedCost) }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityHint(fixedCost.isInstallment ? String(localized: "Ratenzahlung bearbeiten") : String(localized: "Fixkosten bearbeiten"))
+                        .modifier(actions(for: fixedCost))
+                }
+            } header: {
+                header(title)
+            }
         }
+    }
+
+    private func edit(_ fixedCost: FixedCost) {
+        fixedCostEditorRequest = FixedCostEditorRequest(fixedCost: fixedCost)
+    }
+
+    private func actions(for fixedCost: FixedCost) -> FixedCostActions {
+        FixedCostActions(
+            isInstallment: fixedCost.isInstallment,
+            history: { historyFixedCost = fixedCost },
+            savingsGoal: {
+                savingsGoalFromFixedCost = fixedCost
+                showingSavingsGoalEditor = true
+            },
+            delete: { fixedCostToDelete = fixedCost }
+        )
     }
 
     private var emptyState: some View {
@@ -291,80 +294,33 @@ struct FixedCostsView: View {
     }
 }
 
-private struct FixedCostRowView: View {
-    let fixedCost: FixedCost
-    let transactions: [Transaction]
-    let currencyCode: String
+/// Context menu and swipe of a fixed cost, the same for cards and rows.
+private struct FixedCostActions: ViewModifier {
+    let isInstallment: Bool
+    let history: () -> Void
+    let savingsGoal: () -> Void
+    let delete: () -> Void
 
-    private var plan: InstallmentSchedule? {
-        InstallmentSchedule(fixedCost, transactions: transactions)
-    }
-
-    var body: some View {
-        let plan = plan
-        return HStack(spacing: 12) {
-            Image(systemName: fixedCost.budget?.iconName ?? "calendar.badge.clock")
-                .font(.title3)
-                .foregroundStyle(
-                    fixedCost.budget.map {
-                        Color(hexString: $0.iconColorHex)
-                    } ?? .accentColor
-                )
-                .frame(width: 28)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(fixedCost.title).font(.headline)
-                if let plan {
-                    Text(InstallmentText.status(plan, currencyCode: currencyCode))
-                        .font(.subheadline)
-                        .foregroundStyle(plan.overpaid > 0 ? Color.red : Color.secondary)
-                    ProgressView(value: InstallmentText.progress(plan))
-                        .accessibilityLabel("Bezahlt")
-                } else {
-                    Text(fixedCost.frequency.title)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Text(fixedCost.schedule.title)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+    func body(content: Content) -> some View {
+        content
+            .contextMenu {
+                Button(action: history) {
+                    Label("Verlauf anzeigen", systemImage: "clock.arrow.circlepath")
+                }
+                if !isInstallment {
+                    Button(action: savingsGoal) {
+                        Label("Sparziel anlegen", systemImage: "banknote")
+                    }
                 }
             }
-
-            Spacer(minLength: 8)
-
-            VStack(alignment: .trailing, spacing: 3) {
-                // A paid off plan shows its total, the last rate its rest.
-                Text(
-                    plan.map { $0.upcoming.first?.amount ?? ($0.isPaidOff ? $0.total : fixedCost.amount) }
-                        ?? fixedCost.amount,
-                    format: .currency(code: currencyCode)
-                )
-                    .font(.headline)
-                if let nextDate = fixedCost.nextOpenDueDate(transactions: transactions) {
-                    let isOverdue = nextDate < Calendar.current.startOfDay(for: .now)
-                    let dateText = Self.dueDateText(nextDate)
-                    Text(isOverdue ? String(localized: "\(dateText) · überfällig") : dateText)
-                        .font(.caption)
-                        .foregroundStyle(isOverdue ? Color.red : Color.secondary)
+            .swipeActions {
+                Button(role: .destructive, action: delete) {
+                    Label("Löschen", systemImage: "trash")
                 }
+                // The app's accent would otherwise colour it too.
+                .tint(.red)
             }
-        }
-        .padding(.vertical, 4)
-        .opacity(fixedCost.isCurrentlyPaused() ? 0.6 : 1)
     }
-
-    /// Day and month; the year only when the date is not in the current year.
-    static func dueDateText(
-        _ date: Date,
-        now: Date = .now,
-        calendar: Calendar = .autoupdatingCurrent
-    ) -> String {
-        if calendar.isDate(date, equalTo: now, toGranularity: .year) {
-            return date.formatted(.dateTime.day().month())
-        }
-        return date.formatted(.dateTime.day().month().year())
-    }
-
 }
 
 private struct FixedCostHistoryView: View {
