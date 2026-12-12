@@ -6,9 +6,6 @@ struct BudgetDetailView: View {
     let budget: Budget
     @Environment(\.appCurrencyCode) private var currencyCode
 
-    @Environment(\.dismiss)
-    private var dismiss
-
     @Environment(\.modelContext)
     private var modelContext
 
@@ -45,37 +42,34 @@ struct BudgetDetailView: View {
     }
 
     var body: some View {
+        let transactions = budgetTransactions
+        let monthTransactions = transactions.filter { $0.date.isInSameMonth(as: selectedMonth) }
+
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 24) {
-                budgetSummaryCard
-                transactionsSection
+            VStack(alignment: .leading, spacing: 14) {
+                MonthStrip(
+                    selectedDate: $selectedMonth,
+                    accent: effectiveAccentColor,
+                    pickMonth: { showingMonthPicker = true }
+                )
+                summaryCard(monthTransactions)
+                historyCard(transactions)
+                transactionsSection(monthTransactions)
+                newTransactionButton
             }
-            .padding(.horizontal, 17)
-            .padding(.top, 14)
-            .padding(.bottom, 40)
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 20)
+            .designContentWidth()
         }
-        .scrollIndicators(.hidden)
-        .background(pageBackground)
-        .navigationTitle("")
+        .background(DesignColor.page.ignoresSafeArea())
+        .navigationTitle(budget.name)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                backButton
-            }
-
-            ToolbarItem(placement: .principal) {
-                toolbarMonthNavigation
-            }
-
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    showingNewTransaction = true
-                } label: {
-                    Image(systemName: "plus")
-                        .foregroundStyle(effectiveAccentColor)
+                Button("Budget bearbeiten", systemImage: "pencil") {
+                    showingBudgetEditor = true
                 }
-                .accessibilityLabel("Neue Buchung")
             }
         }
         .tint(effectiveAccentColor)
@@ -124,125 +118,57 @@ struct BudgetDetailView: View {
         .saveErrorAlert(message: $saveErrorMessage)
     }
 
-    // MARK: - Zurück
-
-    private var backButton: some View {
-        Button {
-            dismiss()
-        } label: {
-            Image(systemName: "chevron.left")
-                .font(
-                    .system(
-                        size: 17,
-                        weight: .semibold
-                    )
-                )
-                .foregroundStyle(effectiveAccentColor)
-                .frame(
-                    width: 44,
-                    height: 44
-                )
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Zurück")
-    }
-
-    // MARK: - Monatsnavigation
-
-    private var toolbarMonthNavigation: some View {
-        MonthNavigationControl(
-            title: monthTitle,
-            onPrevious: {
-                moveMonth(by: -1)
-            },
-            onSelectDate: {
-                showingMonthPicker = true
-            },
-            onNext: {
-                moveMonth(by: 1)
-            }
-        )
-        .tint(effectiveAccentColor)
-    }
-
     // MARK: - Budgetübersicht
 
-    private var budgetSummaryCard: some View {
-        BudgetSummaryView(
-            budget: budget,
-            budgetColor: budgetColor,
+    private func summaryCard(_ monthTransactions: [Transaction]) -> some View {
+        let figures = BudgetMonthFigures(budget: budget, transactions: monthTransactions)
+
+        return BudgetSummaryView(
+            limit: budget.limit,
             currencyCode: currencyCode,
             figures: figures,
-            remainingAmount: remainingAmount,
-            visualProgress: visualProgress,
-            onEdit: { showingBudgetEditor = true }
+            status: status(used: figures.occupied)
         )
+    }
+
+    private func historyCard(_ transactions: [Transaction]) -> some View {
+        BudgetHistoryCard(
+            history: BudgetMonthAmount.history(
+                budget: budget,
+                transactions: transactions,
+                endingAt: selectedMonth
+            ),
+            limit: budget.limit,
+            currencyCode: currencyCode,
+            status: status(used:),
+            accent: effectiveAccentColor
+        )
+    }
+
+    private func status(used: Decimal) -> MonthlyBudgetStatus {
+        MonthlyBudgetStatus.of(budget, spent: used, settings: userSettings.first)
     }
 
     // MARK: - Buchungen
 
-    private var transactionsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Buchungen")
-                    .font(.title3.bold())
-                    .foregroundStyle(.secondary)
-
-                Spacer()
-
-                Button {
-                    showingNewTransaction = true
-                } label: {
-                    Image(systemName: "plus")
-                        .font(
-                            .system(
-                                size: 15,
-                                weight: .semibold
-                            )
-                        )
-                        .foregroundStyle(
-                            effectiveAccentColor
-                        )
-                }
-                .accessibilityLabel(
-                    "Buchung hinzufügen"
-                )
-            }
-            .padding(.horizontal, 4)
+    private func transactionsSection(_ monthTransactions: [Transaction]) -> some View {
+        VStack(spacing: 8) {
+            SectionTitle(
+                title: Text("Buchungen"),
+                trailing: Text(monthTransactions.count, format: .number)
+            )
 
             if monthTransactions.isEmpty {
-                emptyTransactionsCard
+                DesignCard {
+                    Text("Keine Buchungen in diesem Monat")
+                        .foregroundStyle(.secondary)
+                }
             } else {
-                transactionCard
-            }
-        }
-    }
-
-    private var transactionCard: some View {
-        LazyVStack(spacing: 0) {
-            ForEach(
-                Array(
-                    monthTransactions.enumerated()
-                ),
-                id: \.element.persistentModelID
-            ) { index, transaction in
-                transactionButton(transaction)
-
-                if index < monthTransactions.count - 1 {
-                    Divider()
-                        .padding(.leading, 72)
-                        .padding(.trailing, 17)
+                RowCard(items: monthTransactions) { transaction in
+                    transactionButton(transaction)
                 }
             }
         }
-        .background(cardBackground)
-        .clipShape(
-            RoundedRectangle(
-                cornerRadius: 27,
-                style: .continuous
-            )
-        )
     }
 
     private func transactionButton(
@@ -251,11 +177,11 @@ struct BudgetDetailView: View {
         Button {
             editingTransaction = transaction
         } label: {
-                    BudgetTransactionRowView(
-                        transaction: transaction,
-                        budgetColor: budgetColor,
-                        currencyCode: currencyCode
-                    )
+            BudgetTransactionRowView(
+                transaction: transaction,
+                budget: budget,
+                currencyCode: currencyCode
+            )
         }
         .buttonStyle(.plain)
         .contextMenu {
@@ -281,25 +207,15 @@ struct BudgetDetailView: View {
         }
     }
 
-    private var emptyTransactionsCard: some View {
-        Text(
-            "Keine Buchungen in diesem Monat"
-        )
-        .font(.body)
-        .foregroundStyle(.secondary)
-        .frame(
-            maxWidth: .infinity,
-            alignment: .leading
-        )
-        .padding(.horizontal, 17)
-        .padding(.vertical, 20)
-        .background(cardBackground)
-        .clipShape(
-            RoundedRectangle(
-                cornerRadius: 27,
-                style: .continuous
-            )
-        )
+    private var newTransactionButton: some View {
+        Button {
+            showingNewTransaction = true
+        } label: {
+            Label("Neue Buchung", systemImage: "plus")
+                .frame(maxWidth: .infinity)
+        }
+        .designButtonStyle()
+        .controlSize(.large)
     }
 
     // MARK: - Filterung
@@ -310,78 +226,6 @@ struct BudgetDetailView: View {
                 .persistentModelID
                 == budget.persistentModelID
         }
-    }
-
-    private var monthTransactions: [Transaction] {
-        return budgetTransactions.filter { transaction in
-            transaction.date.isInSameMonth(as: selectedMonth)
-        }
-    }
-
-    // MARK: - Monatswerte
-
-    private var figures: BudgetMonthFigures {
-        BudgetMonthFigures(budget: budget, transactions: monthTransactions)
-    }
-
-    private var occupiedAmount: Decimal {
-        figures.occupied
-    }
-
-    private var remainingAmount: Decimal {
-        budget.limit - occupiedAmount
-    }
-
-    private var visualProgress: Double {
-        guard budget.limit > 0 else {
-            return 0
-        }
-
-        let occupiedNumber =
-            NSDecimalNumber(
-                decimal: occupiedAmount
-            )
-            .doubleValue
-
-        let limitNumber =
-            NSDecimalNumber(
-                decimal: budget.limit
-            )
-            .doubleValue
-
-        guard limitNumber > 0 else {
-            return 0
-        }
-
-        return min(
-            max(
-                occupiedNumber / limitNumber,
-                0
-            ),
-            1
-        )
-    }
-
-    // MARK: - Monatswechsel
-
-    private func moveMonth(
-        by value: Int
-    ) {
-        guard let newMonth =
-            Calendar.current.date(
-                byAdding: .month,
-                value: value,
-                to: selectedMonth
-            )
-        else {
-            return
-        }
-
-        selectedMonth =
-            Calendar.current.dateInterval(
-                of: .month,
-                for: newMonth
-            )?.start ?? newMonth
     }
 
     // MARK: - Bindings
@@ -443,34 +287,4 @@ struct BudgetDetailView: View {
             customHex: userSettings.first?.customAccentHex ?? ""
         )
     }
-
-    // MARK: - Darstellung
-
-    private var monthTitle: String {
-        selectedMonth.formatted(
-            .dateTime
-                .month(.wide)
-                .year()
-        )
-    }
-
-    private var budgetColor: Color {
-        Color(
-            hexString: budget.iconColorHex
-        )
-    }
-
-    private var cardBackground: Color {
-        Color(
-            uiColor:
-                .secondarySystemGroupedBackground
-        )
-    }
-
-    private var pageBackground: some View {
-        return Color(
-            uiColor: .systemGroupedBackground
-        ).ignoresSafeArea()
-    }
-
 }
