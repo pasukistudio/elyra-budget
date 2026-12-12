@@ -80,6 +80,7 @@ struct TransactionEditorView: View {
         transaction: Transaction? = nil,
         preselectedBudget: Budget? = nil,
         initialDate: Date = .now,
+        initialType: TransactionType = .expense,
         group: BudgetGroup? = nil
     ) {
         self.transaction = transaction
@@ -112,7 +113,7 @@ struct TransactionEditorView: View {
 
         _selectedType = State(
             initialValue:
-                transaction?.type ?? .expense
+                transaction?.type ?? initialType
         )
 
         _selectedBudget = State(

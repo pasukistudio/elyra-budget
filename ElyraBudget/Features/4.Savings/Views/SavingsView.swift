@@ -3,8 +3,6 @@ import SwiftUI
 import os
 
 struct SavingsView: View {
-    @Binding private var addRequested: Bool
-    @Binding private var reserveRequested: Bool
     @Binding private var managementRequested: Bool
     @Binding private var archiveRequested: Bool
     @Binding private var selectedDate: Date
@@ -44,15 +42,11 @@ struct SavingsView: View {
     @State private var saveErrorMessage: String?
 
     init(
-        addRequested: Binding<Bool> = .constant(false),
-        reserveRequested: Binding<Bool> = .constant(false),
         managementRequested: Binding<Bool> = .constant(false),
         archiveRequested: Binding<Bool> = .constant(false),
         selectedDate: Binding<Date> = .constant(.now),
         selectedGroup: Binding<BudgetGroup?> = .constant(nil)
     ) {
-        _addRequested = addRequested
-        _reserveRequested = reserveRequested
         _managementRequested = managementRequested
         _archiveRequested = archiveRequested
         _selectedDate = selectedDate
@@ -160,16 +154,6 @@ struct SavingsView: View {
         .saveErrorAlert(message: $saveErrorMessage)
         .task {
             migrateLegacyGoals()
-        }
-        .onChange(of: addRequested, initial: true) { _, requested in
-            guard requested else { return }
-            openEditor(for: .goal)
-            addRequested = false
-        }
-        .onChange(of: reserveRequested, initial: true) { _, requested in
-            guard requested else { return }
-            openEditor(for: .reserve)
-            reserveRequested = false
         }
         .onChange(of: managementRequested) { _, requested in
             guard requested else { return }

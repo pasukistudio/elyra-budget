@@ -42,15 +42,12 @@ final class ElyraBudgetScreenshotTests: XCTestCase {
         shot("2-transactions")
         open("Budgets")
         shot("3-budgets")
-        open("Sparen")
+        app.openPlan("Sparen")
         shot("4-savings")
-        open("Fixkosten")
+        app.openPlan("Fixkosten")
         shot("5-fixedcosts")
 
         open("Übersicht")
-        let menu = app.buttons["Schnellaktionen"].firstMatch
-        XCTAssertTrue(menu.waitForExistence(timeout: 5), "Schnellaktionen")
-        menu.tap()
         let statistics = app.buttons["Statistiken"]
         XCTAssertTrue(statistics.waitForExistence(timeout: 5), "Statistiken")
         statistics.tap()

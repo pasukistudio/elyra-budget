@@ -39,11 +39,10 @@ final class ElyraBudgetUITests: XCTestCase {
         XCTAssertTrue(budgetsTab.waitForExistence(timeout: 8))
         budgetsTab.tap()
 
-        let actions = app.buttons["Budgetaktionen"]
-        XCTAssertTrue(actions.waitForExistence(timeout: 5))
-        actions.tap()
+        XCTAssertTrue(app.captureTab.waitForExistence(timeout: 5))
+        app.captureTab.tap()
 
-        let newBudget = app.buttons["Neues Budget"]
+        let newBudget = app.captureTile("budget")
         XCTAssertTrue(newBudget.waitForExistence(timeout: 5))
         newBudget.tap()
         XCTAssertTrue(app.navigationBars["Neues Budget"].waitForExistence(timeout: 5))
@@ -63,8 +62,8 @@ final class ElyraBudgetUITests: XCTestCase {
         XCTAssertTrue(actions.waitForExistence(timeout: 5))
         actions.tap()
 
-        XCTAssertTrue(app.buttons["Neue Buchung"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["CSV exportieren"].exists)
+        XCTAssertTrue(app.buttons["CSV exportieren"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["CSV importieren"].exists)
     }
 
     @MainActor

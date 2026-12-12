@@ -51,7 +51,8 @@ extension TransactionsView {
         }
         .padding(.horizontal)
         .padding(.vertical, 10)
-        .background(.bar)
+        // A bar material would reach up over the month strip and the title.
+        .background(DesignColor.page, ignoresSafeAreaEdges: [])
     }
 
     var hasActiveFilters: Bool {

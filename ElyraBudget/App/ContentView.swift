@@ -69,9 +69,8 @@ struct ContentView: View {
     @State var showingTransactionEditor = false
     @State var showingTransactionSearch = false
     @State var requestedTransactionToolbarAction: TransactionToolbarAction?
-    @State var requestingFixedCostEditor = false
-    @State var requestingSavingsGoalEditor = false
-    @State var requestingSavingsReserveEditor = false
+    @State var showingCapture = false
+    @State var planSection: PlanSection = .savings
     @State var showingSavingsManagement = false
     @State var showingArchivedSavings = false
     @State var selectedBudgetGroup: BudgetGroup?

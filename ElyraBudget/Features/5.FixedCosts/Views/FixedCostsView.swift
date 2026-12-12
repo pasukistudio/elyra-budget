@@ -8,7 +8,6 @@ private struct FixedCostEditorRequest: Identifiable {
 }
 
 struct FixedCostsView: View {
-    @Binding private var addRequested: Bool
     @Binding private var selectedGroup: BudgetGroup?
 
     @Environment(\.modelContext) private var modelContext
@@ -43,10 +42,8 @@ struct FixedCostsView: View {
     @State private var saveErrorMessage: String?
 
     init(
-        addRequested: Binding<Bool> = .constant(false),
         selectedGroup: Binding<BudgetGroup?> = .constant(nil)
     ) {
-        _addRequested = addRequested
         _selectedGroup = selectedGroup
     }
 
@@ -96,15 +93,6 @@ struct FixedCostsView: View {
             }
         }
         .animation(.snappy(duration: 0.3), value: visibleFixedCosts.isEmpty)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    fixedCostEditorRequest = FixedCostEditorRequest(fixedCost: nil)
-                } label: {
-                    Label("Fixkosten hinzufügen", systemImage: "plus")
-                }
-            }
-        }
         .sheet(item: $fixedCostEditorRequest) { request in
             FixedCostEditorView(fixedCost: request.fixedCost, budgets: visibleBudgets, group: selectedGroup)
         }
@@ -131,11 +119,6 @@ struct FixedCostsView: View {
             Text(verbatim: DeletionMessage.fixedCost(title: fixedCost.title))
         }
         .saveErrorAlert(message: $saveErrorMessage)
-        .onChange(of: addRequested, initial: true) { _, requested in
-            guard requested else { return }
-            fixedCostEditorRequest = FixedCostEditorRequest(fixedCost: nil)
-            addRequested = false
-        }
     }
 
     private var content: some View {
