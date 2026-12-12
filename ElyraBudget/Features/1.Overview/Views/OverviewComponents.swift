@@ -1,100 +1,5 @@
+import Charts
 import SwiftUI
-
-struct OverviewCard<Content: View>: View {
-    let title: LocalizedStringKey
-    let systemImage: String
-    @ViewBuilder let content: () -> Content
-
-    init(
-        title: LocalizedStringKey,
-        systemImage: String,
-        @ViewBuilder content: @escaping () -> Content
-    ) {
-        self.title = title
-        self.systemImage = systemImage
-        self.content = content
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Label(title, systemImage: systemImage)
-                .font(.headline)
-
-            content()
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(cardBackground, in: RoundedRectangle(cornerRadius: overviewCardCornerRadius, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: overviewCardCornerRadius, style: .continuous)
-                .stroke(.primary.opacity(0.07), lineWidth: 1)
-        }
-    }
-
-    private var overviewCardCornerRadius: CGFloat {
-        return 18
-    }
-
-    private var cardBackground: Color {
-        Color(uiColor: .secondarySystemGroupedBackground)
-    }
-}
-
-struct ProgressRingView: View {
-    let progress: Double
-    let color: Color
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .stroke(color.opacity(0.16), lineWidth: 4)
-            Circle()
-                .trim(from: 0, to: min(max(progress, 0), 1))
-                .stroke(color, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            Text("\(Int(progress * 100))%")
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(color)
-        }
-        .frame(width: 42, height: 42)
-        .accessibilityLabel("Fortschritt")
-        .accessibilityValue("\(Int(progress * 100)) Prozent")
-    }
-}
-
-struct DashboardMetric: View {
-    let title: LocalizedStringKey
-    let value: Decimal
-    let currencyCode: String?
-    let suffix: String?
-
-    init(
-        title: LocalizedStringKey,
-        value: Decimal,
-        currencyCode: String? = nil,
-        suffix: String? = nil
-    ) {
-        self.title = title
-        self.value = value
-        self.currencyCode = currencyCode
-        self.suffix = suffix
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            if let currencyCode {
-                Text(value, format: .currency(code: currencyCode))
-                    .font(.caption.weight(.semibold))
-            } else {
-                Text("\(NSDecimalNumber(decimal: value).doubleValue, specifier: "%.0f")\(suffix ?? "")")
-                    .font(.caption.weight(.semibold))
-            }
-        }
-    }
-}
 
 struct OverviewBudgetSpending: Identifiable {
     let id = UUID()
@@ -121,49 +26,92 @@ struct OverviewEmptyRow: View {
     }
 }
 
-struct OverviewBudgetRow: View {
-    let budget: Budget
-    let transactions: [Transaction]
-    let month: Date
+/// Ring of the budgets with their amounts below or beside it.
+struct SpendingDonut: View {
+    let slices: [OverviewBudgetSpending]
     let currencyCode: String
+    /// Adds the share of the total behind each amount.
+    var showsShare = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var spent: Decimal {
-        transactions
-            .filter { $0.budget === budget && $0.date.isInSameMonth(as: month) }
-            .reduce(.zero) { $0 + budget.budgetImpact(for: $1) }
-    }
-    private var remaining: Decimal? { budget.limit > 0 ? budget.limit - spent : nil }
-    private var progress: Double {
-        spent.progress(of: budget.limit)
+    private var total: Decimal {
+        slices.reduce(.zero) { $0 + $1.amount }
     }
 
     var body: some View {
-        let remainingAmount = remaining ?? 0
-        let isWithinLimit = remainingAmount >= 0
-        let accentColor = Color(hexString: budget.iconColorHex)
+        let stacked = showsShare || typeSize.isAccessibilitySize
+        let layout = stacked
+            ? AnyLayout(VStackLayout(spacing: 16))
+            : AnyLayout(HStackLayout(spacing: 18))
 
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 10) {
-                BudgetIconView(budget: budget)
-                Text(budget.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                Spacer()
-                Text(spent, format: .currency(code: currencyCode))
-                    .font(.subheadline.weight(.semibold))
+        layout {
+            Chart(slices) { slice in
+                SectorMark(
+                    angle: .value("Ausgaben", slice.amount.asDouble),
+                    innerRadius: .ratio(0.6),
+                    angularInset: 2
+                )
+                .cornerRadius(4)
+                .foregroundStyle(slice.color)
             }
+            .chartLegend(.hidden)
+            .frame(width: stacked ? 170 : 116, height: stacked ? 170 : 116)
+            // The list says the same in words.
+            .accessibilityHidden(true)
 
-            if budget.limit > 0 {
-                ProgressView(value: progress)
-                    .tint(isWithinLimit ? accentColor : .red)
-                Text(isWithinLimit
-                     ? "Verfügbar \(remainingAmount, format: .currency(code: currencyCode))"
-                     : "Über Limit \(abs(remainingAmount), format: .currency(code: currencyCode))")
-                    .font(.caption)
-                    .foregroundStyle(isWithinLimit ? Color.secondary : Color.red)
-            } else {
-                Text("Kein Limit")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(slices) { slice in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Circle()
+                            .fill(slice.color)
+                            .frame(width: 8, height: 8)
+                        AdaptiveStack(spacing: 2) {
+                            Text(slice.name)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text(verbatim: value(slice))
+                                .fontWeight(.semibold)
+                                .monospacedDigit()
+                        }
+                    }
+                    .font(.subheadline)
+                    .accessibilityElement(children: .combine)
+                }
             }
         }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func value(_ slice: OverviewBudgetSpending) -> String {
+        let amount = slice.amount.formatted(.currency(code: currencyCode))
+        guard showsShare, total > 0 else { return amount }
+        let share = (slice.amount / total).asDouble
+        return "\(amount) · \(share.formatted(.percent.precision(.fractionLength(0))))"
+    }
+}
+
+/// Spending of the last months as small bars, the chosen month in full colour.
+struct SpendingHistoryChart: View {
+    let months: [AnalyticsMonth]
+    let selected: Date
+    let accent: Color
+
+    var body: some View {
+        Chart(months) { month in
+            BarMark(
+                x: .value("Monat", month.month, unit: .month),
+                y: .value("Ausgaben", month.spent.asDouble),
+                width: .ratio(0.5)
+            )
+            .cornerRadius(5)
+            .foregroundStyle(month.month.isInSameMonth(as: selected) ? accent : accent.opacity(0.35))
+        }
+        .chartYAxis(.hidden)
+        .chartXAxis {
+            AxisMarks(values: .stride(by: .month)) { _ in
+                AxisValueLabel(format: .dateTime.month(.abbreviated), centered: true)
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .accessibilityLabel("Ausgaben der letzten vier Monate")
     }
 }
