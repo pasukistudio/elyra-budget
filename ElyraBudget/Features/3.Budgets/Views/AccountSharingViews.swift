@@ -84,11 +84,7 @@ struct AccountSharingView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") { dismiss() }
-                }
-            }
+            .sheetToolbar(cancelTitle: "Fertig")
             .alert(
                 "Aus dem Bereich entfernen?",
                 isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),

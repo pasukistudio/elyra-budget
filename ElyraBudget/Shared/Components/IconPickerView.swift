@@ -70,15 +70,7 @@ struct IconPickerView: View {
                 text: $searchText,
                 prompt: "Icons durchsuchen"
             )
-            .toolbar {
-                ToolbarItem(
-                    placement: .confirmationAction
-                ) {
-                    Button("Fertig") {
-                        dismiss()
-                    }
-                }
-            }
+            .sheetToolbar(cancelTitle: "Fertig")
         }
     }
 

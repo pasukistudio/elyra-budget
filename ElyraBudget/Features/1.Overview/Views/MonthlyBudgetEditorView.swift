@@ -96,15 +96,11 @@ struct MonthlyBudgetEditorView: View {
 #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
 #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Später") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Speichern") { save() }
-                        .disabled(editableGroups.isEmpty)
-                }
-            }
+            .sheetToolbar(
+                canConfirm: !editableGroups.isEmpty,
+                cancelTitle: "Später",
+                onConfirm: save
+            )
             .task {
                 loadDraftAmounts()
             }

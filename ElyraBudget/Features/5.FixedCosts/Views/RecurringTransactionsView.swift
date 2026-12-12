@@ -67,11 +67,7 @@ struct RecurringTransactionsView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Schließen") { dismiss() }
-                }
-            }
+            .sheetToolbar(cancelTitle: "Fertig")
             .saveErrorAlert(message: $saveErrorMessage)
             .sheet(isPresented: $showingUpgrade) {
                 ProUpgradeView(feature: String(localized: "Wiederkehrende Buchungen"))

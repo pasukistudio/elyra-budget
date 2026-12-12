@@ -31,12 +31,6 @@ extension TransactionsView {
             export(format: .pdf)
         case .importCSV:
             beginImport()
-        case .recurringTransactions:
-            if proAccess.hasPro {
-                showingRecurringTransactions = true
-            } else {
-                showingProUpgrade = true
-            }
         }
     }
 

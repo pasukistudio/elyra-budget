@@ -47,15 +47,7 @@ struct BudgetManagementView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
 
-            .toolbar {
-                ToolbarItem(
-                    placement: .confirmationAction
-                ) {
-                    Button("Fertig") {
-                        dismiss()
-                    }
-                }
-            }
+            .sheetToolbar(cancelTitle: "Fertig")
             .sheet(item: $editingBudget) { budget in
                 BudgetEditorView(
                     budget: budget

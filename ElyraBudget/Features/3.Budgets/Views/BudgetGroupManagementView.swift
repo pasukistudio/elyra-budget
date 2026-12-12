@@ -129,17 +129,19 @@ struct BudgetGroupManagementView: View {
                     }
                 }
                 #endif
-                ToolbarItem(placement: .confirmationAction) {
-                    // While sorting, it ends the sorting first.
-                    Button("Fertig") {
-                        if isReordering {
-                            withAnimation { isReordering = false }
-                        } else {
-                            dismiss()
-                        }
+            }
+            // While sorting, the checkmark ends the sorting first.
+            .sheetToolbar(
+                confirmTitle: "Fertig",
+                showsCancel: false,
+                onConfirm: {
+                    if isReordering {
+                        withAnimation { isReordering = false }
+                    } else {
+                        dismiss()
                     }
                 }
-            }
+            )
             .sheet(item: $editingGroup) { group in
                 BudgetGroupEditorView(group: group)
             }

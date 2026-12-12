@@ -8,6 +8,9 @@ struct CurrencyAmountTextField: UIViewRepresentable {
     let decimalSeparator: String
     /// Opens the number pad right away, for a new entry.
     var focusOnAppear = false
+    /// Set on the field itself: a SwiftUI label would stretch its
+    /// accessibility frame over the whole row.
+    var accessibilityText: String?
 
     func makeCoordinator() -> Coordinator {
         Coordinator(text: $text, decimalSeparator: decimalSeparator)
@@ -17,6 +20,7 @@ struct CurrencyAmountTextField: UIViewRepresentable {
         let field = UITextField()
         field.delegate = context.coordinator
         field.keyboardType = .decimalPad
+        field.accessibilityLabel = accessibilityText
         field.textAlignment = .center
         field.borderStyle = .none
         field.backgroundColor = .clear

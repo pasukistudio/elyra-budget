@@ -23,7 +23,7 @@ extension ContentView {
         }
         .sheet(isPresented: $showingSettings) {
             NavigationStack {
-                SettingsView()
+                SettingsView(selectedGroup: $selectedBudgetGroup)
                     .sheetToolbar()
             }
             // An open sheet keeps the last fixed appearance when the choice
@@ -214,12 +214,6 @@ extension ContentView {
                 requestedTransactionToolbarAction = .exportPDF
             } label: {
                 Label("PDF exportieren", systemImage: "doc.richtext")
-            }
-            Divider()
-            Button {
-                requestedTransactionToolbarAction = .recurringTransactions
-            } label: {
-                Label("Wiederkehrende Buchungen", systemImage: "arrow.triangle.2.circlepath")
             }
         } label: {
             Image(systemName: "ellipsis")

@@ -1,5 +1,7 @@
+import PhotosUI
 import SwiftData
 import SwiftUI
+import UIKit
 
 /// Everything new starts here. A tile swaps the sheet's content for the
 /// editor, which closes the whole sheet when it is done.
@@ -18,6 +20,15 @@ struct CaptureSheet: View {
     private var budgets: [Budget]
 
     @State private var choice: CaptureChoice?
+    /// Set by a quick amount.
+    @State private var quickAmount: Decimal?
+    /// Set by a scanned receipt.
+    @State private var receiptJPEG: Data?
+    @State private var showingCamera = false
+    @State private var showingLibrary = false
+    @State private var pickedPhoto: PhotosPickerItem?
+    @State private var showingProUpgrade = false
+    @Environment(ProAccessManager.self) private var proAccess
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
 
@@ -31,6 +42,22 @@ struct CaptureSheet: View {
             editor(for: choice)
         } else {
             tiles
+        }
+    }
+
+    private func openScanned() {
+        if receiptJPEG != nil { choice = .expense }
+    }
+
+    private func scan() {
+        guard proAccess.hasPro else {
+            showingProUpgrade = true
+            return
+        }
+        if ReceiptCameraView.isAvailable {
+            showingCamera = true
+        } else {
+            showingLibrary = true
         }
     }
 
@@ -52,6 +79,8 @@ struct CaptureSheet: View {
                     ) {
                         ForEach(CaptureChoice.allCases) { tile($0) }
                     }
+                    quickAmounts
+                    scanCard
                 }
                 .padding()
                 .designContentWidth()
@@ -60,6 +89,26 @@ struct CaptureSheet: View {
             .navigationTitle("Erfassen")
             .navigationBarTitleDisplayMode(.inline)
             .sheetToolbar()
+        }
+        .fullScreenCover(isPresented: $showingCamera, onDismiss: openScanned) {
+            ReceiptCameraView { image in
+                receiptJPEG = image.jpegData(compressionQuality: 0.9)
+            }
+            .ignoresSafeArea()
+        }
+        .photosPicker(isPresented: $showingLibrary, selection: $pickedPhoto, matching: .images)
+        .onChange(of: pickedPhoto) { _, item in
+            guard let item else { return }
+            pickedPhoto = nil
+            Task {
+                let data = try? await item.loadTransferable(type: Data.self)
+                // The library may hand out HEIC or PNG.
+                receiptJPEG = data.flatMap(UIImage.init(data:))?.jpegData(compressionQuality: 0.9)
+                openScanned()
+            }
+        }
+        .sheet(isPresented: $showingProUpgrade) {
+            ProUpgradeView(feature: String(localized: "Belege an Buchungen"))
         }
     }
 
@@ -84,11 +133,72 @@ struct CaptureSheet: View {
         .accessibilityIdentifier("capture-\(choice.rawValue)")
     }
 
+    private var quickAmounts: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionTitle(title: Text("Schnell erfassen"))
+            LazyVGrid(
+                columns: Array(
+                    repeating: GridItem(.flexible(), spacing: 8),
+                    count: typeSize.isAccessibilitySize ? 2 : 4
+                ),
+                spacing: 8
+            ) {
+                ForEach(CaptureQuickAmount.values, id: \.self) { value in
+                    Button {
+                        quickAmount = Decimal(value)
+                        choice = .expense
+                    } label: {
+                        Text(CaptureQuickAmount.title(value, currencyCode: currencyCode))
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .padding(.horizontal, 6)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(DesignColor.card, in: Capsule())
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Ausgabe über \(CaptureQuickAmount.title(value, currencyCode: currencyCode))"))
+                    .accessibilityIdentifier("capture-amount-\(value)")
+                }
+            }
+        }
+    }
+
+    private var scanCard: some View {
+        Button(action: scan) {
+            DesignCard(padding: 14) {
+                HStack(spacing: 12) {
+                    IconTile(symbol: "doc.viewfinder", color: .gray, size: 38)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Beleg scannen").font(.headline)
+                        Text("Foto an eine Buchung hängen")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    if !proAccess.hasPro {
+                        StatusBadge(text: Text(verbatim: "PRO"), color: accent)
+                    }
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("capture-scan")
+    }
+
     @ViewBuilder
     private func editor(for choice: CaptureChoice) -> some View {
         switch choice {
         case .expense, .income:
-            TransactionEditorView(initialType: choice == .income ? .income : .expense, group: group)
+            TransactionEditorView(
+                initialType: choice == .income ? .income : .expense,
+                initialAmount: quickAmount,
+                initialReceiptJPEG: receiptJPEG,
+                group: group
+            )
         case .budget:
             BudgetEditorView(group: group)
         case .fixedCost:
@@ -98,6 +208,15 @@ struct CaptureSheet: View {
         case .reserve:
             FreeReserveEditorView(reserve: nil, budgets: areaBudgets, group: group)
         }
+    }
+}
+
+/// Amounts offered for a quick expense, in the area's currency.
+enum CaptureQuickAmount {
+    static let values: [Int] = [5, 10, 20, 50]
+
+    static func title(_ value: Int, currencyCode: String, locale: Locale = .autoupdatingCurrent) -> String {
+        Decimal(value).formatted(.currency(code: currencyCode).precision(.fractionLength(0)).locale(locale))
     }
 }
 

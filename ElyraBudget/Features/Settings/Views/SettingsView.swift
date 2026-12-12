@@ -6,6 +6,10 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
     @Environment(ProAccessManager.self) private var proAccess
     @Environment(\.modelContext) private var modelContext
+    /// The area chosen in the app, which managing areas may change.
+    @Binding private var selectedGroup: BudgetGroup?
+
+    @State private var page: SettingsPage?
 
     @State private var showingWhatsNew = false
     @State private var draftName = ""
@@ -24,18 +28,30 @@ struct SettingsView: View {
     )
     private var profiles: [UserSettings]
 
+    @Query(filter: #Predicate<SavingsGoal> { $0.isArchived })
+    private var archivedGoals: [SavingsGoal]
+
+    @Query(
+        filter: #Predicate<BudgetGroup> { !$0.isArchived },
+        sort: [SortDescriptor<BudgetGroup>(\.sortOrder), SortDescriptor<BudgetGroup>(\.createdAt)]
+    )
+    private var areas: [BudgetGroup]
+
+    init(selectedGroup: Binding<BudgetGroup?> = .constant(nil)) {
+        _selectedGroup = selectedGroup
+    }
+
     var body: some View {
         Form {
             profileSection
-                AccountSettingsSection()
-            appearanceSection
+            AccountSettingsSection()
+            areaSection
             currencySection
-            notificationsSection
+            appearanceSection
             accentColorSection
-            proSection
-            supportSection
-            dataTransferSection
-            legalSection
+            notificationsSection
+            dataSection
+            helpSection
             aboutSection
 
             #if DEBUG
@@ -43,6 +59,9 @@ struct SettingsView: View {
             #endif
         }
         .navigationTitle("Einstellungen")
+        .sheet(item: $page, onDismiss: leaveArchivedArea) { page in
+            sheet(for: page)
+        }
 
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -97,33 +116,117 @@ struct SettingsView: View {
             }
     }
 
-    // MARK: - Hilfe
+    // MARK: - Bereiche und Pro
 
-    private var supportSection: some View {
-        Section("Hilfe & Support") {
-            Link(destination: URL(string: "mailto:support@pasukistudio.de?subject=Elyra%20Budget%20Support")!) {
-                Label("Support per E-Mail", systemImage: "envelope.fill")
+    private var areaSection: some View {
+        Section {
+            pageButton(.areas, "Bereiche verwalten", "square.stack.fill", .indigo)
+            NavigationLink {
+                SharedAreasView()
+            } label: {
+                SettingsRowLabel(title: "Geteilte Bereiche", symbol: "person.2.fill", color: .teal)
             }
+            proRow
         }
     }
 
-    private var dataTransferSection: some View {
-        Section("Daten übertragen") {
-            Button {
-                prepareBackupExport()
-            } label: {
-                Label("Backup exportieren", systemImage: "square.and.arrow.up")
-            }
+    // MARK: - Daten
 
-            Button {
+    private var dataSection: some View {
+        Section("Daten") {
+            actionButton("Backup exportieren", "square.and.arrow.up", .blue) {
+                prepareBackupExport()
+            }
+            actionButton("Backup importieren", "square.and.arrow.down", .blue) {
                 showingBackupImporter = true
-            } label: {
-                Label("Backup importieren", systemImage: "square.and.arrow.down")
+            }
+            pageButton(.archivedBudgets, "Archivierte Budgets", "archivebox.fill", .brown)
+            pageButton(.archivedSavings, "Archivierte Sparziele", "archivebox.fill", DesignColor.saving)
+            actionButton("Wiederkehrende Buchungen", "arrow.triangle.2.circlepath", DesignColor.fixedCost) {
+                if proAccess.hasPro {
+                    page = .recurringTransactions
+                } else {
+                    showProUpgrade(String(localized: "Wiederkehrende Buchungen"))
+                }
             }
 
             Text("Übertrage deine Daten lokal zwischen App-Versionen. Belege werden mitgesichert.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    private func pageButton(
+        _ target: SettingsPage,
+        _ title: LocalizedStringKey,
+        _ symbol: String,
+        _ color: Color
+    ) -> some View {
+        actionButton(title, symbol, color) { page = target }
+    }
+
+    private func actionButton(
+        _ title: LocalizedStringKey,
+        _ symbol: String,
+        _ color: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            SettingsRowLabel(title: title, symbol: symbol, color: color)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func sheet(for page: SettingsPage) -> some View {
+        switch page {
+        case .areas:
+            BudgetGroupManagementView(selectedGroup: $selectedGroup)
+        case .archivedBudgets:
+            ArchivedBudgetsView()
+        case .archivedSavings:
+            ArchivedSavingsView(goals: visibleArchivedGoals)
+        case .recurringTransactions:
+            RecurringTransactionsView(selectedGroup: selectedGroup)
+        }
+    }
+
+    private var visibleArchivedGoals: [SavingsGoal] {
+        guard let selectedGroup else { return archivedGoals }
+        return archivedGoals.filter { $0.group === selectedGroup }
+    }
+
+    /// The chosen area may have been archived on the management page.
+    private func leaveArchivedArea() {
+        if selectedGroup?.isArchived == true {
+            selectedGroup = areas.first { !$0.isArchived }
+        }
+    }
+
+    // MARK: - Hilfe und Rechtliches
+
+    private var helpSection: some View {
+        Section("Hilfe und Rechtliches") {
+            Link(destination: URL(string: "mailto:support@pasukistudio.de?subject=Elyra%20Budget%20Support")!) {
+                SettingsRowLabel(title: "Support per E-Mail", symbol: "envelope.fill", color: .blue)
+            }
+
+            actionButton("Was ist neu", "sparkles", .orange) {
+                showingWhatsNew = true
+            }
+            .sheet(isPresented: $showingWhatsNew) {
+                WhatsNewView()
+            }
+
+            Link(destination: URL(string: "https://pasukistudio.de/datenschutz/")!) {
+                SettingsRowLabel(title: "Datenschutz", symbol: "hand.raised.fill", color: .gray)
+            }
+
+            Link(destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!) {
+                SettingsRowLabel(title: "Nutzungsbedingungen (EULA)", symbol: "doc.text.fill", color: .gray)
+            }
         }
     }
 
@@ -134,33 +237,12 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Button {
-                showingWhatsNew = true
-            } label: {
-                Label("Was ist neu", systemImage: "sparkles")
-            }
-            .sheet(isPresented: $showingWhatsNew) {
-                WhatsNewView()
-            }
-
             Link(destination: URL(string: "https://github.com/pasukistudio/elyra-budget")!) {
-                Label("Projekt auf GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
+                SettingsRowLabel(title: "Projekt auf GitHub", symbol: "chevron.left.forwardslash.chevron.right", color: .gray)
             }
 
             Link(destination: URL(string: "https://github.com/pasukistudio/elyra-budget/issues")!) {
-                Label("Fehler auf GitHub melden", systemImage: "ladybug")
-            }
-        }
-    }
-
-    private var legalSection: some View {
-        Section("Rechtliches") {
-            Link(destination: URL(string: "https://pasukistudio.de/datenschutz/")!) {
-                Label("Datenschutz", systemImage: "hand.raised.fill")
-            }
-
-            Link(destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!) {
-                Label("Nutzungsbedingungen (EULA)", systemImage: "doc.text.fill")
+                SettingsRowLabel(title: "Fehler auf GitHub melden", symbol: "ladybug.fill", color: .red)
             }
         }
     }
@@ -180,12 +262,11 @@ struct SettingsView: View {
                     requestPermission: requestNotificationPermissionIfNeeded(for:)
                 )
             } label: {
-                HStack(spacing: 12) {
-                    Label("Benachrichtigungen", systemImage: "bell.badge.fill")
-                    Spacer()
+                LabeledContent {
                     Text(notificationSummary)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                } label: {
+                    SettingsRowLabel(title: "Benachrichtigungen", symbol: "bell.badge.fill", color: .red)
                 }
             }
         }
@@ -254,19 +335,22 @@ struct SettingsView: View {
     private var profileSection: some View {
         Section("Profil") {
             if profiles.first != nil {
-                TextField(
-                    "Dein Name",
-                    text: $draftName
-                )
-                .textContentType(.name)
+                HStack(spacing: 12) {
+                    IconTile(symbol: "person.fill", color: .accentColor, size: 30)
+                    TextField(
+                        "Dein Name",
+                        text: $draftName
+                    )
+                    .textContentType(.name)
 
-                #if os(iOS)
-                    .submitLabel(.done)
-                #endif
+                    #if os(iOS)
+                        .submitLabel(.done)
+                    #endif
 
-                    .onSubmit {
-                        saveName()
-                    }
+                        .onSubmit {
+                            saveName()
+                        }
+                }
             } else {
                 ProgressView()
             }
@@ -350,39 +434,45 @@ struct SettingsView: View {
 
     // MARK: - Pro
 
-    private var proSection: some View {
-        Section("Elyra Budget Pro") {
-            Button {
-                proUpgradeFeature = String(localized: "Mehr Funktionen")
-                showingProUpgrade = true
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: proAccess.hasPro ? "checkmark.seal.fill" : "sparkles")
-                        .foregroundStyle(proAccess.hasPro ? .green : .accentColor)
+    private func showProUpgrade(_ feature: String) {
+        proUpgradeFeature = feature
+        showingProUpgrade = true
+    }
 
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(proAccess.hasPro ? String(localized: "Pro ist freigeschaltet") : String(localized: "Pro entdecken"))
-                            .foregroundStyle(.primary)
-                        Text(
-                            proAccess.hasPro
-                                ? String(localized: "Alle verfügbaren Pro-Funktionen sind aktiv.")
-                                : String(localized: "Mehr Kontrolle, tiefere Einblicke und eigene Gestaltung.")
-                        )
-                        .font(.footnote)
+    private var proRow: some View {
+        Button {
+            showProUpgrade(String(localized: "Mehr Funktionen"))
+        } label: {
+            HStack(spacing: 12) {
+                IconTile(
+                    symbol: proAccess.hasPro ? "checkmark.seal.fill" : "sparkles",
+                    color: proAccess.hasPro ? .green : .accentColor,
+                    size: 30
+                )
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(proAccess.hasPro ? String(localized: "Pro ist freigeschaltet") : String(localized: "Pro entdecken"))
+                        .foregroundStyle(.primary)
+                    Text(
+                        proAccess.hasPro
+                            ? String(localized: "Alle verfügbaren Pro-Funktionen sind aktiv.")
+                            : String(localized: "Mehr Kontrolle, tiefere Einblicke und eigene Gestaltung.")
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                }
+
+                Spacer()
+
+                if !proAccess.hasPro {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
-                    }
-
-                    Spacer()
-
-                    if !proAccess.hasPro {
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                    }
                 }
             }
-            .buttonStyle(.plain)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Entwicklung
@@ -547,6 +637,32 @@ struct SettingsView: View {
         for: [UserSettings.self, SharedBudgetAreaTombstoneRecord.self],
         inMemory: true
     )
+}
+
+private enum SettingsPage: String, Identifiable {
+    case areas
+    case archivedBudgets
+    case archivedSavings
+    case recurringTransactions
+
+    var id: Self { self }
+}
+
+/// A settings row with a spot of colour in front.
+struct SettingsRowLabel: View {
+    let title: LocalizedStringKey
+    let symbol: String
+    let color: Color
+
+    var body: some View {
+        Label {
+            // Not `.primary`: inside a link that would be the tint.
+            Text(title)
+                .foregroundStyle(Color.primary)
+        } icon: {
+            IconTile(symbol: symbol, color: color, size: 30)
+        }
+    }
 }
 
 /// What the person is told before a backup replaces the local data.

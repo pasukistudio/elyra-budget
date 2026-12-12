@@ -206,15 +206,10 @@ struct BudgetGroupEditorView: View {
             } message: {
                 Text("Ab jetzt werden neue Ausgaben, die du selbst einträgst, in diesem Bereich auf ganze Beträge aufgerundet. Die jeweilige Differenz wird automatisch in einer freien Rücklage gesammelt. Fixkosten, Sparen, Import und bestehende Buchungen bleiben unverändert.")
             }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Speichern") { save() }
-                        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isNameTaken)
-                }
-            }
+            .sheetToolbar(
+                canConfirm: !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isNameTaken,
+                onConfirm: save
+            )
             .saveErrorAlert(message: $saveErrorMessage)
         }
     }

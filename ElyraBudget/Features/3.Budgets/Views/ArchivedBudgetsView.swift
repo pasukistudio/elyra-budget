@@ -40,15 +40,7 @@ struct ArchivedBudgetsView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
 
-            .toolbar {
-                ToolbarItem(
-                    placement: .confirmationAction
-                ) {
-                    Button("Fertig") {
-                        dismiss()
-                    }
-                }
-            }
+            .sheetToolbar(cancelTitle: "Fertig")
             .alert(
                 "Budget endgültig löschen?",
                 isPresented: deleteConfirmationIsPresented,

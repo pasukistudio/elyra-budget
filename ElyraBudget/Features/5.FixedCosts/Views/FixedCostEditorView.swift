@@ -121,9 +121,7 @@ struct FixedCostEditorView: View {
                                     .padding(.top, 12)
                             }
 
-                            FixedCostEditorAmountSection(
-                                amount: $amount
-                            )
+                            AmountEditorField(amount: $amount)
                         }
                         .background(cardBackground)
                         .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
@@ -279,18 +277,7 @@ struct FixedCostEditorView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Speichern") { save() }
-                        .disabled(
-                            title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || amount == nil
-                                || (isInstallment && !enteredForm.isComplete)
-                        )
-                }
-            }
+            .sheetToolbar(canConfirm: canSave, onConfirm: save)
             .saveErrorAlert(message: $saveErrorMessage)
             .sheet(isPresented: $showingSavingsGoalEditor) {
                 SavingsGoalEditorView(
@@ -302,6 +289,11 @@ struct FixedCostEditorView: View {
                 )
             }
         }
+    }
+
+    private var canSave: Bool {
+        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && amount != nil
+            && (!isInstallment || enteredForm.isComplete)
     }
 
     private var enteredForm: InstallmentForm {

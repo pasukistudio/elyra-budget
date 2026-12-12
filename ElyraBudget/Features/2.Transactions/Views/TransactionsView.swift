@@ -43,7 +43,6 @@ struct TransactionsView: View {
     @State var importSkippedCount = 0
     @State var showingImportPreview = false
     @State var importErrorMessage: String?
-    @State var showingRecurringTransactions = false
     @State var dayFilterEnabled = false
     @State var selectedDay = Date()
     @State var showingDayFilter = false
@@ -233,9 +232,6 @@ struct TransactionsView: View {
                 onImport: importRowsIntoStore(excluding:),
                 onCancel: { showingImportPreview = false }
             )
-        }
-        .sheet(isPresented: $showingRecurringTransactions) {
-            RecurringTransactionsView(selectedGroup: selectedGroup)
         }
         .alert("CSV-Import nicht möglich", isPresented: Binding(
             get: { importErrorMessage != nil },

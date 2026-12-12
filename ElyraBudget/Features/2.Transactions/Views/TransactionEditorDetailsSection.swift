@@ -7,6 +7,7 @@ struct TransactionEditorDetailsSection: View {
     @Binding var showingBudgetMenu: Bool
     let footerText: String
     let cardBackground: Color
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -19,9 +20,9 @@ struct TransactionEditorDetailsSection: View {
 
                 Divider().padding(.horizontal, 17)
 
-                HStack(spacing: 12) {
+                AdaptiveStack {
                     Text("Budget")
-                    Spacer(minLength: 8)
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
 
                     Button {
                         closeKeyboard()
@@ -37,17 +38,19 @@ struct TransactionEditorDetailsSection: View {
                     .buttonStyle(.plain)
                 }
                 .padding(.horizontal, 17)
+                .padding(.vertical, typeSize.isAccessibilitySize ? 10 : 0)
                 .frame(minHeight: 56)
 
                 Divider().padding(.horizontal, 17)
 
-                HStack(spacing: 12) {
+                AdaptiveStack {
                     Text("Datum")
-                    Spacer()
+                    if !typeSize.isAccessibilitySize { Spacer() }
                     DatePicker("", selection: $date, displayedComponents: .date)
                         .labelsHidden()
                 }
                 .padding(.horizontal, 17)
+                .padding(.vertical, typeSize.isAccessibilitySize ? 10 : 0)
                 .frame(minHeight: 56)
             }
             .background(cardBackground)

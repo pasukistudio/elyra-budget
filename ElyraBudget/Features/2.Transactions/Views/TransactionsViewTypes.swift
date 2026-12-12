@@ -4,7 +4,6 @@ enum TransactionToolbarAction: Equatable {
     case exportCSV
     case exportPDF
     case importCSV
-    case recurringTransactions
 }
 
 enum TransactionBudgetFilter: Hashable {

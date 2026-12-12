@@ -2827,6 +2827,22 @@
         }
       }
     },
+    "Archivierte Sparziele" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivierte Sparziele"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archived Savings Goals"
+          }
+        }
+      }
+    },
     "Archivierte Sparziele und Rücklagen erscheinen hier und lassen sich wiederherstellen." : {
       "localizations" : {
         "de" : {
