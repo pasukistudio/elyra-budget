@@ -1,66 +1,48 @@
-//
-//  SidebarSection.swift
-//  ElyraBudget
-//
-//  Created by Pascal Smigielski on 04.08.26.
-//
-
 import SwiftUI
 
-enum AppSection: String, CaseIterable, Identifiable {
-    // MARK: - Bereiche
-
+/// The tabs of the app. `capture` is the plus next to the bar: it never
+/// becomes the selection, it opens the capture sheet.
+enum AppSection: String, Identifiable {
     case overview
     case transactions
     case budgets
-    case savings
-    case fixcosts
+    case plan
+    case capture
 
-    // MARK: - Identifiable
-
-    var id: Self {
-        self
-    }
-
-    // MARK: - Anzeigename
+    var id: Self { self }
 
     var title: LocalizedStringResource {
         switch self {
-        case .overview:
-            return "Übersicht"
-
-        case .transactions:
-            return "Buchungen"
-
-        case .budgets:
-            return "Budgets"
-
-        case .savings:
-            return "Sparen"
-
-        case .fixcosts:
-            return "Fixkosten"
+        case .overview: "Übersicht"
+        case .transactions: "Buchungen"
+        case .budgets: "Budgets"
+        case .plan: "Planen"
+        case .capture: "Erfassen"
         }
     }
 
-    // MARK: - Symbol
-
     var icon: String {
         switch self {
-        case .overview:
-            return "house"
+        case .overview: "house"
+        case .transactions: "list.bullet.rectangle"
+        case .budgets: "chart.pie"
+        case .plan: "calendar.badge.clock"
+        case .capture: "plus"
+        }
+    }
+}
 
-        case .transactions:
-            return "list.bullet.rectangle"
+/// The two views inside the plan tab.
+enum PlanSection: String, CaseIterable, Identifiable {
+    case savings
+    case fixedCosts
 
-        case .budgets:
-            return "chart.pie"
+    var id: Self { self }
 
-        case .savings:
-            return "banknote"
-
-        case .fixcosts:
-            return "calendar.badge.clock"
+    var title: LocalizedStringResource {
+        switch self {
+        case .savings: "Sparen"
+        case .fixedCosts: "Fixkosten"
         }
     }
 }

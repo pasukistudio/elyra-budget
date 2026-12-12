@@ -31,8 +31,7 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         if later.waitForExistence(timeout: 3) { later.tap() }
 
         // Signed out again: the settings say so, and the account page explains.
-        openAreaMenu(app, selected: "Haushalt")
-        tap(app.buttons["Einstellungen"].firstMatch, app, "Einstellungen")
+        tap(app.settingsButton, app, "Einstellungen")
         let account = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Abgemeldet – kein Abgleich'")).firstMatch
         XCTAssertTrue(account.waitForExistence(timeout: 8))
         shot(app, "abgemeldet-einstellungen")
@@ -66,10 +65,16 @@ final class ElyraBudgetAreaUITests: XCTestCase {
             .firstMatch
     }
 
+    /// Its wording depends on what the account knows about the area.
+    @MainActor
+    private func deleteAreaButton(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label IN {'Bereich löschen', 'Von diesem Gerät löschen'}")).firstMatch
+    }
+
     /// The area menu is labelled with the selected area.
     @MainActor
     private func openAreaMenu(_ app: XCUIApplication, selected: String) {
-        tap(app.buttons[selected].firstMatch, app, "Bereichsmenü \(selected)")
+        tap(app.areaButton(selected), app, "Bereichsmenü \(selected)")
     }
 
     @MainActor
@@ -84,10 +89,10 @@ final class ElyraBudgetAreaUITests: XCTestCase {
 
     @MainActor
     func testQuickActionsWorkRightAfterStart() throws {
-        for (action, title) in [("Neue Fixkosten", "Fixkosten"), ("Neues Sparziel", "Sparziel"), ("Neue freie Rücklage", "Rücklage")] {
+        for (action, title) in [("fixedCost", "Fixkosten"), ("savingsGoal", "Sparziel"), ("reserve", "Rücklage"), ("budget", "Neues Budget")] {
             let app = launch()
-            tap(app.buttons["Schnellaktionen"], app, "Schnellaktionen")
-            tap(app.buttons[action], app, action)
+            tap(app.captureTab, app, "Erfassen")
+            tap(app.captureTile(action), app, action)
             if !app.navigationBars[title].waitForExistence(timeout: 8) {
                 shot(app, action)
                 XCTFail("\(action) öffnet nichts")
@@ -99,8 +104,8 @@ final class ElyraBudgetAreaUITests: XCTestCase {
     @MainActor
     func testNewBookingStartsWithTheAmountAndSaysWhatIsMissing() throws {
         let app = launch()
-        tap(app.buttons["Schnellaktionen"], app, "Schnellaktionen")
-        tap(app.buttons["Neue Buchung"], app, "Neue Buchung")
+        tap(app.captureTab, app, "Erfassen")
+        tap(app.captureTile("expense"), app, "Ausgabe")
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "Zahlenfeld ist nicht offen")
         XCTAssertTrue(text(app, "Betrag und Beschreibung").exists)
         app.typeText("7")
@@ -113,15 +118,16 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         let app = launch()
         addArea(app, name: "Ferien", selected: "Haushalt")
         openAreaMenu(app, selected: "Ferien")
-        tap(app.buttons["Haushalt"], app, "Haushalt wählen")
+        tap(app.areaItem("Haushalt"), app, "Haushalt wählen")
 
         tap(app.tabBars.buttons["Buchungen"], app, "Buchungen")
         tap(app.staticTexts["Kino"].firstMatch, app, "Kino")
         app.swipeUp()
         tap(app.buttons["Foto oder PDF hinzufügen"], app, "Beleg hinzufügen")
         tap(app.buttons["Galerie"], app, "Galerie")
-        // The photo picker runs in another process: tap by position.
-        sleep(4)
+        // The photo picker runs in another process: tap by position. It can
+        // take a while to load on a fresh simulator.
+        sleep(15)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.46)).tap()
         XCTAssertTrue(text(app, "Beleg-").waitForExistence(timeout: 15), "Beleg nicht angehängt")
 
@@ -137,7 +143,7 @@ final class ElyraBudgetAreaUITests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["Buchung"].waitForNonExistence(timeout: 8))
         openAreaMenu(app, selected: "Haushalt")
-        tap(app.buttons["Ferien"], app, "Ferien wählen")
+        tap(app.areaItem("Ferien"), app, "Ferien wählen")
         tap(app.staticTexts["Kino"].firstMatch, app, "Kino in Ferien")
         app.swipeUp()
         XCTAssertTrue(text(app, "Beleg-").waitForExistence(timeout: 5), "Beleg nach dem Verschieben weg")
@@ -168,11 +174,11 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         // Delete it from its page.
         tap(app.cells.buttons["Ferien"].firstMatch, app, "Zeile Ferien erneut")
         for _ in 0..<4 { app.swipeUp() }
-        tap(app.buttons["Von diesem Gerät löschen"], app, "Löschen")
+        tap(deleteAreaButton(app), app, "Bereich löschen")
         tap(app.alerts.buttons["Löschen"], app, "Löschen bestätigen")
         XCTAssertTrue(app.cells.buttons["Ferien"].firstMatch.waitForNonExistence(timeout: 8))
         tap(app.navigationBars.buttons["Fertig"], app, "Fertig")
-        XCTAssertTrue(app.buttons["Haushalt"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.areaButton("Haushalt").waitForExistence(timeout: 5))
         shot(app, "nach-loeschen")
     }
 
@@ -183,9 +189,9 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         openAreaMenu(app, selected: "Ferien")
         tap(app.buttons["„Ferien“ bearbeiten"], app, "Bearbeiten")
         for _ in 0..<4 { app.swipeUp() }
-        tap(app.buttons["Von diesem Gerät löschen"], app, "Löschen")
+        tap(deleteAreaButton(app), app, "Bereich löschen")
         tap(app.alerts.buttons["Löschen"], app, "Löschen bestätigen")
-        XCTAssertTrue(app.buttons["Haushalt"].firstMatch.waitForExistence(timeout: 8), "Kein Bereich ausgewählt")
+        XCTAssertTrue(app.areaButton("Haushalt").waitForExistence(timeout: 8), "Kein Bereich ausgewählt")
         shot(app, "zurueck-auf-haushalt")
     }
 
@@ -211,8 +217,8 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Übersicht"].waitForExistence(timeout: 10))
         sleep(2)
         shot(app, "nach-einfuehrung")
-        XCTAssertTrue(app.staticTexts["Persönlich"].exists, "Kein Bereich ausgewählt")
-        XCTAssertFalse(app.staticTexts["Bereich auswählen"].exists)
+        XCTAssertTrue(app.areaButton("Persönlich").exists, "Kein Bereich ausgewählt")
+        XCTAssertFalse(app.buttons["Bereich auswählen"].exists)
         // The example booking is only added on request.
         XCTAssertFalse(app.staticTexts["Supermarkt"].exists)
         XCTAssertEqual(page, 4, "Die Einführung hat vier Seiten")
@@ -237,8 +243,7 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         tap(app.buttons["Weiter"], app, "Weiter")
         XCTAssertTrue(page.waitForNonExistence(timeout: 5))
 
-        openAreaMenu(app, selected: "Haushalt")
-        tap(app.buttons["Einstellungen"], app, "Einstellungen")
+        tap(app.settingsButton, app, "Einstellungen")
         for _ in 0..<3 { app.swipeUp() }
         tap(app.buttons["Was ist neu"], app, "Was ist neu")
         XCTAssertTrue(page.waitForExistence(timeout: 5))
@@ -264,5 +269,60 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Miete' OR label CONTAINS 'Kino' OR label CONTAINS 'Wochen' OR label CONTAINS 'Café'")).firstMatch
         tap(row, app, "Buchungszeile")
         XCTAssertTrue(app.navigationBars["Buchung"].waitForExistence(timeout: 5))
+    }
+
+    /// Everything the old menus offered is still a tap or two away.
+    @MainActor
+    func testShellKeepsMenusMonthsAndSheetsReachable() throws {
+        let app = launch()
+
+        tap(app.navigationBars.buttons["Statistiken"], app, "Statistiken")
+        shot(app, "statistiken")
+        app.swipeDown(velocity: .fast)
+
+        // Months: a cell of the strip, then any month through the picker.
+        let previous = Calendar.current.date(byAdding: .month, value: -1, to: .now)!
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "LLLL yyyy"
+        let cell = app.buttons[formatter.string(from: previous)]
+        tap(cell, app, "Vormonat")
+        XCTAssertTrue(cell.isSelected)
+        tap(app.buttons["Monat auswählen"], app, "Monat auswählen")
+        XCTAssertTrue(app.navigationBars["Monat auswählen"].waitForExistence(timeout: 5))
+        tap(app.navigationBars.buttons["Fertig"], app, "Fertig")
+
+        tap(app.tabBars.buttons["Buchungen"], app, "Buchungen")
+        tap(app.buttons["Buchungsaktionen"], app, "Buchungsaktionen")
+        for action in ["CSV importieren", "CSV exportieren", "PDF exportieren", "Wiederkehrende Buchungen"] {
+            XCTAssertTrue(app.buttons[action].waitForExistence(timeout: 3), action)
+        }
+        app.tap()
+
+        tap(app.tabBars.buttons["Budgets"], app, "Budgets")
+        tap(app.buttons["Budgetaktionen"], app, "Budgetaktionen")
+        XCTAssertTrue(app.buttons["Budgets verwalten"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Archivierte Budgets"].exists)
+        app.tap()
+
+        app.openPlan("Sparen")
+        tap(app.buttons["Sparaktionen"], app, "Sparaktionen")
+        XCTAssertTrue(app.buttons["Verwalten"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Archiv"].exists)
+        app.tap()
+        app.openPlan("Fixkosten")
+        shot(app, "planen-fixkosten")
+
+        // The plus opens a sheet and leaves the tab where it was.
+        tap(app.captureTab, app, "Erfassen")
+        shot(app, "erfassen")
+        tap(app.navigationBars["Erfassen"].buttons["Abbrechen"], app, "Schließen")
+        XCTAssertTrue(app.navigationBars["Planen"].waitForExistence(timeout: 5))
+
+        tap(app.settingsButton, app, "Einstellungen")
+        XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 5))
+        shot(app, "einstellungen")
+        tap(app.navigationBars["Einstellungen"].buttons["Abbrechen"], app, "Schließen")
+        XCTAssertTrue(app.navigationBars["Planen"].waitForExistence(timeout: 5))
     }
 }

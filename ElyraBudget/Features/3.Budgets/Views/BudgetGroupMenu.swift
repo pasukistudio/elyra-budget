@@ -3,26 +3,20 @@ import SwiftUI
 struct BudgetGroupMenu: View {
     @Binding var selection: BudgetGroup?
     let groups: [BudgetGroup]
+    /// The currency shown for the area on screen.
+    let currencyCode: String
     let add: () -> Void
     let manage: () -> Void
-    let settings: () -> Void
     /// Opens the page of the selected area.
     let edit: (BudgetGroup) -> Void
 
-    init(
-        selection: Binding<BudgetGroup?>,
-        groups: [BudgetGroup],
-        add: @escaping () -> Void = {},
-        manage: @escaping () -> Void,
-        settings: @escaping () -> Void = {},
-        edit: @escaping (BudgetGroup) -> Void = { _ in }
-    ) {
-        _selection = selection
-        self.groups = groups
-        self.add = add
-        self.manage = manage
-        self.settings = settings
-        self.edit = edit
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var showsName = true
+
+    func showingName(_ showsName: Bool) -> Self {
+        var menu = self
+        menu.showsName = showsName
+        return menu
     }
 
     var body: some View {
@@ -37,15 +31,12 @@ struct BudgetGroupMenu: View {
                         }
                     )) {
                         Label {
-                            Text(group.name)
+                            Text(verbatim: "\(group.name) · \(group.currencyRawValue ?? currencyCode)")
                         } icon: {
                             icon(for: group)
                         }
                     }
                 }
-            }
-
-            if !groups.isEmpty {
                 Divider()
             }
             if let selection {
@@ -61,17 +52,48 @@ struct BudgetGroupMenu: View {
             Button(action: manage) {
                 Label("Bereiche verwalten", systemImage: "slider.horizontal.3")
             }
-
-            Button(action: settings) {
-                Label("Einstellungen", systemImage: "gearshape")
-            }
         } label: {
-            Image(systemName: selection?.iconName ?? "person.2.fill")
-            .foregroundStyle(
-                selection.map { Color(hexString: $0.iconColorHex) } ?? .secondary
-            )
+            label
         }
-        .accessibilityLabel(selection?.name ?? String(localized: "Bereich auswählen"))
+        .accessibilityLabel(accessibilityText)
+        .accessibilityShowsLargeContentViewer {
+            Label(selection?.name ?? String(localized: "Bereich auswählen"), systemImage: symbol)
+        }
+    }
+
+    /// Name and currency; with large type or little room only the symbol.
+    private var label: some View {
+        HStack(spacing: 5) {
+            Image(systemName: symbol)
+                .foregroundStyle(
+                    selection.map { Color(hexString: $0.iconColorHex) } ?? .secondary
+                )
+            if let selection, showsName, !typeSize.isAccessibilitySize {
+                Text(selection.name)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .frame(maxWidth: 130)
+                    .fixedSize()
+                Text(currencyCode)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+            }
+            Image(systemName: "chevron.down")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(.secondary)
+        }
+        .font(.subheadline)
+    }
+
+    private var symbol: String {
+        selection?.iconName ?? "person.2.fill"
+    }
+
+    private var accessibilityText: String {
+        guard let selection else { return String(localized: "Bereich auswählen") }
+        return String(localized: "Bereich \(selection.name), Währung \(currencyCode). Bereich wechseln")
     }
 
     /// Menus draw symbols in one colour unless the image brings its own.

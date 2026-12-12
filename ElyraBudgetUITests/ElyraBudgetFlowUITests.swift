@@ -49,8 +49,8 @@ final class ElyraBudgetFlowUITests: XCTestCase {
     func testCreateEditAndDeleteTransaction() throws {
         let app = launch()
         tap(app.tabBars.buttons["Buchungen"], app, "Tab Buchungen")
-        tap(app.buttons["Buchungsaktionen"], app, "Buchungsaktionen")
-        tap(app.buttons["Neue Buchung"], app, "Neue Buchung")
+        tap(app.captureTab, app, "Erfassen")
+        tap(app.captureTile("expense"), app, "Ausgabe")
 
         require(app.navigationBars.buttons["Speichern"], app, "Editor")
         attach(app, "transaction-editor")
@@ -87,9 +87,9 @@ final class ElyraBudgetFlowUITests: XCTestCase {
     @MainActor
     func testSavingsGoalDepositAndDeletion() throws {
         let app = launch()
-        tap(app.tabBars.buttons["Sparen"], app, "Tab Sparen")
-        tap(app.buttons["Sparaktionen"], app, "Sparaktionen")
-        tap(app.buttons["Neues Sparziel"], app, "Neues Sparziel")
+        app.openPlan("Sparen")
+        tap(app.captureTab, app, "Erfassen")
+        tap(app.captureTile("savingsGoal"), app, "Sparziel")
 
         let name = app.textFields["Bezeichnung"]
         tap(name, app, "Bezeichnung")
@@ -120,7 +120,7 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         require(text(app, containing: "Testziel"), app, "verknüpfte Buchung")
         attach(app, "savings-linked-transaction")
 
-        tap(app.tabBars.buttons["Sparen"], app, "Tab Sparen")
+        app.openPlan("Sparen")
         text(app, containing: "Testziel").press(forDuration: 1.2)
         tap(app.buttons["Löschen"].firstMatch, app, "Löschen (Kontextmenü)")
         let confirm = app.buttons["Löschen"].firstMatch
@@ -136,11 +136,9 @@ final class ElyraBudgetFlowUITests: XCTestCase {
     @MainActor
     func testCreateAndDeleteFixedCost() throws {
         let app = launch()
-        tap(app.tabBars.buttons["Fixkosten"], app, "Tab Fixkosten")
-        tap(
-            app.buttons["Fixkosten hinzufügen"].firstMatch,
-            app, "Fixkosten hinzufügen"
-        )
+        app.openPlan("Fixkosten")
+        tap(app.captureTab, app, "Erfassen")
+        tap(app.captureTile("fixedCost"), app, "Fixkosten")
         let name = app.textFields["Bezeichnung"]
         tap(name, app, "Bezeichnung")
         name.typeText("Testmiete")
@@ -172,9 +170,9 @@ final class ElyraBudgetFlowUITests: XCTestCase {
     @MainActor
     func testEditingLinkedDepositUpdatesSavingsGoal() throws {
         let app = launch()
-        tap(app.tabBars.buttons["Sparen"], app, "Tab Sparen")
-        tap(app.buttons["Sparaktionen"], app, "Sparaktionen")
-        tap(app.buttons["Neues Sparziel"], app, "Neues Sparziel")
+        app.openPlan("Sparen")
+        tap(app.captureTab, app, "Erfassen")
+        tap(app.captureTile("savingsGoal"), app, "Sparziel")
         let name = app.textFields["Bezeichnung"]
         tap(name, app, "Bezeichnung")
         name.typeText("Linkziel")
@@ -197,7 +195,7 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         tap(app.navigationBars.buttons["Speichern"], app, "Speichern")
         require(text(app, containing: "70,00"), app, "Buchung 70,00")
 
-        tap(app.tabBars.buttons["Sparen"], app, "Tab Sparen")
+        app.openPlan("Sparen")
         require(text(app, containing: "70,00"), app, "Sparstand 70,00")
         attach(app, "linked-savings")
     }
@@ -205,8 +203,9 @@ final class ElyraBudgetFlowUITests: XCTestCase {
     @MainActor
     func testManualFixedCostBooking() throws {
         let app = launch()
-        tap(app.tabBars.buttons["Fixkosten"], app, "Tab Fixkosten")
-        tap(app.buttons["Fixkosten hinzufügen"].firstMatch, app, "Fixkosten hinzufügen")
+        app.openPlan("Fixkosten")
+        tap(app.captureTab, app, "Erfassen")
+        tap(app.captureTile("fixedCost"), app, "Fixkosten")
         let name = app.textFields["Bezeichnung"]
         tap(name, app, "Bezeichnung")
         name.typeText("Handbuchung")
@@ -256,7 +255,12 @@ final class ElyraBudgetFlowUITests: XCTestCase {
             app.swipeUp()
         }
         require(toggle, app, "Schalter Aufrunden")
+        // The page still moves while the keyboard goes away; a tap then misses.
+        _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 5)
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        if !app.buttons["Aufrundung aktivieren"].waitForExistence(timeout: 3) {
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        }
         tap(app.buttons["Aufrundung aktivieren"], app, "Aufrundung aktivieren")
         tap(app.navigationBars.buttons["Speichern"], app, "Bereich speichern")
         attach(app, "roundup-group")
@@ -264,8 +268,8 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         // The new area is selected right away, so the booking below uses it.
 
         tap(app.tabBars.buttons["Buchungen"], app, "Tab Buchungen")
-        tap(app.buttons["Buchungsaktionen"], app, "Buchungsaktionen")
-        tap(app.buttons["Neue Buchung"], app, "Neue Buchung")
+        tap(app.captureTab, app, "Erfassen")
+        tap(app.captureTile("expense"), app, "Ausgabe")
         tap(app.textFields.element(boundBy: 0), app, "Betrag")
         app.typeText("12,40")
         let title = app.textFields.element(boundBy: 1)
@@ -275,7 +279,7 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         require(text(app, containing: "13,00"), app, "aufgerundeter Betrag 13,00")
         attach(app, "roundup-transaction")
 
-        tap(app.tabBars.buttons["Sparen"], app, "Tab Sparen")
+        app.openPlan("Sparen")
         require(text(app, containing: "0,60"), app, "Rücklage 0,60")
         attach(app, "roundup-reserve")
     }
@@ -283,8 +287,7 @@ final class ElyraBudgetFlowUITests: XCTestCase {
     @MainActor
     func testAccountScreenOffersAppleAndEmail() throws {
         let app = launch()
-        tap(app.buttons["Bereich auswählen"].firstMatch, app, "Bereichsmenü")
-        tap(app.buttons["Einstellungen"].firstMatch, app, "Einstellungen")
+        tap(app.settingsButton, app, "Einstellungen")
         let account = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Konto'")).firstMatch
         tap(account, app, "Konto")
         attach(app, "account-top")
@@ -300,9 +303,9 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         app.launchEnvironment["ELYRA_BUDGET_USE_CLOUDKIT"] = "NO"
         app.launch()
 
-        tap(app.tabBars.buttons["Sparen"], app, "Tab Sparen")
-        tap(app.buttons["Sparaktionen"], app, "Sparaktionen")
-        tap(app.buttons["Neues Sparziel"], app, "Neues Sparziel")
+        app.openPlan("Sparen")
+        tap(app.captureTab, app, "Erfassen")
+        tap(app.captureTile("savingsGoal"), app, "Sparziel")
         let name = app.textFields["Bezeichnung"]
         tap(name, app, "Bezeichnung")
         name.typeText("Vorschau")
