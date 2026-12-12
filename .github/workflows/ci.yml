@@ -20,7 +20,11 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-latest
+    # Die App nutzt APIs aus iOS 27 (TabRole.prominent), dafür braucht es
+    # Xcode 27. Das Abbild macos-latest baut noch mit Xcode 26.
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
       - name: Simulator bereitstellen
@@ -38,7 +42,7 @@ jobs:
               if "iOS" not in runtime:
                   continue
               for device in data[runtime]:
-                  if device["name"].startswith("iPhone") and device.get("isAvailable", True):
+                  if device["name"].startswith("iPhone") and "Duo" not in device["name"] and device.get("isAvailable", True):
                       print(device["udid"])
                       sys.exit(0)
           '

@@ -123,6 +123,54 @@
         }
       }
     },
+    "%@ am %@ buchen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ am %@ buchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book %1$@ on %2$@"
+          }
+        }
+      }
+    },
+    "%@ am %@ gebucht" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ am %@ gebucht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ booked on %2$@"
+          }
+        }
+      }
+    },
+    "%@ ausgegeben" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ausgegeben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ spent"
+          }
+        }
+      }
+    },
     "%@ bekommt keine Änderungen mehr. Was schon auf dem anderen iPhone liegt, bleibt dort." : {
       "localizations" : {
         "de" : {
@@ -135,6 +183,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ will no longer receive changes. What’s already on their iPhone stays there."
+          }
+        }
+      }
+    },
+    "%@ drüber" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ drüber"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ over"
+          }
+        }
+      }
+    },
+    "%@ eingenommen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ eingenommen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ received"
+          }
+        }
+      }
+    },
+    "%@ frei" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ frei"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ left"
           }
         }
       }
@@ -219,6 +315,22 @@
         }
       }
     },
+    "%@ je Resttag ohne Fixkosten" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ je Resttag ohne Fixkosten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per remaining day, excluding fixed costs"
+          }
+        }
+      }
+    },
     "%@ löschen" : {
       "localizations" : {
         "de" : {
@@ -231,6 +343,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete %@"
+          }
+        }
+      }
+    },
+    "%@ monatlich" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ monatlich"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ monthly"
           }
         }
       }
@@ -299,6 +427,38 @@
         }
       }
     },
+    "%@ von %@ verfügbar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ von %@ verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$@ available"
+          }
+        }
+      }
+    },
+    "%@ von %@ verwendet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ von %@ verwendet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$@ used"
+          }
+        }
+      }
+    },
     "%@ wird voraussichtlich nicht rechtzeitig erreicht." : {
       "localizations" : {
         "de" : {
@@ -343,6 +503,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · overdue"
+          }
+        }
+      }
+    },
+    "%@ über dem Monatsbudget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ über dem Monatsbudget"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ over the monthly budget"
           }
         }
       }
@@ -899,6 +1075,46 @@
         }
       }
     },
+    "%lld Fixkosten gebucht" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Fixkosten gebucht"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Fixkosten gebucht"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld fixed cost booked"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld fixed costs booked"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld Fixkosten ohne Bereich" : {
       "localizations" : {
         "de" : {
@@ -935,6 +1151,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld offen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld offen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld due"
           }
         }
       }
@@ -1199,6 +1431,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld days free, then %@. Cancel anytime during the trial."
+          }
+        }
+      }
+    },
+    "%lld von %lld Raten · am %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld von %lld Raten · am %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld installments · on %3$@"
           }
         }
       }
@@ -1987,6 +2235,38 @@
         }
       }
     },
+    "Alle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        }
+      }
+    },
+    "Alle %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All %lld"
+          }
+        }
+      }
+    },
     "Alle Arten" : {
       "localizations" : {
         "de" : {
@@ -2051,6 +2331,22 @@
         }
       }
     },
+    "Alle Monate durchsuchen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Monate durchsuchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search all months"
+          }
+        }
+      }
+    },
     "Alle Tage" : {
       "localizations" : {
         "de" : {
@@ -2099,6 +2395,22 @@
         }
       }
     },
+    "Alle zum Fälligkeitstag buchen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle zum Fälligkeitstag buchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book All on Their Due Dates"
+          }
+        }
+      }
+    },
     "Alles bereit" : {
       "localizations" : {
         "de" : {
@@ -2143,6 +2455,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add as Fixed Cost"
+          }
+        }
+      }
+    },
+    "am %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "am %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "on %@"
+          }
+        }
+      }
+    },
+    "Am %@ buchen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am %@ buchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book on %@"
+          }
+        }
+      }
+    },
+    "Am %@ gibt es noch keine Buchung." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am %@ gibt es noch keine Buchung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no transaction on %@ yet."
+          }
+        }
+      }
+    },
+    "An diesem Tag ist noch nichts gebucht." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An diesem Tag ist noch nichts gebucht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing booked on this day yet."
           }
         }
       }
@@ -2223,6 +2599,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Adjust"
+          }
+        }
+      }
+    },
+    "Ansicht" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ansicht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View"
           }
         }
       }
@@ -2399,6 +2791,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Archived Budgets"
+          }
+        }
+      }
+    },
+    "Archivierte Budgets und Sparziele" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivierte Budgets und Sparziele"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archived Budgets and Savings Goals"
           }
         }
       }
@@ -2643,6 +3051,22 @@
         }
       }
     },
+    "Ausgabe über %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgabe über %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expense of %@"
+          }
+        }
+      }
+    },
     "Ausgaben" : {
       "localizations" : {
         "de" : {
@@ -2655,6 +3079,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Expenses"
+          }
+        }
+      }
+    },
+    "Ausgaben der letzten vier Monate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgaben der letzten vier Monate"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spending over the last four months"
           }
         }
       }
@@ -2735,6 +3175,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spending Breakdown"
+          }
+        }
+      }
+    },
+    "Ausgegeben" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgegeben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spent"
+          }
+        }
+      }
+    },
+    "ausgegeben" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ausgegeben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "spent"
           }
         }
       }
@@ -3187,6 +3659,22 @@
         }
       }
     },
+    "Beleg scannen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beleg scannen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan Receipt"
+          }
+        }
+      }
+    },
     "Belege an Buchungen" : {
       "localizations" : {
         "de" : {
@@ -3299,6 +3787,22 @@
         }
       }
     },
+    "Bereich %@, Währung %@. Bereich wechseln" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereich %@, Währung %@. Bereich wechseln"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Area %1$@, currency %2$@. Switch area"
+          }
+        }
+      }
+    },
     "Bereich auswählen" : {
       "localizations" : {
         "de" : {
@@ -3391,6 +3895,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leave Area?"
+          }
+        }
+      }
+    },
+    "Bereich wechseln" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereich wechseln"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch Area"
           }
         }
       }
@@ -3711,6 +4231,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transaction"
+          }
+        }
+      }
+    },
+    "Buchung am %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buchung am %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transaction on %@"
           }
         }
       }
@@ -4223,6 +4759,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Budgets"
+          }
+        }
+      }
+    },
+    "Budgets gelten für den ganzen Monat. Der %@ wirkt in Übersicht und Buchungen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgets gelten für den ganzen Monat. Der %@ wirkt in Übersicht und Buchungen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgets cover the whole month. %@ applies to Overview and Transactions."
           }
         }
       }
@@ -5011,6 +5563,22 @@
         }
       }
     },
+    "Daten" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data"
+          }
+        }
+      }
+    },
     "Daten aus diesem Gerät übernehmen?" : {
       "localizations" : {
         "de" : {
@@ -5155,6 +5723,38 @@
         }
       }
     },
+    "Datum auswählen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datum auswählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select Date"
+          }
+        }
+      }
+    },
+    "Datum wählen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datum wählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Date"
+          }
+        }
+      }
+    },
     "Dauerhaft" : {
       "localizations" : {
         "de" : {
@@ -5167,6 +5767,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ongoing"
+          }
+        }
+      }
+    },
+    "davon Fixkosten %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "davon Fixkosten %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "including %@ fixed costs"
+          }
+        }
+      }
+    },
+    "Davon verwendet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Davon verwendet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used So Far"
           }
         }
       }
@@ -6835,6 +7467,38 @@
         }
       }
     },
+    "Drüber" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drüber"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over"
+          }
+        }
+      }
+    },
+    "drüber" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "drüber"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "over"
+          }
+        }
+      }
+    },
     "Du bist abgemeldet. Deine Daten bleiben auf diesem Gerät, es wird aber nichts abgeglichen." : {
       "localizations" : {
         "de" : {
@@ -7491,6 +8155,22 @@
         }
       }
     },
+    "Einnahmen und Ausgaben" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einnahmen und Ausgaben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Income and Expenses"
+          }
+        }
+      }
+    },
     "Einnahmen: %@    Ausgaben: %@" : {
       "localizations" : {
         "de" : {
@@ -7731,6 +8411,22 @@
         }
       }
     },
+    "Entdecken" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entdecken"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discover"
+          }
+        }
+      }
+    },
     "Entfernen" : {
       "localizations" : {
         "de" : {
@@ -7807,6 +8503,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "It appears in the greeting."
+          }
+        }
+      }
+    },
+    "Erfassen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erfassen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
           }
         }
       }
@@ -8131,6 +8843,38 @@
         }
       }
     },
+    "Fixkosten / Rate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixkosten / Rate"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixed Cost / Installment"
+          }
+        }
+      }
+    },
+    "Fixkosten an diesem Tag" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixkosten an diesem Tag"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixed Costs on This Day"
+          }
+        }
+      }
+    },
     "Fixkosten anrechnen" : {
       "localizations" : {
         "de" : {
@@ -8243,6 +8987,22 @@
         }
       }
     },
+    "Fixkosten oder Rate hinzufügen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixkosten oder Rate hinzufügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Fixed Cost or Installment Plan"
+          }
+        }
+      }
+    },
     "Fixkosten pausieren" : {
       "localizations" : {
         "de" : {
@@ -8319,6 +9079,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Progress"
+          }
+        }
+      }
+    },
+    "Foto an eine Buchung hängen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto an eine Buchung hängen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach a photo to a transaction"
           }
         }
       }
@@ -8483,6 +9259,22 @@
         }
       }
     },
+    "Fällige Fixkosten" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fällige Fixkosten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due Fixed Costs"
+          }
+        }
+      }
+    },
     "Füge die erste Einzahlung für diese Rücklage hinzu." : {
       "localizations" : {
         "de" : {
@@ -8527,6 +9319,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You can override the default budget once for %@."
+          }
+        }
+      }
+    },
+    "Für diese Auswahl gibt es nichts." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für diese Auswahl gibt es nichts."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is nothing for this selection."
           }
         }
       }
@@ -8627,6 +9435,22 @@
         }
       }
     },
+    "Für neue Bereiche" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für neue Bereiche"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For new areas"
+          }
+        }
+      }
+    },
     "Galerie" : {
       "localizations" : {
         "de" : {
@@ -8639,6 +9463,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Photos"
+          }
+        }
+      }
+    },
+    "Ganzer Monat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganzer Monat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whole Month"
           }
         }
       }
@@ -8659,6 +9499,22 @@
         }
       }
     },
+    "gebucht" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gebucht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "booked"
+          }
+        }
+      }
+    },
     "Gedrückt halten" : {
       "localizations" : {
         "de" : {
@@ -8671,6 +9527,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Press and Hold"
+          }
+        }
+      }
+    },
+    "Gehalt, Geschenk" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gehalt, Geschenk"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salary, gift"
           }
         }
       }
@@ -8815,6 +9687,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yesterday"
+          }
+        }
+      }
+    },
+    "Geteilte Bereiche" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geteilte Bereiche"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shared Areas"
           }
         }
       }
@@ -9187,6 +10075,22 @@
         }
       }
     },
+    "heute fällig" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heute fällig"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "due today"
+          }
+        }
+      }
+    },
     "Heute: %@, Ausgaben %@." : {
       "localizations" : {
         "de" : {
@@ -9215,6 +10119,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Help & Support"
+          }
+        }
+      }
+    },
+    "Hilfe und Rechtliches" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hilfe und Rechtliches"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help and Legal"
           }
         }
       }
@@ -9395,6 +10315,38 @@
         }
       }
     },
+    "Im Tagesbudget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Tagesbudget"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Within the daily budget"
+          }
+        }
+      }
+    },
+    "Import und Export" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import und Export"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import and Export"
+          }
+        }
+      }
+    },
     "Importieren" : {
       "localizations" : {
         "de" : {
@@ -9411,6 +10363,54 @@
         }
       }
     },
+    "In %@ einzahlen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@ einzahlen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deposit into %@"
+          }
+        }
+      }
+    },
+    "in %@ · %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in %@ · %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "in %@ · %@ · am %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in %@ · %@ · am %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in %1$@ · %2$@ · on %3$@"
+          }
+        }
+      }
+    },
     "In anderen Bereich verschieben?" : {
       "localizations" : {
         "de" : {
@@ -9423,6 +10423,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Move to Another Area?"
+          }
+        }
+      }
+    },
+    "In Budgets verplant" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Budgets verplant"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allocated to Budgets"
           }
         }
       }
@@ -9471,6 +10487,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "There are no budget expenses this month yet."
+          }
+        }
+      }
+    },
+    "In diesem Monat noch nichts gebucht." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Monat noch nichts gebucht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing booked this month yet."
           }
         }
       }
@@ -9643,6 +10675,22 @@
         }
       }
     },
+    "je Rate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "je Rate"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "per installment"
+          }
+        }
+      }
+    },
     "Jeden Monat automatisch" : {
       "localizations" : {
         "de" : {
@@ -9735,6 +10783,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yearly"
+          }
+        }
+      }
+    },
+    "Kalender" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalender"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendar"
           }
         }
       }
@@ -9867,6 +10931,22 @@
         }
       }
     },
+    "Kein Spielraum mehr nach Fixkosten" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Spielraum mehr nach Fixkosten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No room left after fixed costs"
+          }
+        }
+      }
+    },
     "Keine Bereiche vorhanden" : {
       "localizations" : {
         "de" : {
@@ -9879,6 +10959,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No Areas"
+          }
+        }
+      }
+    },
+    "Keine Buchungen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Buchungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Transactions"
           }
         }
       }
@@ -10011,6 +11107,22 @@
         }
       }
     },
+    "Kommender Tag" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommender Tag"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming day"
+          }
+        }
+      }
+    },
     "Konto" : {
       "localizations" : {
         "de" : {
@@ -10123,6 +11235,22 @@
         }
       }
     },
+    "Lege regelmäßige Ausgaben oder Raten an." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lege regelmäßige Ausgaben oder Raten an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add recurring expenses or installment plans."
+          }
+        }
+      }
+    },
     "Lege Sparziele oder freie Rücklagen an und behalte deine Fortschritte im Blick." : {
       "localizations" : {
         "de" : {
@@ -10151,6 +11279,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add recurring expenses and keep an eye on your monthly load."
+          }
+        }
+      }
+    },
+    "Lege Sparziele oder freie Rücklagen an." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lege Sparziele oder freie Rücklagen an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create savings goals or free reserves."
           }
         }
       }
@@ -10199,6 +11343,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create an area first."
+          }
+        }
+      }
+    },
+    "Letzte Buchungen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Buchungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent Transactions"
+          }
+        }
+      }
+    },
+    "Letzte Monate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Monate"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent Months"
           }
         }
       }
@@ -10299,6 +11475,22 @@
         }
       }
     },
+    "Limit je Monat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limit je Monat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limit per month"
+          }
+        }
+      }
+    },
     "Los geht's" : {
       "localizations" : {
         "de" : {
@@ -10343,6 +11535,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete"
+          }
+        }
+      }
+    },
+    "Manuell einzahlen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manuell einzahlen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deposit manually"
           }
         }
       }
@@ -10507,6 +11715,22 @@
         }
       }
     },
+    "mit Buchungen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mit Buchungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "has transactions"
+          }
+        }
+      }
+    },
     "Mit E-Mail" : {
       "localizations" : {
         "de" : {
@@ -10599,6 +11823,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "With an invitation code from someone else."
+          }
+        }
+      }
+    },
+    "Mit Zielbetrag" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Zielbetrag"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With a target amount"
           }
         }
       }
@@ -10807,6 +12047,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Set Monthly Budget"
+          }
+        }
+      }
+    },
+    "Monatsbudget verwendet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monatsbudget verwendet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly budget used"
           }
         }
       }
@@ -11299,6 +12555,38 @@
         }
       }
     },
+    "Nichts gebucht" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts gebucht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing Booked"
+          }
+        }
+      }
+    },
+    "Nichts offen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts offen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing due"
+          }
+        }
+      }
+    },
     "Niemand im Bereich hat Pro, das Teilen pausiert in %lld Tagen." : {
       "localizations" : {
         "de" : {
@@ -11355,6 +12643,22 @@
         }
       }
     },
+    "Noch %@ bis zum Ziel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch %@ bis zum Ziel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ to go"
+          }
+        }
+      }
+    },
     "Noch %@ offen" : {
       "localizations" : {
         "de" : {
@@ -11399,6 +12703,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "One more installment of %@ on %@."
+          }
+        }
+      }
+    },
+    "Noch frei" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch frei"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left"
+          }
+        }
+      }
+    },
+    "noch frei" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "noch frei"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "left"
           }
         }
       }
@@ -11611,6 +12947,22 @@
         }
       }
     },
+    "noch verfügbar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "noch verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "still available"
+          }
+        }
+      }
+    },
     "Notgroschen" : {
       "localizations" : {
         "de" : {
@@ -11675,6 +13027,22 @@
         }
       }
     },
+    "Nur du" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur du"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only you"
+          }
+        }
+      }
+    },
     "Nur für dich" : {
       "localizations" : {
         "de" : {
@@ -11723,6 +13091,22 @@
         }
       }
     },
+    "Nächste 12 Monate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächste 12 Monate"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next 12 Months"
+          }
+        }
+      }
+    },
     "Nächste Fixkosten" : {
       "localizations" : {
         "de" : {
@@ -11755,6 +13139,22 @@
         }
       }
     },
+    "Nächste Woche" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächste Woche"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Week"
+          }
+        }
+      }
+    },
     "Nächster Monat" : {
       "localizations" : {
         "de" : {
@@ -11767,6 +13167,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next Month"
+          }
+        }
+      }
+    },
+    "Nächster Tag" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächster Tag"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Day"
+          }
+        }
+      }
+    },
+    "Ohne festes Ziel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne festes Ziel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No fixed target"
+          }
+        }
+      }
+    },
+    "Ohne Ziel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Ziel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No target"
           }
         }
       }
@@ -11975,6 +13423,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PDF export isn’t available on this platform."
+          }
+        }
+      }
+    },
+    "Planen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan"
           }
         }
       }
@@ -12291,6 +13755,22 @@
         }
       }
     },
+    "Profil und Einstellungen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil und Einstellungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profile and Settings"
+          }
+        }
+      }
+    },
     "Prognose" : {
       "localizations" : {
         "de" : {
@@ -12319,6 +13799,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Project on GitHub"
+          }
+        }
+      }
+    },
+    "Punkt: Tag mit Buchungen · Getönt: über dem Tagesbudget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkt: Tag mit Buchungen · Getönt: über dem Tagesbudget"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dot: day with transactions · Tinted: over the daily budget"
           }
         }
       }
@@ -12451,6 +13947,22 @@
         }
       }
     },
+    "Regelmäßig" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regelmäßig"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recurring"
+          }
+        }
+      }
+    },
     "Reihenfolge" : {
       "localizations" : {
         "de" : {
@@ -12479,6 +13991,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Area order: %@"
+          }
+        }
+      }
+    },
+    "Reihenfolge ändern" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reihenfolge ändern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Order"
           }
         }
       }
@@ -12691,6 +14219,22 @@
         }
       }
     },
+    "Schnell erfassen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnell erfassen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick Add"
+          }
+        }
+      }
+    },
     "Schnellaktionen" : {
       "localizations" : {
         "de" : {
@@ -12851,6 +14395,22 @@
         }
       }
     },
+    "Sonderzahlung für %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonderzahlung für %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Special payment for %@"
+          }
+        }
+      }
+    },
     "Sonderzahlungen" : {
       "localizations" : {
         "de" : {
@@ -12975,6 +14535,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Savings forecasts and related alerts"
+          }
+        }
+      }
+    },
+    "Sparrate je Monat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sparrate je Monat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Savings per Month"
           }
         }
       }
@@ -13299,6 +14875,22 @@
         }
       }
     },
+    "Statistik" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Statistik"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Statistics"
+          }
+        }
+      }
+    },
     "Statistiken" : {
       "localizations" : {
         "de" : {
@@ -13311,6 +14903,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Statistics"
+          }
+        }
+      }
+    },
+    "Statistiken gelten für den ganzen Monat. Der %@ wirkt in Übersicht und Buchungen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Statistiken gelten für den ganzen Monat. Der %@ wirkt in Übersicht und Buchungen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Statistics cover the whole month. %@ applies to Overview and Transactions."
           }
         }
       }
@@ -13443,6 +15051,70 @@
         }
       }
     },
+    "Tagesbudget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagesbudget"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily Budget"
+          }
+        }
+      }
+    },
+    "Tagesbudget fast erreicht" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagesbudget fast erreicht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily budget almost reached"
+          }
+        }
+      }
+    },
+    "Tagesbudget verwendet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagesbudget verwendet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily budget used"
+          }
+        }
+      }
+    },
+    "Tagesbudget: (%@ − %@ Fixkosten) ÷ %lld Tage." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagesbudget: (%@ − %@ Fixkosten) ÷ %lld Tage."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily budget: (%1$@ − %2$@ fixed costs) ÷ %3$lld days."
+          }
+        }
+      }
+    },
     "Teile die Datei oder speichere sie in der Dateien-App." : {
       "localizations" : {
         "de" : {
@@ -13503,6 +15175,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sharing paused. Your data is safe."
+          }
+        }
+      }
+    },
+    "Treffer in allen Monaten" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treffer in allen Monaten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Results in All Months"
           }
         }
       }
@@ -13795,6 +15483,22 @@
         }
       }
     },
+    "Verlauf, Ausgaben nach Budget und Monatsbericht als PDF." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlauf, Ausgaben nach Budget und Monatsbericht als PDF."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History, spending by budget, and a monthly report as PDF."
+          }
+        }
+      }
+    },
     "Verschieben" : {
       "localizations" : {
         "de" : {
@@ -14019,6 +15723,22 @@
         }
       }
     },
+    "Vorherige Woche" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorherige Woche"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous Week"
+          }
+        }
+      }
+    },
     "Vorheriger Monat" : {
       "localizations" : {
         "de" : {
@@ -14031,6 +15751,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Previous Month"
+          }
+        }
+      }
+    },
+    "Vorheriger Tag" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorheriger Tag"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous Day"
           }
         }
       }
@@ -14063,6 +15799,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "When will you reach your goal?"
+          }
+        }
+      }
+    },
+    "Was du bezahlt hast" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was du bezahlt hast"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you paid"
           }
         }
       }
@@ -14431,6 +16183,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weekly"
+          }
+        }
+      }
+    },
+    "Zahl: Ausgaben in %@ · Punkt: nur Einnahme · Getönt: über dem Tagesbudget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahl: Ausgaben in %@ · Punkt: nur Einnahme · Getönt: über dem Tagesbudget"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Number: expenses in %@ · Dot: income only · Tinted: over the daily budget"
+          }
+        }
+      }
+    },
+    "Zeigt den ganzen Monat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt den ganzen Monat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the whole month"
           }
         }
       }
@@ -15075,6 +16859,22 @@
         }
       }
     },
+    "Öffnet den Kalender" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet den Kalender"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the calendar"
+          }
+        }
+      }
+    },
     "Öffnet die Buchung" : {
       "localizations" : {
         "de" : {
@@ -15103,6 +16903,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opens the area’s settings"
+          }
+        }
+      }
+    },
+    "über dem Monatsbudget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "über dem Monatsbudget"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "over the monthly budget"
+          }
+        }
+      }
+    },
+    "Über dem Tagesbudget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über dem Tagesbudget"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over the daily budget"
           }
         }
       }
@@ -15167,6 +16999,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete Everywhere"
+          }
+        }
+      }
+    },
+    "überfällig" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "überfällig"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "overdue"
           }
         }
       }
@@ -15263,6 +17111,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "left"
+          }
+        }
+      }
+    },
+    "Übrig geblieben" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übrig geblieben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left Over"
           }
         }
       }
