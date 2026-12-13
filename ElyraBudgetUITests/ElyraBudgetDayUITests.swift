@@ -66,6 +66,8 @@ final class ElyraBudgetDayUITests: XCTestCase {
         tap(app.tabBars.buttons["Budgets"], app, "Budgets")
         XCTAssertTrue(app.buttons["Monat auswählen"].waitForExistence(timeout: 8))
         XCTAssertFalse(app.navigationBars.buttons["Datum auswählen"].exists)
+        // Says that budgets stay with the whole month.
+        XCTAssertTrue(app.descendants(matching: .any)["whole-month-hint"].waitForExistence(timeout: 5))
         tap(app.tabBars.buttons["Buchungen"], app, "Buchungen")
 
         // The chosen day is the period, not a filter.

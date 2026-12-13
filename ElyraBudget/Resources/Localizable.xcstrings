@@ -43,22 +43,6 @@
         }
       }
     },
-    "%@ noch frei" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ noch frei"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ left"
-          }
-        }
-      }
-    },
     "%@\n\nEine Sicherung kannst du vorher in den Einstellungen mit „Backup exportieren“ erstellen." : {
       "localizations" : {
         "de" : {
@@ -219,6 +203,22 @@
         }
       }
     },
+    "%@ frei" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ frei"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ left"
+          }
+        }
+      }
+    },
     "%@ haben ihre Warnschwelle erreicht." : {
       "localizations" : {
         "de" : {
@@ -299,12 +299,18 @@
         }
       }
     },
-    "%@ je Resttag, Fixkosten schon abgezogen" : {
+    "%@ je Resttag ohne Fixkosten" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ je Resttag ohne Fixkosten"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ per remaining day, fixed costs already deducted"
+            "value" : "%@ per remaining day without fixed costs"
           }
         }
       }
@@ -2181,6 +2187,22 @@
         }
       }
     },
+    "Alle %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All %lld"
+          }
+        }
+      }
+    },
     "Alle Beträge in diesem Bereich gelten in dieser Währung. Es wird nie umgerechnet." : {
       "localizations" : {
         "de" : {
@@ -3051,22 +3073,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Withdraw"
-          }
-        }
-      }
-    },
-    "Auszahlung" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auszahlung"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Withdrawal"
           }
         }
       }
@@ -4527,6 +4533,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Budgets"
+          }
+        }
+      }
+    },
+    "Budgets gelten für den ganzen Monat. Der %@ wirkt in Übersicht und Buchungen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgets gelten für den ganzen Monat. Der %@ wirkt in Übersicht und Buchungen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgets apply to the whole month. %@ applies to Overview and Transactions."
           }
         }
       }
@@ -8605,22 +8627,6 @@
         }
       }
     },
-    "Fixkosten hinzufügen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fixkosten hinzufügen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Fixed Cost"
-          }
-        }
-      }
-    },
     "Fixkosten löschen?" : {
       "localizations" : {
         "de" : {
@@ -9565,22 +9571,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hide Hint"
-          }
-        }
-      }
-    },
-    "Hinzufügen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hinzufügen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add"
           }
         }
       }
@@ -11539,22 +11529,6 @@
         }
       }
     },
-    "Neue freie Rücklage" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neue freie Rücklage"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New Free Reserve"
-          }
-        }
-      }
-    },
     "Neue Karten, große Titel und bei jedem Budget eine Farbe, die den Stand zeigt. Deine Daten bleiben, wie sie sind." : {
       "localizations" : {
         "de" : {
@@ -11663,22 +11637,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New Design"
-          }
-        }
-      }
-    },
-    "Neues Sparziel" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neues Sparziel"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New Savings Goal"
           }
         }
       }
@@ -13979,6 +13937,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Statistics"
+          }
+        }
+      }
+    },
+    "Statistiken gelten für den ganzen Monat. Der %@ wirkt in Übersicht und Buchungen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Statistiken gelten für den ganzen Monat. Der %@ wirkt in Übersicht und Buchungen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Statistics apply to the whole month. %@ applies to Overview and Transactions."
           }
         }
       }

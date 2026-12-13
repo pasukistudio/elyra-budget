@@ -30,7 +30,7 @@ struct DueFixedCostRow: View {
                 .accessibilityIdentifier("fixedcost-book")
                 .accessibilityHint(item.fixedCost.title)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 4)
     }
 
     private var detail: String {
@@ -41,8 +41,9 @@ struct DueFixedCostRow: View {
     }
 }
 
-/// A fixed cost in a list: symbol of its budget, rhythm, next date, amount.
-/// Paused and paid off installment plans keep their bar.
+/// A fixed cost in a list: symbol of its budget in the colour of the fixed
+/// costs, rhythm, next date, amount. Paused and paid off installment plans
+/// keep their bar.
 struct FixedCostRow: View {
     let fixedCost: FixedCost
     let figures: FixedCostFigures
@@ -53,7 +54,7 @@ struct FixedCostRow: View {
         VStack(alignment: .leading, spacing: 8) {
             MoneyRow(
                 symbol: fixedCost.budget?.iconName ?? "calendar.badge.clock",
-                color: fixedCost.budget.map { Color(hexString: $0.iconColorHex) } ?? DesignColor.fixedCost,
+                color: DesignColor.fixedCost,
                 title: Text(fixedCost.title),
                 subtitle: subtitle(plan),
                 amount: Text(figures.amount(of: fixedCost), format: .currency(code: currencyCode))
@@ -65,7 +66,8 @@ struct FixedCostRow: View {
         .opacity(fixedCost.isCurrentlyPaused() ? 0.6 : 1)
     }
 
-    /// Joined without a text key of its own; overdue and overpaid in red.
+    /// Joined without a text key of its own. Only overpaid is red: the due
+    /// ones stand in orange above the list.
     private func subtitle(_ plan: InstallmentSchedule?) -> Text {
         var first = AttributedString(
             plan.map { InstallmentText.status($0, currencyCode: currencyCode) } ?? fixedCost.frequency.title
@@ -77,13 +79,9 @@ struct FixedCostRow: View {
         }
         if let date = figures.nextDate(of: fixedCost) {
             let dateText = FixedCostFigures.dateText(date)
-            if FixedCostFigures.isOverdue(date) {
-                var overdue = AttributedString(String(localized: "\(dateText) · überfällig"))
-                overdue.foregroundColor = .red
-                parts.append(overdue)
-            } else {
-                parts.append(AttributedString(dateText))
-            }
+            parts.append(AttributedString(
+                FixedCostFigures.isOverdue(date) ? String(localized: "\(dateText) · überfällig") : dateText
+            ))
         }
         var line = parts[0]
         for part in parts.dropFirst() {
@@ -109,7 +107,7 @@ struct InstallmentCard: View {
                     VStack(alignment: .leading, spacing: 10) {
                         MoneyRow(
                             symbol: fixedCost.budget?.iconName ?? "creditcard",
-                            color: fixedCost.budget.map { Color(hexString: $0.iconColorHex) } ?? DesignColor.fixedCost,
+                            color: DesignColor.fixedCost,
                             title: Text(fixedCost.title),
                             subtitle: subtitle(plan),
                             amount: Text(figures.amount(of: fixedCost), format: .currency(code: currencyCode)),
@@ -147,7 +145,7 @@ struct InstallmentCard: View {
             String(localized: "\(plan.paidCount) von \($0) Raten · am \(dateText)")
         } ?? InstallmentText.count(plan) + " · " + dateText
         return FixedCostFigures.isOverdue(date)
-            ? Text("\(text) · überfällig").foregroundStyle(.red)
+            ? Text("\(text) · überfällig")
             : Text(text)
     }
 }

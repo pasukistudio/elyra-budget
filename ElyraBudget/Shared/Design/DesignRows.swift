@@ -87,6 +87,13 @@ struct MoneyRow: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+        // An amount never breaks inside the number; the title gives way.
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .layoutPriority(1)
+        // Only the width makes it smaller, not a list row that is still
+        // finding its height.
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -147,4 +154,19 @@ struct StatusBadge: View {
             .background(color.opacity(0.15), in: Capsule())
             .foregroundStyle(color.readable)
     }
+}
+
+/// Sign and words close together. Inside a list the system's labels keep a
+/// wide column for the sign.
+struct ButtonTitleLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            configuration.icon
+            configuration.title
+        }
+    }
+}
+
+extension LabelStyle where Self == ButtonTitleLabelStyle {
+    static var button: ButtonTitleLabelStyle { ButtonTitleLabelStyle() }
 }

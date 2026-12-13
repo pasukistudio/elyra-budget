@@ -9,6 +9,7 @@ struct SavingsView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.appCurrencyCode) private var currencyCode
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @Query(
         filter: #Predicate<SavingsGoal> { !$0.isArchived },
@@ -153,7 +154,7 @@ struct SavingsView: View {
     /// Goals and reserves of this area in the shown currency. Without a chosen
     /// area, the totals must not add up different currencies.
     private var countedGoals: [SavingsGoal] {
-        goals.filter { AreaScope.contains($0.group, selected: selectedGroup, currencyCode: currencyCode) }
+        SavingsFigures.counted(goals, selected: selectedGroup, currencyCode: currencyCode)
     }
 
     private var content: some View {
@@ -168,7 +169,11 @@ struct SavingsView: View {
             goalSections(activeGoals, title: Text("Sparziele"))
             goalSections(reserves, title: Text("Freie Rücklagen"))
 
-            Section { addButtons }
+            Section {
+                addButtons
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                    .listRowBackground(Color.clear)
+            }
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
@@ -211,24 +216,20 @@ struct SavingsView: View {
 
     private var addButtons: some View {
         AdaptiveStack {
-            Button { openEditor(for: .goal) } label: {
-                Label("Sparziel", systemImage: "plus")
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .frame(maxWidth: .infinity)
-            }
-            .designButtonStyle()
-            Button { openEditor(for: .reserve) } label: {
-                Label("Freie Rücklage", systemImage: "plus")
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .frame(maxWidth: .infinity)
-            }
-            .designButtonStyle()
+            addButton("Sparziel", type: .goal)
+            addButton("Freie Rücklage", type: .reserve)
         }
         .controlSize(.large)
-        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-        .listRowBackground(Color.clear)
+    }
+
+    private func addButton(_ title: LocalizedStringKey, type: SavingsGoalType) -> some View {
+        Button { openEditor(for: type) } label: {
+            Label(title, systemImage: "plus")
+                .labelStyle(.button)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                .frame(maxWidth: .infinity)
+        }
+        .designButtonStyle()
     }
 
     private func goalRow(_ goal: SavingsGoal) -> some View {
@@ -280,11 +281,10 @@ struct SavingsView: View {
         } description: {
             Text("Lege Sparziele oder freie Rücklagen an und behalte deine Fortschritte im Blick.")
         } actions: {
-            Menu("Hinzufügen") {
-                Button("Neues Sparziel") { openEditor(for: .goal) }
-                Button("Neue freie Rücklage") { openEditor(for: .reserve) }
-            }
-            .buttonStyle(.borderedProminent)
+            // The same buttons as below the goals. The place for actions is
+            // narrow; at usual text sizes they take what their words need.
+            addButtons
+                .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
         }
     }
 

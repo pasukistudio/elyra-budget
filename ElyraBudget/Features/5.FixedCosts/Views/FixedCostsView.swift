@@ -111,14 +111,7 @@ struct FixedCostsView: View {
 
             if !figures.due.isEmpty {
                 Section {
-                    ForEach(figures.due) { item in
-                        DueFixedCostRow(item: item, currencyCode: currencyCode) { book(item) }
-                    }
-                    if figures.due.count > 1 {
-                        Button("Alle zum Fälligkeitstag buchen") { bookAll(figures.due) }
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                    }
+                    dueCard(figures.due)
                 } header: {
                     header(Text("Fällig"), trailing: Text(figures.due.count, format: .number))
                 }
@@ -151,6 +144,7 @@ struct FixedCostsView: View {
             Section {
                 Button { fixedCostEditorRequest = FixedCostEditorRequest(fixedCost: nil) } label: {
                     Label("Fixkosten oder Rate hinzufügen", systemImage: "plus")
+                        .labelStyle(.button)
                         .frame(maxWidth: .infinity)
                 }
                 .designButtonStyle()
@@ -179,6 +173,25 @@ struct FixedCostsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 4)
+    }
+
+    /// One row, so no lines run between the entries; only one before the
+    /// button for all of them.
+    private func dueCard(_ items: [FixedCostDueItem]) -> some View {
+        VStack(spacing: 6) {
+            ForEach(items) { item in
+                DueFixedCostRow(item: item, currencyCode: currencyCode) { book(item) }
+            }
+            if items.count > 1 {
+                Divider()
+                Button("Alle zum Fälligkeitstag buchen") { bookAll(items) }
+                    .font(.subheadline.weight(.semibold))
+                    // Otherwise a tap on the row presses it.
+                    .buttonStyle(.borderless)
+                    .frame(maxWidth: .infinity, minHeight: 32)
+                    .padding(.top, 6)
+            }
+        }
     }
 
     private func header(_ title: Text, trailing: Text? = nil) -> some View {
@@ -229,10 +242,15 @@ struct FixedCostsView: View {
         } description: {
             Text("Lege regelmäßige Ausgaben an und behalte deine monatliche Belastung im Blick.")
         } actions: {
-            Button("Fixkosten hinzufügen") {
+            // The same button as below a list of fixed costs.
+            Button {
                 fixedCostEditorRequest = FixedCostEditorRequest(fixedCost: nil)
+            } label: {
+                Label("Fixkosten oder Rate hinzufügen", systemImage: "plus")
+                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .designButtonStyle()
+            .controlSize(.large)
         }
     }
 

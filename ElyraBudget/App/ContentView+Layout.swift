@@ -193,9 +193,24 @@ extension ContentView {
             OverviewView(
                 selectedGroup: $selectedBudgetGroup,
                 selectedDate: $selectedDate,
-                selectedDay: daySelection
+                selectedDay: daySelection,
+                open: show
             )
             .rootHeader { periodStrip }
+        }
+    }
+
+    /// Where a card head of the overview leads.
+    private func show(_ target: OverviewTarget) {
+        switch target {
+        case .budgets: selectedSection = .budgets
+        case .transactions: selectedSection = .transactions
+        case .savings:
+            planSection = .savings
+            selectedSection = .plan
+        case .fixedCosts:
+            planSection = .fixedCosts
+            selectedSection = .plan
         }
     }
 
@@ -223,7 +238,8 @@ extension ContentView {
             BudgetsView(
                 showingBudgetEditor: $showingBudgetEditor,
                 selectedDate: $selectedDate,
-                selectedGroup: $selectedBudgetGroup
+                selectedGroup: $selectedBudgetGroup,
+                selectedDay: selectedDay
             )
             .rootHeader { monthStrip }
         }

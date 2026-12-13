@@ -7,6 +7,7 @@ struct AnalyticsCategory: Identifiable, Equatable {
     let name: String
     let amount: Decimal
     var colorHex: String? = nil
+    var iconName: String? = nil
 }
 
 /// Income and spending of one month.
@@ -16,6 +17,11 @@ struct AnalyticsMonth: Identifiable, Equatable {
     let spent: Decimal
     let income: Decimal
     var id: Date { month }
+
+    /// Whether the small chart of the spending has anything to draw.
+    static func hasSpending(_ months: [AnalyticsMonth]) -> Bool {
+        months.contains { $0.spent > 0 }
+    }
 
     /// The months up to the one of `date`, oldest first, counted like
     /// `AnalyticsSummary`. The bookings are gone through once.
@@ -81,7 +87,7 @@ struct AnalyticsSummary {
             if names.filter({ $0 == budget.name }).count > 1, let area = budget.group?.name {
                 name += " (\(area))"
             }
-            return AnalyticsCategory(id: id, name: name, amount: amount, colorHex: budget.iconColorHex)
+            return AnalyticsCategory(id: id, name: name, amount: amount, colorHex: budget.iconColorHex, iconName: budget.iconName)
         }
         .sorted { $0.amount > $1.amount }
     }

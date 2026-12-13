@@ -29,13 +29,16 @@ extension OverviewView {
         let rows = Array((due + planned).prefix(3))
 
         return DesignCard {
-            VStack(alignment: .leading, spacing: 14) {
-                CardHeader(
-                    title: due.isEmpty ? Text("Nächste Fixkosten") : Text("Fällige Fixkosten"),
-                    symbol: "calendar.badge.clock",
-                    color: DesignColor.fixedCost,
-                    detail: due.isEmpty ? nil : Text("\(due.count) offen")
-                )
+            VStack(alignment: .leading, spacing: 8) {
+                headerButton(.fixedCosts, identifier: "overview-fixed-costs") {
+                    CardHeader(
+                        title: due.isEmpty ? Text("Nächste Fixkosten") : Text("Fällige Fixkosten"),
+                        symbol: "calendar.badge.clock",
+                        color: DesignColor.fixedCost,
+                        detail: due.isEmpty ? nil : Text("\(due.count) offen"),
+                        showsChevron: true
+                    )
+                }
                 if rows.isEmpty {
                     OverviewEmptyRow(text: "In diesem Monat sind keine Fixkosten geplant.")
                 } else {
@@ -73,9 +76,27 @@ extension OverviewView {
                     .font(.subheadline.weight(.semibold))
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.capsule)
+                    // One line beside the name; it may wrap with large type.
+                    .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
                     .accessibilityLabel(String(localized: "\(item.fixedCost.title) am \(date) buchen"))
             }
         }
+        .padding(.vertical, 4)
+    }
+
+    /// A card head that leads to the full list.
+    private func headerButton(
+        _ target: OverviewTarget,
+        identifier: String,
+        @ViewBuilder header: () -> CardHeader
+    ) -> some View {
+        Button {
+            open(target)
+        } label: {
+            header()
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
     }
 
     func book(_ item: FixedCostDueItem) {
@@ -106,12 +127,25 @@ extension OverviewView {
 
         return DesignCard {
             VStack(alignment: .leading, spacing: 14) {
-                CardHeader(title: Text("Budgets"), symbol: "chart.bar.fill", color: DesignColor.ok)
+                headerButton(.budgets, identifier: "overview-budgets") {
+                    CardHeader(
+                        title: Text("Budgets"),
+                        symbol: "chart.pie.fill",
+                        color: areaColor,
+                        detail: visibleBudgets.isEmpty ? nil : Text("Alle \(visibleBudgets.count)"),
+                        showsChevron: true
+                    )
+                }
                 if visibleBudgets.isEmpty {
                     OverviewEmptyRow(text: "Noch keine Budgets angelegt.")
                 } else {
                     ForEach(overviewBudgets(usage), id: \.persistentModelID) { budget in
-                        budgetRow(budget, spent: usage[budget.id] ?? 0)
+                        NavigationLink {
+                            BudgetDetailView(budget: budget, selectedDate: selectedDate)
+                        } label: {
+                            budgetRow(budget, spent: usage[budget.id] ?? 0)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -126,7 +160,7 @@ extension OverviewView {
         } else if remaining < 0 {
             String(localized: "\(abs(remaining).formatted(.currency(code: currencyCode))) drüber")
         } else {
-            "\(remaining.formatted(.currency(code: currencyCode))) \(String(localized: "noch frei"))"
+            String(localized: "\(remaining.formatted(.currency(code: currencyCode))) frei")
         }
 
         return VStack(alignment: .leading, spacing: 8) {
@@ -138,13 +172,17 @@ extension OverviewView {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(text)
                         .font(.subheadline.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(status == .noLimit ? Color.secondary : status.color.readable)
+                        .foregroundStyle(status.rowTextColor)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .layoutPriority(1)
                 }
             }
             if status != .noLimit {
                 ProgressBar(progress: spent.progress(of: budget.limit), color: status.color)
             }
         }
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 
@@ -173,7 +211,15 @@ extension OverviewView {
     func recentCard(_ monthTransactions: [Transaction]) -> some View {
         DesignCard {
             VStack(alignment: .leading, spacing: 10) {
-                CardHeader(title: Text("Letzte Buchungen"), symbol: "list.bullet", color: accentColor)
+                headerButton(.transactions, identifier: "overview-transactions") {
+                    CardHeader(
+                        title: Text("Letzte Buchungen"),
+                        symbol: "list.bullet",
+                        color: areaColor,
+                        detail: Text("Alle"),
+                        showsChevron: true
+                    )
+                }
                 if monthTransactions.isEmpty {
                     OverviewEmptyRow(text: "In diesem Monat gibt es keine Buchungen.")
                 } else {
@@ -214,47 +260,33 @@ extension OverviewView {
     // MARK: - Sparen
 
     var savingsCard: some View {
-        let asOf = monthInterval.end.addingTimeInterval(-1)
+        let goals = visibleSavingsGoals
 
         return DesignCard {
-            VStack(alignment: .leading, spacing: 14) {
-                CardHeader(
-                    title: Text("Sparen"),
-                    symbol: "banknote.fill",
-                    color: DesignColor.saving,
-                    detail: visibleSavingsGoals.isEmpty ? nil : money(totalSaved)
-                )
-                if visibleSavingsGoals.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                headerButton(.savings, identifier: "overview-savings") {
+                    CardHeader(
+                        title: Text("Sparen"),
+                        symbol: "banknote.fill",
+                        color: DesignColor.saving,
+                        detail: goals.isEmpty ? nil : money(SavingsFigures.saved(goals)),
+                        showsChevron: true
+                    )
+                }
+                if goals.isEmpty {
                     OverviewEmptyRow(text: "Noch keine Sparziele oder Rücklagen angelegt.")
                 } else {
                     ForEach(overviewSavingsGoals, id: \.persistentModelID) { goal in
                         VStack(alignment: .leading, spacing: 6) {
                             AdaptiveStack(spacing: 2) {
                                 Text(goal.name)
-                                    .font(.body.weight(.medium))
+                                    .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                Group {
-                                    if goal.targetAmount != nil {
-                                        Text(goal.visualProgress, format: .percent.precision(.fractionLength(0)))
-                                    } else {
-                                        money(goal.savedAmount(asOf: asOf))
-                                    }
-                                }
-                                .font(.subheadline.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                            }
-                            if let target = goal.targetAmount {
-                                ProgressBar(progress: goal.visualProgress, color: DesignColor.saving)
-                                if target > 0 {
-                                    Text("von \(target, format: .currency(code: currencyCode))")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                            } else {
-                                Text("Freie Rücklage")
-                                    .font(.caption)
+                                Text(goal.visualProgress, format: .percent.precision(.fractionLength(0)))
+                                    .font(.subheadline.monospacedDigit())
                                     .foregroundStyle(.secondary)
                             }
+                            ProgressBar(progress: goal.visualProgress, color: DesignColor.saving)
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -288,15 +320,15 @@ extension OverviewView {
                         .multilineTextAlignment(.leading)
                     // Figures are part of Pro, also the small ones.
                     if proAccess.hasPro {
-                        SpendingHistoryChart(
-                            months: AnalyticsMonth.history(
-                                transactions: visibleTransactions,
-                                endingAt: selectedDate
-                            ),
-                            selected: selectedDate,
-                            accent: accentColor
+                        let months = AnalyticsMonth.history(
+                            transactions: visibleTransactions,
+                            endingAt: selectedDate
                         )
-                        .frame(height: 90)
+                        // Without any spending the chart is an empty area.
+                        if AnalyticsMonth.hasSpending(months) {
+                            SpendingHistoryChart(months: months, selected: selectedDate, accent: accentColor)
+                                .frame(height: 90)
+                        }
                     }
                 }
             }

@@ -8,13 +8,14 @@ struct OverviewBudgetSpending: Identifiable {
     let name: String
     let amount: Decimal
     let color: Color
+    var symbol = "questionmark"
 
     /// At most `count` entries; the smallest are combined into one, so the
     /// total stays complete.
     static func limited(_ spendings: [Self], to count: Int) -> [Self] {
         guard spendings.count > count else { return spendings }
         let rest = spendings.dropFirst(count - 1).reduce(Decimal.zero) { $0 + $1.amount }
-        return spendings.prefix(count - 1) + [Self(id: "rest", name: String(localized: "Weitere"), amount: rest, color: .gray)]
+        return spendings.prefix(count - 1) + [Self(id: "rest", name: String(localized: "Weitere"), amount: rest, color: .gray, symbol: "ellipsis")]
     }
 }
 
@@ -66,16 +67,24 @@ struct SpendingDonut: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(slices) { slice in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Circle()
-                            .fill(slice.color)
-                            .frame(width: 8, height: 8)
+                    HStack(alignment: showsShare ? .center : .firstTextBaseline, spacing: showsShare ? 10 : 8) {
+                        // The statistics have room for the sign of the budget.
+                        if showsShare {
+                            IconTile(symbol: slice.symbol, color: slice.color, size: 26)
+                        } else {
+                            Circle()
+                                .fill(slice.color)
+                                .frame(width: 8, height: 8)
+                        }
                         AdaptiveStack(spacing: 2) {
                             Text(slice.name)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Text(verbatim: value(slice))
-                                .fontWeight(.semibold)
                                 .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                                .layoutPriority(1)
                         }
                     }
                     .font(.subheadline)
@@ -108,15 +117,45 @@ struct SpendingHistoryChart: View {
                 width: .ratio(0.5)
             )
             .cornerRadius(5)
-            .foregroundStyle(month.month.isInSameMonth(as: selected) ? accent : accent.opacity(0.35))
+            .foregroundStyle(accent.gradient.opacity(month.month.isInSameMonth(as: selected) ? 1 : 0.4))
         }
         .chartYAxis(.hidden)
         .chartXAxis {
             AxisMarks(values: .stride(by: .month)) { _ in
+                AxisGridLine(stroke: .monthDivider)
                 AxisValueLabel(format: .dateTime.month(.abbreviated), centered: true)
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityLabel("Ausgaben der letzten vier Monate")
+    }
+}
+
+extension StrokeStyle {
+    /// The dashed lines between the months of a chart.
+    static var monthDivider: StrokeStyle { StrokeStyle(lineWidth: 0.5, dash: [3, 3]) }
+}
+
+enum AxisAmount {
+    /// The label of an amount on a chart axis: words from a million on,
+    /// never 1,0E7.
+    static func text(_ value: Double, locale: Locale = .autoupdatingCurrent) -> String {
+        let style = FloatingPointFormatStyle<Double>.number.locale(locale)
+        return abs(value) >= 1_000_000
+            ? value.formatted(style.notation(.compactName))
+            : value.formatted(style)
+    }
+}
+
+extension View {
+    func amountYAxis() -> some View {
+        chartYAxis {
+            AxisMarks { mark in
+                AxisGridLine()
+                if let value = mark.as(Double.self) {
+                    AxisValueLabel(AxisAmount.text(value))
+                }
+            }
+        }
     }
 }

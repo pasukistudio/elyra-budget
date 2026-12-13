@@ -209,3 +209,24 @@ struct DayBudget {
         ) ?? day
     }
 }
+
+extension DayBudget {
+    /// What the ring of a day shows: the share of the daily budget, or, far
+    /// over it, the amount above.
+    struct Ring: Equatable {
+        /// 1 is the whole daily budget.
+        let share: Double
+        /// Set above 200 %, and for spending without any daily budget.
+        let amountOver: Decimal?
+
+        init(variable: Decimal, allowance: Decimal) {
+            if allowance > 0 {
+                share = max(NSDecimalNumber(decimal: variable / allowance).doubleValue, 0)
+                amountOver = variable > allowance * 2 ? variable - allowance : nil
+            } else {
+                share = variable > 0 ? 1 : 0
+                amountOver = variable > 0 ? variable - allowance : nil
+            }
+        }
+    }
+}

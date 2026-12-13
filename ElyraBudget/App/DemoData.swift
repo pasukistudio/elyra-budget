@@ -96,11 +96,16 @@ enum DemoData {
                 budget: budget, group: home
             ))
         }
+        // Without the store pictures a whole month has this month's fixed
+        // costs open. Booked on top, rent and power would count twice.
+        func isOpenFixedCost(_ day: Int) -> Bool {
+            wholeMonth && !(store && day <= passed)
+        }
         for back in 0...3 {
             let extra = Decimal(back * 17)
             context.insert(Transaction(title: named("Gehalt"), amount: 2_950, date: date(1, back: back), type: .income, group: home))
-            spend("Miete", "890.00", 1, living, back: back)
-            spend("Strom", "78.00", 3, living, back: back)
+            if back > 0 || !isOpenFixedCost(1) { spend("Miete", "890.00", 1, living, back: back) }
+            if back > 0 || !isOpenFixedCost(3) { spend("Strom", "78.00", 3, living, back: back) }
             spend("Wocheneinkauf", "\(Decimal(86) + extra)", 5, food, back: back)
             spend("Tanken", "62.40", 8, mobility, back: back)
             spend("Drogerie", "23.95", 11, food, back: back)
@@ -120,7 +125,7 @@ enum DemoData {
                 // pictures want something coming up this month.
                 anchorDate: calendar.date(
                     byAdding: .month,
-                    value: wholeMonth && !(store && day <= passed) ? 1 : 2,
+                    value: isOpenFixedCost(day) ? 1 : 2,
                     to: date(day, back: 1)
                 )!,
                 dayOfMonth: day, automaticBooking: false, budget: budget, group: home

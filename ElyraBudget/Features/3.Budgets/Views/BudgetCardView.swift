@@ -7,30 +7,23 @@ struct BudgetCardView: View {
     let status: MonthlyBudgetStatus
     let showsGroupContext: Bool
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     var body: some View {
         DesignCard {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 12) {
                     IconTile(
                         symbol: budget.iconName,
                         color: Color(hexString: budget.iconColorHex),
-                        size: 42
+                        size: 40
                     )
-                    if typeSize.isAccessibilitySize {
-                        VStack(alignment: .leading, spacing: 4) {
-                            texts
-                            trailing
-                        }
-                        Spacer(minLength: 0)
-                    } else {
+                    AdaptiveStack(spacing: 2) {
                         VStack(alignment: .leading, spacing: 2) { texts }
-                            .layoutPriority(1)
-                        Spacer(minLength: 8)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         trailing
+                            // The amount stays on one line; the name gives way.
                             .lineLimit(1)
-                            .minimumScaleFactor(0.7)
+                            .minimumScaleFactor(0.6)
+                            .layoutPriority(1)
                     }
                 }
                 if budget.limit > 0 {
@@ -43,7 +36,7 @@ struct BudgetCardView: View {
 
     @ViewBuilder private var texts: some View {
         Text(budget.name)
-            .font(.headline)
+            .font(.body.weight(.medium))
             .foregroundStyle(.primary)
         if showsGroupContext, let group = budget.group {
             Text(group.name)
@@ -51,17 +44,15 @@ struct BudgetCardView: View {
                 .foregroundStyle(.secondary)
         }
         Text(usageText)
-            .font(typeSize.isAccessibilitySize ? .subheadline.monospacedDigit() : .caption.monospacedDigit())
+            .font(.caption.monospacedDigit())
             .foregroundStyle(.secondary)
-            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-            .minimumScaleFactor(0.9)
     }
 
     @ViewBuilder private var trailing: some View {
         if budget.limit > 0 {
             Text(remainingText)
-                .font(.headline.monospacedDigit())
-                .foregroundStyle(status == .green ? Color.secondary : status.color.readable)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(status.rowTextColor)
         } else {
             Text("Kein Limit")
                 .font(.subheadline)
@@ -79,7 +70,7 @@ struct BudgetCardView: View {
     private var remainingText: String {
         let remaining = budget.limit - spent
         return remaining >= 0
-            ? String(localized: "\(money(remaining)) noch frei")
+            ? String(localized: "\(money(remaining)) frei")
             : String(localized: "\(money(-remaining)) drüber")
     }
 

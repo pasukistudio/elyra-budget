@@ -124,11 +124,15 @@ extension OverviewView {
             .sorted { $0.dueDate < $1.dueDate }
     }
 
+    /// Savings show how things stand today, whatever month is chosen, so the
+    /// figures are the ones of the savings screen.
     var visibleSavingsGoals: [SavingsGoal] {
-        savingsGoals.filter { goal in
-            (AreaScope.contains(goal.group, selected: selectedGroup, currencyCode: currencyCode))
-                && goal.createdAt <= monthInterval.end
-        }
+        SavingsFigures.counted(savingsGoals, selected: selectedGroup, currencyCode: currencyCode)
+    }
+
+    /// The colour of the shown area, for the heads that lead to its figures.
+    var areaColor: Color {
+        selectedGroup.map { Color(hexString: $0.iconColorHex) } ?? accentColor
     }
 
     /// The three tightest budgets: used up first, then by how full they are.
@@ -154,8 +158,9 @@ extension OverviewView {
         }.prefix(3))
     }
 
+    /// The two next goals. Reserves have no progress to show.
     var overviewSavingsGoals: [SavingsGoal] {
-        Array(visibleSavingsGoals.sorted { lhs, rhs in
+        Array(visibleSavingsGoals.filter { $0.targetAmount != nil }.sorted { lhs, rhs in
             let lhsHasDate = lhs.targetDate != nil
             let rhsHasDate = rhs.targetDate != nil
             if lhsHasDate != rhsHasDate {
@@ -168,16 +173,9 @@ extension OverviewView {
                 return lhs.visualProgress < rhs.visualProgress
             }
             return lhs.sortOrder < rhs.sortOrder
-        }.prefix(3))
-    }
-
-    var totalSaved: Decimal {
-        visibleSavingsGoals.reduce(.zero) { result, goal in
-            result + goal.savedAmount(asOf: monthInterval.end.addingTimeInterval(-1))
-        }
+        }.prefix(2))
     }
 }
-
 
 /// Zustand des Monatsbudgets in der Übersicht.
 enum MonthlyBudgetStatus: Equatable {
