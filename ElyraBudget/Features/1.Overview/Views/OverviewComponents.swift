@@ -2,7 +2,9 @@ import Charts
 import SwiftUI
 
 struct OverviewBudgetSpending: Identifiable {
-    let id = UUID()
+    /// The same across updates: new identities on every update let Charts
+    /// animate all sectors out and in again.
+    let id: String
     let name: String
     let amount: Decimal
     let color: Color
@@ -12,7 +14,7 @@ struct OverviewBudgetSpending: Identifiable {
     static func limited(_ spendings: [Self], to count: Int) -> [Self] {
         guard spendings.count > count else { return spendings }
         let rest = spendings.dropFirst(count - 1).reduce(Decimal.zero) { $0 + $1.amount }
-        return spendings.prefix(count - 1) + [Self(name: String(localized: "Weitere"), amount: rest, color: .gray)]
+        return spendings.prefix(count - 1) + [Self(id: "rest", name: String(localized: "Weitere"), amount: rest, color: .gray)]
     }
 }
 
@@ -55,6 +57,9 @@ struct SpendingDonut: View {
                 .foregroundStyle(slice.color)
             }
             .chartLegend(.hidden)
+            // Never animate the sectors: when one comes or goes, Charts can
+            // compute an angle that is not a number and crashes.
+            .transaction { $0.animation = nil }
             .frame(width: stacked ? 170 : 116, height: stacked ? 170 : 116)
             // The list says the same in words.
             .accessibilityHidden(true)

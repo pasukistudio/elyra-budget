@@ -102,16 +102,19 @@ extension ElyraBudgetTests {
     }
 
     @Test func plansRunOneAfterTheOther() async {
+        // An own queue: the app's one may be waiting behind the host app's
+        // question for permission, which nobody answers in a test run.
+        let runs = SerialRuns()
         var order: [Int] = []
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-            AppNotificationScheduler.enqueue {
+            runs.enqueue {
                 try? await Task.sleep(for: .milliseconds(50))
                 order.append(1)
             }
-            AppNotificationScheduler.enqueue {
+            runs.enqueue {
                 order.append(2)
             }
-            AppNotificationScheduler.enqueue {
+            runs.enqueue {
                 done.resume()
             }
         }

@@ -15,7 +15,7 @@ import Testing
 extension ElyraBudgetTests {
     @Test func spendingSlicesCombineTheSmallestSoNothingIsMissing() {
         let spendings = [50, 40, 30, 20, 10].map {
-            OverviewBudgetSpending(name: "\($0)", amount: Decimal($0), color: .blue)
+            OverviewBudgetSpending(id: "\($0)", name: "\($0)", amount: Decimal($0), color: .blue)
         }
 
         let slices = OverviewBudgetSpending.limited(spendings, to: 4)

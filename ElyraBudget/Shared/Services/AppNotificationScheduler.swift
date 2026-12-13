@@ -164,16 +164,12 @@ enum AppNotificationScheduler {
 
     // MARK: - One run at a time
 
-    private static var lastRun: Task<Void, Never>?
+    private static let runs = SerialRuns()
 
     /// Runs `work` after the run before it has finished. Two runs at once
     /// would both see a budget warning as not sent yet and send it twice.
     static func enqueue(_ work: @escaping () async -> Void) {
-        let previous = lastRun
-        lastRun = Task {
-            await previous?.value
-            await work()
-        }
+        runs.enqueue(work)
     }
 
     private static func scheduleMonthlyBudgetReminder(
@@ -619,5 +615,18 @@ enum AppNotificationScheduler {
 private extension Transaction {
     var absoluteNotificationAmount: Decimal {
         amount < 0 ? -amount : amount
+    }
+}
+
+/// Pieces of work one after the other, in the order they came in.
+final class SerialRuns {
+    private var last: Task<Void, Never>?
+
+    func enqueue(_ work: @escaping () async -> Void) {
+        let previous = last
+        last = Task {
+            await previous?.value
+            await work()
+        }
     }
 }
