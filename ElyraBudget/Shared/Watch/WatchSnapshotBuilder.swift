@@ -69,7 +69,12 @@ enum WatchSnapshotBuilder {
                 colorHex: budget.iconColorHex,
                 limit: budget.limit,
                 spent: used,
-                remaining: budget.limit > 0 ? budget.limit - used : 0
+                remaining: budget.limit > 0 ? budget.limit - used : 0,
+                status: status(
+                    used: used, limit: budget.limit,
+                    green: Double(budget.group?.greenBudgetThreshold ?? greenThreshold) / 100,
+                    orange: Double(budget.group?.orangeBudgetThreshold ?? orangeThreshold) / 100
+                )
             )
         }
 

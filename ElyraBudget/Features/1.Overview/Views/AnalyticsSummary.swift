@@ -1,39 +1,6 @@
 import SwiftData
 import SwiftUI
 
-/// The statistics as a sheet, for the places that open them from outside the
-/// overview. The overview itself shows the page.
-struct ProAnalyticsView: View {
-    @Environment(\.dismiss) private var dismiss
-    @Query private var profiles: [UserSettings]
-
-    let selectedGroup: BudgetGroup?
-    @State private var date: Date
-
-    init(selectedDate: Date, selectedGroup: BudgetGroup?) {
-        self.selectedGroup = selectedGroup
-        _date = State(initialValue: selectedDate)
-    }
-
-    var body: some View {
-        NavigationStack {
-            AnalyticsPage(
-                selectedDate: $date,
-                selectedGroup: selectedGroup,
-                accent: BrandColor.accent(
-                    rawValue: profiles.first?.accentColorRawValue,
-                    customHex: profiles.first?.customAccentHex ?? ""
-                )
-            )
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Schließen") { dismiss() }
-                }
-            }
-        }
-    }
-}
-
 struct AnalyticsCategory: Identifiable, Equatable {
     /// The budget, or `nil` for bookings without one.
     let id: UUID?

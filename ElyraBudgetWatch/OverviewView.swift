@@ -103,14 +103,7 @@ struct OverviewView: View {
         }
     }
 
-    private var statusColor: Color {
-        switch snapshot.status {
-        case .noLimit: .primary
-        case .green: .green
-        case .orange: .orange
-        case .warning, .exhausted, .exceeded: .red
-        }
-    }
+    private var statusColor: Color { snapshot.status.color }
 }
 
 /// Bereich nur für die Uhr wählen. Ohne eigene Wahl ist der Bereich des
@@ -167,8 +160,19 @@ private struct BudgetRow: View {
             }
             if line.limit > 0 {
                 ProgressView(value: min(max(line.spent.asDouble / line.limit.asDouble, 0), 1))
-                    .tint(Color(watchHex: line.colorHex))
+                    .tint(line.status?.color ?? Color(watchHex: line.colorHex))
             }
+        }
+    }
+}
+
+private extension WatchSnapshot.Status {
+    var color: Color {
+        switch self {
+        case .noLimit: .primary
+        case .green: .green
+        case .orange: .orange
+        case .warning, .exhausted, .exceeded: .red
         }
     }
 }

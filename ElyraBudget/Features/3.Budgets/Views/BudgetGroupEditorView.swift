@@ -7,7 +7,6 @@ struct BudgetGroupEditorView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.appCurrencyCode) private var inheritedCurrencyCode
     @Query private var allGroups: [BudgetGroup]
     @Query private var savingsGoals: [SavingsGoal]
     @State private var name: String

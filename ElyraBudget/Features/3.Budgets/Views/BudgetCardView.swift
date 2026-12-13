@@ -79,7 +79,7 @@ struct BudgetCardView: View {
     private var remainingText: String {
         let remaining = budget.limit - spent
         return remaining >= 0
-            ? String(localized: "\(money(remaining)) frei")
+            ? String(localized: "\(money(remaining)) noch frei")
             : String(localized: "\(money(-remaining)) drüber")
     }
 
