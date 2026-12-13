@@ -11,6 +11,7 @@ struct OverviewView: View {
     @Environment(\.modelContext) var modelContext
     @Environment(\.dynamicTypeSize) var typeSize
     @Environment(ProAccessManager.self) var proAccess
+    @Environment(BookingUndo.self) var bookingUndo: BookingUndo?
     @State var showingAnalytics = false
     @State var bookingProblem: String?
     @State var showingProUpgrade = false

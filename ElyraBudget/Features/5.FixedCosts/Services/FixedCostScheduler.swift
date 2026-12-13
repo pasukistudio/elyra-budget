@@ -81,7 +81,7 @@ enum FixedCostScheduler {
                       !SkippedOccurrences.contains(dueDate, in: fixedCost.skippedOccurrences, calendar: calendar)
                 else { continue }
 
-                createBooking(
+                _ = createBooking(
                     for: fixedCost,
                     dueDate: dueDate,
                     amount: payment.amount,
@@ -103,18 +103,20 @@ enum FixedCostScheduler {
         }
     }
 
+    /// The ID of the new booking, or nil if there was nothing to book.
+    @discardableResult
     static func book(
         fixedCost: FixedCost,
         dueDate: Date,
         savingsGoals: [SavingsGoal],
         modelContext: ModelContext
-    ) throws {
+    ) throws -> UUID? {
         let existingTransactions = try bookings(of: fixedCost, in: modelContext)
         let dueMarker = marker(for: fixedCost.id, date: dueDate)
         guard !existingTransactions.contains(where: {
             transactionMarker(for: $0, calendar: .autoupdatingCurrent) == dueMarker
         }) else {
-            return
+            return nil
         }
 
         // An installment plan books what is open at that date, and nothing
@@ -122,11 +124,11 @@ enum FixedCostScheduler {
         var amount = fixedCost.amount
         if let plan = InstallmentSchedule(fixedCost, transactions: existingTransactions) {
             guard let payment = plan.upcoming.first(where: { marker(for: fixedCost.id, date: $0.date) == dueMarker })
-            else { return }
+            else { return nil }
             amount = payment.amount
         }
 
-        createBooking(
+        let id = createBooking(
             for: fixedCost,
             dueDate: dueDate,
             amount: amount,
@@ -141,6 +143,7 @@ enum FixedCostScheduler {
             modelContext.rollback()
             throw error
         }
+        return id
     }
 
     /// Every booking that points to the fixed cost, unsaved ones included.
@@ -161,7 +164,7 @@ enum FixedCostScheduler {
         automatic: Bool,
         modelContext: ModelContext,
         calendar: Calendar
-    ) {
+    ) -> UUID {
         let occurrenceKey = marker(for: fixedCost.id, date: dueDate, calendar: calendar)
         let linkedGoal = savingsGoals.first {
             !$0.isArchived && $0.type == .goal && $0.fixedCost === fixedCost
@@ -205,6 +208,7 @@ enum FixedCostScheduler {
             redemption.transactionID = transaction.id
         }
         modelContext.insert(transaction)
+        return transaction.id
     }
 
     static func pendingManualBookings(

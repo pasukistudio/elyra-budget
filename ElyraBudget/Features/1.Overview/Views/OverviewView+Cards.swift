@@ -81,7 +81,9 @@ extension OverviewView {
     func book(_ item: FixedCostDueItem) {
         let repository = SwiftDataFixedCostRepository(modelContext: modelContext)
         do {
-            try repository.book(item, savingsGoals: savingsGoals)
+            if let id = try repository.book(item, savingsGoals: savingsGoals) {
+                bookingUndo?.offer([(id, item)])
+            }
         } catch {
             bookingProblem = error.localizedDescription
             return

@@ -42,7 +42,11 @@ protocol FixedCostRepository {
     func save(_ draft: FixedCostDraft, to existing: FixedCost?) throws -> FixedCost
     func insert(_ fixedCost: FixedCost) throws
     func delete(_ fixedCost: FixedCost) throws
-    func book(_ item: FixedCostDueItem, savingsGoals: [SavingsGoal]) throws
+    /// The ID of the new booking, or nil if there was nothing to book.
+    @discardableResult
+    func book(_ item: FixedCostDueItem, savingsGoals: [SavingsGoal]) throws -> UUID?
+    /// Takes back bookings made by hand, so their dates are due again.
+    func undoBookings(_ ids: [UUID]) throws
     /// An extra payment on an installment plan, at most what is open.
     func addSpecialPayment(_ amount: Decimal, on date: Date, to fixedCost: FixedCost) throws
     func processAutomaticBookings(
@@ -213,9 +217,10 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
         try saveOrRollback()
     }
 
-    func book(_ item: FixedCostDueItem, savingsGoals: [SavingsGoal]) throws {
+    @discardableResult
+    func book(_ item: FixedCostDueItem, savingsGoals: [SavingsGoal]) throws -> UUID? {
         do {
-            try FixedCostScheduler.book(
+            return try FixedCostScheduler.book(
                 fixedCost: item.fixedCost,
                 dueDate: item.dueDate,
                 savingsGoals: savingsGoals,
@@ -225,6 +230,33 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
             modelContext.rollback()
             throw error
         }
+    }
+
+    /// Unlike deleting a booking in the list, no date is marked as skipped.
+    /// What the booking took from a savings goal goes back to it. Bookings
+    /// that are gone or were not made by hand are left alone.
+    func undoBookings(_ ids: [UUID]) throws {
+        do {
+            let bookings = try modelContext.fetch(
+                FetchDescriptor<Transaction>(predicate: #Predicate { ids.contains($0.id) })
+            ).filter { $0.fixedCostBookingAutomatic == false && $0.fixedCostOccurrenceDate != nil }
+            let contributionIDs = bookings.compactMap(\.savingsContributionID)
+            if !contributionIDs.isEmpty {
+                let contributions = try modelContext.fetch(
+                    FetchDescriptor<SavingsContribution>(predicate: #Predicate { contributionIDs.contains($0.id) })
+                )
+                for contribution in contributions {
+                    modelContext.delete(contribution)
+                }
+            }
+            for booking in bookings {
+                modelContext.delete(booking)
+            }
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
+        try saveOrRollback()
     }
 
     func processAutomaticBookings(
