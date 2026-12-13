@@ -15373,12 +15373,12 @@
         }
       }
     },
-    "Zahl: Ausgaben in %@ · Punkt: nur Einnahme" : {
+    "Zahl: Ausgaben in %@ · Punkt: Buchungen ohne Ausgaben" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Number: spending in %@ · Dot: income only"
+            "value" : "Number: spending in %@ · Dot: bookings without spending"
           }
         }
       }
