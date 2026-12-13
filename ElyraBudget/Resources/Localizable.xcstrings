@@ -1133,6 +1133,16 @@
         }
       }
     },
+    "%lld geteilt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld shared"
+          }
+        }
+      }
+    },
     "%lld offen" : {
       "localizations" : {
         "de" : {
@@ -3493,6 +3503,16 @@
         }
       }
     },
+    "Beleg · Pro" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receipt · Pro"
+          }
+        }
+      }
+    },
     "Belege an Buchungen" : {
       "localizations" : {
         "de" : {
@@ -3777,6 +3797,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hand Over Area?"
+          }
+        }
+      }
+    },
+    "Bereiche" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Areas"
           }
         }
       }
@@ -6969,6 +6999,16 @@
         }
       }
     },
+    "Die Währung wird je Bereich gewählt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The currency is chosen for each area."
+          }
+        }
+      }
+    },
     "Die Zuordnung gehört zu einem anderen Budgetbereich." : {
       "localizations" : {
         "de" : {
@@ -7493,6 +7533,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Custom colors are part of Elyra Budget Pro."
+          }
+        }
+      }
+    },
+    "Eigener Betrag je Monat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Own amount per month"
           }
         }
       }
@@ -8133,6 +8183,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete Permanently"
+          }
+        }
+      }
+    },
+    "Entdecken" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discover"
           }
         }
       }
@@ -9059,6 +9119,16 @@
         }
       }
     },
+    "Für neue Bereiche" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For new areas"
+          }
+        }
+      }
+    },
     "Galerie" : {
       "localizations" : {
         "de" : {
@@ -9283,6 +9353,26 @@
         }
       }
     },
+    "Geteilt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shared"
+          }
+        }
+      }
+    },
+    "Geteilt mit %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shared with %lld"
+          }
+        }
+      }
+    },
     "Geteilte Bereiche" : {
       "localizations" : {
         "de" : {
@@ -9327,6 +9417,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shared Areas"
+          }
+        }
+      }
+    },
+    "Gilt für alle Monate ohne eigenen Betrag." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applies to all months without their own amount."
           }
         }
       }
@@ -10043,6 +10143,16 @@
         }
       }
     },
+    "je Monat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "per month"
+          }
+        }
+      }
+    },
     "je Rate" : {
       "localizations" : {
         "de" : {
@@ -10059,6 +10169,16 @@
         }
       }
     },
+    "Jeden Monat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every month"
+          }
+        }
+      }
+    },
     "Jeden Monat automatisch" : {
       "localizations" : {
         "de" : {
@@ -10071,6 +10191,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatically Each Month"
+          }
+        }
+      }
+    },
+    "Jeder Bereich hat seine eigene Währung. Beträge werden nie umgerechnet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each area has its own currency. Amounts are never converted."
           }
         }
       }
@@ -10247,6 +10377,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No Monthly Limit"
+          }
+        }
+      }
+    },
+    "Keine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
+    "Keine archivierten Bereiche" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No archived areas"
           }
         }
       }
@@ -10519,6 +10669,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Groceries"
+          }
+        }
+      }
+    },
+    "Leer lassen, um im %@ das Monatsbudget zu verwenden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave empty to use the monthly budget in %@."
           }
         }
       }
@@ -12165,6 +12325,16 @@
         }
       }
     },
+    "Nur %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only %@"
+          }
+        }
+      }
+    },
     "Nur die Besitzerin oder der Besitzer des Bereichs kann die Währung ändern." : {
       "localizations" : {
         "de" : {
@@ -12177,6 +12347,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Only the owner of the area can change the currency."
+          }
+        }
+      }
+    },
+    "Nur du" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only you"
           }
         }
       }

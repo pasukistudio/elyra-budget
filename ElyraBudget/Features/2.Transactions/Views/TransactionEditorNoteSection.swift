@@ -5,16 +5,16 @@ struct TransactionEditorNoteSection: View {
     let cardBackground: Color
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             TransactionEditorSectionHeader(title: "Notiz")
 
             TextField("Optional", text: $note, axis: .vertical)
-                .lineLimit(4 ... 8)
+                .lineLimit(2 ... 8)
                 .padding(.horizontal, 17)
                 .padding(.vertical, 15)
-                .frame(minHeight: 125, alignment: .topLeading)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
                 .background(cardBackground)
-                .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
     }
 }

@@ -47,7 +47,10 @@ final class ElyraBudgetUITests: XCTestCase {
         newBudget.tap()
         XCTAssertTrue(app.navigationBars["Neues Budget"].waitForExistence(timeout: 5))
 
-        app.buttons["Abbrechen"].tap()
+        // The editor slid in: back to the tiles, then close the sheet.
+        app.navigationBars["Neues Budget"].buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Erfassen"].waitForExistence(timeout: 5))
+        app.navigationBars["Erfassen"].buttons["Abbrechen"].tap()
     }
 
     @MainActor

@@ -1,12 +1,14 @@
 import SwiftUI
 
+/// Looks like the headers of the system forms in the other editors.
 struct TransactionEditorSectionHeader: View {
     let title: LocalizedStringKey
 
     var body: some View {
         Text(title)
-            .font(.title3.weight(.bold))
+            .font(.headline)
             .foregroundStyle(.secondary)
-            .padding(.horizontal, 4)
+            .padding(.horizontal, 16)
+            .accessibilityAddTraits(.isHeader)
     }
 }

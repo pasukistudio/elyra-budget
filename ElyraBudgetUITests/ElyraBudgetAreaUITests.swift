@@ -165,14 +165,16 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars.buttons["Reihenfolge"].waitForExistence(timeout: 5))
 
         // Archive the selected area from its page.
-        tap(app.cells.buttons["Ferien"].firstMatch, app, "Zeile Ferien")
+        tap(app.buttons["area-Ferien"], app, "Zeile Ferien")
         for _ in 0..<4 { app.swipeUp() }
         tap(app.buttons["Archivieren"], app, "Archivieren")
+        tap(app.buttons["Archivierte Bereiche"], app, "Archivierte Bereiche")
         tap(app.buttons["Wiederherstellen"], app, "Wiederherstellen")
         XCTAssertTrue(app.buttons["Wiederherstellen"].waitForNonExistence(timeout: 8), "Wiederherstellen wirkt nicht")
 
         // Delete it from its page.
-        tap(app.cells.buttons["Ferien"].firstMatch, app, "Zeile Ferien erneut")
+        tap(app.navigationBars["Archivierte Bereiche"].buttons.element(boundBy: 0), app, "Zurück zu den Bereichen")
+        tap(app.buttons["area-Ferien"], app, "Zeile Ferien erneut")
         for _ in 0..<4 { app.swipeUp() }
         tap(deleteAreaButton(app), app, "Bereich löschen")
         tap(app.alerts.buttons["Löschen"], app, "Löschen bestätigen")
@@ -409,11 +411,12 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         tap(app.settingsButton, app, "Einstellungen")
         XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 5))
         shot(app, "einstellungen")
-        XCTAssertTrue(app.buttons["Bereiche verwalten"].exists)
+        // The row carries the number of areas in its label.
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bereiche verwalten'")).firstMatch.exists)
         let recurring = app.buttons["Wiederkehrende Buchungen"]
         for _ in 0..<4 where !recurring.exists || !recurring.isHittable { app.swipeUp() }
         XCTAssertTrue(recurring.exists, "Wiederkehrende Buchungen fehlen in den Einstellungen")
-        tap(app.navigationBars["Einstellungen"].buttons["Abbrechen"], app, "Schließen")
+        tap(app.navigationBars["Einstellungen"].buttons["Fertig"], app, "Fertig")
         XCTAssertTrue(app.navigationBars["Planen"].waitForExistence(timeout: 5))
     }
 }

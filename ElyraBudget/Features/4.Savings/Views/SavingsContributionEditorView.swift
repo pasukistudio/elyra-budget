@@ -56,10 +56,15 @@ struct SavingsContributionEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    AmountEditorField(amount: $amount)
+                }
+
                 Section("Sparziel") {
-                    contributionDetailsCard
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
+                    Text(goal.name)
+                        .font(.headline)
+                    DatePicker("Datum", selection: $date, displayedComponents: .date)
+                    TextField("Notiz (optional)", text: $note, axis: .vertical)
                 }
 
                 Section {
@@ -97,41 +102,6 @@ struct SavingsContributionEditorView: View {
             .sheetToolbar(canConfirm: (amount ?? 0) > 0, onConfirm: save)
             .saveErrorAlert(message: $saveErrorMessage)
         }
-    }
-
-    private var contributionDetailsCard: some View {
-        VStack(spacing: 0) {
-            Text(goal.name)
-                .font(.headline)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 17)
-                .padding(.vertical, 16)
-
-            Divider()
-                .padding(.horizontal, 17)
-
-            AmountEditorField(amount: $amount)
-
-            Divider()
-                .padding(.horizontal, 17)
-
-            DatePicker("Datum", selection: $date, displayedComponents: .date)
-                .padding(.horizontal, 17)
-                .padding(.vertical, 4)
-
-            Divider()
-                .padding(.horizontal, 17)
-
-            TextField("Notiz (optional)", text: $note, axis: .vertical)
-                .padding(.horizontal, 17)
-                .padding(.vertical, 12)
-        }
-        .background(cardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
-    }
-
-    private var cardBackground: Color {
-        Color(uiColor: .secondarySystemGroupedBackground)
     }
 
     private func save() {

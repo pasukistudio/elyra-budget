@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The big amount field of every editor: the digits and the symbol of the
-/// area's currency, on the side the language puts it.
+/// The big amount field of every editor: right aligned, with the symbol of
+/// the area's currency on the side the language puts it.
 struct AmountEditorField: View {
     @Environment(\.appCurrencyCode) private var currencyCode
     @Environment(\.locale) private var locale
@@ -11,7 +11,7 @@ struct AmountEditorField: View {
 
     @State private var amountText: String
     /// Grows with the text size.
-    @ScaledMetric(relativeTo: .largeTitle) private var baseSize = 36.0
+    @ScaledMetric(relativeTo: .largeTitle) private var baseSize = 34.0
 
     init(
         amount: Binding<Decimal?>,
@@ -27,37 +27,40 @@ struct AmountEditorField: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 4) {
-            Spacer(minLength: 0)
-
-            if symbolStyle.leads { symbolView }
-
-            CurrencyAmountTextField(
-                text: $amountText,
-                fontSize: fontSize,
-                decimalSeparator: decimalSeparator,
-                focusOnAppear: focusOnAppear,
-                accessibilityText: String(localized: label)
-            )
-            .frame(width: inputWidth)
-            .onChange(of: amountText) { _, newValue in
-                amount = Decimal(string: newValue.replacingOccurrences(of: decimalSeparator, with: "."))
+        // The UIKit field has no text baseline to line up with.
+        HStack(alignment: .center, spacing: 8) {
+            if symbolStyle.leads {
+                Spacer(minLength: 0)
+                symbolView
+                input.frame(width: inputWidth)
+            } else {
+                // The field takes the whole row, so a tap anywhere opens it.
+                input.frame(maxWidth: .infinity)
+                symbolView
             }
-            .onChange(of: amount) { _, newValue in
-                guard !isEditingAmount else { return }
-                amountText = newValue.map {
-                    Self.formattedAmount($0, separator: decimalSeparator)
-                } ?? ""
-            }
-            .padding(.vertical, 15)
-
-            if !symbolStyle.leads { symbolView }
-
-            Spacer(minLength: 0)
         }
-        .frame(minHeight: 84)
+        .frame(minHeight: 56)
         .contentShape(Rectangle())
         .amountLimit($amount)
+    }
+
+    private var input: some View {
+        CurrencyAmountTextField(
+            text: $amountText,
+            fontSize: fontSize,
+            decimalSeparator: decimalSeparator,
+            focusOnAppear: focusOnAppear,
+            accessibilityText: String(localized: label)
+        )
+        .onChange(of: amountText) { _, newValue in
+            amount = Decimal(string: newValue.replacingOccurrences(of: decimalSeparator, with: "."))
+        }
+        .onChange(of: amount) { _, newValue in
+            guard !isEditingAmount else { return }
+            amountText = newValue.map {
+                Self.formattedAmount($0, separator: decimalSeparator)
+            } ?? ""
+        }
     }
 
     private var symbolStyle: CurrencySymbolStyle {
@@ -66,8 +69,8 @@ struct AmountEditorField: View {
 
     private var symbolView: some View {
         Text(symbolStyle.text)
-            .font(.system(size: fontSize, weight: .semibold, design: .rounded))
-            .foregroundStyle(amountText.isEmpty ? Color.secondary.opacity(0.65) : Color.primary)
+            .font(.system(size: fontSize, weight: .bold))
+            .foregroundStyle(.secondary)
     }
 
     private var decimalSeparator: String {

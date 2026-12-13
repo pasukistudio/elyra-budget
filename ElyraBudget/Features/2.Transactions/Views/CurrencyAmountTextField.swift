@@ -21,7 +21,7 @@ struct CurrencyAmountTextField: UIViewRepresentable {
         field.delegate = context.coordinator
         field.keyboardType = .decimalPad
         field.accessibilityLabel = accessibilityText
-        field.textAlignment = .center
+        field.textAlignment = .right
         field.borderStyle = .none
         field.backgroundColor = .clear
         field.textColor = .label
@@ -29,7 +29,7 @@ struct CurrencyAmountTextField: UIViewRepresentable {
         field.placeholder = "0\(decimalSeparator)00"
         field.adjustsFontSizeToFitWidth = true
         field.minimumFontSize = 22
-        field.font = .systemFont(ofSize: fontSize, weight: .semibold)
+        field.font = Self.font(size: fontSize)
         field.text = text
         if focusOnAppear {
             // Only once the sheet has arrived can the field take the focus.
@@ -41,11 +41,15 @@ struct CurrencyAmountTextField: UIViewRepresentable {
     }
 
     func updateUIView(_ field: UITextField, context: Context) {
-        field.font = .systemFont(ofSize: fontSize, weight: .semibold)
+        field.font = Self.font(size: fontSize)
         field.textColor = .label
 
         guard field.text != text, !context.coordinator.isEditing else { return }
         field.text = text
+    }
+
+    private static func font(size: CGFloat) -> UIFont {
+        .monospacedDigitSystemFont(ofSize: size, weight: .bold)
     }
 
     final class Coordinator: NSObject, UITextFieldDelegate {
@@ -61,7 +65,6 @@ struct CurrencyAmountTextField: UIViewRepresentable {
 
         func textFieldDidBeginEditing(_ field: UITextField) {
             isEditing = true
-            field.placeholder = nil
             if field.text?.isEmpty == false {
                 field.text = normalizedIntegerPart(of: field.text ?? "0")
                 updateBinding(from: field)
@@ -78,7 +81,6 @@ struct CurrencyAmountTextField: UIViewRepresentable {
 
         func textFieldDidEndEditing(_ field: UITextField) {
             isEditing = false
-            field.placeholder = "0\(decimalSeparator)00"
             updateBinding(from: field)
         }
 

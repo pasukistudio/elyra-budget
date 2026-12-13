@@ -7,22 +7,18 @@ struct TransactionEditorAmountSection: View {
     var focusOnAppear = false
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 14) {
+            AmountEditorField(amount: $amount, focusOnAppear: focusOnAppear)
+
             Picker("Buchungstyp", selection: $selectedType) {
                 ForEach(TransactionType.allCases) { type in
                     Text(type.title).tag(type)
                 }
             }
             .pickerStyle(.segmented)
-            .padding(.horizontal, 16)
-            .padding(.top, 16)
-            .padding(.bottom, 15)
-
-            Divider().padding(.horizontal, 16)
-
-            AmountEditorField(amount: $amount, focusOnAppear: focusOnAppear)
         }
+        .padding(16)
         .background(cardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 }
