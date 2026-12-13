@@ -1,58 +1,98 @@
 {
   "sourceLanguage" : "de",
   "strings" : {
-    "%@ von %@" : {
+    "%@ ausgegeben" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ von %@"
+            "value" : "%@ ausgegeben"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ of %2$@"
+            "value" : "%@ spent"
           }
         }
       }
     },
-    "%lld wartet auf das iPhone" : {
+    "%@ drüber" : {
       "localizations" : {
         "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld wartet auf das iPhone"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld warten auf das iPhone"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ drüber"
           }
         },
         "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld waiting for iPhone"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld waiting for iPhone"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ over"
+          }
+        }
+      }
+    },
+    "%@ frei" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ frei"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ left"
+          }
+        }
+      }
+    },
+    "%@ für %@ konnte am iPhone nicht gebucht werden." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ für %2$@ konnte am iPhone nicht gebucht werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ for %2$@ couldn’t be added on iPhone."
+          }
+        }
+      }
+    },
+    "%@ je Resttag" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ je Resttag"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per day left"
+          }
+        }
+      }
+    },
+    "%@ konnte am iPhone nicht gebucht werden." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ konnte am iPhone nicht gebucht werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ couldn’t be added on iPhone."
           }
         }
       }
@@ -73,6 +113,22 @@
         }
       }
     },
+    "Achte auf dein Budget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Achte auf dein Budget"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch Your Budget"
+          }
+        }
+      }
+    },
     "Aktualisiere Elyra Budget auf der Uhr." : {
       "localizations" : {
         "de" : {
@@ -85,6 +141,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Update Elyra Budget on your watch."
+          }
+        }
+      }
+    },
+    "Aktualisiert %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stand %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updated %@"
+          }
+        }
+      }
+    },
+    "Alle Budgets" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Budgets"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All Budgets"
+          }
+        }
+      }
+    },
+    "Ausblenden" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausblenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss"
           }
         }
       }
@@ -169,18 +273,50 @@
         }
       }
     },
-    "Eine Ausgabe konnte am iPhone nicht gebucht werden." : {
+    "Budget ausgeschöpft" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eine Ausgabe konnte am iPhone nicht gebucht werden."
+            "value" : "Budget ausgeschöpft"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An expense couldn’t be added on iPhone."
+            "value" : "Budget Used Up"
+          }
+        }
+      }
+    },
+    "Budget überschritten" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget überschritten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget Exceeded"
+          }
+        }
+      }
+    },
+    "Budgets" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgets"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgets"
           }
         }
       }
@@ -201,18 +337,50 @@
         }
       }
     },
-    "Gebucht" : {
+    "Gilt nur für die Uhr. Komplikationen wählen ihren Bereich selbst." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gebucht"
+            "value" : "Gilt nur für die Uhr. Komplikationen wählen ihren Bereich selbst."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Booked"
+            "value" : "Applies to the watch only. Complications choose their own area."
+          }
+        }
+      }
+    },
+    "Im grünen Bereich" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im grünen Bereich"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On Track"
+          }
+        }
+      }
+    },
+    "Kein Limit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Limit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Limit"
           }
         }
       }
@@ -229,6 +397,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No Monthly Limit"
+          }
+        }
+      }
+    },
+    "Keine Budgets in diesem Bereich." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Budgets in diesem Bereich."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No budgets in this area."
+          }
+        }
+      }
+    },
+    "Löschen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
           }
         }
       }
@@ -297,18 +497,18 @@
         }
       }
     },
-    "Stand %@" : {
+    "Stand vom %@ · Für %@ einmal die App am iPhone öffnen." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stand %@"
+            "value" : "Stand vom %1$@ · Für %2$@ einmal die App am iPhone öffnen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Updated %@ ago"
+            "value" : "As of %1$@ · Open the app on your iPhone once for %2$@."
           }
         }
       }
@@ -329,6 +529,22 @@
         }
       }
     },
+    "Wartet auf das iPhone · schon abgezogen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf das iPhone · schon abgezogen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for iPhone · already deducted"
+          }
+        }
+      }
+    },
     "Weiter" : {
       "localizations" : {
         "de" : {
@@ -345,6 +561,118 @@
         }
       }
     },
+    "Zuletzt benutzt" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt benutzt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last used"
+          }
+        }
+      }
+    },
+    "ausgegeben" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ausgegeben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "spent"
+          }
+        }
+      }
+    },
+    "drüber" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "drüber"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "over"
+          }
+        }
+      }
+    },
+    "gebucht" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gebucht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "added"
+          }
+        }
+      }
+    },
+    "in %@ gebucht" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in %@ gebucht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "added to %@"
+          }
+        }
+      }
+    },
+    "noch verfügbar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "noch verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "still available"
+          }
+        }
+      }
+    },
+    "verfügbar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "available"
+          }
+        }
+      }
+    },
     "Öffne die App auf dem iPhone, dann erscheint dein Budget hier." : {
       "localizations" : {
         "de" : {
@@ -357,22 +685,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open the app on your iPhone and your budget will appear here."
-          }
-        }
-      }
-    },
-    "übrig im Monat" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "übrig im Monat"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "left this month"
           }
         }
       }

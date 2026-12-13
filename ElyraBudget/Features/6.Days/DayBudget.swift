@@ -38,9 +38,11 @@ struct DayBudget {
     var fixed: Decimal { bookedFixed + openFixed }
     var reserved: Decimal { fixed + savings }
     var variable: Decimal { days.values.reduce(.zero) { $0 + $1.variable } }
+    /// What `perRemainingDay` spreads over the days still to come.
+    var freeForRemainingDays: Decimal { limit - reserved - variable }
 
     var allowance: Decimal {
-        Self.share(of: limit - reserved, over: dayCount, limit: limit)
+        BudgetShare.perDay(of: limit - reserved, over: dayCount, limit: limit)
     }
 
     /// `transactions`, `fixedCosts` and `savingsGoals` may hold other areas
@@ -165,16 +167,7 @@ struct DayBudget {
     func perRemainingDay(today: Date = .now) -> Decimal? {
         guard limit > 0, contains(today) else { return nil }
         let remaining = dayCount - calendar.component(.day, from: today) + 1
-        return Self.share(of: limit - reserved - variable, over: remaining, limit: limit)
-    }
-
-    /// Rounded down to cents, never below zero.
-    private static func share(of amount: Decimal, over days: Int, limit: Decimal) -> Decimal {
-        guard limit > 0, amount > 0, days > 0 else { return 0 }
-        var exact = amount / Decimal(days)
-        var rounded = Decimal()
-        NSDecimalRound(&rounded, &exact, 2, .down)
-        return rounded
+        return BudgetShare.perDay(of: freeForRemainingDays, over: remaining, limit: limit)
     }
 
     /// How a day stands against the daily budget, with the thresholds of the

@@ -604,7 +604,7 @@ extension ElyraBudgetTests {
         #expect(locked.state == .locked)
         #expect(locked.areaName == nil)
 
-        let content = WatchComplicationContent(snapshot: sampleSnapshot(remaining: 75))
+        let content = WatchComplicationContent(snapshot: sampleSnapshot(remaining: 75), now: watchDate(2026, 12, 10), calendar: watchCalendar)
         #expect(content.state == .budget)
         #expect(content.areaName == "Privat")
         #expect(content.remaining == 75)
@@ -613,7 +613,7 @@ extension ElyraBudgetTests {
     }
 
     @Test func watchComplicationClampsOverspendingAndHandlesNoLimit() {
-        let over = WatchComplicationContent(snapshot: sampleSnapshot(remaining: -50))
+        let over = WatchComplicationContent(snapshot: sampleSnapshot(remaining: -50), now: watchDate(2026, 12, 10), calendar: watchCalendar)
         #expect(over.usedFraction == 1)
         #expect(over.remaining == -50)
 
@@ -673,7 +673,7 @@ extension ElyraBudgetTests {
         #expect(chosen.areaName == "Reise")
         #expect(chosen.remaining == 300)
         #expect(chosen.budgets.map(\.name) == ["Hotel"])
-        #expect(WatchComplicationContent(snapshot: chosen).areaName == "Reise")
+        #expect(WatchComplicationContent(snapshot: chosen, now: watchDate(2026, 12, 10), calendar: watchCalendar).areaName == "Reise")
         #expect(snapshot.showing(areaID: nil).areaID == first.id)
         #expect(snapshot.showing(areaID: UUID()).areaID == first.id)
         #expect(!snapshot.dropsSelection(second.id))
@@ -728,21 +728,21 @@ extension ElyraBudgetTests {
             now: watchDate(2026, 12, 10), calendar: watchCalendar
         )
 
-        #expect(WatchComplicationContent(snapshot: snapshot, areaID: second.id).areaName == "Reise")
-        #expect(WatchComplicationContent(snapshot: snapshot, areaID: first.id).areaName == "Privat")
+        #expect(WatchComplicationContent(snapshot: snapshot, areaID: second.id, now: watchDate(2026, 12, 10), calendar: watchCalendar).areaName == "Reise")
+        #expect(WatchComplicationContent(snapshot: snapshot, areaID: first.id, now: watchDate(2026, 12, 10), calendar: watchCalendar).areaName == "Privat")
         // Ohne Wahl und bei unbekanntem Bereich: der erste.
-        #expect(WatchComplicationContent(snapshot: snapshot, areaID: nil).areaName == "Privat")
-        #expect(WatchComplicationContent(snapshot: snapshot, areaID: UUID()).areaName == "Privat")
+        #expect(WatchComplicationContent(snapshot: snapshot, areaID: nil, now: watchDate(2026, 12, 10), calendar: watchCalendar).areaName == "Privat")
+        #expect(WatchComplicationContent(snapshot: snapshot, areaID: UUID(), now: watchDate(2026, 12, 10), calendar: watchCalendar).areaName == "Privat")
 
         // Archiviert: zurück auf den ersten verbliebenen.
         first.isArchived = true
         try context.save()
         let later = try storeSnapshot(context)
-        #expect(WatchComplicationContent(snapshot: later, areaID: first.id).areaName == "Reise")
+        #expect(WatchComplicationContent(snapshot: later, areaID: first.id, now: watchDate(2026, 12, 10), calendar: watchCalendar).areaName == "Reise")
     }
 
     @Test func watchComplicationWithoutAreaListUsesPhoneValues() {
-        let content = WatchComplicationContent(snapshot: sampleSnapshot(remaining: 75), areaID: UUID())
+        let content = WatchComplicationContent(snapshot: sampleSnapshot(remaining: 75), areaID: UUID(), now: watchDate(2026, 12, 10), calendar: watchCalendar)
         #expect(content.areaName == "Privat")
         #expect(content.remaining == 75)
         let locked = WatchSnapshot.locked(currencyCode: "EUR", generatedAt: Date())
@@ -757,5 +757,179 @@ extension ElyraBudgetTests {
         #expect(WatchSharedStore.key(bundleID: "de.pasukistudio.elyrabudget.dev.watchkitapp") != store)
         #expect(WatchSharedStore.key(bundleID: "de.pasukistudio.elyrabudget.dev.watchkitapp.widgets")
             == WatchSharedStore.key(bundleID: "de.pasukistudio.elyrabudget.dev.watchkitapp"))
+    }
+
+    // MARK: - Monatswechsel
+
+    @Test func watchSnapshotFromEarlierMonthIsOutdated() {
+        var snapshot = sampleSnapshot(at: watchDate(2026, 11, 30))
+        snapshot.monthStart = watchCalendar.date(from: DateComponents(year: 2026, month: 11, day: 1))
+        #expect(!snapshot.isOutdated(now: watchDate(2026, 11, 30), calendar: watchCalendar))
+        #expect(snapshot.isOutdated(now: watchDate(2026, 12, 1), calendar: watchCalendar))
+        #expect(snapshot.isOutdated(now: watchDate(2027, 1, 1), calendar: watchCalendar))
+        // Eine Uhr in einer anderen Zeitzone sieht denselben Monat.
+        var west = watchCalendar
+        west.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        #expect(!snapshot.isOutdated(now: watchDate(2026, 11, 2), calendar: west))
+        // Ohne Monatsanfang zählt, wann der Stand entstand.
+        #expect(sampleSnapshot(at: watchDate(2026, 11, 30))
+            .isOutdated(now: watchDate(2026, 12, 1), calendar: watchCalendar))
+
+        let content = WatchComplicationContent(
+            snapshot: snapshot, now: watchDate(2026, 12, 1), calendar: watchCalendar
+        )
+        #expect(content.state == .newMonth)
+        #expect(content.remaining == 0)
+        #expect(snapshot.perRemainingDay(today: watchDate(2026, 12, 1), calendar: watchCalendar) == nil)
+    }
+
+    // MARK: - Wartende Ausgaben
+
+    private func pendingSetup() throws -> (WatchSnapshot, BudgetGroup, BudgetGroup, Budget) {
+        let (context, first, second, hotel) = try twoAreaSetup()
+        return (try storeSnapshot(context), first, second, hotel)
+    }
+
+    @Test func watchPendingExpensesAreTakenOffRightAway() throws {
+        let (snapshot, first, second, hotel) = try pendingSetup()
+        let request = WatchExpenseRequest(
+            amount: 100, budgetID: hotel.id, areaID: second.id, createdAt: watchDate(2026, 12, 10)
+        )
+        let adjusted = snapshot.applying([request], calendar: watchCalendar)
+
+        let trip = adjusted.showing(areaID: second.id)
+        #expect(trip.spent == 300)
+        #expect(trip.remaining == 200)
+        #expect(trip.budgets.first?.remaining == 200)
+        #expect(trip.status == .green)
+        #expect(trip.freeForDays == 200)
+        // Der andere Bereich bleibt, wie er ist.
+        #expect(adjusted.areaID == first.id)
+        #expect(adjusted.remaining == 300)
+
+        let content = WatchComplicationContent(
+            snapshot: snapshot, areaID: second.id, pending: [request],
+            now: watchDate(2026, 12, 10), calendar: watchCalendar
+        )
+        #expect(content.remaining == 200)
+    }
+
+    @Test func watchPendingExpensesRecolourTheStatus() throws {
+        let (snapshot, _, second, hotel) = try pendingSetup()
+        func trip(_ amount: Decimal) -> WatchSnapshot {
+            snapshot.applying([WatchExpenseRequest(
+                amount: amount, budgetID: hotel.id, areaID: second.id, createdAt: watchDate(2026, 12, 10)
+            )], calendar: watchCalendar).showing(areaID: second.id)
+        }
+        #expect(trip(200).status == .orange)
+        #expect(trip(300).status == .exhausted)
+        #expect(trip(301).status == .exceeded)
+        #expect(trip(301).budgets.first?.status == .exceeded)
+    }
+
+    @Test func watchPendingExpensesAreNotTakenOffTwiceOrFromAnotherMonth() throws {
+        var (snapshot, first, _, _) = try pendingSetup()
+        let booked = WatchExpenseRequest(amount: 10, areaID: first.id, createdAt: watchDate(2026, 12, 10))
+        let nextMonth = WatchExpenseRequest(amount: 20, areaID: first.id, createdAt: watchDate(2027, 1, 2))
+        snapshot.bookedExpenseIDs = [booked.id]
+        #expect(snapshot.waiting([booked, nextMonth], calendar: watchCalendar).isEmpty)
+        #expect(snapshot.applying([booked, nextMonth], calendar: watchCalendar) == snapshot)
+
+        var queue = WatchExpenseQueue()
+        queue.enqueue(booked)
+        queue.enqueue(nextMonth)
+        let confirmed = queue.confirm([booked.id])
+        #expect(confirmed)
+        #expect(queue.pending == [nextMonth])
+    }
+
+    @Test func watchQueueKeepsRejectedExpensesUntilDismissed() throws {
+        var queue = WatchExpenseQueue()
+        let request = WatchExpenseRequest(amount: 12.5, createdAt: watchDate(2026, 12, 10))
+        queue.enqueue(request, budgetName: "Essen", currencyCode: "EUR")
+        queue.apply(WatchExpenseReply(id: request.id, outcome: .rejected))
+        #expect(queue.isEmpty)
+
+        var restored = try WatchExpenseQueue.decode(from: queue.jsonData())
+        #expect(restored.rejectedEntries.map(\.budgetName) == ["Essen"])
+        restored.dismissRejected(request.id)
+        #expect(restored.rejectedEntries.isEmpty)
+
+        // Eine gespeicherte Warteschlange der Vorversion.
+        let old = Data(#"{"entries":[]}"#.utf8)
+        #expect(try WatchExpenseQueue.decode(from: old).rejectedEntries.isEmpty)
+    }
+
+    // MARK: - Je Resttag, Reihenfolge, Datenaustausch
+
+    @Test func watchPerRemainingDayMatchesTheOverviewOfThePhone() throws {
+        let context = ModelContext(try watchContainer())
+        let area = BudgetGroup(name: "Privat", standardMonthlyBudget: 1_000)
+        context.insert(area)
+        context.insert(FixedCost(
+            title: "Miete", amount: 400, anchorDate: watchDate(2026, 12, 20), dayOfMonth: 20, group: area
+        ))
+        context.insert(Transaction(amount: 160, date: watchDate(2026, 12, 3), group: area))
+        try context.save()
+        let snapshot = try storeSnapshot(context)
+
+        let figures = DayBudget(
+            month: watchDate(2026, 12, 10), now: watchDate(2026, 12, 10), limit: 1_000,
+            transactions: try context.fetch(FetchDescriptor<Transaction>()),
+            fixedCosts: try context.fetch(FetchDescriptor<FixedCost>()),
+            savingsGoals: [], inArea: { $0 === area }, calendar: watchCalendar
+        )
+        #expect(snapshot.freeForDays == 440)
+        #expect(snapshot.areas.first?.freeForDays == 440)
+        #expect(snapshot.perRemainingDay(today: watchDate(2026, 12, 10), calendar: watchCalendar)
+            == figures.perRemainingDay(today: watchDate(2026, 12, 10)))
+        // Am nächsten Tag ohne neuen Stand: nur durch einen Tag weniger.
+        #expect(snapshot.perRemainingDay(today: watchDate(2026, 12, 11), calendar: watchCalendar)
+            == Decimal(string: "20.95")!)
+    }
+
+    @Test func watchBudgetsShowTheTightestFirst() {
+        func line(_ name: String, _ limit: Decimal, _ spent: Decimal) -> WatchSnapshot.BudgetLine {
+            WatchSnapshot.BudgetLine(
+                id: UUID(), name: name, iconName: "cart.fill", colorHex: "#FF9500",
+                limit: limit, spent: spent, remaining: limit > 0 ? limit - spent : 0
+            )
+        }
+        var snapshot = sampleSnapshot()
+        snapshot.budgets = [
+            line("Halb", 100, 50), line("Offen", 0, 80), line("Drüber", 100, 120), line("Knapp", 100, 90)
+        ]
+        #expect(snapshot.tightestBudgets.map(\.name) == ["Drüber", "Knapp", "Halb", "Offen"])
+    }
+
+    /// Alte Uhr mit neuem iPhone und umgekehrt: die neuen Felder sind
+    /// zusätzlich, die Version bleibt.
+    @Test func watchSnapshotNewFieldsAreOptional() throws {
+        let (snapshot, _, _, _) = try pendingSetup()
+        #expect(snapshot.version == 1)
+        let sent = try WatchSnapshot.decode(from: snapshot.jsonData())
+        #expect(sent == snapshot)
+        #expect(sent.areas.first?.iconName != nil)
+
+        let old = try WatchMessage.snapshotFromStoredForTests("""
+        {"budgets":[],"currencyCode":"EUR","generatedAt":"2026-12-07T10:00:00Z","hasPro":true,\
+        "limit":"300","remaining":"100","spent":"200","status":"green","version":1}
+        """)
+        #expect(old.freeForDays == nil && old.bookedExpenseIDs == nil && old.greenPercent == nil)
+        #expect(old.perRemainingDay(today: watchDate(2026, 12, 10), calendar: watchCalendar) == nil)
+    }
+
+    @Test @MainActor func watchSnapshotNamesBookedWatchExpenses() async throws {
+        let phone = try Background(container: try watchContainer(), pro: true)
+        let request = WatchExpenseRequest(amount: 12, budgetID: phone.food.id)
+        phone.transport.onExpense?(request) { _ in }
+        await phone.model.answering?.value
+        #expect(phone.transport.lastSnapshot?.bookedExpenseIDs == [request.id])
+    }
+}
+
+private extension WatchMessage {
+    static func snapshotFromStoredForTests(_ json: String) throws -> WatchSnapshot {
+        try snapshot(fromData: Data(json.utf8))
     }
 }

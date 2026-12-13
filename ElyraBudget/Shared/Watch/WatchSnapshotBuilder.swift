@@ -11,6 +11,8 @@ enum WatchSnapshotBuilder {
         areas: [BudgetGroup],
         budgets: [Budget],
         transactions: [Transaction],
+        fixedCosts: [FixedCost] = [],
+        savingsGoals: [SavingsGoal] = [],
         hasPro: Bool,
         currencyCode: String,
         greenThreshold: Int = 70,
@@ -79,7 +81,18 @@ enum WatchSnapshotBuilder {
         }
 
         let monthStart = calendar.dateInterval(of: .month, for: month)?.start ?? month
-        return WatchSnapshot(
+        // Dieselbe Rechnung wie „je Resttag“ in der Übersicht.
+        let days = DayBudget(
+            month: month,
+            now: now,
+            limit: limit,
+            transactions: transactions,
+            fixedCosts: fixedCosts,
+            savingsGoals: savingsGoals,
+            inArea: { AreaScope.contains($0, selected: area, currencyCode: currencyCode) },
+            calendar: calendar
+        )
+        var snapshot = WatchSnapshot(
             generatedAt: now,
             currencyCode: currencyCode,
             hasPro: true,
@@ -95,20 +108,17 @@ enum WatchSnapshotBuilder {
             ),
             budgets: lines
         )
+        snapshot.freeForDays = limit > 0 ? days.freeForRemainingDays : nil
+        snapshot.greenPercent = greenThreshold
+        snapshot.orangePercent = orangeThreshold
+        return snapshot
     }
 
     private static func status(
         used: Decimal, limit: Decimal, green: Double, orange: Double
     ) -> WatchSnapshot.Status {
-        switch MonthlyBudgetStatus.resolve(
+        WatchSnapshot.Status(MonthlyBudgetStatus.resolve(
             used: used, limit: limit, greenThreshold: green, orangeThreshold: orange
-        ) {
-        case .noLimit: .noLimit
-        case .green: .green
-        case .orange: .orange
-        case .warning: .warning
-        case .exhausted: .exhausted
-        case .exceeded: .exceeded
-        }
+        ))
     }
 }

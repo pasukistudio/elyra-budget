@@ -77,6 +77,9 @@ struct WatchExpenseQueue: Codable, Equatable {
         var request: WatchExpenseRequest
         /// Wann die Ausgabe an das Telefon übergeben wurde (`nil`: noch nicht).
         var sentAt: Date?
+        /// Für Anzeige und Hinweise auf der Uhr.
+        var budgetName: String?
+        var currencyCode: String?
         var id: UUID { request.id }
     }
 
@@ -84,6 +87,11 @@ struct WatchExpenseQueue: Codable, Equatable {
     static let undoWindow: TimeInterval = 10
 
     private(set) var entries: [Entry] = []
+    /// Vom Telefon abgelehnt und noch nicht weggetippt. Optional, damit
+    /// gespeicherte Warteschlangen älterer Versionen lesbar bleiben.
+    private var rejected: [Entry]?
+
+    var rejectedEntries: [Entry] { rejected ?? [] }
 
     var isEmpty: Bool { entries.isEmpty }
 
@@ -95,9 +103,11 @@ struct WatchExpenseQueue: Codable, Equatable {
         entries.filter { $0.sentAt == nil }.map(\.request)
     }
 
-    mutating func enqueue(_ request: WatchExpenseRequest) {
+    mutating func enqueue(
+        _ request: WatchExpenseRequest, budgetName: String? = nil, currencyCode: String? = nil
+    ) {
         guard request.isValid, !entries.contains(where: { $0.id == request.id }) else { return }
-        entries.append(Entry(request: request))
+        entries.append(Entry(request: request, budgetName: budgetName, currencyCode: currencyCode))
     }
 
     /// Nicht übergeben und älter als das Rückgängig-Fenster: jetzt senden.
@@ -140,8 +150,24 @@ struct WatchExpenseQueue: Codable, Equatable {
     @discardableResult
     mutating func apply(_ reply: WatchExpenseReply) -> Bool {
         guard let index = entries.firstIndex(where: { $0.id == reply.id }) else { return false }
-        entries.remove(at: index)
+        let entry = entries.remove(at: index)
+        if reply.outcome == .rejected {
+            rejected = Array((rejectedEntries + [entry]).suffix(5))
+        }
         return true
+    }
+
+    /// Der neue Stand enthält diese Ausgaben schon: sie sind erledigt, auch
+    /// wenn die Antwort noch unterwegs ist.
+    @discardableResult
+    mutating func confirm(_ ids: [UUID]) -> Bool {
+        let before = entries.count
+        entries.removeAll { ids.contains($0.id) }
+        return entries.count != before
+    }
+
+    mutating func dismissRejected(_ id: UUID) {
+        rejected?.removeAll { $0.id == id }
     }
 
     func jsonData() throws -> Data {

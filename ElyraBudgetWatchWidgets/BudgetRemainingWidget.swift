@@ -8,20 +8,25 @@ struct BudgetEntry: TimelineEntry {
 
 struct BudgetProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> BudgetEntry {
-        currentEntry(for: BudgetAreaIntent())
+        entry(for: BudgetAreaIntent(), at: Date())
     }
 
     /// Auch in der Auswahl nur der eigene Stand oder der Hinweis: Ein
     /// Beispielbetrag sähe aus wie das eigene Budget.
     func snapshot(for configuration: BudgetAreaIntent, in context: Context) async -> BudgetEntry {
-        currentEntry(for: configuration)
+        entry(for: configuration, at: Date())
     }
 
     /// Die Uhr-App stößt die Aktualisierung an, sobald ein neuer Stand vom
-    /// Telefon kommt. Zur Sicherheit fragt das System nach einer Stunde noch einmal.
+    /// Telefon kommt. Ein zweiter Eintrag zum Monatsanfang sorgt dafür, dass
+    /// nie der Vormonat als aktuell stehen bleibt.
     func timeline(for configuration: BudgetAreaIntent, in context: Context) async -> Timeline<BudgetEntry> {
-        let entry = currentEntry(for: configuration)
-        return Timeline(entries: [entry], policy: .after(entry.date.addingTimeInterval(3600)))
+        let now = Date()
+        var entries = [entry(for: configuration, at: now)]
+        if let month = Calendar.autoupdatingCurrent.dateInterval(of: .month, for: now) {
+            entries.append(entry(for: configuration, at: month.end))
+        }
+        return Timeline(entries: entries, policy: .after(now.addingTimeInterval(3600)))
     }
 
     /// Die Einträge in der Auswahl der Komplikation: je Bereich einer.
@@ -37,9 +42,11 @@ struct BudgetProvider: AppIntentTimelineProvider {
         }
     }
 
-    private func currentEntry(for configuration: BudgetAreaIntent) -> BudgetEntry {
-        BudgetEntry(date: Date(), content: WatchComplicationContent(
-            snapshot: WatchSharedStore().load(), areaID: configuration.area?.id
+    private func entry(for configuration: BudgetAreaIntent, at date: Date) -> BudgetEntry {
+        let store = WatchSharedStore()
+        return BudgetEntry(date: date, content: WatchComplicationContent(
+            snapshot: store.load(), areaID: configuration.area?.id,
+            pending: store.loadPending(), now: date
         ))
     }
 }
@@ -58,6 +65,7 @@ struct BudgetRemainingWidget: Widget {
     }
 }
 
+/// Überall gleich: Ring und Balken zeigen den Verbrauch, die Zahl den Rest.
 struct BudgetComplicationView: View {
     @Environment(\.widgetFamily) private var family
     let content: WatchComplicationContent
@@ -71,27 +79,53 @@ struct BudgetComplicationView: View {
         }
     }
 
-    /// Für den Ring: ganze Euro ohne Tausenderpunkt, erst ab 10.000 verkürzt.
+    /// Ohne Limit gibt es keinen Rest, dann zählt, was ausgegeben ist.
+    private var shownAmount: Double {
+        content.hasLimit ? content.remainingDouble : content.spentDouble
+    }
+
+    /// Für Ring und Ecke: ganze Beträge ohne Tausenderpunkt, erst ab 10.000 verkürzt.
     private var compactAmount: String {
-        if abs(content.remainingDouble) >= 10_000 {
-            return content.remainingDouble.formatted(
+        if abs(shownAmount) >= 10_000 {
+            return shownAmount.formatted(
                 .currency(code: content.currencyCode).notation(.compactName).precision(.significantDigits(1...3))
             )
         }
-        return content.remainingDouble.formatted(
+        return shownAmount.formatted(
             .currency(code: content.currencyCode).precision(.fractionLength(0)).grouping(.never)
         )
     }
 
-    private var fullAmount: String {
-        content.remainingDouble.formatted(
+    private var exactAmount: String {
+        shownAmount.formatted(.currency(code: content.currencyCode))
+    }
+
+    private var percent: String {
+        content.usedFraction.formatted(.percent.precision(.fractionLength(0)))
+    }
+
+    private var area: String { content.areaName ?? "Elyra Budget" }
+
+    /// „885 € frei“, „8 € drüber“ oder „120 € ausgegeben“.
+    private var shortStanding: String {
+        let amount = abs(shownAmount).formatted(
             .currency(code: content.currencyCode).precision(.fractionLength(0))
         )
+        if !content.hasLimit { return String(localized: "\(amount) ausgegeben") }
+        return content.remaining < 0
+            ? String(localized: "\(amount) drüber") : String(localized: "\(amount) frei")
+    }
+
+    private var rectangularTitle: String {
+        if !content.hasLimit { return String(localized: "\(area) · ausgegeben") }
+        return content.remaining < 0
+            ? String(localized: "\(area) · drüber") : String(localized: "\(area) · noch verfügbar")
     }
 
     var body: some View {
         switch content.state {
         case .budget: budget
+        case .newMonth: newMonth
         case .locked: hint(symbol: "lock.fill", text: "Mit Pro")
         // Erst die Uhr-App holt den Stand beim iPhone, die Complication nicht.
         case .empty: hint(symbol: "applewatch", text: "Uhr-App öffnen", shortText: "Öffnen")
@@ -102,40 +136,110 @@ struct BudgetComplicationView: View {
     private var budget: some View {
         switch family {
         case .accessoryRectangular:
-            VStack(alignment: .leading, spacing: 2) {
-                Text(content.areaName ?? "Elyra Budget")
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: rectangularTitle)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                Text(fullAmount)
-                    .font(.title3.bold())
+                    .minimumScaleFactor(0.8)
+                Text(verbatim: content.hasLimit && content.remaining < 0
+                     ? abs(shownAmount).formatted(.currency(code: content.currencyCode)) : exactAmount)
+                    .font(.title3.bold().monospacedDigit())
                     .foregroundStyle(tint)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
+                    .widgetAccentable()
                 if content.hasLimit {
-                    ProgressView(value: content.usedFraction).tint(tint)
-                }
-            }
-        case .accessoryInline:
-            Text("\(fullAmount) übrig")
-        case .accessoryCorner:
-            Text(compactAmount)
-                .widgetLabel {
-                    if content.hasLimit {
-                        ProgressView(value: content.usedFraction).tint(tint)
-                    } else {
-                        Text("übrig im Monat")
+                    HStack(spacing: 5) {
+                        ProgressView(value: content.usedFraction)
+                            .tint(tint)
+                            .widgetAccentable()
+                        Text(verbatim: percent)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
                     }
                 }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+        case .accessoryInline:
+            Text(verbatim: "\(shortStanding) · \(area)")
+        case .accessoryCorner:
+            Text(verbatim: compactAmount)
+                .font(.title2.bold())
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .widgetLabel {
+                    if content.hasLimit {
+                        ProgressView(value: content.usedFraction)
+                            .tint(tint)
+                    } else {
+                        Text("ausgegeben")
+                    }
+                }
+                .accessibilityLabel(Text(verbatim: "\(shortStanding), \(area)"))
         default:
-            Gauge(value: content.hasLimit ? 1 - content.usedFraction : 1) {
-                Text("übrig")
+            circular
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: "\(shortStanding), \(area)"))
+        }
+    }
+
+    @ViewBuilder
+    private var circular: some View {
+        if content.hasLimit {
+            Gauge(value: content.usedFraction) {
+                EmptyView()
             } currentValueLabel: {
-                Text(compactAmount)
+                Text(verbatim: compactAmount)
                     .minimumScaleFactor(0.5)
             }
             .gaugeStyle(.accessoryCircularCapacity)
             .tint(tint)
+            .widgetAccentable()
+        } else {
+            // Ohne Limit kein voller Ring: der liest sich wie „alles frei“.
+            ZStack {
+                AccessoryWidgetBackground()
+                VStack(spacing: 0) {
+                    Text(verbatim: compactAmount)
+                        .font(.headline)
+                        .minimumScaleFactor(0.5)
+                        .lineLimit(1)
+                    Text("ausg.")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 3)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var newMonth: some View {
+        switch family {
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 1) {
+                Text("\(area) · Stand \((content.generatedAt ?? .distantPast).formatted(.dateTime.day().month(.abbreviated)))")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text("Neuer Monat")
+                    .font(.headline)
+                    .foregroundStyle(.orange)
+                    .widgetAccentable()
+                Text("iPhone-App öffnen")
+                    .font(.caption2)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+        case .accessoryCorner:
+            // Am Rand ist wenig Platz: nur, was zu tun ist.
+            hint(symbol: "calendar", text: "iPhone öffnen")
+        default:
+            hint(symbol: "calendar", text: "Neuer Monat – iPhone öffnen", shortText: "iPhone")
         }
     }
 

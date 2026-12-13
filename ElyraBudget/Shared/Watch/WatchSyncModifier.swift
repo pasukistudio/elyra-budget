@@ -41,6 +41,8 @@ struct WatchSyncModifier: ViewModifier {
 final class WatchSyncModel {
     /// Der in der Hauptansicht gewählte Bereich.
     static let areaKey = "elyraBudget.selectedBudgetGroupID"
+    /// Die zuletzt von der Uhr gebuchten Ausgaben.
+    static let bookedKey = "elyraBudget.watchBookedExpenses"
 
     private let transport: WatchSessionTransport
     private lazy var service = WatchSyncService(transport: transport)
@@ -82,7 +84,16 @@ final class WatchSyncModel {
             if bookWaitingExpenses() { answerWatch() }
         }
         transport.start()
+        // Neuer Tag oder Monat: die Uhr bekommt den Stand auch dann, wenn
+        // sich an den Daten nichts geändert hat.
+        dayChange = NotificationCenter.default.addObserver(
+            forName: UIApplication.significantTimeChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.answerWatch() }
+        }
     }
+
+    private var dayChange: (any NSObjectProtocol)?
 
     /// Änderung in der Oberfläche; schnelle Folgen werden zu einer Sendung.
     func scheduleRefresh(hasPro: Bool?) {
@@ -137,6 +148,7 @@ final class WatchSyncModel {
         waitingExpenses = []
         for (request, answer) in requests {
             let reply = WatchExpenseIntake.book(request, in: context)
+            if reply.outcome != .rejected { remember(reply.id) }
             answer(reply)
             if let userInfo = try? WatchMessage.userInfo(for: reply) {
                 transport.send(reply: userInfo)
@@ -145,11 +157,21 @@ final class WatchSyncModel {
         return true
     }
 
+    private var bookedIDs: [UUID] {
+        (defaults.stringArray(forKey: Self.bookedKey) ?? []).compactMap(UUID.init)
+    }
+
+    private func remember(_ id: UUID) {
+        let ids = bookedIDs.filter { $0 != id } + [id]
+        defaults.set(ids.suffix(30).map(\.uuidString), forKey: Self.bookedKey)
+    }
+
     private func rebuild(hasPro: Bool, force: Bool) {
-        guard let context = readyContext, let snapshot = try? WatchSyncService.makeSnapshot(
+        guard let context = readyContext, var snapshot = try? WatchSyncService.makeSnapshot(
             context: context, hasPro: hasPro,
             persistedAreaID: defaults.string(forKey: Self.areaKey) ?? ""
         ) else { return }
+        if snapshot.hasPro, !bookedIDs.isEmpty { snapshot.bookedExpenseIDs = bookedIDs }
         service.push(snapshot)
         if force { service.resend() }
     }
