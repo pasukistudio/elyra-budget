@@ -1,47 +1,15 @@
 import SwiftUI
 
-// Suchfeld, Filter-Chips und Tagesfilter.
+// Filter-Chips und Tagesfilter.
 extension TransactionsView {
-    // MARK: - Suche
-
-    var searchBar: some View {
-        HStack {
-            TextField("Buchungen suchen", text: $searchText, prompt: Text("Alle Monate durchsuchen"))
-                .textFieldStyle(.roundedBorder)
-                .focused($searchFieldFocused)
-                .submitLabel(.search)
-                .accessibilityLabel("Buchungen suchen")
-
-            Button {
-                showingSearch = false
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Suche schließen")
-        }
-        .padding(.horizontal)
-        .padding(.vertical, 6)
-        .designContentWidth()
-        // A bar material would reach up over the month strip and the title.
-        .background(DesignColor.page, ignoresSafeAreaEdges: [])
-    }
-
     // MARK: - Chips
 
-    /// The day filter counts only without a search.
+    /// The chosen day is the period shown, as the month is, not a filter.
     var hasActiveFilters: Bool {
-        (selectedDay != nil && !listFilter.isSearching)
-            || selectedBudgetFilter != .all
-            || selectedTransactionType != nil
+        selectedBudgetFilter != .all || selectedTransactionType != nil
     }
 
     func resetFilters() {
-        selectedDay = nil
         selectedBudgetFilter = .all
         selectedTransactionType = nil
     }
@@ -58,17 +26,6 @@ extension TransactionsView {
     var filterChips: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
-                if !showingSearch {
-                    chipButton(action: { showingSearch = true }) {
-                        FilterChip(
-                            label: Text(Image(systemName: "magnifyingglass")),
-                            isSelected: false,
-                            accent: accentColor
-                        )
-                    }
-                    .accessibilityLabel("Buchungen suchen")
-                }
-
                 chipButton(action: resetFilters) {
                     FilterChip(label: Text("Alle"), isSelected: !hasActiveFilters, accent: accentColor)
                 }

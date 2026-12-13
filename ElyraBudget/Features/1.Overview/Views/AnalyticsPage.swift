@@ -84,7 +84,7 @@ struct AnalyticsPage: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 // Inside the scroll view: a second bar under the title would
-                // crash on iOS 27, see `rootHeaderBar`.
+                // crash on iOS 27.
                 MonthStrip(
                     selectedDate: $selectedDate,
                     accent: accent,

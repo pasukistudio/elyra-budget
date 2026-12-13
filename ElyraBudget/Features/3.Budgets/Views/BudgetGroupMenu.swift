@@ -31,7 +31,7 @@ struct BudgetGroupMenu: View {
                         }
                     )) {
                         Label {
-                            Text(verbatim: "\(group.name) · \(group.currencyRawValue ?? currencyCode)")
+                            Text(verbatim: "\(group.name) · \(group.currencyRawValue)")
                         } icon: {
                             icon(for: group)
                         }
@@ -78,6 +78,11 @@ struct BudgetGroupMenu: View {
                 Text(currencyCode)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
+                    .fixedSize()
+            } else if selection == nil, showsName, !typeSize.isAccessibilitySize {
+                Text("Bereich wählen")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.primary)
                     .fixedSize()
             }
             Image(systemName: "chevron.down")

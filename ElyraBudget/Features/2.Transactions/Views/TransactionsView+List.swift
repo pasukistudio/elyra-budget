@@ -5,13 +5,24 @@ import SwiftUI
 extension TransactionsView {
     // MARK: - Buchungsliste
 
-    /// Chips and empty state are rows of the list, so that everything scrolls
+    /// Head, chips and empty state are rows of the list, so that everything scrolls
     /// under the large title together.
     var transactionList: some View {
         let filter = listFilter
         let shown = filter.apply(to: areaTransactions)
 
+        // The chosen day, unless a search looks through all months.
+        let day = filter.isSearching ? nil : selectedDay
+        let dayHasBookings = day != nil && !TransactionListFilter(month: selectedDate, day: day)
+            .apply(to: areaTransactions)
+            .isEmpty
+
         return List {
+            // A search spans all months, so no month or day to choose.
+            if !filter.isSearching {
+                RootHeaderSection()
+            }
+
             if filter.isSearching {
                 Section {
                     SectionTitle(title: Text("Treffer in allen Monaten"), trailing: Text(shown.count, format: .number))
@@ -63,8 +74,16 @@ extension TransactionsView {
                     TransactionDaySectionHeader(
                         date: group.date,
                         total: group.total,
-                        currencyCode: currencyCode
+                        currencyCode: currencyCode,
+                        count: day == nil ? nil : group.transactions.count
                     )
+                }
+            }
+
+            if let day, dayHasBookings {
+                Section {
+                    addOnDayButton(day)
+                        .plainListRow()
                 }
             }
         }
@@ -74,18 +93,38 @@ extension TransactionsView {
         .designContentWidth()
     }
 
+    private func addOnDayButton(_ day: Date) -> some View {
+        Button(action: onNewTransaction) {
+            Label(
+                "Buchung am \(day.formatted(.dateTime.day().month(.abbreviated)))",
+                systemImage: "plus"
+            )
+            .frame(maxWidth: .infinity)
+        }
+        .designButtonStyle()
+        .controlSize(.large)
+        .accessibilityIdentifier("transactions-add-on-day")
+    }
+
     // MARK: - Leere Ansicht
 
     @ViewBuilder
     func emptyState(searching: Bool) -> some View {
         // With a search or a filter, the month may well have bookings.
-        if selectedDay != nil, !searching, selectedBudgetFilter == .all, selectedTransactionType == nil {
+        if let selectedDay, !searching, !hasActiveFilters {
             ContentUnavailableView {
-                Label("An diesem Tag ist noch nichts gebucht.", systemImage: "calendar")
+                Label("Nichts gebucht", systemImage: "calendar")
+            } description: {
+                Text("Am \(selectedDay.formatted(.dateTime.day().month(.wide))) gibt es noch keine Buchung.")
             } actions: {
-                Button("Buchung hinzufügen", action: onNewTransaction)
-                    .designButtonStyle()
-                Button("Ganzer Monat") { selectedDay = nil }
+                Button(action: onNewTransaction) {
+                    Label("Buchung hinzufügen", systemImage: "plus")
+                        .labelStyle(.titleAndIcon)
+                }
+                .designButtonStyle(prominent: true)
+                .controlSize(.large)
+                // Otherwise the list row stretches it into a tall column.
+                .fixedSize()
             }
         } else if searching || hasActiveFilters {
             ContentUnavailableView {

@@ -62,7 +62,9 @@ struct CalendarSheet: View {
                     .designButtonStyle()
                     .controlSize(.large)
                 }
-                .padding(16)
+                // The card sits directly below the title.
+                .padding(.horizontal, 16)
+                .padding(.bottom, 20)
                 .designContentWidth()
             }
             .background(DesignColor.page)
@@ -168,9 +170,9 @@ struct CalendarSheet: View {
     private func legend(_ figures: DayBudget) -> Text {
         let marks = typeSize.isAccessibilitySize
             ? String(localized: "Punkt: Tag mit Buchungen")
-            : String(localized: "Zahl: Ausgaben in \(currencyCode) · Punkt: nur andere Buchungen")
+            : String(localized: "Zahl: Ausgaben in \(currencyCode) · Punkt: nur Einnahme")
         guard figures.limit > 0 else { return Text(verbatim: marks) }
-        return Text(verbatim: "\(marks) · \(String(localized: "Rot getönt: über dem Tagesbudget"))")
+        return Text(verbatim: "\(marks) · \(String(localized: "Getönt: über dem Tagesbudget"))")
     }
 
     private func page(_ symbol: String, _ label: LocalizedStringKey, _ step: Int) -> some View {

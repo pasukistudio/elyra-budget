@@ -49,7 +49,6 @@ struct TransactionsView: View {
     @State var selectedBudgetFilter: TransactionBudgetFilter = .all
     @State var selectedTransactionType: TransactionType?
     @State var searchText = ""
-    @FocusState var searchFieldFocused: Bool
 
     /// All bookings of the chosen area, before month, search and filters.
     var areaTransactions: [Transaction] {
@@ -70,7 +69,7 @@ struct TransactionsView: View {
             day: selectedDay,
             budget: selectedBudgetFilter,
             type: selectedTransactionType,
-            searchText: showingSearch ? searchText : ""
+            searchText: searchText
         )
     }
 
@@ -106,14 +105,15 @@ struct TransactionsView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if showingSearch {
-                searchBar
-            }
-            transactionList
-        }
+        transactionList
+        // Appears on pulling the list down.
+        .searchable(
+            text: $searchText,
+            isPresented: $showingSearch,
+            placement: .navigationBarDrawer(displayMode: .automatic),
+            prompt: Text("Alle Monate durchsuchen")
+        )
         .onChange(of: showingSearch) { _, isPresented in
-            searchFieldFocused = isPresented
             if !isPresented {
                 searchText = ""
             }
