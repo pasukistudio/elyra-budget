@@ -170,6 +170,8 @@ extension ContentView {
             openCalendar: section == .overview || section == .transactions
                 ? { showingCalendar = true }
                 : nil,
+            // Calendar, export menu and profile.
+            crowded: section == .transactions,
             actions: actions,
             content: { content().bookingUndoBar(bookingUndo) }
         )
@@ -193,7 +195,7 @@ extension ContentView {
                 selectedDate: $selectedDate,
                 selectedDay: daySelection
             )
-            .rootHeaderBar { periodStrip }
+            .rootHeader { periodStrip }
         }
     }
 
@@ -210,10 +212,7 @@ extension ContentView {
                 openCalendar: { showingCalendar = true },
                 onNewTransaction: { showingTransactionEditor = true }
             )
-            // A search spans all months, so no month or day to choose.
-            .rootHeaderBar {
-                if !showingTransactionSearch { periodStrip }
-            }
+            .rootHeader { periodStrip }
         }
     }
 
@@ -226,7 +225,7 @@ extension ContentView {
                 selectedDate: $selectedDate,
                 selectedGroup: $selectedBudgetGroup
             )
-            .rootHeaderBar { monthStrip }
+            .rootHeader { monthStrip }
         }
     }
 

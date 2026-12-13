@@ -82,6 +82,7 @@ struct MonthStrip: View {
             .minimumScaleFactor(0.7)
             .foregroundStyle(isSelected ? accent.onColor : Color.primary)
             .frame(maxWidth: .infinity, minHeight: 44)
+            .padding(.vertical, 4)
             .background(
                 isSelected ? accent : Color.clear,
                 in: RoundedRectangle(cornerRadius: 16, style: .continuous)

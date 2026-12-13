@@ -54,6 +54,7 @@ struct BudgetsView: View {
         Group {
             if visibleBudgets.isEmpty {
                 emptyState
+                    .underRootHeader()
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             } else {
                 budgetList
@@ -126,6 +127,8 @@ struct BudgetsView: View {
 
         return ScrollView {
             LazyVStack(spacing: 14) {
+                RootHeader()
+
                 planCard(spent: spent)
 
                 ForEach(visibleBudgets, id: \.persistentModelID) { budget in

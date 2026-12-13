@@ -8,10 +8,14 @@ struct RootScreen<Content: View, Actions: ToolbarContent>: View {
     let openSettings: () -> Void
     /// Without it the view has no calendar button.
     var openCalendar: (() -> Void)? = nil
+    /// With three buttons there is no room for the small title at very large
+    /// type; it would be cut off.
+    var crowded = false
     @ToolbarContentBuilder let actions: Actions
     @ViewBuilder let content: Content
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationStack {
@@ -21,11 +25,7 @@ struct RootScreen<Content: View, Actions: ToolbarContent>: View {
                 .navigationTitle(Text(title))
                 .navigationBarTitleDisplayMode(.large)
                 .toolbar {
-                    // On the iPhone the small title would be cut off between
-                    // the area and the buttons; the tab bar already names the
-                    // view. On the iPad an extra item pushes the area and the
-                    // profile button into the overflow menu.
-                    if horizontalSizeClass == .compact {
+                    if crowded, typeSize.isAccessibilitySize {
                         ToolbarItem(placement: .principal) {
                             Color.clear
                                 .frame(width: 1, height: 1)
@@ -33,13 +33,17 @@ struct RootScreen<Content: View, Actions: ToolbarContent>: View {
                         }
                     }
                     KeptToolbarItem(placement: .topBarLeading) {
-                        // The top tab bar of the iPad has no room for the name.
-                        areaMenu.showingName(horizontalSizeClass == .compact)
+                        // The top tab bar of the iPad has no room for the name,
+                        // and with very large type it would push the profile
+                        // button into the overflow menu.
+                        areaMenu.showingName(horizontalSizeClass == .compact && !typeSize.isAccessibilitySize)
+                            .tint(.primary)
                     }
                     if let openCalendar {
                         KeptToolbarItem(placement: .topBarTrailing) {
                             Button("Datum auswählen", systemImage: "calendar", action: openCalendar)
                         }
+                        DesignToolbarSpacer()
                     }
                     actions
                     DesignToolbarSpacer()
@@ -67,29 +71,60 @@ private struct KeptToolbarItem<Content: View>: ToolbarContent {
     }
 }
 
+// MARK: - Head of the content
+
+/// The month strip, week strip or switch of a tab. It is the first thing in the
+/// scrolling content and scrolls away with it, so the small title can take its
+/// place. Deliberately no bar: a bar under the large title together with a
+/// second one in the content crashes SwiftUI on iOS 27.
+extension EnvironmentValues {
+    @Entry var rootHeader: AnyView?
+}
+
 extension View {
-    /// A bar that stays below the large title while the content scrolls under it.
-    ///
-    /// Do not add a second `safeAreaInset` or `safeAreaBar` inside the content:
-    /// on iOS 27 the two together crash SwiftUI while it compares materials.
-    @ViewBuilder
-    func rootHeaderBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
-        if #available(iOS 26.0, *) {
-            safeAreaBar(edge: .top, spacing: 0) {
-                bar().rootHeaderLayout()
-            }
-        } else {
-            safeAreaInset(edge: .top, spacing: 0) {
-                bar()
-                    .rootHeaderLayout()
-                    .background(DesignColor.page)
-            }
-        }
+    /// Hands the head to the root view, which places it with `RootHeader`,
+    /// `RootHeaderSection` or `underRootHeader()`.
+    func rootHeader<Header: View>(@ViewBuilder _ header: () -> Header) -> some View {
+        environment(\.rootHeader, AnyView(header()))
     }
 
-    private func rootHeaderLayout() -> some View {
-        padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .designContentWidth()
+    /// For content that does not scroll, such as an empty state.
+    func underRootHeader() -> some View {
+        VStack(spacing: 0) {
+            RootHeader()
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+                .designContentWidth()
+            frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
+/// The head inside a scroll view.
+struct RootHeader: View {
+    @Environment(\.rootHeader) private var header
+
+    var body: some View {
+        if let header {
+            header.frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// The head as the first row of an inset grouped list.
+struct RootHeaderSection: View {
+    @Environment(\.rootHeader) private var header
+
+    var body: some View {
+        if header != nil {
+            Section {
+                RootHeader()
+                    // Otherwise a tap on the row presses every button in it.
+                    .buttonStyle(.borderless)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+        }
     }
 }

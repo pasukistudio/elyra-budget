@@ -67,9 +67,8 @@ final class BookingUndo {
 }
 
 extension View {
-    /// Lays the bar over the lower end of the content. An overlay, because a
-    /// second safe area bar below the header crashes iOS 27 (see
-    /// `rootHeaderBar`).
+    /// Lays the bar over the lower end of the content. An overlay, because
+    /// stacked safe area bars have crashed SwiftUI on iOS 27.
     func bookingUndoBar(_ undo: BookingUndo) -> some View {
         modifier(BookingUndoBarModifier(undo: undo))
     }
