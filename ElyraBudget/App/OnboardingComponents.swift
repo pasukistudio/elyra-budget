@@ -37,6 +37,17 @@ struct OnboardingPage<Content: View>: View {
     }
 
     var body: some View {
+        // Centred while it fits; with large text the page scrolls.
+        GeometryReader { space in
+            ScrollView {
+                page
+                    .frame(maxWidth: .infinity, minHeight: space.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    private var page: some View {
         VStack(spacing: 22) {
             Spacer()
             hero

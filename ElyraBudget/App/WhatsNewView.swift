@@ -4,7 +4,7 @@ import SwiftUI
 enum WhatsNew {
     /// The version the list below describes. Change both together; builds
     /// without anything new to tell keep it, so the page does not come back.
-    static let version = "1.6.5"
+    static let version = "1.7.0"
     static let seenKey = "elyraBudget.whatsNew.seenVersion"
 
     struct Item: Identifiable {
@@ -17,9 +17,34 @@ enum WhatsNew {
 
     static let items = [
         Item(
-            systemImage: "globe",
-            title: String(localized: "Jetzt auch auf Englisch"),
-            text: String(localized: "Elyra Budget gibt es jetzt auch auf Englisch. Die App folgt der Sprache deines iPhones; ist sie weder Deutsch noch Englisch, zeigt die App Englisch. CSV-Dateien folgen der Sprache, der Import liest beide Formate.")
+            systemImage: "paintbrush.fill",
+            title: String(localized: "Neues Design"),
+            text: String(localized: "Neue Karten, große Titel und bei jedem Budget eine Farbe, die den Stand zeigt. Deine Daten bleiben, wie sie sind.")
+        ),
+        Item(
+            systemImage: "plus.circle.fill",
+            title: String(localized: "Planen und Plus"),
+            text: String(localized: "Sparen und Fixkosten findest du jetzt unter „Planen“. Neues legst du über das Plus an, die Einstellungen öffnest du oben rechts.")
+        ),
+        Item(
+            systemImage: "calendar",
+            title: String(localized: "Tag und Kalender"),
+            text: String(localized: "Über das Kalendersymbol wählst du einen Tag und siehst seine Buchungen. Mit Monatsbudget auch, was dir an dem Tag noch bleibt.")
+        ),
+        Item(
+            systemImage: "magnifyingglass",
+            title: String(localized: "Suche über alle Monate"),
+            text: String(localized: "Die Suche in den Buchungen findet jetzt auch ältere und künftige Einträge.")
+        ),
+        Item(
+            systemImage: "arrow.uturn.backward",
+            title: String(localized: "Buchen rückgängig machen"),
+            text: String(localized: "Fixkosten aus Versehen gebucht? Direkt danach nimmst du das mit „Rückgängig“ zurück.")
+        ),
+        Item(
+            systemImage: "applewatch",
+            title: String(localized: "Uhr: Stand auf einen Blick"),
+            text: String(localized: "Die Budgetbalken auf der Apple Watch sind jetzt grün, orange oder rot, wie auf dem iPhone.")
         )
     ]
 
@@ -71,6 +96,8 @@ struct WhatsNewView: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .padding(24)
+                // The list scrolls behind the button, not through it.
+                .background(.background)
             }
             .navigationTitle("Neu in Elyra Budget")
             #if os(iOS)

@@ -17,11 +17,11 @@ final class BookingUndo {
     private(set) var offer: Offer?
     private var expiry: Task<Void, Never>?
     private let duration: Duration
-    private let staysOpen: () -> Bool
+    private let staysOpen: @MainActor () -> Bool
 
     init(
         duration: Duration = BookingUndo.standardDuration,
-        staysOpen: @escaping () -> Bool = { UIAccessibility.isVoiceOverRunning }
+        staysOpen: @escaping @MainActor () -> Bool = { UIAccessibility.isVoiceOverRunning }
     ) {
         self.duration = duration
         self.staysOpen = staysOpen

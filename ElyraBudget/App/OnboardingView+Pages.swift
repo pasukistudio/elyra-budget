@@ -14,7 +14,7 @@ extension OnboardingView {
                     .textContentType(.name)
                     .submitLabel(.done)
                     .focused($focusedField, equals: .name)
-                Text("Er erscheint in der Begrüßung.")
+                Text("In geteilten Bereichen sehen ihn die anderen Mitglieder.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -148,14 +148,14 @@ extension OnboardingView {
                 onboardingInfoCard(
                     systemImage: "plus",
                     color: .accentColor,
-                    title: "Oben rechts",
+                    title: "Das Plus",
                     text: "Neue Buchung, Budget, Fixkosten oder Sparziel."
                 )
                 onboardingInfoCard(
-                    systemImage: "square.grid.2x2.fill",
+                    systemImage: "person.crop.circle",
                     color: .teal,
-                    title: "Oben links",
-                    text: "Budgetbereiche und Einstellungen."
+                    title: "Ganz oben",
+                    text: "Links wählst du den Budgetbereich, rechts öffnest du die Einstellungen."
                 )
                 onboardingInfoCard(
                     systemImage: "hand.tap.fill",

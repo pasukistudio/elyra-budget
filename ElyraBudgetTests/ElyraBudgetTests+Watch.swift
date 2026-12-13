@@ -104,6 +104,38 @@ extension ElyraBudgetTests {
         #expect(snapshot.budgets[0].remaining == Decimal(string: "-30.5")!)
     }
 
+    @Test func watchSnapshotSendsAStatusForEveryBudget() throws {
+        let context = ModelContext(try watchContainer())
+        let area = BudgetGroup(name: "Privat")
+        area.greenBudgetThreshold = 50
+        area.orangeBudgetThreshold = 80
+        context.insert(area)
+        let budgets = ["Grün", "Orange", "Rot", "Offen"].enumerated().map { index, name in
+            Budget(name: name, limit: name == "Offen" ? 0 : 100, group: area, sortOrder: index)
+        }
+        budgets.forEach(context.insert)
+        let spending = zip(budgets, [40, 60, 90, 10] as [Decimal]).map {
+            Transaction(amount: $1, date: watchDate(2026, 12, 3), budget: $0)
+        }
+        spending.forEach(context.insert)
+
+        let snapshot = watchSnapshot(area: area, areas: [area], budgets: budgets, transactions: spending)
+
+        #expect(snapshot.budgets.map(\.status) == [.green, .orange, .warning, .noLimit])
+        // The status reaches the watch.
+        let sent = try WatchSnapshot.decode(from: snapshot.jsonData())
+        #expect(sent.budgets == snapshot.budgets)
+        // A snapshot of an older phone has none and still decodes.
+        var old = snapshot
+        old.budgets = old.budgets.map { line in
+            var line = line
+            line.status = nil
+            return line
+        }
+        let decoded = try WatchSnapshot.decode(from: old.jsonData())
+        #expect(decoded.budgets.allSatisfy { $0.status == nil })
+    }
+
     @Test func watchSnapshotHidesArchivedBudgetsAndKeepsOrder() throws {
         let context = ModelContext(try watchContainer())
         let area = BudgetGroup(name: "Privat")

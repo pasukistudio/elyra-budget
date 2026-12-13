@@ -22,12 +22,44 @@ enum DemoData {
         }
     }
 
+    /// For the English store pictures.
+    private static let englishNames = [
+        "Haushalt": "Household",
+        "Wohnen": "Housing",
+        "Lebensmittel": "Groceries",
+        "Mobilität": "Transport",
+        "Freizeit": "Leisure",
+        "Essen gehen": "Dining out",
+        "Gehalt": "Salary",
+        "Miete": "Rent",
+        "Strom": "Electricity",
+        "Wocheneinkauf": "Weekly shop",
+        "Tanken": "Fuel",
+        "Drogerie": "Drugstore",
+        "Kino": "Cinema",
+        "Bahnticket": "Train ticket",
+        "Wochenmarkt": "Farmers’ market",
+        "Bäckerei": "Bakery",
+        "Handyvertrag": "Phone plan",
+        "Haftpflicht": "Liability insurance",
+        "Sommerurlaub": "Summer vacation",
+        "Neues Fahrrad": "New bike",
+        "Notgroschen": "Emergency fund"
+    ]
+
     private static func seed(_ context: ModelContext, now: Date) throws {
         let calendar = Calendar.current
         let month = calendar.dateInterval(of: .month, for: now)!.start
         // Store pictures show a whole month, also on its first day.
         let wholeMonth = UserDefaults.standard.bool(forKey: "elyraBudget.demoData.wholeMonth")
         let today = wholeMonth ? 31 : calendar.component(.day, from: now)
+        // Store pictures show nothing overdue and savings that run by themselves.
+        let store = UserDefaults.standard.bool(forKey: "elyraBudget.demoData.store")
+        let passed = calendar.component(.day, from: now)
+        let english = store && Bundle.main.preferredLocalizations.first == "en"
+        func named(_ german: String) -> String {
+            english ? englishNames[german] ?? german : german
+        }
 
         /// A day of the month `back` months ago, never in the future.
         func date(_ day: Int, back: Int = 0) -> Date {
@@ -41,14 +73,14 @@ enum DemoData {
             name: "Alex",
             appearanceRawValue: (dark ? AppAppearance.dark : .light).rawValue
         ))
-        let home = BudgetGroup(name: "Haushalt", iconName: "house.fill", iconColorHex: "#34C759", standardMonthlyBudget: 2_600)
+        let home = BudgetGroup(name: named("Haushalt"), iconName: "house.fill", iconColorHex: "#34C759", standardMonthlyBudget: 2_600)
         context.insert(home)
         for back in 0...3 {
             context.insert(BudgetGroupMonthlyAllocation(monthStart: date(1, back: back), amount: 2_600, group: home))
         }
 
         func budget(_ name: String, _ icon: String, _ color: String, _ limit: Decimal, _ order: Int) -> Budget {
-            let value = Budget(name: name, iconName: icon, iconColorHex: color, limit: limit, group: home, sortOrder: order)
+            let value = Budget(name: named(name), iconName: icon, iconColorHex: color, limit: limit, group: home, sortOrder: order)
             context.insert(value)
             return value
         }
@@ -60,13 +92,13 @@ enum DemoData {
 
         func spend(_ title: String, _ amount: String, _ day: Int, _ budget: Budget, back: Int = 0) {
             context.insert(Transaction(
-                title: title, amount: Decimal(string: amount)!, date: date(day, back: back),
+                title: named(title), amount: Decimal(string: amount)!, date: date(day, back: back),
                 budget: budget, group: home
             ))
         }
         for back in 0...3 {
             let extra = Decimal(back * 17)
-            context.insert(Transaction(title: "Gehalt", amount: 2_950, date: date(1, back: back), type: .income, group: home))
+            context.insert(Transaction(title: named("Gehalt"), amount: 2_950, date: date(1, back: back), type: .income, group: home))
             spend("Miete", "890.00", 1, living, back: back)
             spend("Strom", "78.00", 3, living, back: back)
             spend("Wocheneinkauf", "\(Decimal(86) + extra)", 5, food, back: back)
@@ -83,10 +115,14 @@ enum DemoData {
 
         func fixed(_ title: String, _ amount: String, _ day: Int, _ budget: Budget, _ frequency: FixedCostFrequency = .monthly) {
             context.insert(FixedCost(
-                title: title, amount: Decimal(string: amount)!, frequency: frequency,
+                title: named(title), amount: Decimal(string: amount)!, frequency: frequency,
                 // Next month, so nothing shows up as overdue. The store
                 // pictures want something coming up this month.
-                anchorDate: calendar.date(byAdding: .month, value: wholeMonth ? 1 : 2, to: date(day, back: 1))!,
+                anchorDate: calendar.date(
+                    byAdding: .month,
+                    value: wholeMonth && !(store && day <= passed) ? 1 : 2,
+                    to: date(day, back: 1)
+                )!,
                 dayOfMonth: day, automaticBooking: false, budget: budget, group: home
             ))
         }
@@ -99,9 +135,12 @@ enum DemoData {
 
         func goal(_ name: String, _ target: Decimal, _ monthly: Decimal, _ saved: [Decimal]) {
             let value = SavingsGoal(
-                name: name, targetAmount: target,
+                name: named(name), targetAmount: target,
                 targetDate: calendar.date(byAdding: .month, value: 9, to: month),
-                contributionAmount: monthly, anchorDate: date(1, back: 3), group: home
+                contributionAmount: monthly,
+                // Automatic ones start next month, so none is booked twice.
+                anchorDate: store ? calendar.date(byAdding: .month, value: 1, to: month)! : date(1, back: 3),
+                automaticBooking: store, group: home
             )
             context.insert(value)
             for (index, amount) in saved.enumerated() {
