@@ -97,7 +97,8 @@ struct DashboardMetric: View {
 }
 
 struct OverviewBudgetSpending: Identifiable {
-    let id = UUID()
+    /// The same across updates, so an update does not replace every sector.
+    let id: String
     let name: String
     let amount: Decimal
     let color: Color
@@ -107,7 +108,7 @@ struct OverviewBudgetSpending: Identifiable {
     static func limited(_ spendings: [Self], to count: Int) -> [Self] {
         guard spendings.count > count else { return spendings }
         let rest = spendings.dropFirst(count - 1).reduce(Decimal.zero) { $0 + $1.amount }
-        return spendings.prefix(count - 1) + [Self(name: String(localized: "Weitere"), amount: rest, color: .gray)]
+        return spendings.prefix(count - 1) + [Self(id: "rest", name: String(localized: "Weitere"), amount: rest, color: .gray)]
     }
 }
 

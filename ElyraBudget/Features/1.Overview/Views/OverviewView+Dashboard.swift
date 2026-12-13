@@ -127,6 +127,9 @@ extension OverviewView {
                         .foregroundStyle(spending.color)
                     }
                     .chartLegend(.hidden)
+                    // Never animate the sectors: Charts can compute an angle
+                    // that is not a number and crashes.
+                    .transaction { $0.animation = nil }
                     .frame(width: 128, height: 128)
 
                     VStack(alignment: .leading, spacing: 7) {

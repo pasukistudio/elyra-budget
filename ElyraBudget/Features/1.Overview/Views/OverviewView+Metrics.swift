@@ -123,6 +123,7 @@ extension OverviewView {
         visibleBudgets
             .map { budget in
                 OverviewBudgetSpending(
+                    id: budget.id.uuidString,
                     name: budget.name,
                     amount: budgetUsage(for: budget),
                     color: Color(hexString: budget.iconColorHex)
