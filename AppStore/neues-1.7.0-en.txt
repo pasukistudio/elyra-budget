@@ -4,4 +4,4 @@ What's New in 1.7.0:
 • Day view and calendar: the transactions of a day and, with a monthly budget, what is left for it
 • Search finds transactions from all months
 • Undo a fixed cost you booked by mistake right after booking it
-• Apple Watch: budget bars show the status in green, orange or red
+• A new Apple Watch app: fresh design, the “Expense” complication for quick entry and, with a monthly budget, what you have per day left

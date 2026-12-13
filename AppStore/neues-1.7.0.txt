@@ -4,4 +4,4 @@ Neu in 1.7.0:
 • Tagesansicht und Kalender: Buchungen eines Tages und, mit Monatsbudget, was an dem Tag noch bleibt
 • Die Suche findet Buchungen aus allen Monaten
 • Aus Versehen gebuchte Fixkosten lassen sich direkt danach rückgängig machen
-• Apple Watch: Die Budgetbalken zeigen den Stand in Grün, Orange oder Rot
+• Neue Apple Watch App: neues Design, die Komplikation „Ausgabe“ zum schnellen Erfassen und mit Monatsbudget der Betrag je Resttag

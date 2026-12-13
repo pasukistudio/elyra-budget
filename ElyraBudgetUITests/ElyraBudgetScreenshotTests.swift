@@ -31,6 +31,11 @@ final class ElyraBudgetScreenshotTests: XCTestCase {
         let later = app.navigationBars.buttons[t("Später", "Later")]
         if later.waitForExistence(timeout: 4) { later.tap() }
 
+        // A fresh simulator asks for notifications; the dialog must not end up in a picture.
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let alert = springboard.alerts.firstMatch
+        if alert.waitForExistence(timeout: 8) { alert.buttons.element(boundBy: 0).tap() }
+
         func shot(_ name: String) {
             Thread.sleep(forTimeInterval: 1.5)
             let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

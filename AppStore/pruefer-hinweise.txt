@@ -13,3 +13,5 @@ Data and sync: Data is stored on the device. An account is optional and is only 
 Receipts (a Pro feature): open a booking and tap "Foto oder PDF hinzufügen". The camera is used only when the user chooses "Kamera" to photograph a receipt. Photos from the library are picked with the system photo picker.
 
 Pro: monthly and yearly auto-renewable subscriptions with a 14-day free trial, and a one-time lifetime purchase. To open the purchase screen: profile button at the top right, "Pro entdecken". Functional links to the Privacy Policy and Apple's Standard EULA are at the bottom of the purchase screen and in the settings.
+
+Purchases: when a user with an account buys Pro, the app sends Apple's signed purchase information to our server so that shared areas can recognise Pro. Without an account nothing about purchases is sent by the app.
