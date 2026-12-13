@@ -12,6 +12,7 @@ struct FixedCostsView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.appCurrencyCode) private var currencyCode
+    @Environment(BookingUndo.self) private var bookingUndo: BookingUndo?
 
     @Query(sort: [SortDescriptor<FixedCost>(\.createdAt)])
     private var fixedCosts: [FixedCost]
@@ -254,23 +255,24 @@ struct FixedCostsView: View {
     }
 
     private func book(_ item: FixedCostDueItem) {
-        do {
-            try repository.book(item, savingsGoals: savingsGoals)
-            rescheduleNotifications()
-        } catch {
-            saveErrorMessage = error.localizedDescription
-        }
+        bookAll([item])
     }
 
     private func bookAll(_ items: [FixedCostDueItem]) {
+        var booked: [(UUID, FixedCostDueItem)] = []
         do {
             for item in items {
-                try repository.book(item, savingsGoals: savingsGoals)
+                if let id = try repository.book(item, savingsGoals: savingsGoals) {
+                    booked.append((id, item))
+                }
             }
-            rescheduleNotifications()
         } catch {
             saveErrorMessage = error.localizedDescription
         }
+        // After an error, what went through can still be taken back.
+        guard !booked.isEmpty else { return }
+        bookingUndo?.offer(booked)
+        rescheduleNotifications()
     }
 
     private func rescheduleNotifications() {

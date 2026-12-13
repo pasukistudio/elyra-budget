@@ -171,7 +171,7 @@ extension ContentView {
                 ? { showingCalendar = true }
                 : nil,
             actions: actions,
-            content: content
+            content: { content().bookingUndoBar(bookingUndo) }
         )
     }
 

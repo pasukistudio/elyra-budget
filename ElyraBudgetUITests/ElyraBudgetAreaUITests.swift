@@ -313,6 +313,55 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         shot(app, "gebucht-aus-uebersicht")
     }
 
+    @MainActor
+    func testBookedFixedCostsCanBeTakenBack() throws {
+        let app = XCUIApplication.germanApp()
+        app.launchArguments += [
+            "-ui-testing-skip-onboarding", "-elyraBudget.demoData", "YES",
+            "-elyraBudget.demoData.wholeMonth", "YES",
+            "-elyraBudget.debug.undoSeconds", "600"
+        ]
+        app.launchEnvironment["ELYRA_BUDGET_USE_CLOUDKIT"] = "NO"
+        app.launch()
+        let later = app.navigationBars.buttons["Später"]
+        if later.waitForExistence(timeout: 3) { later.tap() }
+
+        let book = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Miete am ' AND label ENDSWITH ' buchen'")).firstMatch
+        let undo = app.buttons["booking-undo"]
+        tap(book, app, "Miete buchen")
+        XCTAssertTrue(undo.waitForExistence(timeout: 8))
+        shot(app, "leiste-uebersicht")
+
+        // The bar goes along to the other tabs, and changing tabs is safe.
+        for tab in ["Buchungen", "Budgets", "Planen", "Übersicht"] {
+            tap(app.tabBars.buttons[tab], app, tab)
+            XCTAssertTrue(undo.waitForExistence(timeout: 8), "Leiste fehlt auf \(tab)")
+        }
+        tap(undo, app, "Rückgängig")
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 8))
+        XCTAssertTrue(book.waitForExistence(timeout: 8), "Miete ist nicht wieder fällig")
+
+        app.openPlan("Fixkosten")
+        let due = app.buttons.matching(identifier: "fixedcost-book")
+        XCTAssertTrue(due.firstMatch.waitForExistence(timeout: 8))
+        let open = due.count
+        XCTAssertGreaterThan(open, 1)
+        shot(app, "vor-alle-buchen")
+        tap(app.buttons["Alle zum Fälligkeitstag buchen"], app, "Alle buchen")
+        XCTAssertTrue(undo.waitForExistence(timeout: 8))
+        XCTAssertTrue(due.firstMatch.waitForNonExistence(timeout: 8))
+        shot(app, "leiste-alle")
+        tap(undo, app, "Rückgängig")
+        XCTAssertTrue(due.firstMatch.waitForExistence(timeout: 8))
+        XCTAssertEqual(due.count, open)
+        shot(app, "alle-zurueckgenommen")
+
+        // One booking from the list of the fixed costs.
+        tap(due.firstMatch, app, "Am … buchen")
+        XCTAssertTrue(undo.waitForExistence(timeout: 8))
+        shot(app, "leiste-fixkosten")
+    }
+
     /// Everything the old menus offered is still a tap or two away.
     @MainActor
     func testShellKeepsMenusMonthsAndSheetsReachable() throws {
