@@ -40,7 +40,7 @@ extension ContentView {
         .sheet(isPresented: $showingSettings) {
             NavigationStack {
                 SettingsView(selectedGroup: $selectedBudgetGroup)
-                    .sheetToolbar()
+                    .sheetToolbar(confirmTitle: "Fertig", showsCancel: false, onConfirm: { showingSettings = false })
             }
             // An open sheet keeps the last fixed appearance when the choice
             // goes back to "System", so it always gets a concrete one.

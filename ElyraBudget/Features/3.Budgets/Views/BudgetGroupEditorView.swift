@@ -84,41 +84,42 @@ struct BudgetGroupEditorView: View {
 
                 Section {
                     HStack {
-                        Text("Jeden Monat automatisch")
+                        Text("Jeden Monat")
                         Spacer()
-                        TextField("Kein Kontingent", value: $standardMonthlyBudget, format: .number.precision(.fractionLength(0 ... 2)))
+                        TextField("Kein Kontingent", value: $standardMonthlyBudget, format: .number.precision(.fractionLength(2)))
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 130)
                             #if os(iOS)
                             .keyboardType(.decimalPad)
                             #endif
-                            .accessibilityLabel("Jeden Monat automatisch")
+                            .accessibilityLabel("Jeden Monat")
                             .amountLimit($standardMonthlyBudget)
                         Text(currencySymbol)
                             .foregroundStyle(.secondary)
                     }
 
                 } header: {
-                    Text("Standardbudget")
+                    Text("Monatsbudget")
                 } footer: {
-                    Text("Dieses Budget gilt automatisch für Monate ohne eigene Anpassung.")
+                    Text("Gilt für alle Monate ohne eigenen Betrag.")
                 }
 
                 Section {
                     HStack {
-                        Text("Individueller Betrag für \(monthTitle)")
+                        Text("Nur \(monthTitle)")
                         Spacer()
+                        // Empty means: the month takes the amount above.
                         TextField(
                             "Standard",
                             value: monthlyOverrideBinding,
-                            format: .number.precision(.fractionLength(0 ... 2))
+                            format: .number.precision(.fractionLength(2))
                         )
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 130)
                         #if os(iOS)
                         .keyboardType(.decimalPad)
                         #endif
-                        .accessibilityLabel("Individueller Betrag für \(monthTitle)")
+                        .accessibilityLabel("Nur \(monthTitle)")
                         .amountLimit(monthlyOverrideBinding)
                         Text(currencySymbol)
                             .foregroundStyle(.secondary)
@@ -129,15 +130,11 @@ struct BudgetGroupEditorView: View {
                             hasMonthlyOverride = false
                             monthlyOverride = nil
                         }
-                    } else {
-                        Text("Aktuell wird das Standardbudget verwendet.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
                     }
                 } header: {
-                    Text("Budget diesen Monat")
+                    Text("Eigener Betrag je Monat")
                 } footer: {
-                    Text("Dieser Betrag gilt nur für \(monthTitle). In allen anderen Monaten wird das Standardbudget verwendet.")
+                    Text("Leer lassen, um im \(monthTitle) das Monatsbudget zu verwenden.")
                 }
 
                 budgetStatusSection
@@ -352,18 +349,19 @@ struct BudgetGroupEditorView: View {
         Color(hexString: selectedColorHex)
     }
 
+    /// The month's name, with the year only for another year.
     private var monthTitle: String {
-        selectedMonth.formatted(.dateTime.month(.wide).year())
+        Calendar.current.isDate(selectedMonth, equalTo: .now, toGranularity: .year)
+            ? selectedMonth.formatted(.dateTime.month(.wide))
+            : selectedMonth.formatted(.dateTime.month(.wide).year())
     }
 
-    private var monthlyOverrideBinding: Binding<Decimal> {
+    private var monthlyOverrideBinding: Binding<Decimal?> {
         Binding(
-            get: {
-                monthlyOverride ?? standardMonthlyBudget ?? .zero
-            },
+            get: { hasMonthlyOverride ? monthlyOverride : nil },
             set: { newValue in
                 monthlyOverride = newValue
-                hasMonthlyOverride = true
+                hasMonthlyOverride = newValue != nil
             }
         )
     }

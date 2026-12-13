@@ -15,13 +15,10 @@ struct BudgetGroupManagementView: View {
         ]
     ) private var groups: [BudgetGroup]
 
-    @Query(
-        filter: #Predicate<BudgetGroup> { $0.isArchived },
-        sort: [SortDescriptor<BudgetGroup>(\.updatedAt, order: .reverse)]
-    ) private var archivedGroups: [BudgetGroup]
-
     @State private var editingGroup: BudgetGroup?
     @State private var showingJoin = false
+    @State private var showingNewGroup = false
+    @State private var sharing: [UUID: AccountAreaStatus] = [:]
     @State private var isReordering = false
     @State private var groupPendingDeletion: BudgetGroup?
     @State private var saveErrorMessage: String?
@@ -33,30 +30,16 @@ struct BudgetGroupManagementView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Budgetbereiche") {
+                Section {
                     ForEach(groups) { group in
                         Button {
                             editingGroup = group
                         } label: {
-                            HStack(spacing: 12) {
-                                IconBadgeView(
-                                    iconName: group.iconName,
-                                    color: Color(hexString: group.iconColorHex),
-                                    size: 34
-                                )
-                                Text(group.name)
-                                    .foregroundStyle(.primary)
-                                Spacer()
-                                if !isReordering {
-                                    Image(systemName: "chevron.right")
-                                        .font(.footnote.weight(.semibold))
-                                        .foregroundStyle(.tertiary)
-                                }
-                            }
-                            .contentShape(Rectangle())
+                            areaRow(group)
                         }
                         .buttonStyle(.plain)
                         .disabled(isReordering)
+                        .accessibilityIdentifier("area-\(group.name)")
                         .accessibilityHint("Öffnet die Einstellungen des Bereichs")
                     }
                     .onMove { source, destination in
@@ -68,54 +51,25 @@ struct BudgetGroupManagementView: View {
                             saveErrorMessage = String(localized: "Die Reihenfolge konnte nicht gespeichert werden.")
                         }
                     }
+                } footer: {
+                    Text("Die Währung wird je Bereich gewählt.")
                 }
 
                 Section {
-                    Button {
-                        showingJoin = true
+                    actionRow("Neuer Bereich", symbol: "plus") { showingNewGroup = true }
+                    actionRow("Bereich beitreten", symbol: "person.crop.circle.badge.plus") { showingJoin = true }
+                    NavigationLink {
+                        ArchivedAreasView()
                     } label: {
-                        Label("Bereich beitreten", systemImage: "person.crop.circle.badge.plus")
+                        SettingsRowLabel(title: "Archivierte Bereiche", symbol: "archivebox")
                     }
                 } footer: {
                     Text("Mit einem Einladungscode von jemand anderem.")
                 }
-
-                if !archivedGroups.isEmpty {
-                    Section("Archivierte Bereiche") {
-                        ForEach(archivedGroups) { group in
-                            HStack(spacing: 12) {
-                                IconBadgeView(
-                                    iconName: group.iconName,
-                                    color: Color(hexString: group.iconColorHex),
-                                    size: 34
-                                )
-                                Text(group.name)
-                                    .foregroundStyle(.secondary)
-                                Spacer()
-                                Button("Wiederherstellen") {
-                                    restore(group)
-                                }
-                                .buttonStyle(.borderless)
-                                .foregroundStyle(.tint)
-                                if !BudgetGroup.isPermanent(group, among: groups + archivedGroups) {
-                                    Button {
-                                        // The area's page knows what
-                                        // removing it means.
-                                        editingGroup = group
-                                    } label: {
-                                        Image(systemName: "trash")
-                                    }
-                                    .buttonStyle(.borderless)
-                                    .foregroundStyle(.red)
-                                    .accessibilityLabel("\(group.name) löschen")
-                                }
-                            }
-                        }
-                    }
-                }
+                .disabled(isReordering)
             }
             .environment(\.editMode, .constant(isReordering ? .active : .inactive))
-            .navigationTitle("Budgetbereiche")
+            .navigationTitle("Bereiche")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -147,6 +101,15 @@ struct BudgetGroupManagementView: View {
             }
             .sheet(isPresented: $showingJoin) {
                 AccountJoinView()
+            }
+            .sheet(isPresented: $showingNewGroup) {
+                BudgetGroupEditorView(group: nil) { selectedGroup = $0 }
+            }
+            // Read only: who else is in an area, to say it in its row.
+            .task(id: groups.map(\.id)) {
+                for group in groups {
+                    sharing[group.id] = await AreaOwnership.status(of: group.id)
+                }
             }
             .alert(
                 removalAlertTitle,
@@ -201,9 +164,119 @@ struct BudgetGroupManagementView: View {
         }
     }
 
+    private func areaRow(_ group: BudgetGroup) -> some View {
+        HStack(spacing: 12) {
+            MoneyRow(
+                symbol: group.iconName,
+                color: Color(hexString: group.iconColorHex),
+                title: Text(group.name),
+                subtitle: Text(AreaSharingSubtitle.text(
+                    for: sharing[group.id] ?? .checking,
+                    knownShared: SharingStatusStore.shared.statuses[group.id]?.shared == true
+                ) ?? ""),
+                amount: Text(group.standardMonthlyBudget > 0
+                    ? group.standardMonthlyBudget.formatted(.currency(code: group.currencyRawValue))
+                    : ""),
+                note: group.standardMonthlyBudget > 0 ? Text("je Monat") : nil
+            )
+            if !isReordering {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .contentShape(Rectangle())
+    }
+
+    private func actionRow(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                SettingsRowLabel(title: title, symbol: symbol)
+                Spacer()
+                SettingsChevron()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// What an area's row says about who can see it.
+enum AreaSharingSubtitle {
+    /// Nil while the account cannot say.
+    static func text(for status: AccountAreaStatus, knownShared: Bool) -> String? {
+        switch status {
+        case .owner(let others) where others > 0: String(localized: "Geteilt mit \(others)")
+        case .owner, .signedOut, .notInAccount: String(localized: "Nur du")
+        case .member: String(localized: "Geteilt")
+        case .checking, .unknown: knownShared ? String(localized: "Geteilt") : nil
+        }
+    }
+}
+
+/// The archived areas, on a page of their own.
+private struct ArchivedAreasView: View {
+    @Environment(\.modelContext) private var modelContext
+
+    @Query(
+        filter: #Predicate<BudgetGroup> { !$0.isArchived }
+    ) private var groups: [BudgetGroup]
+
+    @Query(
+        filter: #Predicate<BudgetGroup> { $0.isArchived },
+        sort: [SortDescriptor<BudgetGroup>(\.updatedAt, order: .reverse)]
+    ) private var archivedGroups: [BudgetGroup]
+
+    @State private var editingGroup: BudgetGroup?
+    @State private var saveErrorMessage: String?
+
+    var body: some View {
+        List {
+            ForEach(archivedGroups) { group in
+                AdaptiveStack {
+                    IconTile(symbol: group.iconName, color: Color(hexString: group.iconColorHex), size: 34)
+                    Text(group.name)
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    Button("Wiederherstellen") {
+                        restore(group)
+                    }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.tint)
+                    if !BudgetGroup.isPermanent(group, among: groups + archivedGroups) {
+                        Button {
+                            // The area's page knows what removing it means.
+                            editingGroup = group
+                        } label: {
+                            Image(systemName: "trash")
+                        }
+                        .buttonStyle(.borderless)
+                        .foregroundStyle(.red)
+                        .accessibilityLabel("\(group.name) löschen")
+                    }
+                }
+            }
+        }
+        .overlay {
+            if archivedGroups.isEmpty {
+                ContentUnavailableView("Keine archivierten Bereiche", systemImage: "archivebox")
+            }
+        }
+        .navigationTitle("Archivierte Bereiche")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .sheet(item: $editingGroup) { group in
+            BudgetGroupEditorView(group: group)
+        }
+        .saveErrorAlert(message: $saveErrorMessage)
+    }
+
     private func restore(_ group: BudgetGroup) {
         do {
-            try repository.restore(group, sortOrder: groups.count)
+            try SwiftDataBudgetGroupRepository(modelContext: modelContext)
+                .restore(group, sortOrder: groups.count)
         } catch {
             saveErrorMessage = String(localized: "Der Budgetbereich konnte nicht wiederhergestellt werden.")
         }

@@ -35,8 +35,10 @@ enum AccountPageState: Equatable {
     }
 }
 
-/// The way into the account, near the top of the settings.
-struct AccountSettingsSection: View {
+/// The way into the account, a row of the card at the top of the settings.
+struct AccountSettingsSection<Leading: View, Trailing: View>: View {
+    @ViewBuilder var leading: Leading
+    @ViewBuilder var trailing: Trailing
     @State private var account = AccountService()
     @Environment(\.modelContext) private var modelContext
 
@@ -46,27 +48,27 @@ struct AccountSettingsSection: View {
 
     var body: some View {
         Section {
+            leading
             NavigationLink {
                 AccountView()
             } label: {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Konto")
-                        Text(state.summary(email: account.email))
-                            .font(.footnote)
-                            .foregroundStyle(state == .signedOutAgain ? .orange : .secondary)
-                    }
-                } icon: {
-                    IconTile(symbol: "person.crop.circle.fill", color: .blue, size: 30)
+                AdaptiveStack {
+                    SettingsRowLabel(title: "Konto", symbol: "person.badge.key.fill")
+                    Spacer(minLength: 0)
+                    Text(state.summary(email: account.email))
+                        .font(.subheadline)
+                        .foregroundStyle(state == .signedOutAgain ? .orange : .secondary)
+                        .multilineTextAlignment(.trailing)
                 }
             }
+            .task { await account.observeSession() }
+            trailing
         } footer: {
             // Quiet note, no pressure: only for whoever has data and no account.
             if !account.isSignedIn, (try? AccountTakeover.hasLocalData(modelContext)) != false {
                 Text(AccountPageState.localOnlyHint)
             }
         }
-        .task { await account.observeSession() }
     }
 }
 

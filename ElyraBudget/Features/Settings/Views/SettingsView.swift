@@ -43,9 +43,10 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            profileSection
-            AccountSettingsSection()
-            areaSection
+            AccountSettingsSection(
+                leading: { profileRow },
+                trailing: { areaRows }
+            )
             currencySection
             appearanceSection
             accentColorSection
@@ -69,6 +70,10 @@ struct SettingsView: View {
 
             .task {
                 createProfileIfNeeded()
+            }
+            // Read only: which areas are shared, for the number in the row.
+            .task {
+                await SharingStatusStore.shared.refresh()
             }
             .onChange(
                 of: profiles.first?.updatedAt,
@@ -118,31 +123,61 @@ struct SettingsView: View {
 
     // MARK: - Bereiche und Pro
 
-    private var areaSection: some View {
-        Section {
-            pageButton(.areas, "Bereiche verwalten", "square.stack.fill", .indigo)
-            NavigationLink {
-                SharedAreasView()
-            } label: {
-                SettingsRowLabel(title: "Geteilte Bereiche", symbol: "person.2.fill", color: .teal)
-            }
-            proRow
+    @ViewBuilder
+    private var areaRows: some View {
+        Button {
+            page = .areas
+        } label: {
+            valueRow("Bereiche verwalten", "square.stack.fill", value: areas.count.formatted(), chevron: true)
         }
+        .buttonStyle(.plain)
+        NavigationLink {
+            SharedAreasView()
+        } label: {
+            valueRow("Geteilte Bereiche", "person.2.fill", value: sharedSummary)
+        }
+        proRow
+    }
+
+    private var sharedSummary: String {
+        let statuses = SharingStatusStore.shared.statuses
+        let count = areas.filter { statuses[$0.id]?.shared == true }.count
+        return count == 0 ? String(localized: "Keine") : String(localized: "\(count) geteilt")
+    }
+
+    /// A title with its value on the right; the arrow of a link comes by itself.
+    private func valueRow(
+        _ title: LocalizedStringKey,
+        _ symbol: String,
+        value: String,
+        chevron: Bool = false
+    ) -> some View {
+        AdaptiveStack {
+            SettingsRowLabel(title: title, symbol: symbol)
+            Spacer(minLength: 0)
+            HStack(spacing: 8) {
+                Text(value)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                if chevron { SettingsChevron() }
+            }
+        }
+        .contentShape(Rectangle())
     }
 
     // MARK: - Daten
 
     private var dataSection: some View {
         Section("Daten") {
-            actionButton("Backup exportieren", "square.and.arrow.up", .blue) {
+            actionButton("Backup exportieren", "square.and.arrow.up") {
                 prepareBackupExport()
             }
-            actionButton("Backup importieren", "square.and.arrow.down", .blue) {
+            actionButton("Backup importieren", "square.and.arrow.down") {
                 showingBackupImporter = true
             }
-            pageButton(.archivedBudgets, "Archivierte Budgets", "archivebox.fill", .brown)
-            pageButton(.archivedSavings, "Archivierte Sparziele", "archivebox.fill", DesignColor.saving)
-            actionButton("Wiederkehrende Buchungen", "arrow.triangle.2.circlepath", DesignColor.fixedCost) {
+            pageButton(.archivedBudgets, "Archivierte Budgets", "archivebox")
+            pageButton(.archivedSavings, "Archivierte Sparziele", "archivebox")
+            actionButton("Wiederkehrende Buchungen", "arrow.triangle.2.circlepath") {
                 if proAccess.hasPro {
                     page = .recurringTransactions
                 } else {
@@ -159,24 +194,29 @@ struct SettingsView: View {
     private func pageButton(
         _ target: SettingsPage,
         _ title: LocalizedStringKey,
-        _ symbol: String,
-        _ color: Color
+        _ symbol: String
     ) -> some View {
-        actionButton(title, symbol, color) { page = target }
+        actionButton(title, symbol) { page = target }
     }
 
     private func actionButton(
         _ title: LocalizedStringKey,
         _ symbol: String,
-        _ color: Color,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            SettingsRowLabel(title: title, symbol: symbol, color: color)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+            linkRow(title, symbol)
         }
         .buttonStyle(.plain)
+    }
+
+    private func linkRow(_ title: LocalizedStringKey, _ symbol: String) -> some View {
+        HStack {
+            SettingsRowLabel(title: title, symbol: symbol)
+            Spacer()
+            SettingsChevron()
+        }
+        .contentShape(Rectangle())
     }
 
     @ViewBuilder
@@ -210,10 +250,10 @@ struct SettingsView: View {
     private var helpSection: some View {
         Section("Hilfe und Rechtliches") {
             Link(destination: URL(string: "mailto:support@pasukistudio.de?subject=Elyra%20Budget%20Support")!) {
-                SettingsRowLabel(title: "Support per E-Mail", symbol: "envelope.fill", color: .blue)
+                linkRow("Support per E-Mail", "envelope.fill")
             }
 
-            actionButton("Was ist neu", "sparkles", .orange) {
+            actionButton("Was ist neu", "gift.fill") {
                 showingWhatsNew = true
             }
             .sheet(isPresented: $showingWhatsNew) {
@@ -221,11 +261,11 @@ struct SettingsView: View {
             }
 
             Link(destination: URL(string: "https://pasukistudio.de/datenschutz/")!) {
-                SettingsRowLabel(title: "Datenschutz", symbol: "hand.raised.fill", color: .gray)
+                linkRow("Datenschutz", "hand.raised.fill")
             }
 
             Link(destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!) {
-                SettingsRowLabel(title: "Nutzungsbedingungen (EULA)", symbol: "doc.text.fill", color: .gray)
+                linkRow("Nutzungsbedingungen (EULA)", "doc.text.fill")
             }
         }
     }
@@ -238,11 +278,11 @@ struct SettingsView: View {
             }
 
             Link(destination: URL(string: "https://github.com/pasukistudio/elyra-budget")!) {
-                SettingsRowLabel(title: "Projekt auf GitHub", symbol: "chevron.left.forwardslash.chevron.right", color: .gray)
+                linkRow("Projekt auf GitHub", "chevron.left.forwardslash.chevron.right")
             }
 
             Link(destination: URL(string: "https://github.com/pasukistudio/elyra-budget/issues")!) {
-                SettingsRowLabel(title: "Fehler auf GitHub melden", symbol: "ladybug.fill", color: .red)
+                linkRow("Fehler auf GitHub melden", "ladybug.fill")
             }
         }
     }
@@ -266,7 +306,7 @@ struct SettingsView: View {
                     Text(notificationSummary)
                         .font(.footnote)
                 } label: {
-                    SettingsRowLabel(title: "Benachrichtigungen", symbol: "bell.badge.fill", color: .red)
+                    SettingsRowLabel(title: "Benachrichtigungen", symbol: "bell.badge.fill")
                 }
             }
         }
@@ -303,7 +343,6 @@ struct SettingsView: View {
         Section {
             if let profile = profiles.first {
                 Picker(
-                    "Standardwährung für neue Bereiche",
                     selection: Binding(
                         get: {
                             AppCurrency.resolved(profile.currencyRawValue)
@@ -320,40 +359,60 @@ struct SettingsView: View {
                     ) { currency in
                         Text(currency.title).tag(currency)
                     }
+                } label: {
+                    Text("Für neue Bereiche")
+                } currentValueLabel: {
+                    Text(verbatim: AppCurrency.resolved(profile.currencyRawValue).rawValue)
+                }
+            }
+            ForEach(areas) { area in
+                LabeledContent {
+                    Text(verbatim: area.currencyRawValue)
+                } label: {
+                    Label {
+                        Text(area.name)
+                    } icon: {
+                        Image(systemName: area.iconName)
+                            .foregroundStyle(.tint)
+                    }
                 }
             }
         } header: {
             Text("Währung")
         } footer: {
-            Text("Jeder Bereich hat seine eigene Währung. Diese gilt nur für neue Bereiche; bestehende Beträge ändern sich nicht.")
+            Text("Jeder Bereich hat seine eigene Währung. Beträge werden nie umgerechnet.")
         }
     }
 
     // MARK: - Profil
 
     @ViewBuilder
-    private var profileSection: some View {
-        Section("Profil") {
-            if profiles.first != nil {
-                HStack(spacing: 12) {
-                    IconTile(symbol: "person.fill", color: .accentColor, size: 30)
-                    TextField(
-                        "Dein Name",
-                        text: $draftName
-                    )
-                    .textContentType(.name)
+    private var profileRow: some View {
+        if profiles.first != nil {
+            HStack(spacing: 14) {
+                Image(systemName: "person.crop.circle.fill")
+                    .font(.largeTitle)
+                    .imageScale(.large)
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
+                TextField(
+                    "Dein Name",
+                    text: $draftName
+                )
+                .font(.title3.weight(.semibold))
+                .textContentType(.name)
 
-                    #if os(iOS)
-                        .submitLabel(.done)
-                    #endif
+                #if os(iOS)
+                    .submitLabel(.done)
+                #endif
 
-                        .onSubmit {
-                            saveName()
-                        }
-                }
-            } else {
-                ProgressView()
+                    .onSubmit {
+                        saveName()
+                    }
             }
+            .padding(.vertical, 4)
+        } else {
+            ProgressView()
         }
     }
 
@@ -443,34 +502,12 @@ struct SettingsView: View {
         Button {
             showProUpgrade(String(localized: "Mehr Funktionen"))
         } label: {
-            HStack(spacing: 12) {
-                IconTile(
-                    symbol: proAccess.hasPro ? "checkmark.seal.fill" : "sparkles",
-                    color: proAccess.hasPro ? .green : .accentColor,
-                    size: 30
-                )
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(proAccess.hasPro ? String(localized: "Pro ist freigeschaltet") : String(localized: "Pro entdecken"))
-                        .foregroundStyle(.primary)
-                    Text(
-                        proAccess.hasPro
-                            ? String(localized: "Alle verfügbaren Pro-Funktionen sind aktiv.")
-                            : String(localized: "Mehr Kontrolle, tiefere Einblicke und eigene Gestaltung.")
-                    )
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                }
-
-                Spacer()
-
-                if !proAccess.hasPro {
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .contentShape(Rectangle())
+            valueRow(
+                "Elyra Budget Pro",
+                "sparkles",
+                value: proAccess.hasPro ? String(localized: "Aktiv") : String(localized: "Entdecken"),
+                chevron: !proAccess.hasPro
+            )
         }
         .buttonStyle(.plain)
     }
@@ -648,11 +685,10 @@ private enum SettingsPage: String, Identifiable {
     var id: Self { self }
 }
 
-/// A settings row with a spot of colour in front.
+/// A settings row with a plain symbol in the accent colour.
 struct SettingsRowLabel: View {
     let title: LocalizedStringKey
     let symbol: String
-    let color: Color
 
     var body: some View {
         Label {
@@ -660,8 +696,20 @@ struct SettingsRowLabel: View {
             Text(title)
                 .foregroundStyle(Color.primary)
         } icon: {
-            IconTile(symbol: symbol, color: color, size: 30)
+            Image(systemName: symbol)
+                .foregroundStyle(.tint)
+                .accessibilityHidden(true)
         }
+    }
+}
+
+/// The arrow of rows that are buttons rather than links.
+struct SettingsChevron: View {
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.tertiary)
+            .accessibilityHidden(true)
     }
 }
 

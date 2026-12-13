@@ -6,16 +6,13 @@ struct BudgetGroupContextRow: View {
 
     var body: some View {
         AdaptiveStack {
-            Label("Budgetbereich", systemImage: "person.2")
+            Text("Bereich")
+                .foregroundStyle(Color.primary)
             if !typeSize.isAccessibilitySize { Spacer() }
 
             if let group {
-                HStack(spacing: 6) {
-                    Image(systemName: group.iconName)
-                        .foregroundStyle(Color(hexString: group.iconColorHex))
-                    Text(group.name)
-                }
-                .foregroundStyle(.secondary)
+                Text(verbatim: "\(group.name) · \(group.currencyRawValue)")
+                    .foregroundStyle(.secondary)
             } else {
                 Text("Kein Bereich")
                     .foregroundStyle(.secondary)

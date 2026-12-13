@@ -8,7 +8,6 @@ private enum AppLegalLinks {
 }
 
 struct ProUpgradeView: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(ProAccessManager.self) private var proAccess
 
     let feature: String
@@ -28,11 +27,7 @@ struct ProUpgradeView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Schließen") { dismiss() }
-                }
-            }
+            .sheetToolbar(cancelTitle: "Schließen")
             .task { await proAccess.loadProduct() }
             .alert(
                 "Kauf nicht möglich",
