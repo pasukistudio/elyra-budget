@@ -108,6 +108,7 @@ struct AnalyticsPage: View {
                             SpendingDonut(
                                 slices: summary.categories.map {
                                     OverviewBudgetSpending(
+                                        id: $0.id?.uuidString ?? "none",
                                         name: $0.name,
                                         amount: $0.amount,
                                         color: $0.colorHex.map { Color(hexString: $0) } ?? .gray
