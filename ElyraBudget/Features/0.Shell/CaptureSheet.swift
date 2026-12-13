@@ -3,8 +3,8 @@ import SwiftData
 import SwiftUI
 import UIKit
 
-/// Everything new starts here. A tile swaps the sheet's content for the
-/// editor, which closes the whole sheet when it is done.
+/// Everything new starts here. A tile slides the editor in within the sheet;
+/// saving it closes the whole sheet.
 struct CaptureSheet: View {
     let group: BudgetGroup?
     let currencyCode: String
@@ -40,11 +40,7 @@ struct CaptureSheet: View {
     }
 
     var body: some View {
-        if let choice {
-            editor(for: choice)
-        } else {
-            tiles
-        }
+        tiles
     }
 
     private func openScanned() {
@@ -71,6 +67,7 @@ struct CaptureSheet: View {
                         Label("in \(group.name) · \(currencyCode)", systemImage: group.iconName)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity)
                     }
                     if let day {
                         Label("Buchungen am \(DayText.title(day))", systemImage: "calendar")
@@ -96,6 +93,16 @@ struct CaptureSheet: View {
             .navigationTitle("Erfassen")
             .navigationBarTitleDisplayMode(.inline)
             .sheetToolbar()
+            .navigationDestination(item: $choice) { choice in
+                editor(for: choice)
+                    .environment(\.captureClose, CaptureClose { dismiss() })
+            }
+        }
+        // Back on the tiles, the next one starts empty again.
+        .onChange(of: choice) { _, choice in
+            guard choice == nil else { return }
+            quickAmount = nil
+            receiptJPEG = nil
         }
         .fullScreenCover(isPresented: $showingCamera, onDismiss: openScanned) {
             ReceiptCameraView { image in
@@ -157,6 +164,7 @@ struct CaptureSheet: View {
                     } label: {
                         Text(CaptureQuickAmount.title(value, currencyCode: currencyCode))
                             .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(accent)
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                             .padding(.horizontal, 6)
@@ -188,6 +196,10 @@ struct CaptureSheet: View {
                     if !proAccess.hasPro {
                         StatusBadge(text: Text(verbatim: "PRO"), color: accent)
                     }
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
                 }
             }
             .contentShape(Rectangle())
@@ -215,6 +227,33 @@ struct CaptureSheet: View {
             SavingsGoalEditorView(goal: nil, budgets: areaBudgets, type: .goal, group: group)
         case .reserve:
             FreeReserveEditorView(reserve: nil, budgets: areaBudgets, group: group)
+        }
+    }
+}
+
+/// Closes the capture sheet. All values count as equal, so that setting it
+/// again does not redraw the editor.
+struct CaptureClose: Equatable {
+    let action: () -> Void
+
+    static func == (lhs: CaptureClose, rhs: CaptureClose) -> Bool { true }
+}
+
+extension EnvironmentValues {
+    /// Set for an editor pushed inside the capture sheet.
+    @Entry var captureClose: CaptureClose?
+}
+
+/// An editor brings its own navigation, unless it is pushed into one.
+struct EditorNavigation<Content: View>: View {
+    @Environment(\.captureClose) private var captureClose
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        if captureClose == nil {
+            NavigationStack { content }
+        } else {
+            content
         }
     }
 }

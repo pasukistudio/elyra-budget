@@ -25,6 +25,7 @@ struct TransactionEditorView: View {
 
     // MARK: - Environment
 
+    @Environment(\.captureClose) private var captureClose
     @Environment(\.dismiss)
     private var dismiss
 
@@ -215,7 +216,7 @@ struct TransactionEditorView: View {
     // MARK: - Hauptansicht
 
     var body: some View {
-        NavigationStack {
+        EditorNavigation {
             ZStack {
                 editorContent
 
@@ -252,7 +253,7 @@ struct TransactionEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
 
-            .sheetToolbar(canConfirm: canSave, onConfirm: {
+            .sheetToolbar(canConfirm: canSave, showsCancel: captureClose == nil, onConfirm: {
                 if moveNeedsConfirmation {
                     confirmingMove = true
                 } else {
@@ -351,7 +352,7 @@ struct TransactionEditorView: View {
         ScrollView {
             VStack(
                 alignment: .leading,
-                spacing: 26
+                spacing: 22
             ) {
                 TransactionEditorAmountSection(
                     amount: $amount,
@@ -372,18 +373,17 @@ struct TransactionEditorView: View {
                     selectedBudget: $selectedBudget,
                     showingBudgetMenu: $showingBudgetMenu,
                     footerText: budgetFooterText,
-                    cardBackground: cardBackground
+                    cardBackground: cardBackground,
+                    areaRow: { areaRow }
                 )
-                areaRow
-                    .padding(.horizontal, 4)
                 TransactionEditorNoteSection(
                     note: $note,
                     cardBackground: cardBackground
                 )
                 receiptSection
             }
-            .padding(.horizontal, 17)
-            .padding(.top, 18)
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
             .padding(.bottom, 44)
         }
         .scrollIndicators(.hidden)
@@ -461,6 +461,10 @@ struct TransactionEditorView: View {
     }
 
     private var budgetFooterText: String {
+        [typeFooterText, areaNote].compactMap { $0 }.joined(separator: "\n\n")
+    }
+
+    private var typeFooterText: String {
         switch selectedType {
         case .expense:
             return String(localized: "Ausgaben erhöhen den verwendeten Betrag des ausgewählten Budgets.")
@@ -476,29 +480,27 @@ struct TransactionEditorView: View {
     @ViewBuilder
     private var areaRow: some View {
         if staysInItsArea || areaChoices.count < 2 {
-            VStack(alignment: .leading, spacing: 6) {
-                BudgetGroupContextRow(group: effectiveGroup)
-                if staysInItsArea, areaChoices.count > 1 {
-                    Text("Aus Fixkosten oder einem Sparziel gebucht, deshalb bleibt der Bereich.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
+            BudgetGroupContextRow(group: effectiveGroup)
         } else {
-            VStack(alignment: .leading, spacing: 6) {
-                BudgetGroupPickerRow(
-                    group: effectiveGroup,
-                    choices: areaChoices,
-                    blocked: blockedAreas,
-                    choose: choose
-                )
-                if !blockedAreas.isEmpty {
-                    Text("Bereiche mit einer anderen Währung stehen nicht zur Auswahl. Beträge werden nie umgerechnet.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
+            BudgetGroupPickerRow(
+                group: effectiveGroup,
+                choices: areaChoices,
+                blocked: blockedAreas,
+                choose: choose
+            )
         }
+    }
+
+    /// Why the area is fixed or some areas are missing, under the card.
+    private var areaNote: String? {
+        if staysInItsArea {
+            return areaChoices.count > 1
+                ? String(localized: "Aus Fixkosten oder einem Sparziel gebucht, deshalb bleibt der Bereich.")
+                : nil
+        }
+        return blockedAreas.isEmpty || areaChoices.count < 2
+            ? nil
+            : String(localized: "Bereiche mit einer anderen Währung stehen nicht zur Auswahl. Beträge werden nie umgerechnet.")
     }
 
     /// An existing booking cannot go to an area with another currency.
@@ -508,8 +510,8 @@ struct TransactionEditorView: View {
     }
 
     private var receiptSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            TransactionEditorSectionHeader(title: "Beleg")
+        VStack(alignment: .leading, spacing: 8) {
+            TransactionEditorSectionHeader(title: "Beleg · Pro")
             if let url = receiptURL {
                 VStack(spacing: 10) {
                     Button {
@@ -553,7 +555,7 @@ struct TransactionEditorView: View {
                 }
                 .padding(16)
                 .background(cardBackground)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             } else if proAccess.hasPro {
                 Menu {
                     #if os(iOS)
@@ -573,21 +575,30 @@ struct TransactionEditorView: View {
                         showingReceiptImporter = true
                     }
                 } label: {
-                    Label("Foto oder PDF hinzufügen", systemImage: "paperclip")
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    receiptRow("Foto oder PDF hinzufügen", symbol: "paperclip")
                 }
                 .menuOrder(.fixed)
-                .buttonStyle(.bordered)
             } else {
                 Button {
                     showingProUpgrade = true
                 } label: {
-                    Label("Foto oder PDF hinzufügen · PRO", systemImage: "lock.fill")
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    receiptRow("Foto oder PDF hinzufügen · PRO", symbol: "lock.fill")
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.plain)
             }
         }
+    }
+
+    /// A row in a card of its own, like the other fields.
+    private func receiptRow(_ title: LocalizedStringKey, symbol: String) -> some View {
+        Label(title, systemImage: symbol)
+            .foregroundStyle(.tint)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .frame(minHeight: 52)
+            .background(cardBackground)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .contentShape(Rectangle())
     }
 
     private var receiptURL: URL? {
@@ -604,6 +615,11 @@ struct TransactionEditorView: View {
     }
 
     // MARK: - Speichern
+
+    /// In the capture sheet the whole sheet closes, not only the pushed page.
+    private func close() {
+        if let captureClose { captureClose.action() } else { dismiss() }
+    }
 
     private func saveTransaction() {
         guard canSave else {
@@ -635,7 +651,7 @@ struct TransactionEditorView: View {
                     LastUsedBudget().remember(selectedBudget, in: effectiveGroup)
                 }
             }
-            dismiss()
+            close()
         } catch TransactionRepositoryError.roundUpFailed {
             saveErrorMessage = String(localized: "Die Buchung konnte nicht aufgerundet werden.")
         } catch let error as AreaMoveError {

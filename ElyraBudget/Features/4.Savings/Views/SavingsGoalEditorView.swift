@@ -27,6 +27,7 @@ struct SavingsGoalEditorView: View {
     let type: SavingsGoalType
     let group: BudgetGroup?
 
+    @Environment(\.captureClose) private var captureClose
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -100,10 +101,11 @@ struct SavingsGoalEditorView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        EditorNavigation {
             Form {
-                previewSection
+                targetSection
                 goalSection
+                previewSection
                 Section("Budgetbereich") {
                     BudgetGroupContextRow(group: effectiveGroup)
                 }
@@ -120,7 +122,7 @@ struct SavingsGoalEditorView: View {
                 IconPickerView(selectedIcon: $selectedIcon)
             }
             #endif
-            .sheetToolbar(canConfirm: canSave, onConfirm: save)
+            .sheetToolbar(canConfirm: canSave, showsCancel: captureClose == nil, onConfirm: save)
             .saveErrorAlert(message: $saveErrorMessage)
             .alert(
                 "Sparziel automatisch ausfüllen?",
@@ -169,6 +171,15 @@ struct SavingsGoalEditorView: View {
         }
     }
 
+    @ViewBuilder
+    private var targetSection: some View {
+        if type == .goal {
+            Section("Zielbetrag") {
+                AmountEditorField(amount: $targetAmount, label: "Zielbetrag")
+            }
+        }
+    }
+
     private var goalSection: some View {
         Section {
             TextField("Bezeichnung", text: $name)
@@ -178,14 +189,6 @@ struct SavingsGoalEditorView: View {
                 #endif
 
             if type == .goal {
-                VStack(spacing: 0) {
-                    Text("Zielbetrag")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, 8)
-                    AmountEditorField(amount: $targetAmount, label: "Zielbetrag")
-                }
-                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                 Toggle("Zieldatum festlegen", isOn: $hasTargetDate)
                 if hasTargetDate {
                     DatePicker("Zieldatum", selection: $targetDate, displayedComponents: .date)
@@ -422,6 +425,11 @@ struct SavingsGoalEditorView: View {
         fixedCostToApply = nil
     }
 
+    /// In the capture sheet the whole sheet closes, not only the pushed page.
+    private func close() {
+        if let captureClose { captureClose.action() } else { dismiss() }
+    }
+
     private func save() {
         guard canSave else { return }
         guard BudgetGroupRelationshipValidator.isValid(budget: selectedBudget, in: effectiveGroup),
@@ -461,7 +469,7 @@ struct SavingsGoalEditorView: View {
             if value.automaticBooking {
                 try repository.processAutomaticBookings(for: value, transactions: transactions)
             }
-            dismiss()
+            close()
         } catch {
             saveErrorMessage = error.localizedDescription
         }

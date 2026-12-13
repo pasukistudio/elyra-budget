@@ -1,18 +1,17 @@
 import SwiftUI
 
-struct TransactionEditorDetailsSection: View {
+struct TransactionEditorDetailsSection<AreaRow: View>: View {
     @Binding var title: String
     @Binding var date: Date
     @Binding var selectedBudget: Budget?
     @Binding var showingBudgetMenu: Bool
     let footerText: String
     let cardBackground: Color
+    @ViewBuilder var areaRow: AreaRow
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            TransactionEditorSectionHeader(title: "Details")
-
+        VStack(alignment: .leading, spacing: 8) {
             VStack(spacing: 0) {
                 TextField("Beschreibung", text: $title)
                     .padding(.horizontal, 17)
@@ -52,14 +51,21 @@ struct TransactionEditorDetailsSection: View {
                 .padding(.horizontal, 17)
                 .padding(.vertical, typeSize.isAccessibilitySize ? 10 : 0)
                 .frame(minHeight: 56)
+
+                Divider().padding(.horizontal, 17)
+
+                areaRow
+                    .padding(.horizontal, 17)
+                    .padding(.vertical, typeSize.isAccessibilitySize ? 10 : 0)
+                    .frame(minHeight: 56)
             }
             .background(cardBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
 
             Text(footerText)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-                .padding(.horizontal, 4)
+                .padding(.horizontal, 16)
         }
     }
 

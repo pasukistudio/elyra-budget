@@ -94,7 +94,7 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         let name = app.textFields["Bezeichnung"]
         tap(name, app, "Bezeichnung")
         name.typeText("Testziel")
-        let amount = app.textFields.element(boundBy: 1)
+        let amount = app.textFields["Zielbetrag"]
         tap(amount, app, "Zielbetrag")
         amount.typeText("500")
         attach(app, "savings-editor")
@@ -175,7 +175,7 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         let name = app.textFields["Bezeichnung"]
         tap(name, app, "Bezeichnung")
         name.typeText("Linkziel")
-        let target = app.textFields.element(boundBy: 1)
+        let target = app.textFields["Zielbetrag"]
         tap(target, app, "Zielbetrag")
         target.typeText("500")
         tap(app.navigationBars.buttons["Speichern"], app, "Speichern")
@@ -247,7 +247,7 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         tap(app.buttons["Neuen Bereich hinzufügen"], app, "Neuen Bereich hinzufügen")
         let name = app.textFields.element(boundBy: 0)
         tap(name, app, "Name")
-        name.typeText("Rundung")
+        name.typeText("Rundung\n")
         let toggle = app.switches["Buchungen aufrunden"]
         // The switch sits below the icon and color pickers.
         for _ in 0..<6 where !toggle.exists || !toggle.isHittable {
@@ -308,7 +308,7 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         let name = app.textFields["Bezeichnung"]
         tap(name, app, "Bezeichnung")
         name.typeText("Vorschau")
-        let amount = app.textFields.element(boundBy: 1)
+        let amount = app.textFields["Zielbetrag"]
         tap(amount, app, "Zielbetrag")
         amount.typeText("500")
         tap(app.navigationBars.buttons["Speichern"], app, "Speichern")

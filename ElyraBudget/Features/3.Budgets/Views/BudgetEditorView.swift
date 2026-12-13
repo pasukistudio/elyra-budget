@@ -7,6 +7,7 @@ struct BudgetEditorView: View {
     let group: BudgetGroup?
     @Environment(\.appCurrencyCode) private var currencyCode
 
+    @Environment(\.captureClose) private var captureClose
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -77,10 +78,11 @@ struct BudgetEditorView: View {
     // MARK: - Verfügbare Farben
 
     var body: some View {
-        NavigationStack {
+        EditorNavigation {
             Form {
+                limitSection
+                nameSection
                 previewSection
-                budgetSection
                 Section("Zuordnung") {
                     BudgetGroupContextRow(group: group)
                 }
@@ -104,7 +106,7 @@ struct BudgetEditorView: View {
                 }
             #endif
 
-                .sheetToolbar(canConfirm: canSave, onConfirm: saveBudget)
+                .sheetToolbar(canConfirm: canSave, showsCancel: captureClose == nil, onConfirm: saveBudget)
                 .saveErrorAlert(message: $saveErrorMessage)
         }
     }
@@ -149,12 +151,15 @@ struct BudgetEditorView: View {
                             )
                         )
                         .font(.headline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                     } else {
                         Text("Kein Limit")
                             .font(.headline)
                             .foregroundStyle(.secondary)
                     }
                 }
+                .layoutPriority(1)
             }
             .padding(.vertical, 4)
         }
@@ -162,8 +167,20 @@ struct BudgetEditorView: View {
 
     // MARK: - Budget
 
-    private var budgetSection: some View {
+    private var limitSection: some View {
         Section {
+            AmountEditorField(amount: $limit, label: "Limit je Monat")
+        } header: {
+            Text("Limit je Monat")
+        } footer: {
+            Text(
+                "Das Limit ist optional. Ohne Limit dient das Budget nur als Kategorie für deine Buchungen."
+            )
+        }
+    }
+
+    private var nameSection: some View {
+        Section("Budget") {
             TextField(
                 "Name",
                 text: $name
@@ -173,20 +190,6 @@ struct BudgetEditorView: View {
             #if os(iOS)
             .textInputAutocapitalization(.words)
             #endif
-
-            VStack(spacing: 0) {
-                Text("Limit je Monat")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 8)
-                AmountEditorField(amount: $limit, label: "Limit je Monat")
-            }
-        } header: {
-            Text("Budget")
-        } footer: {
-            Text(
-                "Das Limit ist optional. Ohne Limit dient das Budget nur als Kategorie für deine Buchungen."
-            )
         }
     }
 
@@ -332,6 +335,11 @@ struct BudgetEditorView: View {
 
     // MARK: - Speichern
 
+    /// In the capture sheet the whole sheet closes, not only the pushed page.
+    private func close() {
+        if let captureClose { captureClose.action() } else { dismiss() }
+    }
+
     private func saveBudget() {
         guard canSave else {
             return
@@ -347,7 +355,7 @@ struct BudgetEditorView: View {
         )
         do {
             try SwiftDataBudgetRepository(modelContext: modelContext).save(draft, to: budget)
-            dismiss()
+            close()
         } catch {
             AppLogger.persistence.error(
                 "Budget konnte nicht gespeichert werden: \(error)"

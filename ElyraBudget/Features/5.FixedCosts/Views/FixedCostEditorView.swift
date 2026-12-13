@@ -11,6 +11,7 @@ struct FixedCostEditorView: View {
     @Query(sort: \BudgetGroup.sortOrder) private var allGroups: [BudgetGroup]
     @Query(sort: \Budget.sortOrder) private var allBudgets: [Budget]
 
+    @Environment(\.captureClose) private var captureClose
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.appCurrencyCode) private var currencyCode
@@ -90,45 +91,25 @@ struct FixedCostEditorView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        EditorNavigation {
             ZStack {
                 Form {
-                    if fixedCost == nil {
-                        Section {
-                            Picker("Art", selection: $isInstallment) {
-                                Text("Dauerhaft").tag(false)
-                                Text("Ratenzahlung").tag(true)
-                            }
-                            .pickerStyle(.segmented)
-                            .listRowInsets(EdgeInsets())
-                            .listRowBackground(Color.clear)
-                        }
-                    }
                     Section {
-                        VStack(spacing: 0) {
-                            TextField("Bezeichnung", text: $title)
-                                .autocorrectionDisabled()
-                                .padding(.horizontal, 17)
-                                .frame(minHeight: 56)
-
-                            Divider()
-                                .padding(.horizontal, 17)
-
-                            if isInstallment {
-                                Text("Gesamtbetrag")
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                                    .padding(.top, 12)
-                            }
-
-                            AmountEditorField(amount: $amount)
+                        if isInstallment {
+                            Text("Gesamtbetrag")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .listRowSeparator(.hidden)
                         }
-                        .background(cardBackground)
-                        .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                    } header: {
-                        Text("Grunddaten")
+                        AmountEditorField(amount: $amount)
+                            .listRowSeparator(.hidden)
+                        // Chosen when adding; it cannot be changed afterwards.
+                        Picker("Art", selection: $isInstallment) {
+                            Text("Fixkosten").tag(false)
+                            Text("Ratenzahlung").tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                        .disabled(fixedCost != nil)
                     } footer: {
                         if let hint = MissingInput.hint(
                             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -138,32 +119,10 @@ struct FixedCostEditorView: View {
                             Text(hint)
                         }
                     }
+
                     Section {
-                        if fixedCost == nil, areaChoices.count > 1 {
-                            BudgetGroupPickerRow(group: effectiveGroup, choices: areaChoices, choose: choose)
-                        } else {
-                            BudgetGroupContextRow(group: effectiveGroup)
-                        }
-                    } header: {
-                        Text("Budgetbereich")
-                    } footer: {
-                        if fixedCost != nil, areaChoices.count > 1 {
-                            Text("Der Bereich lässt sich nur beim Anlegen wählen.")
-                        }
-                    }
-
-                    if isInstallment {
-                        InstallmentEditorSection(
-                            form: $installment,
-                            total: amount,
-                            offersCount: fixedCost == nil,
-                            preview: installmentPreview,
-                            notice: installmentNotice,
-                            state: fixedCost == nil ? nil : enteredPlan
-                        )
-                    }
-
-                    Section("Intervall") {
+                        TextField("Bezeichnung", text: $title)
+                            .autocorrectionDisabled()
                         // Installment plans are monthly.
                         if !isInstallment {
                             Picker("Häufigkeit", selection: $frequency) {
@@ -188,7 +147,7 @@ struct FixedCostEditorView: View {
                         }
                     }
 
-                    Section("Zuordnung") {
+                    Section {
                         HStack(spacing: 12) {
                             Text("Budget")
                             Spacer(minLength: 8)
@@ -205,9 +164,31 @@ struct FixedCostEditorView: View {
                             }
                             .buttonStyle(.plain)
                         }
+                        if fixedCost == nil, areaChoices.count > 1 {
+                            BudgetGroupPickerRow(group: effectiveGroup, choices: areaChoices, choose: choose)
+                        } else {
+                            BudgetGroupContextRow(group: effectiveGroup)
+                        }
+                    } header: {
+                        Text("Zuordnung")
+                    } footer: {
+                        if fixedCost != nil, areaChoices.count > 1 {
+                            Text("Der Bereich lässt sich nur beim Anlegen wählen.")
+                        }
                     }
 
-                    Section("Buchung") {
+                    if isInstallment {
+                        InstallmentEditorSection(
+                            form: $installment,
+                            total: amount,
+                            offersCount: fixedCost == nil,
+                            preview: installmentPreview,
+                            notice: installmentNotice,
+                            state: fixedCost == nil ? nil : enteredPlan
+                        )
+                    }
+
+                    Section {
                         Toggle("Automatisch buchen", isOn: $automaticBooking)
                         if !automaticBooking {
                             Toggle("An Fälligkeit erinnern", isOn: $reminderEnabled)
@@ -237,7 +218,7 @@ struct FixedCostEditorView: View {
                         }
                     }
 
-                    Section("Pause") {
+                    Section {
                         Toggle(isInstallment ? "Ratenzahlung pausieren" : "Fixkosten pausieren", isOn: $isPaused)
                         if isPaused {
                             DatePicker("Pausiert bis", selection: $pauseUntil, displayedComponents: .date)
@@ -273,11 +254,11 @@ struct FixedCostEditorView: View {
                     .zIndex(2)
                 }
             }
-            .navigationTitle(isInstallment ? String(localized: "Raten") : String(localized: "Fixkosten"))
+            .navigationTitle(fixedCost?.title ?? (isInstallment ? String(localized: "Raten") : String(localized: "Fixkosten")))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .sheetToolbar(canConfirm: canSave, onConfirm: save)
+            .sheetToolbar(canConfirm: canSave, showsCancel: captureClose == nil, onConfirm: save)
             .saveErrorAlert(message: $saveErrorMessage)
             .sheet(isPresented: $showingSavingsGoalEditor) {
                 SavingsGoalEditorView(
@@ -287,6 +268,8 @@ struct FixedCostEditorView: View {
                     group: effectiveGroup,
                     linkedFixedCost: linkedSavingsGoal == nil ? fixedCost : nil
                 )
+                // A sheet of its own: it closes only itself.
+                .environment(\.captureClose, nil)
             }
         }
     }
@@ -370,16 +353,17 @@ struct FixedCostEditorView: View {
         }
     }
 
-    private var cardBackground: Color {
-        Color(uiColor: .secondarySystemGroupedBackground)
-    }
-
     private var linkedSavingsGoal: SavingsGoal? {
         fixedCost?.savingsGoals?.first { !$0.isArchived }
     }
 
     private var hasLinkedSavingsGoal: Bool {
         linkedSavingsGoal != nil
+    }
+
+    /// In the capture sheet the whole sheet closes, not only the pushed page.
+    private func close() {
+        if let captureClose { captureClose.action() } else { dismiss() }
     }
 
     private func save() {
@@ -421,7 +405,7 @@ struct FixedCostEditorView: View {
                 )
             }
 
-            dismiss()
+            close()
         } catch {
             saveErrorMessage = error.localizedDescription
         }
