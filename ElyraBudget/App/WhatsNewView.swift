@@ -43,8 +43,8 @@ enum WhatsNew {
         ),
         Item(
             systemImage: "applewatch",
-            title: String(localized: "Uhr: Stand auf einen Blick"),
-            text: String(localized: "Die Budgetbalken auf der Apple Watch sind jetzt grün, orange oder rot, wie auf dem iPhone.")
+            title: String(localized: "Neue Apple Watch App"),
+            text: String(localized: "Neues Design und die Komplikation „Ausgabe“ zum schnellen Erfassen. Mit Monatsbudget siehst du auch, was dir je Resttag bleibt.")
         )
     ]
 

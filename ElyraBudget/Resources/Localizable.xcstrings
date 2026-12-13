@@ -2549,6 +2549,22 @@
         }
       }
     },
+    "Neue Apple Watch App" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Apple Watch App"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new Apple Watch app"
+          }
+        }
+      }
+    },
     "Neuer Monat" : {
       "localizations" : {
         "de" : {
@@ -2577,6 +2593,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New month – open iPhone"
+          }
+        }
+      }
+    },
+    "Neues Design und die Komplikation „Ausgabe“ zum schnellen Erfassen. Mit Monatsbudget siehst du auch, was dir je Resttag bleibt." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Design und die Komplikation „Ausgabe“ zum schnellen Erfassen. Mit Monatsbudget siehst du auch, was dir je Resttag bleibt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A fresh design and the “Expense” complication for quick entry. With a monthly budget you also see what you have per day left."
           }
         }
       }
@@ -6909,22 +6941,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The transactions couldn’t be saved."
-          }
-        }
-      }
-    },
-    "Die Budgetbalken auf der Apple Watch sind jetzt grün, orange oder rot, wie auf dem iPhone." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Budgetbalken auf der Apple Watch sind jetzt grün, orange oder rot, wie auf dem iPhone."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budget bars on Apple Watch are now green, orange or red, just like on iPhone."
           }
         }
       }
@@ -14815,22 +14831,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Teal"
-          }
-        }
-      }
-    },
-    "Uhr: Stand auf einen Blick" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uhr: Stand auf einen Blick"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watch: Status at a Glance"
           }
         }
       }
