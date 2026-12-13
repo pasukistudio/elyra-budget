@@ -63,6 +63,7 @@ struct FixedCostsView: View {
         Group {
             if visibleFixedCosts.isEmpty {
                 emptyState
+                    .underRootHeader()
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             } else {
                 content
@@ -104,6 +105,8 @@ struct FixedCostsView: View {
     private var content: some View {
         let figures = FixedCostFigures(costs: visibleFixedCosts, transactions: transactions)
         return List {
+            RootHeaderSection()
+
             Section { summary(figures) }
 
             if !figures.due.isEmpty {

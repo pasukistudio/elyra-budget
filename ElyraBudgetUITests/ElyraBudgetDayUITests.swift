@@ -68,15 +68,24 @@ final class ElyraBudgetDayUITests: XCTestCase {
         XCTAssertFalse(app.navigationBars.buttons["Datum auswählen"].exists)
         tap(app.tabBars.buttons["Buchungen"], app, "Buchungen")
 
-        // A search spans all months: no strip above it.
-        tap(app.buttons["Buchungen suchen"], app, "Suche")
+        // The chosen day is the period, not a filter.
+        XCTAssertTrue(app.buttons["Alle"].isSelected)
+        XCTAssertTrue(app.buttons["transactions-add-on-day"].waitForExistence(timeout: 5))
+
+        // Pulling the list down opens the search. It spans all months: with a
+        // term there is no strip above it.
+        let search = app.searchFields.firstMatch
+        app.swipeDown()
+        tap(search, app, "Suche")
+        search.typeText("a")
         XCTAssertTrue(app.buttons.matching(identifier: "day-cell").firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["transactions-add-on-day"].exists)
         // The keyboard would cover the tab bar.
-        app.textFields["Buchungen suchen"].typeText("\n")
+        search.typeText("\n")
         tap(app.tabBars.buttons["Übersicht"], app, "Übersicht")
         XCTAssertTrue(app.buttons.matching(identifier: "day-cell").firstMatch.waitForExistence(timeout: 8))
         tap(app.tabBars.buttons["Buchungen"], app, "Buchungen")
-        tap(app.buttons["Suche schließen"], app, "Suche schließen")
+        closeSearch(app)
         XCTAssertTrue(app.buttons.matching(identifier: "day-cell").firstMatch.waitForExistence(timeout: 8))
 
         tap(app.buttons["Ganzer Monat"], app, "Ganzer Monat")
@@ -84,6 +93,54 @@ final class ElyraBudgetDayUITests: XCTestCase {
         tap(app.tabBars.buttons["Übersicht"], app, "Übersicht")
         XCTAssertTrue(app.buttons["overview-statistics"].waitForExistence(timeout: 8)
             || app.buttons["Monat auswählen"].exists)
+    }
+
+    /// The button beside the search field, if the search is still open.
+    @MainActor
+    private func closeSearch(_ app: XCUIApplication) {
+        let close = app.buttons.matching(
+            NSPredicate(format: "label IN {'Abbrechen', 'Schließen', 'Cancel', 'Close', 'close'}")
+        ).firstMatch
+        if close.waitForExistence(timeout: 3) { close.tap() }
+    }
+
+    /// The strips and switches scroll with the content. Changing tabs, choosing
+    /// days and scrolling over and over must not bring the app down.
+    @MainActor
+    func testScrollingHeadsSurviveTabsAndDays() throws {
+        let app = launch()
+        let tabs = app.tabBars.buttons
+        for round in 1...3 {
+            for tab in ["Übersicht", "Buchungen", "Budgets", "Planen", "Übersicht"] {
+                tap(tabs[tab], app, "\(tab) \(round)")
+                app.swipeUp()
+                app.swipeDown()
+            }
+            chooseDay(app)
+            app.swipeUp()
+            for tab in ["Buchungen", "Budgets", "Übersicht", "Planen", "Buchungen"] {
+                tap(tabs[tab], app, "Tag \(tab) \(round)")
+                app.swipeUp()
+            }
+            // The switch has scrolled away with the list: back to the top.
+            tap(tabs["Planen"], app, "Planen oben \(round)")
+            app.swipeDown()
+            app.swipeDown()
+            app.openPlan(round.isMultiple(of: 2) ? "Sparen" : "Fixkosten")
+            app.swipeUp()
+            tap(tabs["Übersicht"], app, "zurück \(round)")
+            app.swipeDown()
+            app.swipeDown()
+            let cells = app.buttons.matching(identifier: "day-cell")
+            XCTAssertTrue(cells.firstMatch.waitForExistence(timeout: 8))
+            cells.element(boundBy: round % 7).tap()
+            tap(tabs["Buchungen"], app, "Buchungen nach Wochentag \(round)")
+            app.swipeDown()
+            closeSearch(app)
+            tap(app.buttons["Ganzer Monat"], app, "Ganzer Monat \(round)")
+            XCTAssertEqual(app.state, .runningForeground)
+        }
+        shot(app, "nach-den-runden")
     }
 
     @MainActor

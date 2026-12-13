@@ -4,10 +4,13 @@ struct TransactionDaySectionHeader: View {
     let date: Date
     let total: Decimal
     let currencyCode: String
+    /// The day is chosen and named above the list: the number of bookings
+    /// takes the place of the date.
+    var count: Int? = nil
 
     var body: some View {
         SectionTitle(
-            title: Text(Self.title(for: date)),
+            title: count.map { Text("\($0) Buchungen") } ?? Text(Self.title(for: date)),
             trailing: Text(TransactionAmountText.signed(total, currencyCode: currencyCode))
         )
         .foregroundStyle(.primary)

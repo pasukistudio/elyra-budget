@@ -115,6 +115,7 @@ struct OverviewView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                RootHeader()
                 SharingOverviewHints(areas: budgetGroups)
                 if let selectedDay {
                     dayCards(selectedDay, monthTransactions: monthTransactions, summary: summary)

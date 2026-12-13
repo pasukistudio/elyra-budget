@@ -2357,6 +2357,16 @@
         }
       }
     },
+    "Am %@ gibt es noch keine Buchung." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no transaction on %@ yet."
+          }
+        }
+      }
+    },
     "An diesem Tag ist noch nichts gebucht." : {
       "localizations" : {
         "de" : {
@@ -4037,6 +4047,16 @@
         }
       }
     },
+    "Buchung am %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add transaction on %@"
+          }
+        }
+      }
+    },
     "Buchung bearbeiten" : {
       "localizations" : {
         "de" : {
@@ -4139,22 +4159,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Round Up Transactions Automatically?"
-          }
-        }
-      }
-    },
-    "Buchungen suchen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buchungen suchen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search Transactions"
           }
         }
       }
@@ -9331,6 +9335,16 @@
         }
       }
     },
+    "Getönt: über dem Tagesbudget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinted: over the daily budget"
+          }
+        }
+      }
+    },
     "Gleicher Tag, gleicher Titel und gleicher Betrag wie eine vorhandene Buchung." : {
       "localizations" : {
         "de" : {
@@ -11757,6 +11771,16 @@
         }
       }
     },
+    "Nichts gebucht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing booked"
+          }
+        }
+      }
+    },
     "Niemand im Bereich hat Pro, das Teilen pausiert in %lld Tagen." : {
       "localizations" : {
         "de" : {
@@ -13175,16 +13199,6 @@
         }
       }
     },
-    "Rot getönt: über dem Tagesbudget" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Red tint: over the daily budget"
-          }
-        }
-      }
-    },
     "Ruhezeiten" : {
       "localizations" : {
         "de" : {
@@ -13997,22 +14011,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Streaming"
-          }
-        }
-      }
-    },
-    "Suche schließen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suche schließen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close search"
           }
         }
       }
@@ -15221,12 +15219,12 @@
         }
       }
     },
-    "Zahl: Ausgaben in %@ · Punkt: nur andere Buchungen" : {
+    "Zahl: Ausgaben in %@ · Punkt: nur Einnahme" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Number: spending in %@ · Dot: other transactions only"
+            "value" : "Number: spending in %@ · Dot: income only"
           }
         }
       }

@@ -69,6 +69,7 @@ struct SavingsView: View {
         Group {
             if groupedGoals.isEmpty {
                 emptyState
+                    .underRootHeader()
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             } else {
                 content
@@ -159,6 +160,8 @@ struct SavingsView: View {
         List {
             let activeGoals = groupedGoals.filter { $0.type == .goal }
             let reserves = groupedGoals.filter { $0.type == .reserve }
+
+            RootHeaderSection()
 
             Section { summary }
 
