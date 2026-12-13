@@ -1,0 +1,615 @@
+{
+  "version": 1,
+  "description": "Tagesbudget eines Monats: Limit, abgezogene Fixkosten (gebucht, offen) und automatisches Sparen, Tagesbudget, Betrag je Resttag und die Werte der Tage mit Buchungen",
+  "cases": [
+    {
+      "name": "laufender Monat",
+      "description": "Gebuchte und offene Fixkosten werden abgezogen. (3100 - 940) / 31 = 69,67. Je Resttag: (3100 - 940 - 80) / 22 = 94,54",
+      "input": {
+        "zone": "Europe/Berlin",
+        "month": "2026-12",
+        "today": "2026-12-10",
+        "monthlyBudget": "3100",
+        "bookings": [
+          {
+            "day": "2026-12-01",
+            "amount": "900",
+            "type": "expense",
+            "fixedCost": "Miete"
+          },
+          {
+            "day": "2026-12-02",
+            "amount": "50",
+            "type": "expense"
+          },
+          {
+            "day": "2026-12-10",
+            "amount": "30",
+            "type": "expense"
+          }
+        ],
+        "fixedCosts": [
+          {
+            "key": "Miete",
+            "amount": "900",
+            "frequency": "monthly",
+            "anchor": "2026-01-01",
+            "dayOfMonth": 1
+          },
+          {
+            "key": "Internet",
+            "amount": "40",
+            "frequency": "monthly",
+            "anchor": "2026-01-15",
+            "dayOfMonth": 15
+          }
+        ]
+      },
+      "expected": {
+        "limit": "3100",
+        "bookedFixed": "900",
+        "openFixed": "40",
+        "savings": "0",
+        "allowance": "69.67",
+        "perRemainingDay": "94.54",
+        "days": {
+          "1": {
+            "spent": "900",
+            "variable": "0",
+            "income": "0"
+          },
+          "2": {
+            "spent": "50",
+            "variable": "50",
+            "income": "0"
+          },
+          "10": {
+            "spent": "30",
+            "variable": "30",
+            "income": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "nur Termine dieses Monats",
+      "description": "Jährlich zählt nur im Fälligkeitsmonat, wöchentlich mit jedem Termin (1., 8., 15., 22., 29.), quartalsweise 20.12.",
+      "input": {
+        "zone": "Europe/Berlin",
+        "month": "2026-12",
+        "today": "2026-12-01",
+        "monthlyBudget": "1000",
+        "bookings": [],
+        "fixedCosts": [
+          {
+            "key": "Versicherung",
+            "amount": "120",
+            "frequency": "yearly",
+            "anchor": "2025-12-05",
+            "dayOfMonth": 5
+          },
+          {
+            "key": "Beitrag",
+            "amount": "600",
+            "frequency": "yearly",
+            "anchor": "2026-03-01",
+            "dayOfMonth": 1
+          },
+          {
+            "key": "Markt",
+            "amount": "10",
+            "frequency": "weekly",
+            "anchor": "2026-12-01",
+            "dayOfMonth": 1
+          },
+          {
+            "key": "Gebühr",
+            "amount": "30",
+            "frequency": "quarterly",
+            "anchor": "2026-09-20",
+            "dayOfMonth": 20
+          }
+        ]
+      },
+      "expected": {
+        "limit": "1000",
+        "bookedFixed": "0",
+        "openFixed": "200",
+        "savings": "0",
+        "allowance": "25.8",
+        "perRemainingDay": "25.8",
+        "days": {}
+      }
+    },
+    {
+      "name": "Raten und Sonderzahlung",
+      "description": "Letzte Rate ist nur der Rest (50). Die Sonderzahlung zählt als gebuchte Fixkosten, dazu die offene Rate 90",
+      "input": {
+        "zone": "Europe/Berlin",
+        "month": "2026-12",
+        "today": "2026-12-01",
+        "monthlyBudget": "620",
+        "bookings": [
+          {
+            "day": "2026-10-15",
+            "amount": "100",
+            "type": "expense",
+            "fixedCost": "Sofa"
+          },
+          {
+            "day": "2026-11-15",
+            "amount": "100",
+            "type": "expense",
+            "fixedCost": "Sofa"
+          },
+          {
+            "day": "2026-12-03",
+            "amount": "200",
+            "type": "expense",
+            "fixedCost": "Auto",
+            "special": true
+          }
+        ],
+        "fixedCosts": [
+          {
+            "key": "Sofa",
+            "amount": "100",
+            "frequency": "monthly",
+            "anchor": "2026-10-15",
+            "dayOfMonth": 15,
+            "total": "250"
+          },
+          {
+            "key": "Auto",
+            "amount": "90",
+            "frequency": "monthly",
+            "anchor": "2026-12-20",
+            "dayOfMonth": 20,
+            "total": "1000"
+          }
+        ]
+      },
+      "expected": {
+        "limit": "620",
+        "bookedFixed": "200",
+        "openFixed": "140",
+        "savings": "0",
+        "allowance": "9.03",
+        "perRemainingDay": "9.03",
+        "days": {
+          "3": {
+            "spent": "200",
+            "variable": "0",
+            "income": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "Deckung aus Sparziel",
+      "description": "Was ein Sparziel zahlt, belastet das Budget nicht: gebucht 500 - 100, offen 300 - 200",
+      "input": {
+        "zone": "Europe/Berlin",
+        "month": "2026-12",
+        "today": "2026-12-01",
+        "monthlyBudget": "930",
+        "bookings": [
+          {
+            "day": "2026-12-01",
+            "amount": "500",
+            "type": "expense",
+            "fixedCost": "Miete",
+            "covered": "100"
+          }
+        ],
+        "fixedCosts": [
+          {
+            "key": "Miete",
+            "amount": "500",
+            "frequency": "monthly",
+            "anchor": "2026-12-01",
+            "dayOfMonth": 1
+          },
+          {
+            "key": "Versicherung",
+            "amount": "300",
+            "frequency": "yearly",
+            "anchor": "2025-12-12",
+            "dayOfMonth": 12
+          }
+        ],
+        "savingsGoal": {
+          "fixedCost": "Versicherung",
+          "saved": "200",
+          "date": "2026-11-01"
+        }
+      },
+      "expected": {
+        "limit": "930",
+        "bookedFixed": "400",
+        "openFixed": "100",
+        "savings": "0",
+        "allowance": "13.87",
+        "perRemainingDay": "13.87",
+        "days": {
+          "1": {
+            "spent": "400",
+            "variable": "0",
+            "income": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "Budget ohne Fixkosten",
+      "description": "Ein Budget mit \"Fixkosten anrechnen\" aus zählt weder offene noch gebuchte; ohne Budget zählt die Position",
+      "input": {
+        "zone": "Europe/Berlin",
+        "month": "2026-12",
+        "today": "2026-12-01",
+        "monthlyBudget": "1000",
+        "bookings": [
+          {
+            "day": "2026-12-01",
+            "amount": "30",
+            "type": "expense",
+            "fixedCost": "Studio",
+            "budget": "frei"
+          }
+        ],
+        "fixedCosts": [
+          {
+            "key": "Miete",
+            "amount": "900",
+            "frequency": "monthly",
+            "anchor": "2026-12-05",
+            "dayOfMonth": 5,
+            "budget": "frei"
+          },
+          {
+            "key": "Studio",
+            "amount": "30",
+            "frequency": "monthly",
+            "anchor": "2026-12-01",
+            "dayOfMonth": 1,
+            "budget": "frei"
+          },
+          {
+            "key": "Internet",
+            "amount": "40",
+            "frequency": "monthly",
+            "anchor": "2026-12-15",
+            "dayOfMonth": 15
+          }
+        ],
+        "budgets": [
+          {
+            "key": "frei",
+            "includesFixedCosts": false
+          }
+        ]
+      },
+      "expected": {
+        "limit": "1000",
+        "bookedFixed": "0",
+        "openFixed": "40",
+        "savings": "0",
+        "allowance": "30.96",
+        "perRemainingDay": "30.96",
+        "days": {
+          "1": {
+            "spent": "0",
+            "variable": "0",
+            "income": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "früherer Monat",
+      "description": "Nur Gebuchtes, kein Betrag je Resttag. (1240 - 40) / 30",
+      "input": {
+        "zone": "Europe/Berlin",
+        "month": "2026-11",
+        "today": "2026-12-10",
+        "monthlyBudget": "1240",
+        "bookings": [
+          {
+            "day": "2026-11-15",
+            "amount": "40",
+            "type": "expense",
+            "fixedCost": "Internet"
+          },
+          {
+            "day": "2026-11-20",
+            "amount": "12.5",
+            "type": "expense"
+          }
+        ],
+        "fixedCosts": [
+          {
+            "key": "Miete",
+            "amount": "900",
+            "frequency": "monthly",
+            "anchor": "2026-01-01",
+            "dayOfMonth": 1
+          },
+          {
+            "key": "Internet",
+            "amount": "40",
+            "frequency": "monthly",
+            "anchor": "2026-01-15",
+            "dayOfMonth": 15
+          }
+        ]
+      },
+      "expected": {
+        "limit": "1240",
+        "bookedFixed": "40",
+        "openFixed": "0",
+        "savings": "0",
+        "allowance": "40",
+        "perRemainingDay": null,
+        "days": {
+          "15": {
+            "spent": "40",
+            "variable": "0",
+            "income": "0"
+          },
+          "20": {
+            "spent": "12.5",
+            "variable": "12.5",
+            "income": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "Fixkosten über dem Monatsbudget",
+      "description": "Tagesbudget und Betrag je Resttag sind nie unter null",
+      "input": {
+        "zone": "Europe/Berlin",
+        "month": "2026-12",
+        "today": "2026-12-10",
+        "monthlyBudget": "500",
+        "bookings": [
+          {
+            "day": "2026-12-02",
+            "amount": "5",
+            "type": "expense"
+          }
+        ],
+        "fixedCosts": [
+          {
+            "key": "Miete",
+            "amount": "900",
+            "frequency": "monthly",
+            "anchor": "2026-12-15",
+            "dayOfMonth": 15
+          }
+        ]
+      },
+      "expected": {
+        "limit": "500",
+        "bookedFixed": "0",
+        "openFixed": "900",
+        "savings": "0",
+        "allowance": "0",
+        "perRemainingDay": "0",
+        "days": {
+          "2": {
+            "spent": "5",
+            "variable": "5",
+            "income": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "ohne Monatsbudget",
+      "description": "Ohne Limit gibt es weder Tagesbudget noch Betrag je Resttag",
+      "input": {
+        "zone": "Europe/Berlin",
+        "month": "2026-12",
+        "today": "2026-12-10",
+        "monthlyBudget": "0",
+        "bookings": [
+          {
+            "day": "2026-12-02",
+            "amount": "5",
+            "type": "expense"
+          }
+        ],
+        "fixedCosts": [
+          {
+            "key": "Miete",
+            "amount": "900",
+            "frequency": "monthly",
+            "anchor": "2026-12-15",
+            "dayOfMonth": 15
+          }
+        ]
+      },
+      "expected": {
+        "limit": "0",
+        "bookedFixed": "0",
+        "openFixed": "900",
+        "savings": "0",
+        "allowance": "0",
+        "perRemainingDay": null,
+        "days": {
+          "2": {
+            "spent": "5",
+            "variable": "5",
+            "income": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "Rückerstattung und automatisches Sparen",
+      "description": "Rückerstattungen mindern den Tag, Einnahmen nicht. Automatisches Sparen ist kein Tagesgeld, sondern vom Monat abgezogen. (310 - 62) / 31 = 8. Eine Einzahlung von Hand ist Tagesgeld",
+      "input": {
+        "zone": "Europe/Berlin",
+        "month": "2026-12",
+        "today": "2026-12-31",
+        "monthlyBudget": "310",
+        "bookings": [
+          {
+            "day": "2026-12-01",
+            "amount": "62",
+            "type": "expense",
+            "savings": "automatic"
+          },
+          {
+            "day": "2026-12-05",
+            "amount": "40",
+            "type": "expense"
+          },
+          {
+            "day": "2026-12-05",
+            "amount": "15",
+            "type": "refund"
+          },
+          {
+            "day": "2026-12-05",
+            "amount": "500",
+            "type": "income"
+          },
+          {
+            "day": "2026-12-07",
+            "amount": "31",
+            "type": "expense",
+            "savings": "manual"
+          }
+        ],
+        "fixedCosts": []
+      },
+      "expected": {
+        "limit": "310",
+        "bookedFixed": "0",
+        "openFixed": "0",
+        "savings": "62",
+        "allowance": "8",
+        "perRemainingDay": "192",
+        "days": {
+          "1": {
+            "spent": "62",
+            "variable": "0",
+            "income": "0"
+          },
+          "5": {
+            "spent": "25",
+            "variable": "25",
+            "income": "500"
+          },
+          "7": {
+            "spent": "31",
+            "variable": "31",
+            "income": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "künftiger Februar mit Pause und Überspringen",
+      "description": "28 Tage, Tag 31 wird zum 28.; pausierte und übersprungene Termine zählen nicht",
+      "input": {
+        "zone": "Europe/Berlin",
+        "month": "2027-02",
+        "today": "2026-12-10",
+        "monthlyBudget": "560",
+        "bookings": [],
+        "fixedCosts": [
+          {
+            "key": "Miete",
+            "amount": "280",
+            "frequency": "monthly",
+            "anchor": "2027-01-31",
+            "dayOfMonth": 31
+          },
+          {
+            "key": "Zeitung",
+            "amount": "50",
+            "frequency": "monthly",
+            "anchor": "2027-01-10",
+            "dayOfMonth": 10,
+            "skipped": [
+              "2027-02-10"
+            ]
+          },
+          {
+            "key": "Verein",
+            "amount": "70",
+            "frequency": "monthly",
+            "anchor": "2027-01-05",
+            "dayOfMonth": 5,
+            "paused": true
+          }
+        ]
+      },
+      "expected": {
+        "limit": "560",
+        "bookedFixed": "0",
+        "openFixed": "280",
+        "savings": "0",
+        "allowance": "10",
+        "perRemainingDay": null,
+        "days": {}
+      }
+    },
+    {
+      "name": "Zone westlich",
+      "description": "Tage nach der Zone des Geräts; Monatsgrenze 1. und 31.",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "month": "2026-12",
+        "today": "2026-12-31",
+        "monthlyBudget": "310",
+        "bookings": [
+          {
+            "day": "2026-11-30",
+            "amount": "99",
+            "type": "expense"
+          },
+          {
+            "day": "2026-12-01",
+            "amount": "7",
+            "type": "expense"
+          },
+          {
+            "day": "2026-12-31",
+            "amount": "3",
+            "type": "expense"
+          },
+          {
+            "day": "2027-01-01",
+            "amount": "99",
+            "type": "expense"
+          }
+        ],
+        "fixedCosts": []
+      },
+      "expected": {
+        "limit": "310",
+        "bookedFixed": "0",
+        "openFixed": "0",
+        "savings": "0",
+        "allowance": "10",
+        "perRemainingDay": "300",
+        "days": {
+          "1": {
+            "spent": "7",
+            "variable": "7",
+            "income": "0"
+          },
+          "31": {
+            "spent": "3",
+            "variable": "3",
+            "income": "0"
+          }
+        }
+      }
+    }
+  ]
+}

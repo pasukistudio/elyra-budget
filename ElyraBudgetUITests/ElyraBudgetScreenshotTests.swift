@@ -48,8 +48,9 @@ final class ElyraBudgetScreenshotTests: XCTestCase {
         shot("5-fixedcosts")
 
         open("Übersicht")
-        let statistics = app.buttons["Statistiken"]
-        XCTAssertTrue(statistics.waitForExistence(timeout: 5), "Statistiken")
+        let statistics = app.buttons["overview-statistics"]
+        for _ in 0..<6 where !statistics.exists || !statistics.isHittable { app.swipeUp() }
+        XCTAssertTrue(statistics.waitForExistence(timeout: 5), "Statistik")
         statistics.tap()
         shot("6-statistics")
     }

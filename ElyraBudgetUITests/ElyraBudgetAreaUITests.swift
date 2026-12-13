@@ -318,10 +318,6 @@ final class ElyraBudgetAreaUITests: XCTestCase {
     func testShellKeepsMenusMonthsAndSheetsReachable() throws {
         let app = launch()
 
-        tap(app.navigationBars.buttons["Statistiken"], app, "Statistiken")
-        shot(app, "statistiken")
-        app.swipeDown(velocity: .fast)
-
         // Months: a cell of the strip, then any month through the picker.
         let previous = Calendar.current.date(byAdding: .month, value: -1, to: .now)!
         let formatter = DateFormatter()

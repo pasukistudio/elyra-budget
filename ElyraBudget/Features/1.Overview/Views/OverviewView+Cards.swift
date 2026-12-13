@@ -47,7 +47,7 @@ extension OverviewView {
         }
     }
 
-    private func fixedCostRow(_ item: FixedCostDueItem, isDue: Bool) -> some View {
+    func fixedCostRow(_ item: FixedCostDueItem, isDue: Bool) -> some View {
         let amount = item.amount.formatted(.currency(code: currencyCode))
         let date = item.dueDate.formatted(.dateTime.day().month(.abbreviated))
         let detail: String = if !isDue {
@@ -78,7 +78,7 @@ extension OverviewView {
         }
     }
 
-    private func book(_ item: FixedCostDueItem) {
+    func book(_ item: FixedCostDueItem) {
         let repository = SwiftDataFixedCostRepository(modelContext: modelContext)
         do {
             try repository.book(item, savingsGoals: savingsGoals)
@@ -117,7 +117,7 @@ extension OverviewView {
     }
 
     private func budgetRow(_ budget: Budget, spent: Decimal) -> some View {
-        let status = status(of: budget, spent: spent)
+        let status = MonthlyBudgetStatus.of(budget, spent: spent, settings: profiles.first)
         let remaining = budget.limit - spent
         let text: String = if status == .noLimit {
             String(localized: "Kein Limit")
@@ -189,7 +189,7 @@ extension OverviewView {
         }
     }
 
-    private func recentRow(_ transaction: Transaction) -> some View {
+    func recentRow(_ transaction: Transaction) -> some View {
         // Expenses stay neutral; red belongs to the budget status.
         let amountColor: Color = switch transaction.type {
         case .expense: .primary

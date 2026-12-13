@@ -79,7 +79,15 @@ extension TransactionsView {
     @ViewBuilder
     func emptyState(searching: Bool) -> some View {
         // With a search or a filter, the month may well have bookings.
-        if searching || hasActiveFilters {
+        if selectedDay != nil, !searching, selectedBudgetFilter == .all, selectedTransactionType == nil {
+            ContentUnavailableView {
+                Label("An diesem Tag ist noch nichts gebucht.", systemImage: "calendar")
+            } actions: {
+                Button("Buchung hinzufügen", action: onNewTransaction)
+                    .designButtonStyle()
+                Button("Ganzer Monat") { selectedDay = nil }
+            }
+        } else if searching || hasActiveFilters {
             ContentUnavailableView {
                 Label("Keine passenden Buchungen", systemImage: "magnifyingglass")
             } description: {

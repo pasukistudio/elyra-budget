@@ -74,6 +74,18 @@ extension OverviewView {
             Text(caption)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            if available > 0, limit > 0, let perDay = dayBudget(month: selectedDate).perRemainingDay() {
+                Group {
+                    if perDay > 0 {
+                        Text("\(perDay.formatted(.currency(code: currencyCode))) je Resttag, Fixkosten schon abgezogen")
+                    } else {
+                        Text("Nach den Fixkosten bleibt für die restlichen Tage nichts übrig")
+                    }
+                }
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .accessibilityElement(children: .combine)
     }

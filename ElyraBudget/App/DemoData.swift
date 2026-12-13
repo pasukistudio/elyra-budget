@@ -36,7 +36,11 @@ enum DemoData {
             return calendar.date(byAdding: DateComponents(day: clamped - 1, hour: 12), to: start)!
         }
 
-        context.insert(UserSettings(name: "Alex", appearanceRawValue: AppAppearance.light.rawValue))
+        let dark = UserDefaults.standard.bool(forKey: "elyraBudget.demoData.dark")
+        context.insert(UserSettings(
+            name: "Alex",
+            appearanceRawValue: (dark ? AppAppearance.dark : .light).rawValue
+        ))
         let home = BudgetGroup(name: "Haushalt", iconName: "house.fill", iconColorHex: "#34C759", standardMonthlyBudget: 2_600)
         context.insert(home)
         for back in 0...3 {

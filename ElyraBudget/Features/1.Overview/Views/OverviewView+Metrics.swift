@@ -18,36 +18,13 @@ extension OverviewView {
     var currentMonth: Date { selectedDate }
 
     var monthlyLimit: Decimal {
-        if let selectedGroup {
-            return effectiveMonthlyBudget(for: selectedGroup)
-        }
-
-        // Without an area only those in the shown currency are added up.
-        var total = budgetGroups.filter { $0.currencyRawValue == currencyCode }.reduce(into: Decimal.zero) { result, group in
-            result += effectiveMonthlyBudget(for: group)
-        }
-
-        total += limitBudgets
-            .filter { $0.group == nil }
-            .reduce(into: Decimal.zero) { $0 += $1.limit }
-        return total
-    }
-
-    /// Budgets whose limits make up the month, see `countsTowardsLimit`.
-    var limitBudgets: [Budget] {
-        allBudgets.filter { budget in
-            (AreaScope.contains(budget.group, selected: selectedGroup, currencyCode: currencyCode))
-                && budget.countsTowardsLimit(in: currentMonth)
-        }
-    }
-
-    func effectiveMonthlyBudget(for group: BudgetGroup) -> Decimal {
-        let configured = group.monthlyBudget(for: currentMonth)
-        guard configured <= 0 else { return configured }
-
-        return allBudgets
-            .filter { $0.group === group && $0.countsTowardsLimit(in: currentMonth) }
-            .reduce(into: Decimal.zero) { $0 += $1.limit }
+        BudgetPlanFigures.monthlyLimit(
+            selected: selectedGroup,
+            groups: budgetGroups,
+            budgets: allBudgets,
+            currencyCode: currencyCode,
+            month: currentMonth
+        )
     }
 
     func monthlyStatus(used: Decimal) -> MonthlyBudgetStatus {
@@ -103,16 +80,6 @@ extension OverviewView {
             }
             .filter { $0.amount > 0 }
             .sorted { $0.amount > $1.amount }
-    }
-
-    /// The state of one budget, with the thresholds of its area.
-    func status(of budget: Budget, spent: Decimal) -> MonthlyBudgetStatus {
-        MonthlyBudgetStatus.resolve(
-            used: spent,
-            limit: budget.limit,
-            greenPercent: budget.group?.greenBudgetThreshold ?? profiles.first?.greenBudgetThreshold ?? 70,
-            orangePercent: budget.group?.orangeBudgetThreshold ?? profiles.first?.orangeBudgetThreshold ?? 100
-        )
     }
 
     var monthInterval: DateInterval {

@@ -18,8 +18,24 @@ extension ContentView {
             CaptureSheet(
                 group: selectedBudgetGroup,
                 currencyCode: appCurrencyCode,
+                accent: effectiveAccentColor,
+                // Only where the chosen day is visible.
+                day: selectedSection == .overview || selectedSection == .transactions ? selectedDay : nil
+            )
+        }
+        .sheet(isPresented: $showingCalendar) {
+            CalendarSheet(
+                selectedDay: daySelection,
+                selectedDate: $selectedDate,
+                selectedGroup: selectedBudgetGroup,
                 accent: effectiveAccentColor
             )
+        }
+        // Choosing another month leaves the day view.
+        .onChange(of: selectedDate) { _, date in
+            if let day = selectedDay, !day.isInSameMonth(as: date) {
+                selectedDay = nil
+            }
         }
         .sheet(isPresented: $showingSettings) {
             NavigationStack {
@@ -58,18 +74,9 @@ extension ContentView {
         }
         .sheet(isPresented: $showingTransactionEditor) {
             TransactionEditorView(
-                initialDate: .now,
+                initialDate: selectedDay.map { DayBudget.bookingDate(on: $0) } ?? .now,
                 group: selectedBudgetGroup
             )
-        }
-        .sheet(isPresented: $showingOverviewAnalytics) {
-            ProAnalyticsView(
-                selectedDate: selectedDate,
-                selectedGroup: selectedBudgetGroup
-            )
-        }
-        .sheet(isPresented: $showingOverviewProUpgrade) {
-            ProUpgradeView(feature: String(localized: "Statistiken und Monatsberichte"))
         }
         .tint(effectiveAccentColor)
         .preferredColorScheme(preferredColorScheme)
@@ -110,6 +117,47 @@ extension ContentView {
         )
     }
 
+    /// The chosen day; its month follows along.
+    private var daySelection: Binding<Date?> {
+        Binding(
+            get: { selectedDay },
+            set: { day in
+                selectedDay = day
+                if let day, !day.isInSameMonth(as: selectedDate) {
+                    selectedDate = day
+                }
+            }
+        )
+    }
+
+    /// The month strip, or the week of the chosen day.
+    @ViewBuilder
+    private var periodStrip: some View {
+        if let selectedDay {
+            DayStrip(
+                selectedDay: daySelection,
+                day: selectedDay,
+                markedDays: markedDays,
+                accent: effectiveAccentColor,
+                openCalendar: { showingCalendar = true }
+            )
+        } else {
+            monthStrip
+        }
+    }
+
+    /// Days of the shown area with a booking.
+    private var markedDays: Set<Date> {
+        let calendar = Calendar.autoupdatingCurrent
+        return Set(
+            transactions
+                .filter {
+                    AreaScope.contains($0.effectiveGroup, selected: selectedBudgetGroup, currencyCode: appCurrencyCode)
+                }
+                .map { calendar.startOfDay(for: $0.date) }
+        )
+    }
+
     private func rootScreen<Content: View, Actions: ToolbarContent>(
         _ section: AppSection,
         @ToolbarContentBuilder actions: () -> Actions,
@@ -119,6 +167,9 @@ extension ContentView {
             title: section.title,
             areaMenu: areaMenu,
             openSettings: { showingSettings = true },
+            openCalendar: section == .overview || section == .transactions
+                ? { showingCalendar = true }
+                : nil,
             actions: actions,
             content: content
         )
@@ -133,22 +184,16 @@ extension ContentView {
     }
 
     private var overviewTab: some View {
+        // The statistics have their card; no button in the head.
         rootScreen(.overview) {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Statistiken", systemImage: "chart.xyaxis.line") {
-                    if proAccess.hasPro {
-                        showingOverviewAnalytics = true
-                    } else {
-                        showingOverviewProUpgrade = true
-                    }
-                }
-            }
+            ToolbarItemGroup(placement: .topBarTrailing) {}
         } content: {
             OverviewView(
                 selectedGroup: $selectedBudgetGroup,
-                selectedDate: $selectedDate
+                selectedDate: $selectedDate,
+                selectedDay: daySelection
             )
-            .rootHeaderBar { monthStrip }
+            .rootHeaderBar { periodStrip }
         }
     }
 
@@ -161,9 +206,14 @@ extension ContentView {
                 selectedGroup: $selectedBudgetGroup,
                 requestedToolbarAction: $requestedTransactionToolbarAction,
                 showingSearch: $showingTransactionSearch,
+                selectedDay: daySelection,
+                openCalendar: { showingCalendar = true },
                 onNewTransaction: { showingTransactionEditor = true }
             )
-            .rootHeaderBar { monthStrip }
+            // A search spans all months, so no month or day to choose.
+            .rootHeaderBar {
+                if !showingTransactionSearch { periodStrip }
+            }
         }
     }
 

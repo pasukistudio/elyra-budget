@@ -10,7 +10,7 @@ extension ElyraBudgetTests {
     @Test func everySharedFileHasATest() throws {
         // `installments` gets its test together with the instalment feature.
         let covered: Set<String> = [
-            "booking-scenarios", "fixed-costs", "installments", "occurrence-markers",
+            "booking-scenarios", "daily-budget", "fixed-costs", "installments", "occurrence-markers",
             "roundup", "roundup-fixed-costs", "roundup-ids", "savings"
         ]
         let files = try FileManager.default.contentsOfDirectory(atPath: sharedTestsDirectory.path)
