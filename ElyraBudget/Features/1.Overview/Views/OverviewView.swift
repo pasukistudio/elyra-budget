@@ -4,6 +4,8 @@ import SwiftUI
 struct OverviewView: View {
     @Binding var selectedGroup: BudgetGroup?
     @Binding var selectedDate: Date
+    /// Set while the day view is shown.
+    @Binding var selectedDay: Date?
 
     @Environment(\.appCurrencyCode) var currencyCode
     @Environment(\.modelContext) var modelContext
@@ -15,6 +17,8 @@ struct OverviewView: View {
     @AppStorage("elyraBudget.proReviewDismissedMonth") private var dismissedReviewMonth = ""
     @State var showingSelectedGroupEditor = false
     @State var editingTransaction: Transaction?
+    /// The date of a booking added from the day view.
+    @State var addingOnDay: Date?
 
     @Query(
         filter: #Predicate<Budget> { !$0.isArchived },
@@ -48,10 +52,12 @@ struct OverviewView: View {
 
     init(
         selectedGroup: Binding<BudgetGroup?> = .constant(nil),
-        selectedDate: Binding<Date> = .constant(.now)
+        selectedDate: Binding<Date> = .constant(.now),
+        selectedDay: Binding<Date?> = .constant(nil)
     ) {
         _selectedGroup = selectedGroup
         _selectedDate = selectedDate
+        _selectedDay = selectedDay
     }
 
     @Query(
@@ -109,14 +115,18 @@ struct OverviewView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 SharingOverviewHints(areas: budgetGroups)
-                monthReviewHint
-                statusCard(summary)
-                fixedCostsCard
-                budgetsCard(monthTransactions)
-                distributionCard(monthTransactions)
-                recentCard(monthTransactions)
-                savingsCard
-                statisticsCard
+                if let selectedDay {
+                    dayCards(selectedDay, monthTransactions: monthTransactions, summary: summary)
+                } else {
+                    monthReviewHint
+                    statusCard(summary)
+                    fixedCostsCard
+                    budgetsCard(monthTransactions)
+                    distributionCard(monthTransactions)
+                    recentCard(monthTransactions)
+                    savingsCard
+                    statisticsCard
+                }
             }
             .designContentWidth()
             .padding(16)
@@ -124,6 +134,8 @@ struct OverviewView: View {
             .simultaneousGesture(
                 DragGesture(minimumDistance: 40)
                     .onEnded { value in
+                        // The day view swipes its week strip instead.
+                        guard selectedDay == nil else { return }
                         handleMonthSwipe(value)
                     }
             )
@@ -141,6 +153,12 @@ struct OverviewView: View {
         }
         .sheet(item: $editingTransaction) { transaction in
             TransactionEditorView(transaction: transaction)
+        }
+        .sheet(isPresented: Binding(
+            get: { addingOnDay != nil },
+            set: { if !$0 { addingOnDay = nil } }
+        )) {
+            TransactionEditorView(initialDate: addingOnDay ?? .now, group: selectedGroup)
         }
         .sheet(isPresented: $showingSelectedGroupEditor) {
             if let selectedGroup {

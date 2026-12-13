@@ -6,6 +6,8 @@ struct RootScreen<Content: View, Actions: ToolbarContent>: View {
     let title: LocalizedStringResource
     let areaMenu: BudgetGroupMenu
     let openSettings: () -> Void
+    /// Without it the view has no calendar button.
+    var openCalendar: (() -> Void)? = nil
     @ToolbarContentBuilder let actions: Actions
     @ViewBuilder let content: Content
 
@@ -33,6 +35,11 @@ struct RootScreen<Content: View, Actions: ToolbarContent>: View {
                     KeptToolbarItem(placement: .topBarLeading) {
                         // The top tab bar of the iPad has no room for the name.
                         areaMenu.showingName(horizontalSizeClass == .compact)
+                    }
+                    if let openCalendar {
+                        KeptToolbarItem(placement: .topBarTrailing) {
+                            Button("Datum auswählen", systemImage: "calendar", action: openCalendar)
+                        }
                     }
                     actions
                     DesignToolbarSpacer()

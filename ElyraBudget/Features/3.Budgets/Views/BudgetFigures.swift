@@ -13,8 +13,30 @@ nonisolated struct BudgetPlanFigures: Equatable {
         }
     }
 
+    /// The limit of what a screen shows: the chosen area's monthly budget, or
+    /// without one those of all areas in the shown currency plus the budgets
+    /// that belong to no area. `budgets` include archived ones.
+    @MainActor
+    static func monthlyLimit(
+        selected: BudgetGroup?,
+        groups: [BudgetGroup],
+        budgets: [Budget],
+        currencyCode: String,
+        month: Date
+    ) -> Decimal {
+        if let selected {
+            return monthlyBudget(of: selected, budgets: budgets, month: month)
+        }
+        var total = groups.filter { $0.currencyRawValue == currencyCode }
+            .reduce(into: Decimal.zero) { $0 += monthlyBudget(of: $1, budgets: budgets, month: month) }
+        total += budgets
+            .filter { $0.group == nil && $0.countsTowardsLimit(in: month) }
+            .reduce(into: Decimal.zero) { $0 += $1.limit }
+        return total
+    }
+
     /// The area's monthly budget: its own amount for the month, else the sum
-    /// of the budgets. The overview counts the same way.
+    /// of the budgets.
     @MainActor
     static func monthlyBudget(of group: BudgetGroup, budgets: [Budget], month: Date) -> Decimal {
         let configured = group.monthlyBudget(for: month)

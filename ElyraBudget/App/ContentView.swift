@@ -61,6 +61,9 @@ struct ContentView: View {
 
     @State var selectedSection: AppSection = .overview
     @State var selectedDate = Date()
+    /// Set while overview and transactions show a single day.
+    @State var selectedDay: Date?
+    @State var showingCalendar = false
 
     @State var showingMonthPicker = false
     @State var showingBudgetEditor = false
@@ -88,8 +91,6 @@ struct ContentView: View {
     // The key keeps its old name: devices that ran before have it set.
     @AppStorage("elyraBudget.cloudKitBootstrapCompleted")
     var bootstrapCompleted = false
-    @State var showingOverviewAnalytics = false
-    @State var showingOverviewProUpgrade = false
     @AppStorage("elyraBudgetAppLaunchCount")
     var appLaunchCount = 0
     @State var hasCountedCurrentLaunch = false

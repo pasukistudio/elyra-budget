@@ -35,13 +35,13 @@ extension TransactionsView {
 
     /// The day filter counts only without a search.
     var hasActiveFilters: Bool {
-        (dayFilterEnabled && !listFilter.isSearching)
+        (selectedDay != nil && !listFilter.isSearching)
             || selectedBudgetFilter != .all
             || selectedTransactionType != nil
     }
 
     func resetFilters() {
-        dayFilterEnabled = false
+        selectedDay = nil
         selectedBudgetFilter = .all
         selectedTransactionType = nil
     }
@@ -148,51 +148,15 @@ extension TransactionsView {
     }
 
     private var dayChip: some View {
-        chipButton {
-            draftDay = dayFilterEnabled ? selectedDay : selectedDate
-            showingDayFilter = true
-        } label: {
+        chipButton(action: openCalendar) {
             FilterChip(
-                label: dayFilterEnabled
-                    ? Text(selectedDay, format: .dateTime.day().month(.abbreviated))
-                    : Text("Tage"),
+                label: selectedDay.map { Text($0, format: .dateTime.day().month(.abbreviated)) }
+                    ?? Text("Tage"),
                 symbol: "calendar",
-                isSelected: dayFilterEnabled,
+                isSelected: selectedDay != nil,
                 accent: accentColor
             )
         }
         .accessibilityIdentifier("transactions-day-filter")
-    }
-
-    // MARK: - Tagesfilter
-
-    var dayFilterSheet: some View {
-        NavigationStack {
-            Form {
-                DatePicker(
-                    "Tag auswählen",
-                    selection: $draftDay,
-                    in: selectedMonthDateRange,
-                    displayedComponents: [.date]
-                )
-                .datePickerStyle(.graphical)
-
-                Button("Alle Tage") {
-                    dayFilterEnabled = false
-                    showingDayFilter = false
-                }
-            }
-            .navigationTitle("Tag auswählen")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .sheetToolbar(confirmTitle: "Fertig", onConfirm: {
-                selectedDay = draftDay
-                dayFilterEnabled = true
-                showingDayFilter = false
-            })
-        }
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
     }
 }

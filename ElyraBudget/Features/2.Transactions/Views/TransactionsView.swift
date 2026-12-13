@@ -7,6 +7,9 @@ struct TransactionsView: View {
     @Binding var selectedGroup: BudgetGroup?
     @Binding var requestedToolbarAction: TransactionToolbarAction?
     @Binding var showingSearch: Bool
+    /// The chosen day, shared with the overview.
+    @Binding var selectedDay: Date?
+    let openCalendar: () -> Void
     let onNewTransaction: () -> Void
     @Environment(\.appCurrencyCode) var currencyCode
     @Environment(ProAccessManager.self) var proAccess
@@ -43,10 +46,6 @@ struct TransactionsView: View {
     @State var importSkippedCount = 0
     @State var showingImportPreview = false
     @State var importErrorMessage: String?
-    @State var dayFilterEnabled = false
-    @State var selectedDay = Date()
-    @State var showingDayFilter = false
-    @State var draftDay = Date()
     @State var selectedBudgetFilter: TransactionBudgetFilter = .all
     @State var selectedTransactionType: TransactionType?
     @State var searchText = ""
@@ -68,7 +67,7 @@ struct TransactionsView: View {
     var listFilter: TransactionListFilter {
         TransactionListFilter(
             month: selectedDate,
-            day: dayFilterEnabled ? selectedDay : nil,
+            day: selectedDay,
             budget: selectedBudgetFilter,
             type: selectedTransactionType,
             searchText: showingSearch ? searchText : ""
@@ -88,29 +87,21 @@ struct TransactionsView: View {
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
-    var selectedMonthDateRange: ClosedRange<Date> {
-        let calendar = Calendar.autoupdatingCurrent
-        let start = calendar.date(
-            from: calendar.dateComponents([.year, .month], from: selectedDate)
-        ) ?? selectedDate
-        let end = calendar.date(
-            byAdding: DateComponents(month: 1, second: -1),
-            to: start
-        ) ?? selectedDate
-        return start ... end
-    }
-
     init(
         selectedDate: Binding<Date>,
         selectedGroup: Binding<BudgetGroup?> = .constant(nil),
         requestedToolbarAction: Binding<TransactionToolbarAction?> = .constant(nil),
         showingSearch: Binding<Bool> = .constant(false),
+        selectedDay: Binding<Date?> = .constant(nil),
+        openCalendar: @escaping () -> Void = {},
         onNewTransaction: @escaping () -> Void = {}
     ) {
         _selectedDate = selectedDate
         _selectedGroup = selectedGroup
         _requestedToolbarAction = requestedToolbarAction
         _showingSearch = showingSearch
+        _selectedDay = selectedDay
+        self.openCalendar = openCalendar
         self.onNewTransaction = onNewTransaction
     }
 
@@ -127,17 +118,15 @@ struct TransactionsView: View {
                 searchText = ""
             }
         }
-        .onChange(of: selectedDate) { _, newDate in
-            // Choosing a month leaves the search, which spans all of them.
+        // Choosing a month or a day leaves the search, which spans all of them.
+        .onChange(of: selectedDate) { _, _ in
             showingSearch = false
-            guard dayFilterEnabled else { return }
-            selectedDay = newDate
+        }
+        .onChange(of: selectedDay) { _, _ in
+            showingSearch = false
         }
         .onChange(of: selectedGroup?.id) { _, _ in
             selectedBudgetFilter = .all
-        }
-        .sheet(isPresented: $showingDayFilter) {
-            dayFilterSheet
         }
         .onChange(of: requestedToolbarAction) { _, action in
             guard let action else { return }

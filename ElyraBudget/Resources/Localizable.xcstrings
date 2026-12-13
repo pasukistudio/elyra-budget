@@ -331,6 +331,16 @@
         }
       }
     },
+    "%@ je Resttag, Fixkosten schon abgezogen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per remaining day, fixed costs already deducted"
+          }
+        }
+      }
+    },
     "%@ löschen" : {
       "localizations" : {
         "de" : {
@@ -4331,6 +4341,16 @@
         }
       }
     },
+    "Buchungen am %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transactions on %@"
+          }
+        }
+      }
+    },
     "Buchungen aufrunden" : {
       "localizations" : {
         "de" : {
@@ -5803,6 +5823,16 @@
         }
       }
     },
+    "davon Sparen %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of which savings %@"
+          }
+        }
+      }
+    },
     "Davon verwendet" : {
       "localizations" : {
         "de" : {
@@ -5895,6 +5925,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your Month in Numbers"
+          }
+        }
+      }
+    },
+    "Dein Monatsbudget von %@, geteilt durch %lld Tage, ist dein Tagesbudget." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Monatsbudget von %1$@, geteilt durch %2$lld Tage, ist dein Tagesbudget."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your monthly budget of %1$@, divided by %2$lld days, is your daily budget."
           }
         }
       }
@@ -9035,6 +9081,16 @@
         }
       }
     },
+    "Fixkosten und Sparen brauchen das ganze Monatsbudget von %@. Für die einzelnen Tage bleibt nichts übrig." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixed costs and savings take up the whole monthly budget of %@. Nothing is left for single days."
+          }
+        }
+      }
+    },
     "Fixkosten überfällig" : {
       "localizations" : {
         "de" : {
@@ -12131,6 +12187,16 @@
         }
       }
     },
+    "Nach den Fixkosten bleibt für die restlichen Tage nichts übrig" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After fixed costs nothing is left for the remaining days"
+          }
+        }
+      }
+    },
     "Nach diesem Datum werden die Raten wieder fällig. Das Ende rückt nach hinten." : {
       "localizations" : {
         "de" : {
@@ -13819,6 +13885,16 @@
         }
       }
     },
+    "Punkt: Tag mit Buchungen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dot: day with transactions"
+          }
+        }
+      }
+    },
     "Punkt: Tag mit Buchungen · Getönt: über dem Tagesbudget" : {
       "localizations" : {
         "de" : {
@@ -14087,6 +14163,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Red From"
+          }
+        }
+      }
+    },
+    "Rot getönt: über dem Tagesbudget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red tint: over the daily budget"
           }
         }
       }
@@ -15083,6 +15169,16 @@
         }
       }
     },
+    "Tagesbudget ausgeschöpft" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily budget used up"
+          }
+        }
+      }
+    },
     "Tagesbudget fast erreicht" : {
       "localizations" : {
         "de" : {
@@ -15611,6 +15707,16 @@
         }
       }
     },
+    "Verwendeter Anteil des Tagesbudgets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share of the daily budget used"
+          }
+        }
+      }
+    },
     "Vierteljährlich" : {
       "localizations" : {
         "de" : {
@@ -15655,6 +15761,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete from Device"
+          }
+        }
+      }
+    },
+    "Vom Monatsbudget von %@ gehen %@ für Fixkosten ab. Der Rest, geteilt durch %lld Tage, ist dein Tagesbudget." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vom Monatsbudget von %1$@ gehen %2$@ für Fixkosten ab. Der Rest, geteilt durch %3$lld Tage, ist dein Tagesbudget."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From your monthly budget of %1$@, %2$@ go to fixed costs. The rest, divided by %3$lld days, is your daily budget."
+          }
+        }
+      }
+    },
+    "Vom Monatsbudget von %@ gehen %@ für Fixkosten und %@ fürs Sparen ab. Der Rest, geteilt durch %lld Tage, ist dein Tagesbudget." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vom Monatsbudget von %1$@ gehen %2$@ für Fixkosten und %3$@ fürs Sparen ab. Der Rest, geteilt durch %4$lld Tage, ist dein Tagesbudget."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From your monthly budget of %1$@, %2$@ go to fixed costs and %3$@ to savings. The rest, divided by %4$lld days, is your daily budget."
+          }
+        }
+      }
+    },
+    "Vom Monatsbudget von %@ gehen %@ fürs Sparen ab. Der Rest, geteilt durch %lld Tage, ist dein Tagesbudget." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vom Monatsbudget von %1$@ gehen %2$@ fürs Sparen ab. Der Rest, geteilt durch %3$lld Tage, ist dein Tagesbudget."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From your monthly budget of %1$@, %2$@ go to savings. The rest, divided by %3$lld days, is your daily budget."
           }
         }
       }
@@ -16199,6 +16353,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weekly"
+          }
+        }
+      }
+    },
+    "Zahl: Ausgaben in %@ · Punkt: nur andere Buchungen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Number: spending in %@ · Dot: other transactions only"
           }
         }
       }

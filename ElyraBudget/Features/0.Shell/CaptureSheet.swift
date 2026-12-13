@@ -9,6 +9,8 @@ struct CaptureSheet: View {
     let group: BudgetGroup?
     let currencyCode: String
     let accent: Color
+    /// The chosen day of the day view; new bookings get it.
+    var day: Date?
 
     @Query(
         filter: #Predicate<Budget> { !$0.isArchived },
@@ -67,6 +69,11 @@ struct CaptureSheet: View {
                 VStack(alignment: .leading, spacing: 16) {
                     if let group {
                         Label("in \(group.name) · \(currencyCode)", systemImage: group.iconName)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let day {
+                        Label("Buchungen am \(DayText.title(day))", systemImage: "calendar")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -194,6 +201,7 @@ struct CaptureSheet: View {
         switch choice {
         case .expense, .income:
             TransactionEditorView(
+                initialDate: day.map { DayBudget.bookingDate(on: $0) } ?? .now,
                 initialType: choice == .income ? .income : .expense,
                 initialAmount: quickAmount,
                 initialReceiptJPEG: receiptJPEG,
