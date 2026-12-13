@@ -219,6 +219,22 @@
         }
       }
     },
+    "%@ für %@ konnte am iPhone nicht gebucht werden." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ für %2$@ konnte am iPhone nicht gebucht werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ for %2$@ couldn’t be added on iPhone."
+          }
+        }
+      }
+    },
     "%@ haben ihre Warnschwelle erreicht." : {
       "localizations" : {
         "de" : {
@@ -299,6 +315,22 @@
         }
       }
     },
+    "%@ je Resttag" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ je Resttag"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per day left"
+          }
+        }
+      }
+    },
     "%@ je Resttag ohne Fixkosten" : {
       "localizations" : {
         "de" : {
@@ -311,6 +343,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ per remaining day without fixed costs"
+          }
+        }
+      }
+    },
+    "%@ konnte am iPhone nicht gebucht werden." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ konnte am iPhone nicht gebucht werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ couldn’t be added on iPhone."
           }
         }
       }
@@ -471,6 +519,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ overpaid"
+          }
+        }
+      }
+    },
+    "%@ · Stand %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · Stand %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · as of %2$@"
+          }
+        }
+      }
+    },
+    "%@ · ausgegeben" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · ausgegeben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · spent"
+          }
+        }
+      }
+    },
+    "%@ · drüber" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · drüber"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · over"
+          }
+        }
+      }
+    },
+    "%@ · noch verfügbar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · noch verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · still available"
           }
         }
       }
@@ -2149,6 +2261,22 @@
         }
       }
     },
+    "Aktualisiert %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stand %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updated %@"
+          }
+        }
+      }
+    },
     "Aktuell wird das Standardbudget verwendet." : {
       "localizations" : {
         "de" : {
@@ -2353,6 +2481,182 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add as Fixed Cost"
+          }
+        }
+      }
+    },
+    "Ausblenden" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausblenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss"
+          }
+        }
+      }
+    },
+    "Ausgabe erfassen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgabe erfassen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add expense"
+          }
+        }
+      }
+    },
+    "Gilt nur für die Uhr. Komplikationen wählen ihren Bereich selbst." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gilt nur für die Uhr. Komplikationen wählen ihren Bereich selbst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applies to the watch only. Complications choose their own area."
+          }
+        }
+      }
+    },
+    "Keine Budgets in diesem Bereich." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Budgets in diesem Bereich."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No budgets in this area."
+          }
+        }
+      }
+    },
+    "Neue Apple Watch App" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Apple Watch App"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new Apple Watch app"
+          }
+        }
+      }
+    },
+    "Neuer Monat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Monat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New month"
+          }
+        }
+      }
+    },
+    "Neuer Monat – iPhone öffnen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Monat – iPhone öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New month – open iPhone"
+          }
+        }
+      }
+    },
+    "Neues Design und die Komplikation „Ausgabe“ zum schnellen Erfassen. Mit Monatsbudget siehst du auch, was dir je Resttag bleibt." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Design und die Komplikation „Ausgabe“ zum schnellen Erfassen. Mit Monatsbudget siehst du auch, was dir je Resttag bleibt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A fresh design and the “Expense” complication for quick entry. With a monthly budget you also see what you have per day left."
+          }
+        }
+      }
+    },
+    "Stand vom %@ · Für %@ einmal die App am iPhone öffnen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stand vom %1$@ · Für %2$@ einmal die App am iPhone öffnen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As of %1$@ · Open the app on your iPhone once for %2$@."
+          }
+        }
+      }
+    },
+    "Wartet auf das iPhone · schon abgezogen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf das iPhone · schon abgezogen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for iPhone · already deducted"
+          }
+        }
+      }
+    },
+    "Zuletzt benutzt" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt benutzt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last used"
           }
         }
       }
@@ -3051,6 +3355,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spent"
+          }
+        }
+      }
+    },
+    "ausg." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ausg."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "spent"
           }
         }
       }
@@ -6625,22 +6945,6 @@
         }
       }
     },
-    "Die Budgetbalken auf der Apple Watch sind jetzt grün, orange oder rot, wie auf dem iPhone." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Budgetbalken auf der Apple Watch sind jetzt grün, orange oder rot, wie auf dem iPhone."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budget bars on Apple Watch are now green, orange or red, just like on iPhone."
-          }
-        }
-      }
-    },
     "Die Budgetkarte ist bis %lld %% des Budgets grün, bis %lld %% orange und darüber rot." : {
       "localizations" : {
         "de" : {
@@ -9611,6 +9915,22 @@
         }
       }
     },
+    "gebucht" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gebucht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "added"
+          }
+        }
+      }
+    },
     "heute fällig" : {
       "localizations" : {
         "de" : {
@@ -9863,6 +10183,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deposit into %@"
+          }
+        }
+      }
+    },
+    "iPhone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone"
+          }
+        }
+      }
+    },
+    "iPhone öffnen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open iPhone"
+          }
+        }
+      }
+    },
+    "iPhone-App öffnen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone-App öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open iPhone app"
+          }
+        }
+      }
+    },
+    "in %@ gebucht" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in %@ gebucht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "added to %@"
           }
         }
       }
@@ -14451,22 +14835,6 @@
         }
       }
     },
-    "Uhr: Stand auf einen Blick" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uhr: Stand auf einen Blick"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watch: Status at a Glance"
-          }
-        }
-      }
-    },
     "Uhr-App veraltet" : {
       "localizations" : {
         "de" : {
@@ -15927,6 +16295,22 @@
         }
       }
     },
+    "verfügbar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "available"
+          }
+        }
+      }
+    },
     "von %@" : {
       "localizations" : {
         "de" : {
@@ -16051,6 +16435,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opens the area’s settings"
+          }
+        }
+      }
+    },
+    "Öffnet direkt die Eingabe einer Ausgabe." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet direkt die Eingabe einer Ausgabe."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goes straight to entering an expense."
           }
         }
       }

@@ -41,6 +41,16 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
         /// The currency of the area. Missing from a phone before areas had
         /// one: the snapshot's own currency applies then.
         var currencyCode: String?
+        /// Symbol and colour of the area, for the choice on the watch.
+        var iconName: String?
+        var colorHex: String?
+        /// Limit minus fixed costs, savings and everyday spending: what the
+        /// watch spreads over the remaining days. Missing without a limit.
+        var freeForDays: Decimal?
+        /// Thresholds of the area in percent, so the watch can colour values
+        /// after taking off expenses that still wait for the phone.
+        var greenPercent: Int?
+        var orangePercent: Int?
     }
 
     /// Platz im Application Context ist knapp (rund 65 KB).
@@ -62,6 +72,13 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
     /// Alle aktiven Bereiche. Die Felder darüber gelten für den auf dem
     /// Telefon gewählten. Leer bei einem älteren Stand des Telefons.
     var areas: [Area] = []
+    // Ab hier optional: ältere Uhren übergehen die Felder, ältere Telefone
+    // schicken sie nicht.
+    var freeForDays: Decimal?
+    var greenPercent: Int?
+    var orangePercent: Int?
+    /// Zuletzt gebuchte Ausgaben der Uhr. Sie stecken schon in den Zahlen.
+    var bookedExpenseIDs: [UUID]?
 
     /// Der Stand mit dem auf der Uhr gewählten Bereich. Ohne eigene Wahl,
     /// ohne Pro oder wenn es den Bereich nicht mehr gibt, bleibt es beim
@@ -79,6 +96,9 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
         copy.remaining = area.remaining
         copy.status = area.status
         copy.budgets = area.budgets
+        copy.freeForDays = area.freeForDays
+        copy.greenPercent = area.greenPercent
+        copy.orangePercent = area.orangePercent
         return copy
     }
 
@@ -132,6 +152,7 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
     enum CodingKeys: String, CodingKey {
         case version, generatedAt, currencyCode, hasPro, areaID, areaName
         case monthStart, limit, spent, remaining, status, budgets, areas
+        case freeForDays, greenPercent, orangePercent, bookedExpenseIDs
     }
 
     init(
@@ -177,6 +198,10 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
         status = try c.decode(Status.self, forKey: .status)
         budgets = try c.decode([BudgetLine].self, forKey: .budgets)
         areas = try c.decodeIfPresent([Area].self, forKey: .areas) ?? []
+        freeForDays = try c.decodeDecimalIfPresent(.freeForDays)
+        greenPercent = try c.decodeIfPresent(Int.self, forKey: .greenPercent)
+        orangePercent = try c.decodeIfPresent(Int.self, forKey: .orangePercent)
+        bookedExpenseIDs = try c.decodeIfPresent([UUID].self, forKey: .bookedExpenseIDs)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -194,12 +219,17 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
         try c.encode(status, forKey: .status)
         try c.encode(budgets, forKey: .budgets)
         try c.encode(areas, forKey: .areas)
+        try c.encodeDecimalIfPresent(freeForDays, forKey: .freeForDays)
+        try c.encodeIfPresent(greenPercent, forKey: .greenPercent)
+        try c.encodeIfPresent(orangePercent, forKey: .orangePercent)
+        try c.encodeIfPresent(bookedExpenseIDs, forKey: .bookedExpenseIDs)
     }
 }
 
 nonisolated extension WatchSnapshot.Area {
     enum CodingKeys: String, CodingKey {
         case id, name, limit, spent, remaining, status, budgets, currencyCode
+        case iconName, colorHex, freeForDays, greenPercent, orangePercent
     }
 
     init(from decoder: Decoder) throws {
@@ -212,6 +242,11 @@ nonisolated extension WatchSnapshot.Area {
         remaining = try c.decodeDecimal(.remaining)
         status = try c.decode(WatchSnapshot.Status.self, forKey: .status)
         budgets = try c.decode([WatchSnapshot.BudgetLine].self, forKey: .budgets)
+        iconName = try c.decodeIfPresent(String.self, forKey: .iconName)
+        colorHex = try c.decodeIfPresent(String.self, forKey: .colorHex)
+        freeForDays = try c.decodeDecimalIfPresent(.freeForDays)
+        greenPercent = try c.decodeIfPresent(Int.self, forKey: .greenPercent)
+        orangePercent = try c.decodeIfPresent(Int.self, forKey: .orangePercent)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -224,6 +259,11 @@ nonisolated extension WatchSnapshot.Area {
         try c.encodeDecimal(remaining, forKey: .remaining)
         try c.encode(status, forKey: .status)
         try c.encode(budgets, forKey: .budgets)
+        try c.encodeIfPresent(iconName, forKey: .iconName)
+        try c.encodeIfPresent(colorHex, forKey: .colorHex)
+        try c.encodeDecimalIfPresent(freeForDays, forKey: .freeForDays)
+        try c.encodeIfPresent(greenPercent, forKey: .greenPercent)
+        try c.encodeIfPresent(orangePercent, forKey: .orangePercent)
     }
 }
 
@@ -269,11 +309,19 @@ nonisolated extension KeyedDecodingContainer {
         }
         return value
     }
+
+    func decodeDecimalIfPresent(_ key: Key) throws -> Decimal? {
+        contains(key) ? try decodeDecimal(key) : nil
+    }
 }
 
 nonisolated extension KeyedEncodingContainer {
     mutating func encodeDecimal(_ value: Decimal, forKey key: Key) throws {
         try encode(WatchDecimalText.string(from: value), forKey: key)
+    }
+
+    mutating func encodeDecimalIfPresent(_ value: Decimal?, forKey key: Key) throws {
+        if let value { try encodeDecimal(value, forKey: key) }
     }
 }
 

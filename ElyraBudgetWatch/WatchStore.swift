@@ -16,27 +16,25 @@ final class WatchStore: NSObject, WCSessionDelegate {
     /// Auf der Uhr gewählter Bereich; `nil`, solange nie gewählt wurde oder
     /// der Bereich verschwunden ist: dann gilt der des iPhones.
     private(set) var selectedAreaID: UUID?
-    /// Was die Uhr-App zeigt.
-    var displayed: WatchSnapshot? { snapshot?.showing(areaID: selectedAreaID) }
+    /// Was die Uhr-App zeigt: wartende Ausgaben sind schon abgezogen.
+    var displayed: WatchSnapshot? { snapshot?.applying(queue.pending).showing(areaID: selectedAreaID) }
     /// Das Telefon schickt einen Stand, den diese Uhr-App noch nicht kennt.
     var needsAppUpdate = false
     /// Ausgaben, die das Telefon noch nicht bestätigt hat.
     private(set) var queue = WatchExpenseQueue()
-    /// Die zuletzt erfasste Ausgabe, solange „Rückgängig" möglich ist.
-    private(set) var lastBooked: WatchExpenseRequest?
-    /// Das Telefon konnte eine Ausgabe nicht buchen.
-    var showsRejection = false
+    /// Die Komplikation „Ausgabe“ hat die App geöffnet.
+    var wantsCapture = false
 
     override init() {
         super.init()
         selectedAreaID = UserDefaults.standard.string(forKey: Self.areaKey).flatMap(UUID.init)
-        if let data = UserDefaults.standard.data(forKey: Self.storedKey) {
-            snapshot = try? WatchMessage.snapshotFromStored(data)
-            publishToComplication()
-        }
         if let data = UserDefaults.standard.data(forKey: Self.queueKey),
            let stored = try? WatchExpenseQueue.decode(from: data) {
             queue = stored
+        }
+        if let data = UserDefaults.standard.data(forKey: Self.storedKey) {
+            snapshot = try? WatchMessage.snapshotFromStored(data)
+            publishToComplication()
         }
     }
 
@@ -59,6 +57,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
         let shared = WatchSharedStore()
         let before = shared.load()?.areas.map { [$0.id.uuidString, $0.name] }
         shared.save(snapshot)
+        shared.savePending(queue.pending)
         // Die Auswahl am Zifferblatt listet die Bereiche mit Namen.
         if before != snapshot.areas.map({ [$0.id.uuidString, $0.name] }) {
             WidgetCenter.shared.invalidateConfigurationRecommendations()
@@ -70,39 +69,87 @@ final class WatchStore: NSObject, WCSessionDelegate {
 
     /// Legt die Ausgabe in die Warteschlange. Gesendet wird erst nach dem
     /// Rückgängig-Fenster (10 Sekunden).
-    func book(amount: Decimal, budget: WatchSnapshot.BudgetLine?, areaID: UUID?) {
-        guard snapshot?.hasPro == true else { return }
+    func book(
+        amount: Decimal, budget: WatchSnapshot.BudgetLine?, areaID: UUID?, currencyCode: String
+    ) -> WatchExpenseRequest? {
+        guard snapshot?.hasPro == true else { return nil }
         let request = WatchExpenseRequest(
             amount: amount, budgetID: budget?.id, areaID: areaID,
             title: "", createdAt: Date()
         )
-        guard request.isValid else { return }
-        queue.enqueue(request)
-        lastBooked = request
+        guard request.isValid else { return nil }
+        queue.enqueue(request, budgetName: budget?.name, currencyCode: currencyCode)
+        if let budget {
+            UserDefaults.standard.set(budget.id.uuidString, forKey: Self.lastBudgetKey(areaID))
+        }
         saveQueue()
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(WatchExpenseQueue.undoWindow + 0.5))
-            if lastBooked?.id == request.id { lastBooked = nil }
             flush()
+        }
+        return request
+    }
+
+    /// Nimmt die Ausgabe zurück, solange sie noch auf der Uhr liegt.
+    func undo(_ request: WatchExpenseRequest) -> Bool {
+        guard queue.undo(request.id, now: Date()) else { return false }
+        saveQueue()
+        return true
+    }
+
+    /// Das zuletzt benutzte Budget eines Bereichs, für die Auswahl.
+    func lastBudgetID(areaID: UUID?) -> UUID? {
+        UserDefaults.standard.string(forKey: Self.lastBudgetKey(areaID)).flatMap(UUID.init)
+    }
+
+    private static func lastBudgetKey(_ areaID: UUID?) -> String {
+        "watch.lastBudget.\(areaID?.uuidString ?? "")"
+    }
+
+    func dismissRejected(_ id: UUID) {
+        queue.dismissRejected(id)
+        saveQueue()
+    }
+
+    /// Die App geht in den Hintergrund: so lange wach bleiben, bis das
+    /// Rückgängig-Fenster zu ist, und dann senden.
+    func sendAfterUndoWindow() {
+        guard !queue.unsent.isEmpty else { return }
+        let newest = queue.unsent.map(\.createdAt).max() ?? Date()
+        let wait = max(WatchExpenseQueue.undoWindow + 0.5 - Date().timeIntervalSince(newest), 0)
+        Self.keepAwake(for: wait) { [weak self] expired in
+            // Läuft die Zeit nicht, gilt: lieber sofort senden als liegen lassen.
+            self?.flush(all: expired)
         }
     }
 
-    func undoLastBooking() {
-        guard let request = lastBooked else { return }
-        if queue.undo(request.id, now: Date()) {
-            lastBooked = nil
-            saveQueue()
+    nonisolated private static func keepAwake(
+        for seconds: TimeInterval, then send: @escaping @MainActor @Sendable (_ expired: Bool) -> Void
+    ) {
+        let done = DispatchSemaphore(value: 0)
+        ProcessInfo.processInfo.performExpiringActivity(withReason: "watch.expense") { expired in
+            Task { @MainActor in
+                if !expired { try? await Task.sleep(for: .seconds(seconds)) }
+                send(expired)
+                done.signal()
+            }
+            if !expired { done.wait() }
         }
     }
 
     /// Schickt alles, was das Rückgängig-Fenster hinter sich hat, ans Telefon.
     /// Was länger ohne Antwort ist, geht noch einmal raus (das Telefon
     /// erkennt die UUID).
-    func flush() {
+    func flush(all: Bool = false) {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         let now = Date()
-        let resend = queue.awaitingReply(olderThan: 300, now: now)
-        for request in queue.dueForSending(now: now) + resend {
+        // Was noch in der Warteschlange des Systems liegt, nicht doppelt senden.
+        let outstanding = Set(WCSession.default.outstandingUserInfoTransfers.compactMap {
+            WatchMessage.expense(from: $0.userInfo)?.id
+        })
+        let resend = queue.awaitingReply(olderThan: 300, now: now).filter { !outstanding.contains($0.id) }
+        let due = all ? queue.unsent : queue.dueForSending(now: now)
+        for request in due + resend {
             guard let info = try? WatchMessage.userInfo(for: request) else { continue }
             send(info)
             queue.markSent(request.id, at: now)
@@ -129,13 +176,17 @@ final class WatchStore: NSObject, WCSessionDelegate {
     @MainActor
     private func handle(_ reply: WatchExpenseReply) {
         queue.apply(reply)
-        if reply.outcome == .rejected { showsRejection = true }
         saveQueue()
     }
 
     private func saveQueue() {
         if let data = try? queue.jsonData() {
             UserDefaults.standard.set(data, forKey: Self.queueKey)
+        }
+        let shared = WatchSharedStore()
+        if shared.loadPending() != queue.pending {
+            shared.savePending(queue.pending)
+            WidgetCenter.shared.reloadAllTimelines()
         }
     }
 
@@ -178,6 +229,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
             if let selectedAreaID, received.dropsSelection(selectedAreaID) {
                 storeSelection(nil)
             }
+            if queue.confirm(received.bookedExpenseIDs ?? []) { saveQueue() }
             publishToComplication()
         } catch WatchMessage.DecodingFailure.unsupportedVersion {
             needsAppUpdate = true

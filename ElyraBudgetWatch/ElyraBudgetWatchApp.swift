@@ -17,10 +17,16 @@ struct ElyraBudgetWatchApp: App {
         WindowGroup {
             ContentView()
                 .environment(store)
+                // Die Komplikation „Ausgabe“.
+                .onOpenURL { url in
+                    if url == WatchLink.addExpense { store.wantsCapture = true }
+                }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
                         store.requestRefresh()
                         store.flush()
+                    } else {
+                        store.sendAfterUndoWindow()
                     }
                 }
         }
@@ -28,6 +34,7 @@ struct ElyraBudgetWatchApp: App {
         // bekommt ihn auch die Komplikation.
         .backgroundTask(.watchConnectivity) {
             await store.receivePendingContent()
+            await store.flush()
         }
     }
 }

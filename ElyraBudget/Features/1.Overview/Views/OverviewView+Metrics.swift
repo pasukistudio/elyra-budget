@@ -176,37 +176,3 @@ extension OverviewView {
         }.prefix(2))
     }
 }
-
-/// Zustand des Monatsbudgets in der Übersicht.
-enum MonthlyBudgetStatus: Equatable {
-    /// Kein Monatslimit festgelegt.
-    case noLimit
-    case green
-    case orange
-    /// Rote Warnstufe (Orange-Schwelle erreicht), Limit noch nicht ausgeschöpft.
-    case warning
-    /// Genau 100 % des Limits verbraucht.
-    case exhausted
-    /// Mehr als 100 % des Limits verbraucht.
-    case exceeded
-
-    /// Schwellen werden abgesichert: nie negativ, Orange nie unter Grün
-    /// (z. B. nach einem Sync mit vertauschten Werten).
-    nonisolated static func resolve(
-        used: Decimal,
-        limit: Decimal,
-        greenThreshold: Double,
-        orangeThreshold: Double
-    ) -> MonthlyBudgetStatus {
-        guard limit > 0 else { return .noLimit }
-        let green = max(greenThreshold, 0)
-        let orange = max(orangeThreshold, green)
-        if used > limit { return .exceeded }
-        if used == limit { return .exhausted }
-        let ratio = NSDecimalNumber(decimal: used).doubleValue
-            / NSDecimalNumber(decimal: limit).doubleValue
-        if ratio < green { return .green }
-        if ratio < orange { return .orange }
-        return .warning
-    }
-}
