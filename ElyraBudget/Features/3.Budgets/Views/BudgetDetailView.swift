@@ -20,8 +20,8 @@ struct BudgetDetailView: View {
     )
     private var allTransactions: [Transaction]
 
-    @State private var selectedMonth: Date
-    @State private var showingMonthPicker = false
+    /// The month chosen where the page was opened.
+    private let selectedMonth: Date
     @State private var showingNewTransaction = false
     @State private var showingBudgetEditor = false
     @State private var editingTransaction: Transaction?
@@ -31,14 +31,10 @@ struct BudgetDetailView: View {
     init(budget: Budget, selectedDate: Date = .now) {
         self.budget = budget
 
-        let monthStart = Calendar.current.dateInterval(
+        selectedMonth = Calendar.current.dateInterval(
             of: .month,
             for: selectedDate
         )?.start ?? selectedDate
-
-        _selectedMonth = State(
-            initialValue: monthStart
-        )
     }
 
     var body: some View {
@@ -47,11 +43,12 @@ struct BudgetDetailView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                MonthStrip(
-                    selectedDate: $selectedMonth,
-                    accent: effectiveAccentColor,
-                    pickMonth: { showingMonthPicker = true }
-                )
+                // Only for another month: the running one needs no name.
+                if !selectedMonth.isInSameMonth(as: .now) {
+                    Text(selectedMonth, format: .dateTime.month(.wide).year())
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
                 summaryCard(monthTransactions)
                 historyCard(transactions)
                 transactionsSection(monthTransactions)
@@ -73,11 +70,6 @@ struct BudgetDetailView: View {
             }
         }
         .tint(effectiveAccentColor)
-        .sheet(isPresented: $showingMonthPicker) {
-            MonthPickerSheet(
-                selectedDate: $selectedMonth
-            )
-        }
         .sheet(isPresented: $showingBudgetEditor) {
             BudgetEditorView(budget: budget)
         }

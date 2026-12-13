@@ -226,7 +226,8 @@ struct SavingsGoalDetailView: View {
         let points = SavingsFigures.history(of: goal)
         return DesignCard {
             VStack(alignment: .leading, spacing: 12) {
-                CardHeader(title: Text("Verlauf"), symbol: "clock.arrow.circlepath", color: DesignColor.saving)
+                Text("Verlauf").font(.headline)
+                    .accessibilityAddTraits(.isHeader)
                 if entries.isEmpty {
                     ContentUnavailableView(
                         "Noch keine Einzahlungen",
@@ -241,12 +242,9 @@ struct SavingsGoalDetailView: View {
                     if points.count > 1 {
                         chart(points)
                     }
-                    LazyVStack(spacing: 10) {
+                    LazyVStack(spacing: 12) {
                         ForEach(entries, id: \.persistentModelID) { contribution in
                             entryRow(contribution)
-                            if contribution !== entries.last {
-                                Divider()
-                            }
                         }
                     }
                 }
@@ -277,21 +275,24 @@ struct SavingsGoalDetailView: View {
                 AxisValueLabel(format: .dateTime.month(.abbreviated), centered: true)
             }
         }
+        .amountYAxis()
         .frame(height: 140)
         // Axis labels stay readable without pushing the chart off the card.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     private func entryRow(_ contribution: SavingsContribution) -> some View {
-        AdaptiveStack(spacing: 4) {
+        AdaptiveStack(spacing: 2) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(contribution.date, format: .dateTime.day().month().year())
-                    .font(.subheadline.weight(.semibold))
-                Text(contribution.amount >= 0
-                    ? (contribution.automatic ? "Automatische Einzahlung" : "Manuelle Einzahlung")
-                    : "Auszahlung")
-                    .font(.caption)
+                Text(contribution.date, format: .dateTime.day().month(.wide).year())
                     .foregroundStyle(.secondary)
+                // The sign tells deposits and withdrawals apart; that a
+                // deposit ran by itself it does not.
+                if contribution.automatic, contribution.amount >= 0 {
+                    Text("Automatische Einzahlung")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 if !contribution.note.isEmpty {
                     Text(contribution.note)
                         .font(.caption)
@@ -299,9 +300,13 @@ struct SavingsGoalDetailView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text(contribution.amount, format: .currency(code: currencyCode))
-                .font(.subheadline.weight(.semibold).monospacedDigit())
+            Text(TransactionAmountText.signed(contribution.amount, currencyCode: currencyCode))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .layoutPriority(1)
         }
+        .font(.subheadline)
         .accessibilityElement(children: .combine)
     }
 

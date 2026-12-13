@@ -6,6 +6,8 @@ struct BudgetsView: View {
     @Binding var showingBudgetEditor: Bool
     @Binding var selectedDate: Date
     @Binding var selectedGroup: BudgetGroup?
+    /// The day chosen in overview and transactions.
+    var selectedDay: Date?
     @Environment(\.appCurrencyCode) private var currencyCode
 
     @Environment(\.modelContext)
@@ -38,11 +40,13 @@ struct BudgetsView: View {
     init(
         showingBudgetEditor: Binding<Bool> = .constant(false),
         selectedDate: Binding<Date> = .constant(.now),
-        selectedGroup: Binding<BudgetGroup?> = .constant(nil)
+        selectedGroup: Binding<BudgetGroup?> = .constant(nil),
+        selectedDay: Date? = nil
     ) {
         _showingBudgetEditor = showingBudgetEditor
         _selectedDate = selectedDate
         _selectedGroup = selectedGroup
+        self.selectedDay = selectedDay
     }
 
     private var visibleBudgets: [Budget] {
@@ -128,6 +132,10 @@ struct BudgetsView: View {
         return ScrollView {
             LazyVStack(spacing: 14) {
                 RootHeader()
+
+                if let selectedDay {
+                    WholeMonthHint(subject: .budgets, day: selectedDay)
+                }
 
                 planCard(spent: spent)
 
@@ -300,10 +308,15 @@ struct BudgetsView: View {
                 "Erstelle Budgets für Lebensmittel, Wohnen, Mobilität und weitere Bereiche."
             )
         } actions: {
-            Button("Budget erstellen") {
+            // The same button as below a list of budgets.
+            Button {
                 showingBudgetEditor = true
+            } label: {
+                Label("Budget erstellen", systemImage: "plus")
+                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .designButtonStyle()
+            .controlSize(.large)
         }
     }
 

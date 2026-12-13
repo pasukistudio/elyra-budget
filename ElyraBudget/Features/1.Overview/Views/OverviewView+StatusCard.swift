@@ -8,12 +8,12 @@ extension OverviewView {
         let limit = monthlyLimit
         let status = monthlyStatus(used: used)
 
-        return DesignCard(padding: 18) {
-            VStack(alignment: .leading, spacing: 14) {
+        return DesignCard {
+            VStack(alignment: .leading, spacing: 16) {
                 if limit > 0 {
                     let layout = typeSize.isAccessibilitySize
-                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
-                        : AnyLayout(HStackLayout(spacing: 12))
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+                        : AnyLayout(HStackLayout(spacing: 16))
                     layout {
                         statusFigures(status: status, used: used, limit: limit)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -68,7 +68,7 @@ extension OverviewView {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(status == .noLimit ? Color.secondary : status.color.readable)
             money(amount)
-                .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                .font(.largeTitle.weight(.bold).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             Text(caption)
@@ -77,7 +77,7 @@ extension OverviewView {
             if available > 0, limit > 0, let perDay = dayBudget(month: selectedDate).perRemainingDay() {
                 Group {
                     if perDay > 0 {
-                        Text("\(perDay.formatted(.currency(code: currencyCode))) je Resttag, Fixkosten schon abgezogen")
+                        Text("\(perDay.formatted(.currency(code: currencyCode))) je Resttag ohne Fixkosten")
                     } else {
                         Text("Nach den Fixkosten bleibt für die restlichen Tage nichts übrig")
                     }
@@ -101,7 +101,7 @@ extension OverviewView {
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
         }
-        .frame(width: typeSize.isAccessibilitySize ? 150 : 108, height: typeSize.isAccessibilitySize ? 150 : 108)
+        .frame(width: min(ringSide, 170), height: min(ringSide, 170))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Verwendeter Anteil des Monatsbudgets")
         .accessibilityValue(percent)
@@ -157,8 +157,16 @@ extension MonthlyBudgetStatus {
         switch self {
         case .noLimit: "minus.circle.fill"
         case .green: "checkmark.circle.fill"
-        case .orange, .warning: "exclamationmark.triangle.fill"
-        case .exhausted, .exceeded: "exclamationmark.octagon.fill"
+        case .orange, .warning, .exhausted, .exceeded: "exclamationmark.triangle.fill"
+        }
+    }
+
+    /// The text beside a budget in a row: grey while all is well, coloured
+    /// only as a warning.
+    var rowTextColor: Color {
+        switch self {
+        case .noLimit, .green: .secondary
+        case .orange, .warning, .exhausted, .exceeded: color.readable
         }
     }
 }

@@ -1,17 +1,25 @@
 import SwiftData
 import SwiftUI
 
+/// The places the card heads of the overview lead to.
+enum OverviewTarget {
+    case budgets, transactions, savings, fixedCosts
+}
+
 struct OverviewView: View {
     @Binding var selectedGroup: BudgetGroup?
     @Binding var selectedDate: Date
     /// Set while the day view is shown.
     @Binding var selectedDay: Date?
+    let open: (OverviewTarget) -> Void
 
     @Environment(\.appCurrencyCode) var currencyCode
     @Environment(\.modelContext) var modelContext
     @Environment(\.dynamicTypeSize) var typeSize
     @Environment(ProAccessManager.self) var proAccess
     @Environment(BookingUndo.self) var bookingUndo: BookingUndo?
+    /// The ring of the status card grows with the text, up to a point.
+    @ScaledMetric(relativeTo: .headline) var ringSide = 112.0
     @State var showingAnalytics = false
     @State var bookingProblem: String?
     @State var showingProUpgrade = false
@@ -54,11 +62,13 @@ struct OverviewView: View {
     init(
         selectedGroup: Binding<BudgetGroup?> = .constant(nil),
         selectedDate: Binding<Date> = .constant(.now),
-        selectedDay: Binding<Date?> = .constant(nil)
+        selectedDay: Binding<Date?> = .constant(nil),
+        open: @escaping (OverviewTarget) -> Void = { _ in }
     ) {
         _selectedGroup = selectedGroup
         _selectedDate = selectedDate
         _selectedDay = selectedDay
+        self.open = open
     }
 
     @Query(
@@ -147,6 +157,7 @@ struct OverviewView: View {
             AnalyticsPage(
                 selectedDate: $selectedDate,
                 selectedGroup: selectedGroup,
+                selectedDay: selectedDay,
                 accent: accentColor
             )
         }

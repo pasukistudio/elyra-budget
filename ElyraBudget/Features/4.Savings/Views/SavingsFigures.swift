@@ -3,6 +3,12 @@ import Foundation
 /// The figures of the savings screen, apart from the views so they can be
 /// tested.
 enum SavingsFigures {
+    /// The goals and reserves whose figures are added up: those of the chosen
+    /// area in the shown currency.
+    static func counted(_ goals: [SavingsGoal], selected: BudgetGroup?, currencyCode: String) -> [SavingsGoal] {
+        goals.filter { AreaScope.contains($0.group, selected: selected, currencyCode: currencyCode) }
+    }
+
     static func saved(_ goals: [SavingsGoal]) -> Decimal {
         goals.reduce(.zero) { $0 + $1.savedAmount }
     }

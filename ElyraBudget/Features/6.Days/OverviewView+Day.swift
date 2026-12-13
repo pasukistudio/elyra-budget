@@ -42,11 +42,11 @@ extension OverviewView {
             orangePercent: selectedGroup?.orangeBudgetThreshold ?? profiles.first?.orangeBudgetThreshold ?? 100
         )
         let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
-            : AnyLayout(HStackLayout(spacing: 12))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+            : AnyLayout(HStackLayout(spacing: 16))
 
-        return DesignCard(padding: 18) {
-            VStack(alignment: .leading, spacing: 14) {
+        return DesignCard {
+            VStack(alignment: .leading, spacing: 16) {
                 layout {
                     dayFigures(day, status: status, isFuture: isFuture, hasLimit: figures.limit > 0)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -95,7 +95,7 @@ extension OverviewView {
                     .foregroundStyle(status.color.readable)
             }
             money(day.spent)
-                .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                .font(.largeTitle.weight(.bold).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             Text("ausgegeben")
@@ -124,32 +124,32 @@ extension OverviewView {
         }
     }
 
-    /// Only the share: the amount over the budget stands below, once.
     private func dayRing(_ day: DayBudget.Day, figures: DayBudget, color: Color) -> some View {
-        let allowance = figures.allowance
-        let share: Double = allowance > 0
-            ? max((day.variable / allowance).asDouble, 0)
-            : day.variable > 0 ? 1 : 0
-        let percent = share.formatted(.percent.precision(.fractionLength(0)))
-        // Without a daily budget there is no share to name.
-        let isOverNothing = allowance <= 0 && day.variable > 0
+        let ring = DayBudget.Ring(variable: day.variable, allowance: figures.allowance)
+        let percent = ring.share.formatted(.percent.precision(.fractionLength(0)))
+        let over = ring.amountOver?.formatted(.currency(code: currencyCode))
 
-        return ProgressRing(progress: share, color: color, lineWidth: 12) {
+        return ProgressRing(progress: ring.share, color: color, lineWidth: 12) {
             Group {
-                if isOverNothing {
-                    Image(systemName: "exclamationmark")
+                // Far over the daily budget an amount says more than a share.
+                if let over {
+                    VStack(spacing: 0) {
+                        Text(over).font(.subheadline.weight(.bold).monospacedDigit())
+                        Text("drüber").font(.caption2).foregroundStyle(.secondary)
+                    }
                 } else {
-                    Text(percent)
+                    Text(percent).font(.headline.monospacedDigit())
                 }
             }
-            .font(.headline.monospacedDigit())
             .lineLimit(1)
             .minimumScaleFactor(0.5)
         }
-        .frame(width: typeSize.isAccessibilitySize ? 150 : 108, height: typeSize.isAccessibilitySize ? 150 : 108)
+        .frame(width: min(ringSide, 170), height: min(ringSide, 170))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Verwendeter Anteil des Tagesbudgets")
-        .accessibilityValue(isOverNothing ? String(localized: "Über dem Tagesbudget") : percent)
+        .accessibilityLabel(over == nil
+            ? String(localized: "Verwendeter Anteil des Tagesbudgets")
+            : String(localized: "Über dem Tagesbudget"))
+        .accessibilityValue(over ?? percent)
     }
 
     private func dayValues(_ day: DayBudget.Day, figures: DayBudget) -> some View {
@@ -198,6 +198,7 @@ extension OverviewView {
         let limit = monthlyLimit
         let status = monthlyStatus(used: summary.spent)
         let available = limit - summary.spent
+        let share = summary.spent.progress(of: limit)
         let text: String = if limit <= 0 {
             String(localized: "\(summary.spent.formatted(.currency(code: currencyCode))) ausgegeben")
         } else if available < 0 {
@@ -214,11 +215,12 @@ extension OverviewView {
                     CardHeader(
                         title: Text(selectedDate, format: .dateTime.month(.wide)),
                         symbol: "chart.pie.fill",
-                        color: accentColor,
+                        color: areaColor,
+                        detail: limit > 0 ? Text(share, format: .percent.precision(.fractionLength(0))) : nil,
                         showsChevron: true
                     )
                     if limit > 0 {
-                        ProgressBar(progress: summary.spent.progress(of: limit), color: status.color)
+                        ProgressBar(progress: share, color: status.color)
                     }
                     Text(text)
                         .font(.subheadline.monospacedDigit())
@@ -239,7 +241,7 @@ extension OverviewView {
                 CardHeader(
                     title: Text("Buchungen"),
                     symbol: "list.bullet",
-                    color: accentColor,
+                    color: areaColor,
                     detail: bookings.isEmpty ? nil : Text(bookings.count, format: .number)
                 )
                 if bookings.isEmpty {

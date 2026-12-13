@@ -80,6 +80,10 @@ struct SectionTitle: View {
             trailing?
                 .font(.subheadline.monospacedDigit())
                 .foregroundStyle(.secondary)
+                // Sums stay on one line; the heading gives way.
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .layoutPriority(1)
         }
         .padding(.horizontal, 4)
         .accessibilityElement(children: .combine)

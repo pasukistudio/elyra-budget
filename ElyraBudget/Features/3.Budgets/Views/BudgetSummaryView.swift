@@ -146,6 +146,13 @@ struct BudgetHistoryCard: View {
                             }
                     }
                 }
+                .chartXAxis {
+                    AxisMarks { _ in
+                        AxisGridLine(stroke: .monthDivider)
+                        AxisValueLabel()
+                    }
+                }
+                .amountYAxis()
                 .frame(height: min(scaledHeight, 260))
             }
         }

@@ -6,6 +6,7 @@ import SwiftUI
 struct AnalyticsPage: View {
     @Binding var selectedDate: Date
     let selectedGroup: BudgetGroup?
+    var selectedDay: Date? = nil
     let accent: Color
 
     @Environment(ProAccessManager.self) private var proAccess
@@ -91,6 +92,10 @@ struct AnalyticsPage: View {
                     pickMonth: { showingMonthPicker = true }
                 )
 
+                if let selectedDay {
+                    WholeMonthHint(subject: .statistics, day: selectedDay)
+                }
+
                 figures(summary, count: month.count, roundedUp: roundedUp)
 
                 Text(footnote(hasRoundedUp: roundedUp.hasRoundedUp))
@@ -111,7 +116,8 @@ struct AnalyticsPage: View {
                                         id: $0.id?.uuidString ?? "none",
                                         name: $0.name,
                                         amount: $0.amount,
-                                        color: $0.colorHex.map { Color(hexString: $0) } ?? .gray
+                                        color: $0.colorHex.map { Color(hexString: $0) } ?? .gray,
+                                        symbol: $0.iconName ?? "questionmark"
                                     )
                                 },
                                 currencyCode: currencyCode,
@@ -128,7 +134,7 @@ struct AnalyticsPage: View {
                         .frame(maxWidth: .infinity)
                 }
                 .controlSize(.large)
-                .designButtonStyle(prominent: true)
+                .designButtonStyle()
             }
             .designContentWidth()
             .padding(16)
@@ -203,9 +209,11 @@ struct AnalyticsPage: View {
                 .chartForegroundStyleScale([income: DesignColor.income, spent: Color.gray])
                 .chartXAxis {
                     AxisMarks(values: .stride(by: .month)) { _ in
+                        AxisGridLine(stroke: .monthDivider)
                         AxisValueLabel(format: .dateTime.month(.abbreviated), centered: true)
                     }
                 }
+                .amountYAxis()
                 .frame(height: 220)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }

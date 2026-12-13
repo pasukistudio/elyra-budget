@@ -273,6 +273,40 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Buchung"].waitForExistence(timeout: 5))
     }
 
+    /// The card heads lead on, and a budget row opens its page.
+    @MainActor
+    func testOverviewHeadsAndBudgetRowsLeadOn() throws {
+        let app = launch()
+        let overview = app.tabBars.buttons["Übersicht"]
+
+        func open(_ identifier: String) {
+            tap(overview, app, "Übersicht")
+            let head = app.buttons[identifier]
+            for _ in 0..<8 where !head.exists || !head.isHittable { app.swipeUp() }
+            tap(head, app, identifier)
+        }
+
+        open("overview-fixed-costs")
+        XCTAssertTrue(app.segmentedControls.buttons["Fixkosten"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.segmentedControls.buttons["Fixkosten"].isSelected)
+        open("overview-budgets")
+        XCTAssertTrue(app.tabBars.buttons["Budgets"].isSelected)
+        open("overview-transactions")
+        XCTAssertTrue(app.tabBars.buttons["Buchungen"].isSelected)
+        open("overview-savings")
+        XCTAssertTrue(app.segmentedControls.buttons["Sparen"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.segmentedControls.buttons["Sparen"].isSelected)
+
+        tap(overview, app, "Übersicht")
+        let row = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS ' frei' OR label CONTAINS ' drüber'")
+        ).firstMatch
+        for _ in 0..<8 where !row.exists || !row.isHittable { app.swipeDown() }
+        for _ in 0..<8 where !row.exists || !row.isHittable { app.swipeUp() }
+        tap(row, app, "Budgetzeile")
+        XCTAssertTrue(app.buttons["Budget bearbeiten"].waitForExistence(timeout: 5))
+    }
+
     @MainActor
     func testOverviewStatisticsCardOpensItsPage() throws {
         let app = XCUIApplication.germanApp()

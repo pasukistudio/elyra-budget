@@ -160,3 +160,34 @@ enum DayText {
         }
     }
 }
+
+/// On views with figures of a whole month while a day is chosen.
+struct WholeMonthHint: View {
+    enum Subject {
+        case budgets, statistics
+    }
+
+    let subject: Subject
+    let day: Date
+
+    var body: some View {
+        let date = day.formatted(.dateTime.day().month(.wide))
+
+        Label {
+            switch subject {
+            case .budgets:
+                Text("Budgets gelten für den ganzen Monat. Der \(date) wirkt in Übersicht und Buchungen.")
+            case .statistics:
+                Text("Statistiken gelten für den ganzen Monat. Der \(date) wirkt in Übersicht und Buchungen.")
+            }
+        } icon: {
+            Image(systemName: "info.circle")
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("whole-month-hint")
+    }
+}

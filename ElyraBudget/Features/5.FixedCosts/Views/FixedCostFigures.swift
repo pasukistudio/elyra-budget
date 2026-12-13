@@ -69,7 +69,12 @@ struct FixedCostFigures {
             calendar: calendar
         )
         self.plans = plans
-        self.active = active
+        // By due date; without one last, in the usual order.
+        self.active = active.enumerated().sorted { lhs, rhs in
+            let left = nextDates[lhs.element.id] ?? .distantFuture
+            let right = nextDates[rhs.element.id] ?? .distantFuture
+            return left == right ? lhs.offset < rhs.offset : left < right
+        }.map(\.element)
         self.paused = paused
         self.paidOff = paidOff
         self.monthly = monthly

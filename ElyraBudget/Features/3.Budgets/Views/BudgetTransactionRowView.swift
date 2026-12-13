@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// A booking on the page of its budget, so the second line has the date
-/// instead of the budget.
+/// A booking on the page of its budget.
 struct BudgetTransactionRowView: View {
     let transaction: Transaction
     let budget: Budget
@@ -26,6 +25,7 @@ struct BudgetTransactionRowView: View {
         if transaction.type != .expense {
             first = "\(transaction.type.title) · \(first)"
         }
+        first = "\(budget.name) · \(first)"
         guard let original = transaction.roundUpOriginalAmount else { return first }
         let style = Decimal.FormatStyle.Currency(code: currencyCode)
         return "\(first)\n\(String(localized: "Original")) \(original.formatted(style)) · "

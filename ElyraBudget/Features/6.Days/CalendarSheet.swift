@@ -170,7 +170,7 @@ struct CalendarSheet: View {
     private func legend(_ figures: DayBudget) -> Text {
         let marks = typeSize.isAccessibilitySize
             ? String(localized: "Punkt: Tag mit Buchungen")
-            : String(localized: "Zahl: Ausgaben in \(currencyCode) · Punkt: nur Einnahme")
+            : String(localized: "Zahl: Ausgaben in \(currencyCode) · Punkt: Buchungen ohne Ausgaben")
         guard figures.limit > 0 else { return Text(verbatim: marks) }
         return Text(verbatim: "\(marks) · \(String(localized: "Getönt: über dem Tagesbudget"))")
     }
