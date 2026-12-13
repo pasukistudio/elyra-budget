@@ -19,6 +19,9 @@ struct TransactionEditorView: View {
     let preselectedBudget: Budget?
     let initialDate: Date
     let group: BudgetGroup?
+    private let initialAmount: Decimal?
+    /// A photo taken before the editor opened, attached as the receipt.
+    private let initialReceiptJPEG: Data?
 
     // MARK: - Environment
 
@@ -73,6 +76,10 @@ struct TransactionEditorView: View {
     @State private var confirmingReceiptRemoval = false
     @State private var showingProUpgrade = false
     @State private var saveErrorMessage: String?
+    @State private var didPrepare = false
+    /// Proposed from the last booking; an income takes it back again.
+    @State private var proposedBudget: Budget?
+    @State private var proposalWithdrawn = false
 
     // MARK: - Initialisierung
 
@@ -81,8 +88,12 @@ struct TransactionEditorView: View {
         preselectedBudget: Budget? = nil,
         initialDate: Date = .now,
         initialType: TransactionType = .expense,
+        initialAmount: Decimal? = nil,
+        initialReceiptJPEG: Data? = nil,
         group: BudgetGroup? = nil
     ) {
+        self.initialAmount = initialAmount
+        self.initialReceiptJPEG = initialReceiptJPEG
         self.transaction = transaction
         self.preselectedBudget = preselectedBudget
         self.initialDate = initialDate
@@ -93,7 +104,7 @@ struct TransactionEditorView: View {
         )
 
         _amount = State(
-            initialValue: transaction?.amount
+            initialValue: transaction?.amount ?? initialAmount
         )
 
         _date = State(
@@ -171,6 +182,36 @@ struct TransactionEditorView: View {
         }
     }
 
+    // MARK: - Vorbelegung
+
+    private func prepare() {
+        guard !didPrepare else { return }
+        didPrepare = true
+        proposeBudget()
+        if let initialReceiptJPEG { attachPhoto(initialReceiptJPEG) }
+    }
+
+    private func proposeBudget() {
+        guard transaction == nil, preselectedBudget == nil,
+              selectedBudget == nil, selectedType != .income else { return }
+        proposedBudget = LastUsedBudget().budget(in: selectedGroup, from: budgets)
+        selectedBudget = proposedBudget
+    }
+
+    private func typeChanged() {
+        if selectedType == .income {
+            guard let proposedBudget, selectedBudget === proposedBudget else { return }
+            selectedBudget = nil
+            proposalWithdrawn = true
+        } else if proposalWithdrawn {
+            proposalWithdrawn = false
+            // Not after a change of the area.
+            if selectedBudget == nil, proposedBudget?.group === selectedGroup {
+                selectedBudget = proposedBudget
+            }
+        }
+    }
+
     // MARK: - Hauptansicht
 
     var body: some View {
@@ -211,28 +252,15 @@ struct TransactionEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
 
-            .toolbar {
-                ToolbarItem(
-                    placement: .cancellationAction
-                ) {
-                    Button("Abbrechen") {
-                        dismiss()
-                    }
+            .sheetToolbar(canConfirm: canSave, onConfirm: {
+                if moveNeedsConfirmation {
+                    confirmingMove = true
+                } else {
+                    saveTransaction()
                 }
-
-                ToolbarItem(
-                    placement: .confirmationAction
-                ) {
-                    Button("Speichern") {
-                        if moveNeedsConfirmation {
-                            confirmingMove = true
-                        } else {
-                            saveTransaction()
-                        }
-                    }
-                    .disabled(!canSave)
-                }
-            }
+            })
+            .onAppear(perform: prepare)
+            .onChange(of: selectedType) { typeChanged() }
             .saveErrorAlert(message: $saveErrorMessage)
             .alert("In anderen Bereich verschieben?", isPresented: $confirmingMove) {
                 Button("Verschieben") { saveTransaction() }
@@ -252,11 +280,7 @@ struct TransactionEditorView: View {
                             .ignoresSafeArea(edges: .bottom)
                             .navigationTitle("Beleg")
                             .navigationBarTitleDisplayMode(.inline)
-                            .toolbar {
-                                ToolbarItem(placement: .confirmationAction) {
-                                    Button("Fertig") { showingReceiptPreview = false }
-                                }
-                            }
+                            .sheetToolbar(cancelTitle: "Fertig", onCancel: { showingReceiptPreview = false })
                     }
                 }
             }
@@ -333,7 +357,7 @@ struct TransactionEditorView: View {
                     amount: $amount,
                     selectedType: $selectedType,
                     cardBackground: cardBackground,
-                    focusOnAppear: transaction == nil
+                    focusOnAppear: transaction == nil && initialAmount == nil
                 )
                 if let hint = MissingInput.hint(title: cleanedTitle, amount: normalizedAmount) {
                     Text(hint)
@@ -607,6 +631,9 @@ struct TransactionEditorView: View {
                 try repository.update(transaction, with: draft, roundUp: roundUp)
             } else {
                 try repository.create(draft, roundUp: roundUp)
+                if selectedType != .income {
+                    LastUsedBudget().remember(selectedBudget, in: effectiveGroup)
+                }
             }
             dismiss()
         } catch TransactionRepositoryError.roundUpFailed {

@@ -6,12 +6,14 @@ extension View {
     /// can come first.
     ///
     /// - Parameters:
+    ///   - cancelTitle: what VoiceOver says for the close button.
     ///   - showsCancel: `false` for a pushed page, which has a back button.
     ///   - onCancel: replaces the plain dismiss, e.g. to ask about changes.
     ///   - onConfirm: without it there is no checkmark.
     func sheetToolbar(
         confirmTitle: LocalizedStringKey = "Speichern",
         canConfirm: Bool = true,
+        cancelTitle: LocalizedStringKey = "Abbrechen",
         showsCancel: Bool = true,
         onCancel: (() -> Void)? = nil,
         onConfirm: (() -> Void)? = nil
@@ -19,6 +21,7 @@ extension View {
         modifier(SheetToolbar(
             confirmTitle: confirmTitle,
             canConfirm: canConfirm,
+            cancelTitle: cancelTitle,
             showsCancel: showsCancel,
             onCancel: onCancel,
             onConfirm: onConfirm
@@ -29,6 +32,7 @@ extension View {
 private struct SheetToolbar: ViewModifier {
     let confirmTitle: LocalizedStringKey
     let canConfirm: Bool
+    let cancelTitle: LocalizedStringKey
     let showsCancel: Bool
     let onCancel: (() -> Void)?
     let onConfirm: (() -> Void)?
@@ -38,7 +42,7 @@ private struct SheetToolbar: ViewModifier {
         content.toolbar {
             if showsCancel {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen", systemImage: "xmark") {
+                    Button(cancelTitle, systemImage: "xmark") {
                         if let onCancel {
                             onCancel()
                         } else {

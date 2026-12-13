@@ -2,11 +2,12 @@ import SwiftUI
 
 struct BudgetGroupContextRow: View {
     let group: BudgetGroup?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 12) {
+        AdaptiveStack {
             Label("Budgetbereich", systemImage: "person.2")
-            Spacer()
+            if !typeSize.isAccessibilitySize { Spacer() }
 
             if let group {
                 HStack(spacing: 6) {

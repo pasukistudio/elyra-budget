@@ -5,7 +5,7 @@ struct TransactionEditorSectionHeader: View {
 
     var body: some View {
         Text(title)
-            .font(.system(size: 20, weight: .bold))
+            .font(.title3.weight(.bold))
             .foregroundStyle(.secondary)
             .padding(.horizontal, 4)
     }

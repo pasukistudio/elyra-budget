@@ -9,6 +9,7 @@ struct BudgetEditorView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var name: String
     @State private var limit: Decimal?
@@ -103,24 +104,7 @@ struct BudgetEditorView: View {
                 }
             #endif
 
-                .toolbar {
-                    ToolbarItem(
-                        placement: .cancellationAction
-                    ) {
-                        Button("Abbrechen") {
-                            dismiss()
-                        }
-                    }
-
-                    ToolbarItem(
-                        placement: .confirmationAction
-                    ) {
-                        Button("Speichern") {
-                            saveBudget()
-                        }
-                        .disabled(!canSave)
-                    }
-                }
+                .sheetToolbar(canConfirm: canSave, onConfirm: saveBudget)
                 .saveErrorAlert(message: $saveErrorMessage)
         }
     }
@@ -129,7 +113,7 @@ struct BudgetEditorView: View {
 
     private var previewSection: some View {
         Section("Vorschau") {
-            HStack(spacing: 14) {
+            AdaptiveStack(spacing: 14) {
                 IconBadgeView(
                     iconName: selectedIcon,
                     color: Color(hexString: selectedColorHex),
@@ -143,16 +127,16 @@ struct BudgetEditorView: View {
                             : cleanedName
                     )
                     .font(.headline)
-                    .lineLimit(1)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
 
                     Text("Ausgaben: \((budget?.spentAmount(in: .now) ?? .zero).formatted(.currency(code: currencyCode)))")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
 
-                Spacer()
+                if !typeSize.isAccessibilitySize { Spacer() }
 
-                VStack(alignment: .trailing, spacing: 3) {
+                VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 3) {
                     Text("Limit")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -190,24 +174,13 @@ struct BudgetEditorView: View {
             .textInputAutocapitalization(.words)
             #endif
 
-            HStack {
-                TextField(
-                    "Kein Limit",
-                    value: $limit,
-                    format: .number
-                        .precision(
-                            .fractionLength(0 ... 2)
-                        )
-                )
-
-                Text(currencySymbol)
+            VStack(spacing: 0) {
+                Text("Limit je Monat")
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .padding(.top, 8)
+                AmountEditorField(amount: $limit, label: "Limit je Monat")
             }
-
-            #if os(iOS)
-            .keyboardType(.decimalPad)
-            #endif
-            .amountLimit($limit)
         } header: {
             Text("Budget")
         } footer: {
@@ -341,10 +314,6 @@ struct BudgetEditorView: View {
 
     private var selectedColor: Color {
         Color(hexString: selectedColorHex)
-    }
-
-    private var currencySymbol: String {
-        AppCurrency(rawValue: currencyCode)?.symbol ?? currencyCode
     }
 
     private var normalizedLimit: Decimal {

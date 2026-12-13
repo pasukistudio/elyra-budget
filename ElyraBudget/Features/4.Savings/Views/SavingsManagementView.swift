@@ -71,11 +71,7 @@ struct SavingsManagementView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") { dismiss() }
-                }
-            }
+            .sheetToolbar(cancelTitle: "Fertig")
             .alert(
                 goalToDelete?.type == .reserve ? "Rücklage löschen?" : "Sparziel löschen?",
                 isPresented: deleteConfirmationIsPresented,

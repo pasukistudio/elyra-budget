@@ -29,6 +29,7 @@ struct SavingsGoalEditorView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.appCurrencyCode) private var currencyCode
     @Environment(ProAccessManager.self) private var proAccess
 
@@ -119,15 +120,7 @@ struct SavingsGoalEditorView: View {
                 IconPickerView(selectedIcon: $selectedIcon)
             }
             #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Speichern") { save() }
-                        .disabled(!canSave)
-                }
-            }
+            .sheetToolbar(canConfirm: canSave, onConfirm: save)
             .saveErrorAlert(message: $saveErrorMessage)
             .alert(
                 "Sparziel automatisch ausfüllen?",
@@ -144,7 +137,7 @@ struct SavingsGoalEditorView: View {
 
     private var previewSection: some View {
         Section("Vorschau") {
-            HStack(spacing: 14) {
+            AdaptiveStack(spacing: 14) {
                 IconBadgeView(
                     iconName: selectedIcon,
                     color: selectedColor,
@@ -154,15 +147,15 @@ struct SavingsGoalEditorView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? String(localized: "Sparzielname") : name)
                         .font(.headline)
-                        .lineLimit(1)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                     Text(type == .goal ? (automaticBooking ? "Automatisches Sparen" : "Manuelle Einzahlung") : (automaticBooking ? "Automatische Rücklage" : "Manuelle Rücklage"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
 
-                Spacer()
+                if !typeSize.isAccessibilitySize { Spacer() }
 
-                VStack(alignment: .trailing, spacing: 3) {
+                VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 3) {
                     Text(goal?.savedAmount(asOf: .now) ?? .zero, format: .currency(code: currencyCode))
                         .font(.headline)
                     if type == .goal, let targetAmount, targetAmount > 0 {
@@ -185,7 +178,14 @@ struct SavingsGoalEditorView: View {
                 #endif
 
             if type == .goal {
-                SavingsAmountRow(title: "Zielbetrag", amount: $targetAmount, currencySymbol: currencySymbol)
+                VStack(spacing: 0) {
+                    Text("Zielbetrag")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 8)
+                    AmountEditorField(amount: $targetAmount, label: "Zielbetrag")
+                }
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                 Toggle("Zieldatum festlegen", isOn: $hasTargetDate)
                 if hasTargetDate {
                     DatePicker("Zieldatum", selection: $targetDate, displayedComponents: .date)

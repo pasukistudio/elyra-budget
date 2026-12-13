@@ -57,7 +57,7 @@ struct AccountSettingsSection: View {
                             .foregroundStyle(state == .signedOutAgain ? .orange : .secondary)
                     }
                 } icon: {
-                    Image(systemName: "person.crop.circle")
+                    IconTile(symbol: "person.crop.circle.fill", color: .blue, size: 30)
                 }
             }
         } footer: {

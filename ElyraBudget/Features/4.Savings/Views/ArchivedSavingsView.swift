@@ -27,11 +27,7 @@ struct ArchivedSavingsView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") { dismiss() }
-                }
-            }
+            .sheetToolbar(cancelTitle: "Fertig")
             .alert(
                 "Archivierten Eintrag löschen?",
                 isPresented: deleteConfirmationIsPresented,

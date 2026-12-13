@@ -336,7 +336,7 @@ final class ElyraBudgetAreaUITests: XCTestCase {
 
         tap(app.tabBars.buttons["Buchungen"], app, "Buchungen")
         tap(app.buttons["Buchungsaktionen"], app, "Buchungsaktionen")
-        for action in ["CSV importieren", "CSV exportieren", "PDF exportieren", "Wiederkehrende Buchungen"] {
+        for action in ["CSV importieren", "CSV exportieren", "PDF exportieren"] {
             XCTAssertTrue(app.buttons[action].waitForExistence(timeout: 3), action)
         }
         app.tap()
@@ -364,6 +364,10 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         tap(app.settingsButton, app, "Einstellungen")
         XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 5))
         shot(app, "einstellungen")
+        XCTAssertTrue(app.buttons["Bereiche verwalten"].exists)
+        let recurring = app.buttons["Wiederkehrende Buchungen"]
+        for _ in 0..<4 where !recurring.exists || !recurring.isHittable { app.swipeUp() }
+        XCTAssertTrue(recurring.exists, "Wiederkehrende Buchungen fehlen in den Einstellungen")
         tap(app.navigationBars["Einstellungen"].buttons["Abbrechen"], app, "Schließen")
         XCTAssertTrue(app.navigationBars["Planen"].waitForExistence(timeout: 5))
     }

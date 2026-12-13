@@ -94,15 +94,7 @@ struct SavingsContributionEditorView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Speichern") { save() }
-                        .disabled((amount ?? 0) <= 0)
-                }
-            }
+            .sheetToolbar(canConfirm: (amount ?? 0) > 0, onConfirm: save)
             .saveErrorAlert(message: $saveErrorMessage)
         }
     }
@@ -118,7 +110,7 @@ struct SavingsContributionEditorView: View {
             Divider()
                 .padding(.horizontal, 17)
 
-            FixedCostEditorAmountSection(amount: $amount)
+            AmountEditorField(amount: $amount)
 
             Divider()
                 .padding(.horizontal, 17)
