@@ -1,5 +1,6 @@
--- Zeiträume ohne Budget (#424). VORBEREITET, NICHT ausgeführt: braucht das
--- ausdrückliche Ja des Inhabers, vor der App-Version, die das Feld sendet.
+-- Zeiträume ohne Budget (#424). Am 15.12.2026 auf dem Produktionsserver
+-- eingespielt (Migration budget_paused_periods_hidden) und mit
+-- check-budget-paused-periods.sql geprüft.
 --
 -- Ein beendetes Budget kann zurückkommen. Die Monate dazwischen dürfen sich
 -- nicht ändern, deshalb merkt sich das Budget die Lücke als
