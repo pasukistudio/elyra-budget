@@ -11,7 +11,11 @@ extension ElyraBudgetTests {
         #expect(full.contains("Beleg"))
         #expect(full.contains("Sparziel"))
 
-        #expect(DeletionMessage.budget(name: "Essen").contains("Buchungen bleiben"))
+        #expect(DeletionMessage.budget(name: "Essen").contains("nie benutzt"))
+        let now = DeletionMessage.endBudget(name: "Essen", hasBookingThisMonth: false)
+        #expect(now.contains("ab sofort") && now.contains("Frühere Monate bleiben unverändert"))
+        let later = DeletionMessage.endBudget(name: "Essen", hasBookingThisMonth: true)
+        #expect(later.contains("bis zum Ende dieses Monats") && later.contains("Frühere Monate bleiben unverändert"))
         #expect(DeletionMessage.fixedCost(title: "Miete").contains("gebuchte Termine bleiben"))
     }
 

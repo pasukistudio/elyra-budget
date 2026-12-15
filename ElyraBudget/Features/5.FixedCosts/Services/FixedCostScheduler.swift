@@ -66,7 +66,7 @@ enum FixedCostScheduler {
         )
 
         for fixedCost in fixedCosts where fixedCost.automaticBooking {
-            guard BudgetGroupRelationshipValidator.isValid(budget: fixedCost.budget, in: fixedCost.group) else {
+            guard BudgetGroupRelationshipValidator.isValid(budget: fixedCost.budget?.ifActive, in: fixedCost.group) else {
                 continue
             }
 

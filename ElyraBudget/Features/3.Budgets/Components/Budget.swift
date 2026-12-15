@@ -51,6 +51,13 @@ final class Budget {
     /// When it was archived. `nil` for active budgets, and for budgets that
     /// were archived before this was recorded.
     var archivedAt: Date?
+    /// Gaps between ending and restarting the budget, see `BudgetPauses`.
+    /// Empty for a budget that never came back.
+    var pausedPeriods: String = ""
+    /// Deleted by the person: gone from the archive and from offers to restore,
+    /// but kept while bookings or plans still point to it, so earlier months
+    /// show it as they did.
+    var isHidden: Bool = false
 
     // MARK: - Zeitstempel
 
@@ -107,15 +114,61 @@ final class Budget {
     }
 
     /// Whether the limit belongs to a month when the area has no monthly
-    /// budget of its own and the budgets add up instead. An archived
-    /// budget still counts up to the month it was archived in and in months
-    /// with its bookings, so archiving does not change the status of the
-    /// past while its spending still counts there. Without an archive date
-    /// the last change stands in for it.
+    /// budget of its own and the budgets add up instead. Ending a budget must
+    /// not change the past: it counts up to the month it ended in, in months
+    /// with its bookings, and again from the month it was restarted in. A
+    /// budget ended without a booking in the current month counts only up to
+    /// the month before (`archivedAt` is then the end of that month). Without
+    /// an archive date the last change stands in for it.
     func countsTowardsLimit(in month: Date, calendar: Calendar = .current) -> Bool {
-        guard isArchived else { return true }
         guard let monthInterval = calendar.dateInterval(of: .month, for: month) else { return false }
-        if monthInterval.start <= (archivedAt ?? updatedAt) { return true }
-        return (transactions ?? []).contains { monthInterval.contains($0.date) }
+        if (transactions ?? []).contains(where: { monthInterval.contains($0.date) }) { return true }
+        if BudgetPauses.contains(monthStart: monthInterval.start, in: pausedPeriods, calendar: calendar) { return false }
+        guard isArchived else { return true }
+        return monthInterval.start <= (archivedAt ?? updatedAt)
+    }
+
+    /// Fixes the end date of a budget ended before it was recorded, so a later
+    /// change (which moves `updatedAt`) cannot move the end with it.
+    func pinArchiveDate() {
+        if isArchived, archivedAt == nil { archivedAt = updatedAt }
+    }
+
+    /// Automatic bookings must not bring an ended budget back: they book
+    /// without a budget instead.
+    var ifActive: Budget? { isArchived ? nil : self }
+
+    /// Whether the budget was ever used: bookings, fixed costs or savings
+    /// goals point to it. Only an unused budget may be deleted for good.
+    var isUsed: Bool {
+        !(transactions ?? []).isEmpty || !(fixedCosts ?? []).isEmpty || !(savingsGoals ?? []).isEmpty
+    }
+}
+
+/// The months a budget did not count between ending and restarting it, kept
+/// as `from:until;from:until` with month numbers (year * 12 + month - 1), so
+/// devices in other time zones agree. A month is in a gap from `from` up to
+/// but not including `until`. A budget can come back several times.
+enum BudgetPauses {
+    static func monthNumber(of date: Date, calendar: Calendar = .current) -> Int {
+        let parts = calendar.dateComponents([.year, .month], from: date)
+        return (parts.year ?? 0) * 12 + (parts.month ?? 1) - 1
+    }
+
+    static func contains(monthStart: Date, in stored: String, calendar: Calendar = .current) -> Bool {
+        let number = monthNumber(of: monthStart, calendar: calendar)
+        return periods(in: stored).contains { number >= $0.from && number < $0.until }
+    }
+
+    static func adding(from: Int, until: Int, to stored: String) -> String {
+        guard from < until else { return stored }
+        return (periods(in: stored) + [(from, until)]).map { "\($0.from):\($0.until)" }.joined(separator: ";")
+    }
+
+    static func periods(in stored: String) -> [(from: Int, until: Int)] {
+        stored.split(separator: ";").compactMap { part in
+            let bounds = part.split(separator: ":").compactMap { Int($0) }
+            return bounds.count == 2 ? (bounds[0], bounds[1]) : nil
+        }
     }
 }

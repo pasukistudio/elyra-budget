@@ -14,7 +14,7 @@ enum SavingsGoalScheduler {
         )
 
         for goal in goals where !goal.isArchived && goal.automaticBooking && goal.contributionAmount > 0 {
-            guard BudgetGroupRelationshipValidator.isValid(budget: goal.budget, in: goal.group) else {
+            guard BudgetGroupRelationshipValidator.isValid(budget: goal.budget?.ifActive, in: goal.group) else {
                 continue
             }
 

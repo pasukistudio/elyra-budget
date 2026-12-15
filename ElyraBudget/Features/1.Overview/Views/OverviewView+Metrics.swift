@@ -4,8 +4,11 @@ import SwiftUI
 // Berechnete Werte der Übersicht (Monatsbudget, Ausgaben, Schwellen).
 extension OverviewView {
     var visibleBudgets: [Budget] {
-        budgets.filter { budget in
-            AreaScope.contains(budget.group, selected: selectedGroup, currencyCode: currencyCode)
+        // What counts in the chosen month, also ended and deleted budgets
+        // in the months they were used.
+        allBudgets.filter { budget in
+            budget.countsTowardsLimit(in: selectedDate)
+                && AreaScope.contains(budget.group, selected: selectedGroup, currencyCode: currencyCode)
         }
     }
 

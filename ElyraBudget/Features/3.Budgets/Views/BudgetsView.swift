@@ -24,18 +24,9 @@ struct BudgetsView: View {
     @State private var showingOrder = false
     @State private var editingBudget: Budget?
     @State private var budgetToDelete: Budget?
+    @State private var budgetToEnd: Budget?
     @State private var saveErrorMessage: String?
 
-    @Query(
-        filter: #Predicate<Budget> {
-            !$0.isArchived
-        },
-        sort: [
-            SortDescriptor(\Budget.sortOrder),
-            SortDescriptor(\Budget.createdAt)
-        ]
-    )
-    private var budgets: [Budget]
 
     init(
         showingBudgetEditor: Binding<Bool> = .constant(false),
@@ -49,9 +40,14 @@ struct BudgetsView: View {
         self.selectedDay = selectedDay
     }
 
+    /// What counts in the chosen month: ended and deleted budgets stay in the
+    /// months where they were used, and are gone from the current one on.
     private var visibleBudgets: [Budget] {
-        guard let selectedGroup else { return budgets }
-        return budgets.filter { $0.group === selectedGroup }
+        let inMonth = allBudgets
+            .filter { $0.countsTowardsLimit(in: selectedDate) }
+            .sorted { ($0.sortOrder, $0.createdAt) < ($1.sortOrder, $1.createdAt) }
+        guard let selectedGroup else { return inMonth }
+        return inMonth.filter { $0.group === selectedGroup }
     }
 
     var body: some View {
@@ -66,6 +62,7 @@ struct BudgetsView: View {
             }
         }
         .animation(.snappy(duration: 0.3), value: visibleBudgets.isEmpty)
+        .task { try? repository.purgeHidden() }
         .sheet(item: $editingBudget) { budget in
             BudgetEditorView(
                 budget: budget,
@@ -80,6 +77,24 @@ struct BudgetsView: View {
         }
         .sheet(isPresented: $showingOrder) {
             BudgetManagementView()
+        }
+        .alert(
+            "Budget beenden?",
+            isPresented: Binding(get: { budgetToEnd != nil }, set: { if !$0 { budgetToEnd = nil } }),
+            presenting: budgetToEnd
+        ) { budget in
+            Button("Beenden") {
+                archiveBudget(budget)
+                budgetToEnd = nil
+            }
+            Button("Abbrechen", role: .cancel) {
+                budgetToEnd = nil
+            }
+        } message: { budget in
+            Text(verbatim: DeletionMessage.endBudget(
+                name: budget.name,
+                hasBookingThisMonth: !budget.transactions(in: .now).isEmpty
+            ))
         }
         .alert(
             "Budget löschen?",
@@ -100,7 +115,9 @@ struct BudgetsView: View {
                 budgetToDelete = nil
             }
         } message: { budget in
-            Text(verbatim: DeletionMessage.budget(name: budget.name))
+            Text(verbatim: budget.isUsed
+                ? DeletionMessage.deleteUsedBudget(name: budget.name, hasBookingThisMonth: !budget.transactions(in: .now).isEmpty)
+                : DeletionMessage.budget(name: budget.name))
         }
         .saveErrorAlert(message: $saveErrorMessage)
     }
@@ -176,8 +193,8 @@ struct BudgetsView: View {
         .accessibilityAction(named: "Budget bearbeiten") {
             editingBudget = budget
         }
-        .accessibilityAction(named: "Budget archivieren") {
-            archiveBudget(budget)
+        .accessibilityAction(named: "Budget beenden") {
+            if !budget.isArchived { budgetToEnd = budget }
         }
         .accessibilityAction(named: "Budget löschen") {
             budgetToDelete = budget
@@ -335,16 +352,18 @@ struct BudgetsView: View {
             )
         }
 
-        Button {
-            archiveBudget(budget)
-        } label: {
-            Label(
-                "Archivieren",
-                systemImage: "archivebox"
-            )
-        }
-
         Divider()
+
+        if !budget.isArchived {
+            Button {
+                budgetToEnd = budget
+            } label: {
+                Label(
+                    "Beenden",
+                    systemImage: "archivebox"
+                )
+            }
+        }
 
         Button(
             role: .destructive
@@ -383,7 +402,7 @@ struct BudgetsView: View {
         _ budget: Budget
     ) {
         do {
-            try repository.delete(budget, remaining: [])
+            try repository.remove(budget, remaining: [])
             budgetToDelete = nil
         } catch {
             AppLogger.persistence.error(

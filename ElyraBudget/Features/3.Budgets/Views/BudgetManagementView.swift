@@ -23,6 +23,7 @@ struct BudgetManagementView: View {
 
     @State private var editingBudget: Budget?
     @State private var budgetToDelete: Budget?
+    @State private var budgetToEnd: Budget?
     @State private var saveErrorMessage: String?
 
     @State private var draggedBudgetID: PersistentIdentifier?
@@ -54,6 +55,24 @@ struct BudgetManagementView: View {
                 )
             }
             .alert(
+                "Budget beenden?",
+                isPresented: Binding(get: { budgetToEnd != nil }, set: { if !$0 { budgetToEnd = nil } }),
+                presenting: budgetToEnd
+            ) { budget in
+                Button("Beenden") {
+                    archiveBudget(budget)
+                    budgetToEnd = nil
+                }
+                Button("Abbrechen", role: .cancel) {
+                    budgetToEnd = nil
+                }
+            } message: { budget in
+                Text(verbatim: DeletionMessage.endBudget(
+                    name: budget.name,
+                    hasBookingThisMonth: !budget.transactions(in: .now).isEmpty
+                ))
+            }
+            .alert(
                 "Budget löschen?",
                 isPresented: deleteConfirmationIsPresented,
                 presenting: budgetToDelete
@@ -72,7 +91,9 @@ struct BudgetManagementView: View {
                     budgetToDelete = nil
                 }
             } message: { budget in
-                Text(verbatim: DeletionMessage.budget(name: budget.name))
+                Text(verbatim: budget.isUsed
+                    ? DeletionMessage.deleteUsedBudget(name: budget.name, hasBookingThisMonth: !budget.transactions(in: .now).isEmpty)
+                    : DeletionMessage.budget(name: budget.name))
             }
             .saveErrorAlert(message: $saveErrorMessage)
         }
@@ -449,16 +470,16 @@ struct BudgetManagementView: View {
                 )
             }
 
+            Divider()
+
             Button {
-                archiveBudget(budget)
+                budgetToEnd = budget
             } label: {
                 Label(
-                    "Archivieren",
+                    "Beenden",
                     systemImage: "archivebox"
                 )
             }
-
-            Divider()
 
             Button(
                 role: .destructive
@@ -510,7 +531,7 @@ struct BudgetManagementView: View {
             $0.persistentModelID != budget.persistentModelID
         }
         perform(String(localized: "Budget konnte nicht gelöscht werden")) {
-            try repository.delete(budget, remaining: remainingBudgets)
+            try repository.remove(budget, remaining: remainingBudgets)
         }
         budgetToDelete = nil
     }
