@@ -109,6 +109,14 @@ struct SupabaseSyncBackend: SyncBackend {
         } catch let error as PostgrestError where Self.refuses(error) {
             throw SyncError.accessRefused(error.message)
         } catch let error as PostgrestError
+            where table == .budgets && Self.lacksColumn(SyncMapping.pausedPeriodsColumn, error) {
+            // The server does not keep restart gaps yet; the rest still goes.
+            try await upsert(rows.map { row in
+                var row = row
+                row[SyncMapping.pausedPeriodsColumn] = nil
+                return row
+            }, into: table)
+        } catch let error as PostgrestError
             where table == .budgets && Self.lacksColumn(SyncMapping.archiveDateColumn, error) {
             // The server does not keep archive dates yet; the rest still goes.
             try await upsert(rows.map { row in

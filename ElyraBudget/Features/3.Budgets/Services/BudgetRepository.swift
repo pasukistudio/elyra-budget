@@ -11,6 +11,11 @@ struct BudgetDraft {
     var group: BudgetGroup?
 }
 
+enum BudgetError: Error {
+    /// Bookings, fixed costs or savings goals still point to the budget.
+    case inUse
+}
+
 /// All writes to budgets. Views depend on this instead of `ModelContext` so
 /// the storage behind it can be replaced later.
 @MainActor
@@ -19,9 +24,16 @@ protocol BudgetRepository {
     func save(_ draft: BudgetDraft, to existing: Budget?) throws
     /// Stores the position of each budget in `budgets` as its sort order.
     func reorder(_ budgets: [Budget]) throws
-    /// `remaining` are renumbered in the same save.
+    /// Ends the budget without touching earlier months. With no booking in the
+    /// current month it is gone from this month on, otherwise from the next
+    /// one. `remaining` are renumbered in the same save.
     func archive(_ budget: Budget, remaining: [Budget]) throws
+    /// Brings an ended budget back from the current month on; the months in
+    /// between stay as they were.
     func restore(_ budget: Budget, sortOrder: Int) throws
+    /// An ended budget of the area with this name, ignoring case and spaces.
+    func archivedBudget(named name: String, in group: BudgetGroup?) throws -> Budget?
+    /// Only for a budget that was never used, else throws `BudgetError.inUse`.
     func delete(_ budget: Budget, remaining: [Budget]) throws
 }
 
@@ -56,22 +68,59 @@ struct SwiftDataBudgetRepository: BudgetRepository {
     }
 
     func archive(_ budget: Budget, remaining: [Budget] = []) throws {
+        try archive(budget, remaining: remaining, now: .now, calendar: .current)
+    }
+
+    func archive(_ budget: Budget, remaining: [Budget], now: Date, calendar: Calendar) throws {
         budget.isArchived = true
-        budget.archivedAt = .now
-        budget.updatedAt = .now
+        if budget.transactions(in: now, calendar: calendar).isEmpty,
+           let monthStart = calendar.dateInterval(of: .month, for: now)?.start,
+           let before = calendar.date(byAdding: .month, value: -1, to: monthStart),
+           let middle = calendar.date(byAdding: .day, value: 14, to: before) {
+            // Not even this month: it counts up to the month before. The
+            // middle of that month stays on the right side in any time zone.
+            budget.archivedAt = middle
+        } else {
+            budget.archivedAt = now
+        }
+        budget.updatedAt = now
         renumber(remaining)
         try saveOrRollback()
     }
 
     func restore(_ budget: Budget, sortOrder: Int) throws {
+        try restore(budget, sortOrder: sortOrder, now: .now, calendar: .current)
+    }
+
+    func restore(_ budget: Budget, sortOrder: Int, now: Date, calendar: Calendar) throws {
+        if budget.isArchived {
+            budget.pausedPeriods = BudgetPauses.adding(
+                from: BudgetPauses.monthNumber(of: budget.archivedAt ?? budget.updatedAt, calendar: calendar) + 1,
+                until: BudgetPauses.monthNumber(of: now, calendar: calendar),
+                to: budget.pausedPeriods
+            )
+        }
         budget.isArchived = false
         budget.archivedAt = nil
         budget.sortOrder = sortOrder
-        budget.updatedAt = .now
+        budget.updatedAt = now
         try saveOrRollback()
     }
 
+    func archivedBudget(named name: String, in group: BudgetGroup?) throws -> Budget? {
+        let wanted = Self.normalized(name)
+        guard !wanted.isEmpty else { return nil }
+        return try modelContext.fetch(FetchDescriptor<Budget>())
+            .filter { $0.isArchived && $0.group?.id == group?.id && Self.normalized($0.name) == wanted }
+            .max { ($0.archivedAt ?? $0.updatedAt) < ($1.archivedAt ?? $1.updatedAt) }
+    }
+
+    private static func normalized(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
     func delete(_ budget: Budget, remaining: [Budget] = []) throws {
+        guard !budget.isUsed else { throw BudgetError.inUse }
         modelContext.delete(budget)
         renumber(remaining)
         try saveOrRollback()

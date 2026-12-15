@@ -93,6 +93,8 @@ struct BudgetBackup: Codable {
     let updatedAt: Date
     /// Missing in older backups.
     let archivedAt: Date?
+    /// Missing in older backups.
+    let pausedPeriods: String?
 }
 
 struct FixedCostBackup: Codable {
@@ -313,6 +315,7 @@ enum ElyraBudgetBackupService {
             budget.sortOrder = item.sortOrder
             budget.isArchived = item.isArchived
             budget.archivedAt = item.archivedAt
+            budget.pausedPeriods = item.pausedPeriods ?? ""
             budget.createdAt = item.createdAt
             budget.updatedAt = item.updatedAt
             modelContext.insert(budget)
@@ -622,6 +625,7 @@ private extension BudgetBackup {
         sortOrder = budget.sortOrder
         isArchived = budget.isArchived
         archivedAt = budget.archivedAt
+        pausedPeriods = budget.pausedPeriods
         createdAt = budget.createdAt
         updatedAt = budget.updatedAt
     }

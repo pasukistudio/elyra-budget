@@ -4583,22 +4583,6 @@
         }
       }
     },
-    "Budget archivieren" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budget archivieren"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Archive Budget"
-          }
-        }
-      }
-    },
     "Budget ausgeschöpft" : {
       "localizations" : {
         "de" : {
@@ -5299,22 +5283,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The budget couldn’t be saved."
-          }
-        }
-      }
-    },
-    "Das Budget „%@“ wird dauerhaft gelöscht. Die Buchungen bleiben erhalten, ohne Budget." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Budget „%@“ wird dauerhaft gelöscht. Die Buchungen bleiben erhalten, ohne Budget."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The budget “%@” will be permanently deleted. Its transactions will be kept, without a budget."
           }
         }
       }
@@ -16979,6 +16947,166 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatically collected rounding differences"
+          }
+        }
+      }
+    },
+    "Beenden" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End"
+          }
+        }
+      }
+    },
+    "Budget beenden" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget beenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End budget"
+          }
+        }
+      }
+    },
+    "Budget beenden?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget beenden?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End budget?"
+          }
+        }
+      }
+    },
+    "Budget wiederherstellen?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget wiederherstellen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore budget?"
+          }
+        }
+      }
+    },
+    "Das Budget konnte nicht wiederhergestellt werden." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Budget konnte nicht wiederhergestellt werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The budget could not be restored."
+          }
+        }
+      }
+    },
+    "Das Budget „%@“ wurde nie benutzt: Es hat keine Buchungen, Fixkosten oder Sparziele. Es wird dauerhaft gelöscht, das lässt sich nicht rückgängig machen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Budget „%@“ wurde nie benutzt: Es hat keine Buchungen, Fixkosten oder Sparziele. Es wird dauerhaft gelöscht, das lässt sich nicht rückgängig machen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The budget “%@” was never used: it has no transactions, fixed costs or savings goals. It will be permanently deleted. This cannot be undone."
+          }
+        }
+      }
+    },
+    "Du hattest „%@“ in diesem Bereich schon einmal. Wiederherstellen bringt es mit seinen bisherigen Einstellungen ab diesem Monat zurück; die Monate dazwischen bleiben unverändert. „Neu anlegen“ erstellt ein neues, leeres Budget." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hattest „%@“ in diesem Bereich schon einmal. Wiederherstellen bringt es mit seinen bisherigen Einstellungen ab diesem Monat zurück; die Monate dazwischen bleiben unverändert. „Neu anlegen“ erstellt ein neues, leeres Budget."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You had “%@” in this area before. Restoring brings it back from this month on with its previous settings; the months in between stay unchanged. “Create new” makes a new, empty budget."
+          }
+        }
+      }
+    },
+    "Neu anlegen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu anlegen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create new"
+          }
+        }
+      }
+    },
+    "„%@“ ist ab sofort weg, auch in diesem Monat. Frühere Monate bleiben unverändert, auch ihre Buchungen, Limits und Auswertungen. Du findest das Budget unter „Archivierte Budgets“ und kannst es später wiederherstellen. In geteilten Bereichen gilt das für alle Mitglieder." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist ab sofort weg, auch in diesem Monat. Frühere Monate bleiben unverändert, auch ihre Buchungen, Limits und Auswertungen. Du findest das Budget unter „Archivierte Budgets“ und kannst es später wiederherstellen. In geteilten Bereichen gilt das für alle Mitglieder."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is gone right away, also from this month. Earlier months stay unchanged, including their transactions, limits and reports. You can find the budget under “Archived Budgets” and restore it later. In shared areas this applies to all members."
+          }
+        }
+      }
+    },
+    "„%@“ zählt noch bis zum Ende dieses Monats und fehlt ab dem nächsten Monat. Frühere Monate bleiben unverändert, auch ihre Buchungen, Limits und Auswertungen. Du findest das Budget unter „Archivierte Budgets“ und kannst es später wiederherstellen. In geteilten Bereichen gilt das für alle Mitglieder." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ zählt noch bis zum Ende dieses Monats und fehlt ab dem nächsten Monat. Frühere Monate bleiben unverändert, auch ihre Buchungen, Limits und Auswertungen. Du findest das Budget unter „Archivierte Budgets“ und kannst es später wiederherstellen. In geteilten Bereichen gilt das für alle Mitglieder."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” still counts until the end of this month and is gone from next month on. Earlier months stay unchanged, including their transactions, limits and reports. You can find the budget under “Archived Budgets” and restore it later. In shared areas this applies to all members."
           }
         }
       }

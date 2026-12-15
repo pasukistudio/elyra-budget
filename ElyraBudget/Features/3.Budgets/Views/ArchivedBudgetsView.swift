@@ -94,11 +94,13 @@ struct ArchivedBudgetsView: View {
                         edge: .trailing,
                         allowsFullSwipe: false
                     ) {
-                        deleteButton(budget)
+                        // Only a budget nothing points to may be deleted; the
+                        // others keep the past of their months.
+                        if !budget.isUsed { deleteButton(budget) }
                     }
                     .contextMenu {
                         restoreButton(budget)
-                        deleteButton(budget)
+                        if !budget.isUsed { deleteButton(budget) }
                     }
             }
         }

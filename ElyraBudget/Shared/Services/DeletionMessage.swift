@@ -18,8 +18,18 @@ enum DeletionMessage {
         return text
     }
 
+    /// Only offered for a budget nothing points to.
     static func budget(name: String) -> String {
-        String(localized: "Das Budget „\(name)“ wird dauerhaft gelöscht. Die Buchungen bleiben erhalten, ohne Budget.")
+        String(localized: "Das Budget „\(name)“ wurde nie benutzt: Es hat keine Buchungen, Fixkosten oder Sparziele. Es wird dauerhaft gelöscht, das lässt sich nicht rückgängig machen.")
+    }
+
+    /// Ending keeps the past as it was, so the text says what happens to the
+    /// current and to earlier months.
+    static func endBudget(name: String, hasBookingThisMonth: Bool) -> String {
+        if hasBookingThisMonth {
+            return String(localized: "„\(name)“ zählt noch bis zum Ende dieses Monats und fehlt ab dem nächsten Monat. Frühere Monate bleiben unverändert, auch ihre Buchungen, Limits und Auswertungen. Du findest das Budget unter „Archivierte Budgets“ und kannst es später wiederherstellen. In geteilten Bereichen gilt das für alle Mitglieder.")
+        }
+        return String(localized: "„\(name)“ ist ab sofort weg, auch in diesem Monat. Frühere Monate bleiben unverändert, auch ihre Buchungen, Limits und Auswertungen. Du findest das Budget unter „Archivierte Budgets“ und kannst es später wiederherstellen. In geteilten Bereichen gilt das für alle Mitglieder.")
     }
 
     static func fixedCost(title: String) -> String {

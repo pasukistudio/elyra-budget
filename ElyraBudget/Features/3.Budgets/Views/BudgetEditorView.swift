@@ -21,6 +21,8 @@ struct BudgetEditorView: View {
     @State private var includesFixedCosts: Bool
     @State private var showingIconPicker = false
     @State private var saveErrorMessage: String?
+    /// An ended budget with the same name, offered instead of a copy.
+    @State private var restorableBudget: Budget?
 
     // MARK: - Initialisierung
 
@@ -108,6 +110,20 @@ struct BudgetEditorView: View {
 
                 .sheetToolbar(canConfirm: canSave, showsCancel: captureClose == nil, onConfirm: saveBudget)
                 .saveErrorAlert(message: $saveErrorMessage)
+                .alert(
+                    "Budget wiederherstellen?",
+                    isPresented: Binding(
+                        get: { restorableBudget != nil },
+                        set: { if !$0 { restorableBudget = nil } }
+                    ),
+                    presenting: restorableBudget
+                ) { archived in
+                    Button("Wiederherstellen") { restore(archived) }
+                    Button("Neu anlegen") { createNew() }
+                    Button("Abbrechen", role: .cancel) { restorableBudget = nil }
+                } message: { archived in
+                    Text("Du hattest „\(archived.name)“ in diesem Bereich schon einmal. Wiederherstellen bringt es mit seinen bisherigen Einstellungen ab diesem Monat zurück; die Monate dazwischen bleiben unverändert. „Neu anlegen“ erstellt ein neues, leeres Budget.")
+                }
         }
     }
 
@@ -340,10 +356,37 @@ struct BudgetEditorView: View {
         if let captureClose { captureClose.action() } else { dismiss() }
     }
 
+    private var repository: SwiftDataBudgetRepository {
+        SwiftDataBudgetRepository(modelContext: modelContext)
+    }
+
     private func saveBudget() {
         guard canSave else {
             return
         }
+        if budget == nil, let match = try? repository.archivedBudget(named: cleanedName, in: group) {
+            restorableBudget = match
+            return
+        }
+        createNew()
+    }
+
+    private func restore(_ archived: Budget) {
+        restorableBudget = nil
+        let order = ((try? modelContext.fetch(FetchDescriptor<Budget>())) ?? [])
+            .filter { !$0.isArchived && $0.group?.id == group?.id }
+            .map(\.sortOrder).max().map { $0 + 1 } ?? 0
+        do {
+            try repository.restore(archived, sortOrder: order)
+            close()
+        } catch {
+            AppLogger.persistence.error("Budget konnte nicht wiederhergestellt werden: \(error)")
+            saveErrorMessage = String(localized: "Das Budget konnte nicht wiederhergestellt werden.")
+        }
+    }
+
+    private func createNew() {
+        restorableBudget = nil
 
         let draft = BudgetDraft(
             name: cleanedName,

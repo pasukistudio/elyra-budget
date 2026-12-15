@@ -23,6 +23,7 @@ struct BudgetManagementView: View {
 
     @State private var editingBudget: Budget?
     @State private var budgetToDelete: Budget?
+    @State private var budgetToEnd: Budget?
     @State private var saveErrorMessage: String?
 
     @State private var draggedBudgetID: PersistentIdentifier?
@@ -52,6 +53,24 @@ struct BudgetManagementView: View {
                 BudgetEditorView(
                     budget: budget
                 )
+            }
+            .alert(
+                "Budget beenden?",
+                isPresented: Binding(get: { budgetToEnd != nil }, set: { if !$0 { budgetToEnd = nil } }),
+                presenting: budgetToEnd
+            ) { budget in
+                Button("Beenden") {
+                    archiveBudget(budget)
+                    budgetToEnd = nil
+                }
+                Button("Abbrechen", role: .cancel) {
+                    budgetToEnd = nil
+                }
+            } message: { budget in
+                Text(verbatim: DeletionMessage.endBudget(
+                    name: budget.name,
+                    hasBookingThisMonth: !budget.transactions(in: .now).isEmpty
+                ))
             }
             .alert(
                 "Budget löschen?",
@@ -449,26 +468,30 @@ struct BudgetManagementView: View {
                 )
             }
 
-            Button {
-                archiveBudget(budget)
-            } label: {
-                Label(
-                    "Archivieren",
-                    systemImage: "archivebox"
-                )
-            }
-
             Divider()
 
-            Button(
-                role: .destructive
-            ) {
-                budgetToDelete = budget
-            } label: {
-                Label(
-                    "Löschen",
-                    systemImage: "trash"
-                )
+            if budget.isUsed {
+                Button(
+                    role: .destructive
+                ) {
+                    budgetToEnd = budget
+                } label: {
+                    Label(
+                        "Beenden",
+                        systemImage: "archivebox"
+                    )
+                }
+            } else {
+                Button(
+                    role: .destructive
+                ) {
+                    budgetToDelete = budget
+                } label: {
+                    Label(
+                        "Löschen",
+                        systemImage: "trash"
+                    )
+                }
             }
         } label: {
             Image(
