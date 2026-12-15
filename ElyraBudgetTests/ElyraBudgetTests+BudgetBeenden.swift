@@ -316,4 +316,101 @@ struct BudgetBeendenTests {
         #expect(BudgetPauses.adding(from: 5, until: 5, to: stored) == stored)
         #expect(BudgetPauses.periods(in: "x;1:2;3").count == 1)
     }
+
+    /// Acceptance: a deleted budget stays in the months where it was used.
+    @Test func aDeletedBudgetStaysVisibleAndUnchangedInEarlierMonths() throws {
+        let keepAlive = try container()
+        let context = keepAlive.mainContext
+        defer { withExtendedLifetime(keepAlive) {} }
+        let (area, food, fun) = household(context, bookingThisMonth: false)
+        try context.save()
+        let before = try figures(context, area: area, months: [-2, -1])
+        let repository = SwiftDataBudgetRepository(modelContext: context)
+
+        try repository.remove(food, remaining: [fun])
+
+        #expect(try figures(context, area: area, months: [-2, -1]) == before)
+        #expect(food.isHidden && food.isArchived)
+        #expect(food.transactions?.count == 2, "its bookings keep it")
+        #expect(food.countsTowardsLimit(in: month(-2)) && food.countsTowardsLimit(in: month(-1)))
+        #expect(!food.countsTowardsLimit(in: month(0)) && !food.countsTowardsLimit(in: month(1)))
+        #expect(food.name == "Lebensmittel" && food.limit == 400)
+        #expect(try repository.archivedBudget(named: "Lebensmittel", in: area) == nil, "no restore offer")
+        // The bookings still show the name in the export.
+        let csv = TransactionExportService.csv(
+            transactions: try context.fetch(FetchDescriptor<Transaction>()),
+            calendar: calendar, currencyCode: "EUR", dialect: .german
+        )
+        #expect(csv.contains("Lebensmittel"))
+        // Nothing left that points to it: it can go for good.
+        try context.fetch(FetchDescriptor<Transaction>()).filter { $0.budget === food }.forEach(context.delete)
+        try context.save()
+        try repository.purgeHidden()
+        #expect(try context.fetch(FetchDescriptor<Budget>()).map(\.name) == ["Freizeit"])
+    }
+
+    @Test func deletingWithABookingThisMonthKeepsItUntilTheMonthEnds() throws {
+        let keepAlive = try container()
+        let context = keepAlive.mainContext
+        defer { withExtendedLifetime(keepAlive) {} }
+        let (area, food, _) = household(context, bookingThisMonth: true)
+        try context.save()
+        let before = try figures(context, area: area, months: [-2, -1, 0])
+
+        try SwiftDataBudgetRepository(modelContext: context).remove(food)
+
+        #expect(try figures(context, area: area, months: [-2, -1, 0]) == before)
+        #expect(food.countsTowardsLimit(in: month(0)))
+        #expect(!food.countsTowardsLimit(in: month(1)))
+    }
+
+    @Test func deletingAnUnusedBudgetRemovesItForGood() throws {
+        let keepAlive = try container()
+        let context = keepAlive.mainContext
+        defer { withExtendedLifetime(keepAlive) {} }
+        let (area, _, _) = household(context, bookingThisMonth: false)
+        let empty = Budget(name: "Leer", group: area)
+        context.insert(empty)
+        try context.save()
+        try SwiftDataBudgetRepository(modelContext: context).remove(empty)
+        #expect(try context.fetch(FetchDescriptor<Budget>()).map(\.name).sorted() == ["Freizeit", "Lebensmittel"])
+    }
+
+    @Test func theHiddenFlagReachesOtherDevices() async throws {
+        let server = FakeSyncServer()
+        let first = try FakeDevice(server: server)
+        try first.fill()
+        let budget = try #require(first.all(Budget.self).first)
+        let id = budget.id
+        try SwiftDataBudgetRepository(modelContext: first.context).remove(budget)
+        #expect(budget.isHidden)
+        try await first.sync()
+        let second = try FakeDevice(server: server)
+        try await second.sync()
+        let copy = try #require(second.all(Budget.self).first { $0.id == id })
+        #expect(copy.isHidden && copy.isArchived)
+    }
+
+    /// A budget ended before the end date was recorded must not come back
+    /// when it is deleted or edited later.
+    @Test func deletingOrEditingAnOldEndedBudgetKeepsItsEnd() throws {
+        let keepAlive = try container()
+        let context = keepAlive.mainContext
+        defer { withExtendedLifetime(keepAlive) {} }
+        let (area, food, _) = household(context, bookingThisMonth: false)
+        food.isArchived = true
+        food.archivedAt = nil
+        food.updatedAt = month(-1, day: 10)
+        try context.save()
+        let repository = SwiftDataBudgetRepository(modelContext: context)
+
+        try repository.save(BudgetDraft(name: "Essen", iconName: food.iconName, iconColorHex: food.iconColorHex,
+                                        limit: 400, includesFixedCosts: true, group: area), to: food)
+        try repository.remove(food)
+
+        #expect(food.countsTowardsLimit(in: month(-1)))
+        #expect(!food.countsTowardsLimit(in: month(0)), "does not come back")
+        try repository.remove(food)
+        #expect(!food.countsTowardsLimit(in: month(0)))
+    }
 }

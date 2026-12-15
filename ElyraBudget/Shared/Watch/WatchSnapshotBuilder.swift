@@ -29,7 +29,7 @@ enum WatchSnapshotBuilder {
             area == nil || budget.group === area
         }
         let activeBudgets = visibleBudgets
-            .filter { !$0.isArchived }
+            .filter { $0.countsTowardsLimit(in: month, calendar: calendar) }
             .sorted { ($0.sortOrder, $0.name) < ($1.sortOrder, $1.name) }
         let inMonth = transactions.filter { transaction in
             transaction.date.isInSameMonth(as: month, calendar: calendar)

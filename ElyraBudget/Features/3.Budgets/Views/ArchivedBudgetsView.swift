@@ -42,7 +42,7 @@ struct ArchivedBudgetsView: View {
 
             .sheetToolbar(cancelTitle: "Fertig")
             .alert(
-                "Budget endgültig löschen?",
+                "Budget löschen?",
                 isPresented: deleteConfirmationIsPresented,
                 presenting: budgetToDelete
             ) { budget in
@@ -60,7 +60,9 @@ struct ArchivedBudgetsView: View {
                     budgetToDelete = nil
                 }
             } message: { budget in
-                Text(verbatim: DeletionMessage.budget(name: budget.name))
+                Text(verbatim: budget.isUsed
+                    ? DeletionMessage.deleteUsedBudget(name: budget.name, hasBookingThisMonth: !budget.transactions(in: .now).isEmpty)
+                    : DeletionMessage.budget(name: budget.name))
             }
             .saveErrorAlert(message: $saveErrorMessage)
         }
@@ -71,7 +73,7 @@ struct ArchivedBudgetsView: View {
     private var archivedBudgets: [Budget] {
         allBudgets
             .filter {
-                $0.isArchived
+                $0.isArchived && !$0.isHidden
             }
             .sorted {
                 $0.updatedAt > $1.updatedAt
@@ -94,13 +96,11 @@ struct ArchivedBudgetsView: View {
                         edge: .trailing,
                         allowsFullSwipe: false
                     ) {
-                        // Only a budget nothing points to may be deleted; the
-                        // others keep the past of their months.
-                        if !budget.isUsed { deleteButton(budget) }
+                        deleteButton(budget)
                     }
                     .contextMenu {
                         restoreButton(budget)
-                        if !budget.isUsed { deleteButton(budget) }
+                        deleteButton(budget)
                     }
             }
         }
@@ -225,7 +225,7 @@ struct ArchivedBudgetsView: View {
         _ budget: Budget
     ) {
         perform(String(localized: "Budget konnte nicht gelöscht werden")) {
-            try repository.delete(budget, remaining: [])
+            try repository.remove(budget, remaining: [])
         }
         budgetToDelete = nil
     }

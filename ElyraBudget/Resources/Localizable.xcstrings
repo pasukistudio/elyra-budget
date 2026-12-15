@@ -4631,22 +4631,6 @@
         }
       }
     },
-    "Budget endgültig löschen?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budget endgültig löschen?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permanently Delete Budget?"
-          }
-        }
-      }
-    },
     "Budget erstellen" : {
       "localizations" : {
         "de" : {
@@ -17107,6 +17091,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@” still counts until the end of this month and is gone from next month on. Earlier months stay unchanged, including their transactions, limits and reports. You can find the budget under “Archived Budgets” and restore it later. In shared areas this applies to all members."
+          }
+        }
+      }
+    },
+    "„%@“ wird gelöscht. Es zählt noch bis zum Ende dieses Monats und fehlt ab dem nächsten Monat. In früheren Monaten bleibt es sichtbar und unverändert, seine Buchungen behalten es. Das Budget lässt sich nicht wiederherstellen. In geteilten Bereichen gilt das für alle Mitglieder." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wird gelöscht. Es zählt noch bis zum Ende dieses Monats und fehlt ab dem nächsten Monat. In früheren Monaten bleibt es sichtbar und unverändert, seine Buchungen behalten es. Das Budget lässt sich nicht wiederherstellen. In geteilten Bereichen gilt das für alle Mitglieder."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” will be deleted. It still counts until the end of this month and is gone from next month on. In earlier months it stays visible and unchanged, and its transactions keep it. The budget cannot be restored. In shared areas this applies to all members."
+          }
+        }
+      }
+    },
+    "„%@“ wird gelöscht und ist ab sofort weg, auch in diesem Monat. In früheren Monaten bleibt es sichtbar und unverändert, seine Buchungen behalten es. Das Budget lässt sich nicht wiederherstellen. In geteilten Bereichen gilt das für alle Mitglieder." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wird gelöscht und ist ab sofort weg, auch in diesem Monat. In früheren Monaten bleibt es sichtbar und unverändert, seine Buchungen behalten es. Das Budget lässt sich nicht wiederherstellen. In geteilten Bereichen gilt das für alle Mitglieder."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” will be deleted and is gone right away, also from this month. In earlier months it stays visible and unchanged, and its transactions keep it. The budget cannot be restored. In shared areas this applies to all members."
           }
         }
       }

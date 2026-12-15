@@ -91,7 +91,9 @@ struct BudgetManagementView: View {
                     budgetToDelete = nil
                 }
             } message: { budget in
-                Text(verbatim: DeletionMessage.budget(name: budget.name))
+                Text(verbatim: budget.isUsed
+                    ? DeletionMessage.deleteUsedBudget(name: budget.name, hasBookingThisMonth: !budget.transactions(in: .now).isEmpty)
+                    : DeletionMessage.budget(name: budget.name))
             }
             .saveErrorAlert(message: $saveErrorMessage)
         }
@@ -470,28 +472,24 @@ struct BudgetManagementView: View {
 
             Divider()
 
-            if budget.isUsed {
-                Button(
-                    role: .destructive
-                ) {
-                    budgetToEnd = budget
-                } label: {
-                    Label(
-                        "Beenden",
-                        systemImage: "archivebox"
-                    )
-                }
-            } else {
-                Button(
-                    role: .destructive
-                ) {
-                    budgetToDelete = budget
-                } label: {
-                    Label(
-                        "Löschen",
-                        systemImage: "trash"
-                    )
-                }
+            Button {
+                budgetToEnd = budget
+            } label: {
+                Label(
+                    "Beenden",
+                    systemImage: "archivebox"
+                )
+            }
+
+            Button(
+                role: .destructive
+            ) {
+                budgetToDelete = budget
+            } label: {
+                Label(
+                    "Löschen",
+                    systemImage: "trash"
+                )
             }
         } label: {
             Image(
@@ -533,7 +531,7 @@ struct BudgetManagementView: View {
             $0.persistentModelID != budget.persistentModelID
         }
         perform(String(localized: "Budget konnte nicht gelöscht werden")) {
-            try repository.delete(budget, remaining: remainingBudgets)
+            try repository.remove(budget, remaining: remainingBudgets)
         }
         budgetToDelete = nil
     }

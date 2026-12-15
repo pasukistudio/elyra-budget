@@ -33,6 +33,11 @@ protocol BudgetRepository {
     func restore(_ budget: Budget, sortOrder: Int) throws
     /// An ended budget of the area with this name, ignoring case and spaces.
     func archivedBudget(named name: String, in group: BudgetGroup?) throws -> Budget?
+    /// Deletes for the person. A budget that was never used goes for good; a
+    /// used one is ended and hidden, so earlier months stay as they were.
+    func remove(_ budget: Budget, remaining: [Budget]) throws
+    /// Removes hidden budgets nothing points to any more.
+    func purgeHidden() throws
     /// Only for a budget that was never used, else throws `BudgetError.inUse`.
     func delete(_ budget: Budget, remaining: [Budget]) throws
 }
@@ -50,6 +55,7 @@ struct SwiftDataBudgetRepository: BudgetRepository {
             includesFixedCosts: draft.includesFixedCosts
         )
         if existing != nil {
+            value.pinArchiveDate()
             value.name = draft.name
             value.iconName = draft.iconName
             value.iconColorHex = draft.iconColorHex
@@ -72,6 +78,7 @@ struct SwiftDataBudgetRepository: BudgetRepository {
     }
 
     func archive(_ budget: Budget, remaining: [Budget], now: Date, calendar: Calendar) throws {
+        guard !budget.isArchived else { return }
         budget.isArchived = true
         if budget.transactions(in: now, calendar: calendar).isEmpty,
            let monthStart = calendar.dateInterval(of: .month, for: now)?.start,
@@ -101,9 +108,33 @@ struct SwiftDataBudgetRepository: BudgetRepository {
             )
         }
         budget.isArchived = false
+        budget.isHidden = false
         budget.archivedAt = nil
         budget.sortOrder = sortOrder
         budget.updatedAt = now
+        try saveOrRollback()
+    }
+
+    func remove(_ budget: Budget, remaining: [Budget] = []) throws {
+        guard !budget.isHidden else { return }
+        if !budget.isUsed {
+            try delete(budget, remaining: remaining)
+            return
+        }
+        if !budget.isArchived {
+            try archive(budget, remaining: remaining)
+        }
+        budget.pinArchiveDate()
+        budget.isHidden = true
+        budget.updatedAt = .now
+        try saveOrRollback()
+    }
+
+    /// Hidden budgets nothing points to any more can go for good.
+    func purgeHidden() throws {
+        let unused = try modelContext.fetch(FetchDescriptor<Budget>()).filter { $0.isHidden && !$0.isUsed }
+        guard !unused.isEmpty else { return }
+        unused.forEach(modelContext.delete)
         try saveOrRollback()
     }
 
@@ -111,7 +142,7 @@ struct SwiftDataBudgetRepository: BudgetRepository {
         let wanted = Self.normalized(name)
         guard !wanted.isEmpty else { return nil }
         return try modelContext.fetch(FetchDescriptor<Budget>())
-            .filter { $0.isArchived && $0.group?.id == group?.id && Self.normalized($0.name) == wanted }
+            .filter { $0.isArchived && !$0.isHidden && $0.group?.id == group?.id && Self.normalized($0.name) == wanted }
             .max { ($0.archivedAt ?? $0.updatedAt) < ($1.archivedAt ?? $1.updatedAt) }
     }
 

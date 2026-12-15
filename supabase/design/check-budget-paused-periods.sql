@@ -1,6 +1,6 @@
 -- Prüft budget-paused-periods.sql mit einem erfundenen Nutzer und bricht
 -- absichtlich ab, damit nichts davon bleibt. Erwartet: "ERGEBNIS" mit
--- dreimal true.
+-- viermal true und einmal true am Ende.
 do $$
 declare
     a uuid := gen_random_uuid();
@@ -28,6 +28,13 @@ begin
     update public.budgets set paused_periods = '24300:24303;24310:24312' where id = budget;
     select paused_periods into value from public.budgets where id = budget;
     r := r || ' | 3 mehrere Lücken=' || (value = '24300:24303;24310:24312');
+
+    select (select is_hidden from public.budgets where id = budget)::text into value;
+    r := r || ' | 4 is_hidden neu falsch=' || (value = 'false');
+    update public.budgets set is_hidden = true where id = budget;
+    insert into public.budgets (id, household_id, name) values (budget, area, 'B3')
+    on conflict (id) do update set name = excluded.name;
+    r := r || ' | 5 Upsert ohne Spalte lässt is_hidden=' || (select is_hidden from public.budgets where id = budget);
 
     raise exception 'ERGEBNIS%', r;
 end;

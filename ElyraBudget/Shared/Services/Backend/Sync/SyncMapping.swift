@@ -19,6 +19,7 @@ struct SyncMapping {
 
     static let archiveDateColumn = "archived_at"
     static let pausedPeriodsColumn = "paused_periods"
+    static let hiddenColumn = "is_hidden"
     /// Not part of the rows of an area: see `syncAreaCurrencies`.
     static let currencyColumn = "currency"
 
@@ -70,7 +71,8 @@ struct SyncMapping {
                 "includes_fixed_costs": .bool(budget.includesFixedCosts),
                 "sort_order": .int(budget.sortOrder),
                 "is_archived": .bool(budget.isArchived),
-                SyncMapping.pausedPeriodsColumn: .string(budget.pausedPeriods)
+                SyncMapping.pausedPeriodsColumn: .string(budget.pausedPeriods),
+                SyncMapping.hiddenColumn: .bool(budget.isHidden)
             ]
             // Only sent when there is one, so a device that does not know the
             // date never empties it. The server clears it on restoring.
@@ -258,6 +260,7 @@ struct SyncMapping {
             value.isArchived = row.bool("is_archived") ?? false
             // Absent on a server without the column: keep what is here.
             if let paused = row.string(SyncMapping.pausedPeriodsColumn) { value.pausedPeriods = paused }
+            if let hidden = row.bool(SyncMapping.hiddenColumn) { value.isHidden = hidden }
             if !value.isArchived {
                 value.archivedAt = nil
             } else if let date = F.date(fromTimestamp: row.string(SyncMapping.archiveDateColumn)) {

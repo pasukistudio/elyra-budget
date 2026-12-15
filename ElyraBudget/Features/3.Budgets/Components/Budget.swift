@@ -54,6 +54,10 @@ final class Budget {
     /// Gaps between ending and restarting the budget, see `BudgetPauses`.
     /// Empty for a budget that never came back.
     var pausedPeriods: String = ""
+    /// Deleted by the person: gone from the archive and from offers to restore,
+    /// but kept while bookings or plans still point to it, so earlier months
+    /// show it as they did.
+    var isHidden: Bool = false
 
     // MARK: - Zeitstempel
 
@@ -122,6 +126,12 @@ final class Budget {
         if BudgetPauses.contains(monthStart: monthInterval.start, in: pausedPeriods, calendar: calendar) { return false }
         guard isArchived else { return true }
         return monthInterval.start <= (archivedAt ?? updatedAt)
+    }
+
+    /// Fixes the end date of a budget ended before it was recorded, so a later
+    /// change (which moves `updatedAt`) cannot move the end with it.
+    func pinArchiveDate() {
+        if isArchived, archivedAt == nil { archivedAt = updatedAt }
     }
 
     /// Automatic bookings must not bring an ended budget back: they book

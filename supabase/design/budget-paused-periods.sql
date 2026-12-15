@@ -10,3 +10,10 @@
 -- Gerät, das wiederhergestellt hat.
 alter table public.budgets
     add column if not exists paused_periods text not null default '';
+
+-- Gelöschte Budgets, an denen noch Buchungen hängen, bleiben verborgen
+-- erhalten (frühere Monate zeigen sie unverändert). Die Zeile ist eine
+-- normale lebende Zeile (deleted_at leer), das 30-Tage-Leeren aus
+-- purge-deleted.sql trifft sie also nicht.
+alter table public.budgets
+    add column if not exists is_hidden boolean not null default false;
