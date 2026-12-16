@@ -131,7 +131,7 @@ private struct PaymentCaptureModifier: ViewModifier {
         content
         // On its own task: reading must not be cut off by the next change.
         .onChange(of: ready && scenePhase == .active, initial: true) { _, collect in
-            if collect { Task { await PaymentInbox.shared.collectReceipts() } }
+            if collect { Task { await inbox.collectReceipts() } }
         }
         .task(id: Trigger(
             ready: ready,
