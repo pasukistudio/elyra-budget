@@ -104,25 +104,34 @@ extension ElyraBudgetTests {
         try container.mainContext.save()
 
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let previous = scene.keyWindow
+        // Own inbox and window: the running app and other tests that open a
+        // window at the same time must not take over the payments.
+        let inbox = PaymentInbox()
         let window = UIWindow(windowScene: scene)
         window.rootViewController = UIHostingController(
             rootView: Color.clear
-                .paymentCapture(ready: true, selectedGroup: group, accent: .blue, colorScheme: nil)
+                .paymentCapture(
+                    ready: true, selectedGroup: group, accent: .blue, colorScheme: nil,
+                    inbox: inbox,
+                    presenter: { [weak window] in
+                        var controller = window?.rootViewController
+                        while let presented = controller?.presentedViewController {
+                            controller = presented
+                        }
+                        return controller
+                    }
+                )
                 .environment(ProAccessManager())
                 .modelContainer(container)
         )
-        window.makeKeyAndVisible()
-        defer {
-            window.isHidden = true
-            previous?.makeKey()
-        }
+        window.isHidden = false
+        defer { window.isHidden = true }
 
         for merchant in ["Bäcker", "Kiosk"] {
             var intent = LogExpenseIntent()
             intent.amount = "3,20 €"
             intent.merchant = merchant
-            _ = try await intent.perform()
+            _ = try await PaymentInbox.$override.withValue(inbox) { try await intent.perform() }
         }
 
         func openEditors() -> Int {
@@ -138,7 +147,7 @@ extension ElyraBudgetTests {
             try await Task.sleep(for: .milliseconds(100))
         }
         #expect(openEditors() == 2)
-        #expect(PaymentInbox.shared.pending.isEmpty)
+        #expect(inbox.pending.isEmpty)
         try await Task.sleep(for: .seconds(1))
         #expect(try container.mainContext.fetchCount(FetchDescriptor<ElyraBudget.Transaction>()) == 0)
     }
