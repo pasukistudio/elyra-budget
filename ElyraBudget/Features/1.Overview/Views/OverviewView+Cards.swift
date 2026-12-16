@@ -156,7 +156,7 @@ extension OverviewView {
         let status = MonthlyBudgetStatus.of(budget, spent: spent, settings: profiles.first)
         let remaining = budget.limit - spent
         let text: String = if status == .noLimit {
-            String(localized: "Kein Limit")
+            String(localized: "\(spent.formatted(.currency(code: currencyCode))) ausgegeben")
         } else if remaining < 0 {
             String(localized: "\(abs(remaining).formatted(.currency(code: currencyCode))) drüber")
         } else {
