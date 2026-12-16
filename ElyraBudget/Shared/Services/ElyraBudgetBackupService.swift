@@ -296,8 +296,9 @@ enum ElyraBudgetBackupService {
 
         for item in backup.allocations {
             guard let group = groups[item.groupID] else { continue }
+            // The backup may come from a device in another time zone.
             let allocation = BudgetGroupMonthlyAllocation(
-                monthStart: item.monthStart,
+                monthStart: AllocationMonthKey.canonicalMonthStart(forStored: item.monthStart),
                 amount: item.amount,
                 group: group
             )

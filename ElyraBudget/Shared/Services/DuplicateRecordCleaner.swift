@@ -63,16 +63,56 @@ enum DuplicateRecordCleaner {
             keeper.receiptRecordName = duplicate.receiptRecordName
         }
 
-        if removed > 0 {
+        let normalized = try normalizeMonthValues(in: modelContext)
+        removed += normalized.removed
+
+        if removed > 0 || normalized.moved > 0 {
             do {
                 try modelContext.save()
             } catch {
                 modelContext.rollback()
                 throw error
             }
-            AppLogger.persistence.info("Doppelte Datensätze bereinigt: \(removed)")
+            AppLogger.persistence.info(
+                "Doppelte Datensätze bereinigt: \(removed), Monatswerte vereinheitlicht: \(normalized.moved)"
+            )
         }
         return removed
+    }
+
+    /// Older versions kept month values from the sync and from a backup at
+    /// local midnight on the first. After a change of time zone to the west
+    /// that is the month before, and the next sync deleted the server row of
+    /// the real month for every member. Each value is put back to noon UTC
+    /// on the first of the month it was stored for, which does not depend on
+    /// the zone the device has now; values already there stay as they are.
+    /// Such a shift could leave two values of one area for the same month;
+    /// the more recently written one is kept. Runs before every sync.
+    private static func normalizeMonthValues(in modelContext: ModelContext) throws -> (moved: Int, removed: Int) {
+        let allocations = try modelContext.fetch(FetchDescriptor<BudgetGroupMonthlyAllocation>())
+        var moved = 0
+        for allocation in allocations {
+            let canonical = AllocationMonthKey.canonicalMonthStart(forStored: allocation.monthStart)
+            if allocation.monthStart != canonical {
+                allocation.monthStart = canonical
+                moved += 1
+            }
+        }
+
+        var removed = 0
+        let byMonth = Dictionary(grouping: allocations.filter { $0.group != nil }) {
+            "\($0.group?.id.uuidString ?? "")|\(AllocationMonthKey.storedMonthKey(for: $0.monthStart))"
+        }
+        for (_, copies) in byMonth where copies.count > 1 {
+            let sorted = copies.sorted {
+                max($0.updatedAt, $0.createdAt) > max($1.updatedAt, $1.createdAt)
+            }
+            for duplicate in sorted.dropFirst() {
+                modelContext.delete(duplicate)
+                removed += 1
+            }
+        }
+        return (moved, removed)
     }
 
     private static func dedupe<Model: PersistentModel>(
