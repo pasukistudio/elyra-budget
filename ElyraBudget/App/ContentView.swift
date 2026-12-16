@@ -197,6 +197,14 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, newPhase in
             handleScenePhaseChange(newPhase)
         }
+        .paymentCapture(
+            ready: hasCompletedInitialStartup
+                && !showingOnboarding
+                && !showingReturningUserOnboardingPrompt,
+            selectedGroup: selectedBudgetGroup,
+            accent: effectiveAccentColor,
+            colorScheme: preferredColorScheme
+        )
         .backendSync()
         .proSharing()
         .accountTakeover()

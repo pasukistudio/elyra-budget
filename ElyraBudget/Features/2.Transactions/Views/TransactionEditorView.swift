@@ -22,10 +22,14 @@ struct TransactionEditorView: View {
     private let initialAmount: Decimal?
     /// A photo taken before the editor opened, attached as the receipt.
     private let initialReceiptJPEG: Data?
+    /// Set for a booking filled in from a payment.
+    private let payment: PaymentPrefill?
+    private let suggestedBudget: Budget?
 
     // MARK: - Environment
 
     @Environment(\.captureClose) private var captureClose
+    @Environment(\.appCurrencyCode) private var currencyCode
     @Environment(\.dismiss)
     private var dismiss
 
@@ -78,6 +82,8 @@ struct TransactionEditorView: View {
     @State private var showingProUpgrade = false
     @State private var saveErrorMessage: String?
     @State private var didPrepare = false
+    /// Builds the amount field anew after the app changed the amount.
+    @State private var amountRevision = 0
     /// Proposed from the last booking; an income takes it back again.
     @State private var proposedBudget: Budget?
     @State private var proposalWithdrawn = false
@@ -91,8 +97,14 @@ struct TransactionEditorView: View {
         initialType: TransactionType = .expense,
         initialAmount: Decimal? = nil,
         initialReceiptJPEG: Data? = nil,
+        payment: PaymentPrefill? = nil,
+        suggestedBudget: Budget? = nil,
         group: BudgetGroup? = nil
     ) {
+        let initialAmount = initialAmount
+            ?? payment?.amount(for: group?.currencyRawValue ?? AppCurrency.eur.rawValue)
+        self.payment = payment
+        self.suggestedBudget = suggestedBudget
         self.initialAmount = initialAmount
         self.initialReceiptJPEG = initialReceiptJPEG
         self.transaction = transaction
@@ -101,7 +113,7 @@ struct TransactionEditorView: View {
         self.group = group ?? transaction?.group
 
         _title = State(
-            initialValue: transaction?.title ?? ""
+            initialValue: transaction?.title ?? payment?.title ?? ""
         )
 
         _amount = State(
@@ -109,11 +121,11 @@ struct TransactionEditorView: View {
         )
 
         _date = State(
-            initialValue: transaction?.date ?? initialDate
+            initialValue: transaction?.date ?? payment?.date ?? initialDate
         )
 
         _note = State(
-            initialValue: transaction?.note ?? ""
+            initialValue: transaction?.note ?? payment?.note ?? ""
         )
         _receiptFilename = State(
             initialValue: transaction?.receiptFilename
@@ -195,8 +207,25 @@ struct TransactionEditorView: View {
     private func proposeBudget() {
         guard transaction == nil, preselectedBudget == nil,
               selectedBudget == nil, selectedType != .income else { return }
-        proposedBudget = LastUsedBudget().budget(in: selectedGroup, from: budgets)
+        proposedBudget = suggestedBudget ?? LastUsedBudget().budget(in: selectedGroup, from: budgets)
         selectedBudget = proposedBudget
+    }
+
+    private var areaCurrencyCode: String {
+        effectiveGroup?.currencyRawValue ?? currencyCode
+    }
+
+    /// A payment's amount only stands in an area of its currency.
+    private func areaCurrencyChanged() {
+        guard let payment, let paid = payment.amount.value else { return }
+        if payment.fits(currencyCode: areaCurrencyCode) {
+            guard amount == nil else { return }
+            amount = paid
+        } else {
+            guard amount == paid else { return }
+            amount = nil
+        }
+        amountRevision += 1
     }
 
     private func typeChanged() {
@@ -262,6 +291,7 @@ struct TransactionEditorView: View {
             })
             .onAppear(perform: prepare)
             .onChange(of: selectedType) { typeChanged() }
+            .onChange(of: areaCurrencyCode) { areaCurrencyChanged() }
             .saveErrorAlert(message: $saveErrorMessage)
             .alert("In anderen Bereich verschieben?", isPresented: $confirmingMove) {
                 Button("Verschieben") { saveTransaction() }
@@ -358,8 +388,16 @@ struct TransactionEditorView: View {
                     amount: $amount,
                     selectedType: $selectedType,
                     cardBackground: cardBackground,
-                    focusOnAppear: transaction == nil && initialAmount == nil
+                    focusOnAppear: transaction == nil && initialAmount == nil && payment == nil
                 )
+                .id(amountRevision)
+                .environment(\.appCurrencyCode, areaCurrencyCode)
+                if let notice = payment?.amountNotice(for: areaCurrencyCode) {
+                    Label(notice, systemImage: "exclamationmark.triangle")
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                        .accessibilityIdentifier("payment-amount-notice")
+                }
                 if let hint = MissingInput.hint(title: cleanedTitle, amount: normalizedAmount) {
                     Text(hint)
                         .font(.footnote)
