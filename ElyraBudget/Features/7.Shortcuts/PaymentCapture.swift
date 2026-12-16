@@ -11,6 +11,17 @@ final class PaymentInbox {
     static let shared = PaymentInbox()
 
     private(set) var pending: [PaymentPrefill] = []
+    @ObservationIgnored private let editors = NSHashTable<UIViewController>.weakObjects()
+
+    /// While a payment waits or its editor is open. SwiftUI cannot open a sheet
+    /// of its own then, so automatic ones have to wait.
+    var isBusy: Bool {
+        !pending.isEmpty || editors.allObjects.contains { $0.presentingViewController != nil }
+    }
+
+    func track(_ editor: UIViewController) {
+        editors.add(editor)
+    }
 
     func add(_ payment: PaymentPrefill) {
         pending.append(payment)
@@ -102,6 +113,7 @@ private struct PaymentCaptureModifier: ViewModifier {
         }
         // A swipe must not throw the payment away.
         host.isModalInPresentation = true
+        PaymentInbox.shared.track(host)
         presenter.present(host, animated: true)
     }
 

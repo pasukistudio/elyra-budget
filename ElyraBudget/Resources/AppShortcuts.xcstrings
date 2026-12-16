@@ -16,7 +16,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Log an expense in ${applicationName}",
+              "Add an expense in ${applicationName}",
               "New expense in ${applicationName}"
             ]
           }

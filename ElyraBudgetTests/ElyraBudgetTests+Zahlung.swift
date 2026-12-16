@@ -14,7 +14,7 @@ extension ElyraBudgetTests {
         ("1.234,56 EUR", "1234.56", ["EUR"]),
         ("-€4,99", "4.99", ["EUR"]),
         ("US$ 1,234.56", "1234.56", ["USD"]),
-        ("$4.99", "4.99", ["USD", "CAD", "AUD", "NZD"]),
+        ("$4.99", "4.99", ["USD"]),
         ("CHF 1’200.00", "1200", ["CHF"]),
         ("Fr.12.50", "12.50", ["CHF"]),
         ("12,50 Fr.", "12.50", ["CHF"]),
@@ -24,9 +24,20 @@ extension ElyraBudgetTests {
         ("R$ 10,00", "10", [String]())
     ])
     func paymentAmountReadsSignAndCode(text: String, value: String, currencies: [String]) {
-        let amount = PaymentAmount.parse(text)
+        let amount = PaymentAmount.parse(text, locale: Locale(identifier: "de_DE"))
         #expect(amount.value == Decimal(string: value, locale: Locale(identifier: "en_US_POSIX")))
         #expect(amount.currencies == Set(currencies))
+    }
+
+    @Test func bareSignMeansTheRegionsOwnCurrency() {
+        #expect(PaymentAmount.parse("$5", locale: Locale(identifier: "en_AU")).currencies == ["AUD"])
+        #expect(PaymentAmount.parse("5 kr", locale: Locale(identifier: "da_DK")).currencies == ["DKK"])
+    }
+
+    @Test func amountWithoutCurrencyIsPointedOut() {
+        let payment = PaymentPrefill(amountText: "12,50", merchant: nil, cardName: nil, date: nil)
+        #expect(payment.amount(for: "EUR") == Decimal(string: "12.5"))
+        #expect(payment.amountNotice(for: "EUR") != nil)
     }
 
     @Test func paymentAmountWithoutCurrencyOrValue() {

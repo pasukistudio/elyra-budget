@@ -9,7 +9,7 @@ struct PaymentAmount: Equatable {
     /// for one the app does not keep.
     let currencies: Set<String>?
 
-    static func parse(_ text: String) -> PaymentAmount {
+    static func parse(_ text: String, locale: Locale = .current) -> PaymentAmount {
         // Spaces and invisible direction marks come with formatted amounts.
         let ignored = CharacterSet.whitespacesAndNewlines.union(.controlCharacters)
         let cleaned = String(String.UnicodeScalarView(text.unicodeScalars.filter { !ignored.contains($0) }))
@@ -41,23 +41,26 @@ struct PaymentAmount: Equatable {
         let amount = AmountParser.parse(number).map { abs($0) }
         return PaymentAmount(
             value: amount.flatMap { $0 > 0 ? $0 : nil },
-            currencies: marker.isEmpty ? nil : currencies(for: marker)
+            currencies: marker.isEmpty ? nil : currencies(for: marker, locale: locale)
         )
     }
 
-    private static func currencies(for marker: String) -> Set<String> {
+    private static func currencies(for marker: String, locale: Locale) -> Set<String> {
+        let own = locale.currency?.identifier.uppercased() ?? ""
         let upper = marker.uppercased()
         if AppCurrency(rawValue: upper) != nil { return [upper] }
         switch upper {
         case "€": return ["EUR"]
-        case "$": return ["USD", "CAD", "AUD", "NZD"]
+        // A bare sign is how a region writes its own dollar; any other one
+        // comes with letters, except the US dollar.
+        case "$": return ["USD", "CAD", "AUD", "NZD"].contains(own) ? [own] : ["USD"]
         case "US$": return ["USD"]
         case "CA$", "C$": return ["CAD"]
         case "A$", "AU$": return ["AUD"]
         case "NZ$": return ["NZD"]
         case "£": return ["GBP"]
         case "FR": return ["CHF"]
-        case "KR": return ["SEK", "NOK", "DKK"]
+        case "KR": return ["SEK", "NOK", "DKK"].contains(own) ? [own] : ["SEK", "NOK", "DKK"]
         case "ZŁ": return ["PLN"]
         case "KČ": return ["CZK"]
         default: return []
@@ -103,6 +106,9 @@ struct PaymentPrefill: Equatable {
         }
         if amount.value == nil, !amountText.isEmpty {
             return String(localized: "Aus „\(amountText)“ ließ sich kein Betrag lesen. Trage ihn selbst ein.")
+        }
+        if amount.value != nil, amount.currencies == nil {
+            return String(localized: "Der Betrag kam ohne Währung und steht hier als \(currencyCode). Bitte prüfe ihn.")
         }
         return nil
     }

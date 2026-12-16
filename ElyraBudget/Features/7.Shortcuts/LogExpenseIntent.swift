@@ -7,7 +7,7 @@ import Foundation
 nonisolated struct LogExpenseIntent: AppIntent {
     static let title: LocalizedStringResource = "Ausgabe erfassen"
     static let description = IntentDescription(
-        "Öffnet eine vorausgefüllte Buchung. Gespeichert wird erst, wenn du sie sicherst."
+        "Öffnet eine vorausgefüllte Buchung. Gespeichert wird erst, wenn du sie selbst speicherst."
     )
     static let openAppWhenRun = true
 

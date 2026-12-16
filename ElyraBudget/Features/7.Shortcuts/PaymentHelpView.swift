@@ -5,7 +5,7 @@ struct PaymentHelpView: View {
     var body: some View {
         Form {
             Section {
-                Text("Nach dem Bezahlen mit Apple Pay kann Elyra Budget die Buchung ausgefüllt öffnen. Du wählst Budget und Bereich und sicherst sie selbst.")
+                Text("Nach dem Bezahlen mit Apple Pay kann Elyra Budget die Buchung ausgefüllt öffnen. Du wählst Budget und Bereich und speicherst sie selbst.")
             }
 
             Section("Einrichten") {

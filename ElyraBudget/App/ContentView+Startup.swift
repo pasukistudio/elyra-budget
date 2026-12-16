@@ -66,6 +66,8 @@ extension ContentView {
     func scheduleMonthlyBudgetPromptIfNeeded() {
         guard !showingOnboarding,
               !showingReturningUserOnboardingPrompt,
+              // It could not open over a payment's editor; asks next time.
+              !PaymentInbox.shared.isBusy,
               let group = selectedBudgetGroup,
               !group.isArchived,
               // With a standard budget the month is already set.

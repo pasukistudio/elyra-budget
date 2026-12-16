@@ -2512,7 +2512,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Log Apple Pay Payments"
+            "value" : "Add Apple Pay Payments"
           }
         }
       }
@@ -2576,7 +2576,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Log expense of ${amount} at ${merchant}"
+            "value" : "Add expense of ${amount} at ${merchant}"
           }
         }
       }
@@ -2593,6 +2593,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The payment was “%1$@”. This area is kept in %2$@ and nothing is converted. Enter the amount in %3$@."
+          }
+        }
+      }
+    },
+    "Der Betrag kam ohne Währung und steht hier als %@. Bitte prüfe ihn." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Betrag kam ohne Währung und steht hier als %@. Bitte prüfe ihn."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The amount came without a currency and is shown as %@. Please check it."
           }
         }
       }
@@ -2741,12 +2757,12 @@
         }
       }
     },
-    "Nach dem Bezahlen mit Apple Pay kann Elyra Budget die Buchung ausgefüllt öffnen. Du wählst Budget und Bereich und sicherst sie selbst." : {
+    "Nach dem Bezahlen mit Apple Pay kann Elyra Budget die Buchung ausgefüllt öffnen. Du wählst Budget und Bereich und speicherst sie selbst." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nach dem Bezahlen mit Apple Pay kann Elyra Budget die Buchung ausgefüllt öffnen. Du wählst Budget und Bereich und sicherst sie selbst."
+            "value" : "Nach dem Bezahlen mit Apple Pay kann Elyra Budget die Buchung ausgefüllt öffnen. Du wählst Budget und Bereich und speicherst sie selbst."
           }
         },
         "en" : {
@@ -16679,12 +16695,12 @@
         }
       }
     },
-    "Öffnet eine vorausgefüllte Buchung. Gespeichert wird erst, wenn du sie sicherst." : {
+    "Öffnet eine vorausgefüllte Buchung. Gespeichert wird erst, wenn du sie selbst speicherst." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffnet eine vorausgefüllte Buchung. Gespeichert wird erst, wenn du sie sicherst."
+            "value" : "Öffnet eine vorausgefüllte Buchung. Gespeichert wird erst, wenn du sie selbst speicherst."
           }
         },
         "en" : {
