@@ -76,7 +76,7 @@ struct BudgetsView: View {
             )
         }
         .sheet(isPresented: $showingOrder) {
-            BudgetManagementView()
+            BudgetManagementView(group: selectedGroup)
         }
         .alert(
             "Budget beenden?",

@@ -19,7 +19,19 @@ struct BudgetManagementView: View {
             SortDescriptor(\Budget.createdAt)
         ]
     )
-    private var budgets: [Budget]
+    private var allBudgets: [Budget]
+
+    /// The chosen area; nil shows all.
+    private let group: BudgetGroup?
+
+    init(group: BudgetGroup?) {
+        self.group = group
+    }
+
+    /// Sorting renumbers this list only, so other areas keep their order.
+    private var budgets: [Budget] {
+        Budget.inArea(group, of: allBudgets)
+    }
 
     @State private var editingBudget: Budget?
     @State private var budgetToDelete: Budget?
@@ -196,7 +208,7 @@ struct BudgetManagementView: View {
                     Text(
                         budget.limit,
                         format: .currency(
-                            code: currencyCode
+                            code: budget.group?.currencyRawValue ?? currencyCode
                         )
                     )
                     .font(.caption)

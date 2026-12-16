@@ -190,6 +190,17 @@ struct DayBudget {
         )
     }
 
+    /// The date a new booking gets when it is added while looking at `month`:
+    /// now in the running month, else the last day of a past month or the
+    /// first of a coming one.
+    static func bookingDate(inMonth month: Date, now: Date = .now, calendar: Calendar = .autoupdatingCurrent) -> Date {
+        guard let interval = calendar.dateInterval(of: .month, for: month), !interval.contains(now) else { return now }
+        let day = now < interval.start
+            ? interval.start
+            : calendar.date(byAdding: .day, value: -1, to: interval.end) ?? interval.start
+        return bookingDate(on: day, now: now, calendar: calendar)
+    }
+
     /// The date a new booking gets when `day` is chosen: that day at the
     /// current time.
     static func bookingDate(on day: Date, now: Date = .now, calendar: Calendar = .autoupdatingCurrent) -> Date {

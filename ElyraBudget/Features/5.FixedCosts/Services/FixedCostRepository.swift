@@ -207,7 +207,7 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
             amount: amount,
             date: date,
             type: .expense,
-            budget: fixedCost.budget,
+            budget: fixedCost.budget?.ifActive,
             group: fixedCost.group ?? fixedCost.budget?.group
         )
         // No occurrence date: it takes no rate's place.

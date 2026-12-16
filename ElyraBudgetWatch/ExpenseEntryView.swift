@@ -107,7 +107,7 @@ struct ExpenseEntryView: View {
 
     private var lastUsed: WatchSnapshot.BudgetLine? {
         let id = store.lastBudgetID(areaID: snapshot.areaID)
-        return snapshot.budgets.first { $0.id == id }
+        return snapshot.bookableBudgets.first { $0.id == id }
     }
 
     private var budgetList: some View {
@@ -118,7 +118,7 @@ struct ExpenseEntryView: View {
                 }
             }
             Section(lastUsed == nil ? "Budget" : "Alle Budgets") {
-                ForEach(snapshot.tightestBudgets.filter { $0.id != lastUsed?.id }) { line in
+                ForEach(snapshot.bookableBudgets.filter { $0.id != lastUsed?.id }) { line in
                     budgetButton(line)
                 }
                 Button {

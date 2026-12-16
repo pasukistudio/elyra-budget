@@ -106,6 +106,11 @@ nonisolated extension WatchSnapshot {
         return BudgetShare.perDay(of: freeForDays, over: days, limit: limit)
     }
 
+    /// Die Budgets, auf die eine neue Ausgabe gebucht werden kann.
+    var bookableBudgets: [BudgetLine] {
+        tightestBudgets.filter { $0.isEnded != true }
+    }
+
     /// Knappste zuerst, wie „Knappste drei“ in der Übersicht am iPhone.
     var tightestBudgets: [BudgetLine] {
         func share(_ line: BudgetLine) -> Decimal {

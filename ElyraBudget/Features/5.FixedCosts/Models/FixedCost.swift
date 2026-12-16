@@ -33,6 +33,7 @@ final class FixedCost {
         inverse: \SavingsGoal.fixedCost
     )
     var savingsGoals: [SavingsGoal]? = []
+    var activeSavingsGoal: SavingsGoal? { savingsGoals?.first { !$0.isArchived } }
     /// Optional until the user assigns the fixed cost to a budget group.
     var group: BudgetGroup?
     var createdAt: Date = Date()

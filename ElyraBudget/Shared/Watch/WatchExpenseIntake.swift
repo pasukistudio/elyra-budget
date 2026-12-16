@@ -28,23 +28,26 @@ enum WatchExpenseIntake {
         let area = request.areaID.flatMap { id in areas.first { $0.id == id } }
         if request.areaID != nil, area == nil { return reply(.rejected) }
 
-        var budget: Budget?
+        var chosen: Budget?
         if let budgetID = request.budgetID {
-            budget = budgets.first { $0.id == budgetID && !$0.isArchived }
-            guard let found = budget, area == nil || found.group === area else {
+            chosen = budgets.first { $0.id == budgetID }
+            guard let found = chosen, area == nil || found.group === area else {
                 return reply(.rejected)
             }
         }
+        // Ein inzwischen beendetes Budget bekommt nichts mehr, die Ausgabe
+        // soll aber nicht verloren gehen: sie zählt ohne Budget im Bereich.
+        let budget = chosen?.ifActive
 
         let title = request.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let draft = TransactionDraft(
-            title: title.isEmpty ? (budget?.name ?? String(localized: "Ausgabe")) : title,
+            title: title.isEmpty ? (chosen?.name ?? String(localized: "Ausgabe")) : title,
             amount: request.amount,
             date: request.createdAt,
             note: "",
             type: .expense,
             budget: budget,
-            group: budget?.group ?? area,
+            group: chosen?.group ?? area,
             id: request.id
         )
         let goals = (try? context.fetch(FetchDescriptor<SavingsGoal>())) ?? []

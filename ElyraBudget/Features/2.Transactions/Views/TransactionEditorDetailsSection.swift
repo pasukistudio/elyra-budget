@@ -14,6 +14,8 @@ struct TransactionEditorDetailsSection<AreaRow: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(spacing: 0) {
                 TextField("Beschreibung", text: $title)
+                    // Shops and names must be saved as typed.
+                    .autocorrectionDisabled()
                     .padding(.horizontal, 17)
                     .frame(minHeight: 56)
 
