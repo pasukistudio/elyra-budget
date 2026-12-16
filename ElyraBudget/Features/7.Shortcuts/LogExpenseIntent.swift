@@ -33,7 +33,7 @@ nonisolated struct LogExpenseIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        PaymentInbox.shared.add(
+        (PaymentInbox.override ?? .shared).add(
             PaymentPrefill(amountText: amount, merchant: merchant, cardName: card, date: date)
         )
         return .result()

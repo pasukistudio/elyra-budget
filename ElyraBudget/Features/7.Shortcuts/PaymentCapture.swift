@@ -10,6 +10,8 @@ import UserNotifications
 @Observable
 final class PaymentInbox {
     static let shared = PaymentInbox()
+    /// Set by tests, so the running app does not take their payments.
+    @TaskLocal nonisolated static var override: PaymentInbox?
 
     private(set) var pending: [PaymentPrefill] = []
     /// Shared receipts being read right now.
@@ -55,18 +57,23 @@ final class PaymentInbox {
 }
 
 extension View {
-    /// Opens a booking editor for each payment from a shortcut.
+    /// Opens a booking editor for each payment from a shortcut. Tests hand in
+    /// their own inbox and window.
     func paymentCapture(
         ready: Bool,
         selectedGroup: BudgetGroup?,
         accent: Color,
-        colorScheme: ColorScheme?
+        colorScheme: ColorScheme?,
+        inbox: PaymentInbox = .shared,
+        presenter: (@MainActor () -> UIViewController?)? = nil
     ) -> some View {
         modifier(PaymentCaptureModifier(
             ready: ready,
             selectedGroup: selectedGroup,
             accent: accent,
-            colorScheme: colorScheme
+            colorScheme: colorScheme,
+            inbox: inbox,
+            presenter: presenter
         ))
     }
 }
@@ -106,6 +113,8 @@ private struct PaymentCaptureModifier: ViewModifier {
     let selectedGroup: BudgetGroup?
     let accent: Color
     let colorScheme: ColorScheme?
+    let inbox: PaymentInbox
+    let presenter: (@MainActor () -> UIViewController?)?
 
     @Environment(\.modelContext) private var modelContext
     @Environment(ProAccessManager.self) private var proAccess
@@ -126,7 +135,7 @@ private struct PaymentCaptureModifier: ViewModifier {
         }
         .task(id: Trigger(
             ready: ready,
-            waiting: PaymentInbox.shared.pending.count
+            waiting: inbox.pending.count
         )) {
             await showPending()
         }
@@ -134,16 +143,16 @@ private struct PaymentCaptureModifier: ViewModifier {
 
     private func showPending() async {
         guard ready else { return }
-        while !PaymentInbox.shared.pending.isEmpty, !Task.isCancelled {
+        while !inbox.pending.isEmpty, !Task.isCancelled {
             // Waits while the app is not in front, something else is on its way
             // in or out, or an alert is up.
-            guard let presenter = Self.topController,
+            guard let presenter = presenter.map({ $0() }) ?? Self.topController,
                   !presenter.isBeingPresented, !presenter.isBeingDismissed,
                   !(presenter is UIAlertController) else {
                 try? await Task.sleep(for: .milliseconds(300))
                 continue
             }
-            guard let payment = PaymentInbox.shared.takeNext() else { return }
+            guard let payment = inbox.takeNext() else { return }
             show(payment, on: presenter)
         }
     }
@@ -174,7 +183,7 @@ private struct PaymentCaptureModifier: ViewModifier {
         }
         // A swipe must not throw the payment away.
         host.isModalInPresentation = true
-        PaymentInbox.shared.track(host)
+        inbox.track(host)
         presenter.present(host, animated: true)
     }
 
