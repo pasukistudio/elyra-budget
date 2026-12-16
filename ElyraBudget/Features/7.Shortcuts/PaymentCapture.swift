@@ -2,6 +2,7 @@ import Observation
 import SwiftData
 import SwiftUI
 import UIKit
+import UserNotifications
 
 /// Payments handed over by a shortcut, until the app can show them. In memory
 /// only: the shortcut runs in the app's own process.
@@ -11,12 +12,16 @@ final class PaymentInbox {
     static let shared = PaymentInbox()
 
     private(set) var pending: [PaymentPrefill] = []
+    /// Shared receipts being read right now.
+    var reading = 0
+    /// Receipts already taken from the inbox in this run of the app.
+    @ObservationIgnored var takenReceipts: Set<String> = []
     @ObservationIgnored private let editors = NSHashTable<UIViewController>.weakObjects()
 
     /// While a payment waits or its editor is open. SwiftUI cannot open a sheet
     /// of its own then, so automatic ones have to wait.
     var isBusy: Bool {
-        !pending.isEmpty || editors.allObjects.contains { $0.presentingViewController != nil }
+        !pending.isEmpty || reading > 0 || editors.allObjects.contains { $0.presentingViewController != nil }
     }
 
     func track(_ editor: UIViewController) {
@@ -25,6 +30,23 @@ final class PaymentInbox {
 
     func add(_ payment: PaymentPrefill) {
         pending.append(payment)
+    }
+
+    /// Reads new receipts from the share extension. Each stays in the inbox
+    /// until its editor is closed, so it comes back after a crash or a quit.
+    func collectReceipts(from inbox: SharedReceiptInbox? = SharedReceiptInbox()) async {
+        guard let inbox else { return }
+        let new = inbox.files().filter { !takenReceipts.contains($0.path) }
+        takenReceipts.formUnion(new.map(\.path))
+        if !new.isEmpty {
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["shared-receipt"])
+        }
+        for file in new {
+            reading += 1
+            let facts = await ReceiptRecognizer.facts(of: file)
+            add(PaymentPrefill(receipt: file, facts: facts))
+            reading -= 1
+        }
     }
 
     func takeNext() -> PaymentPrefill? {
@@ -49,6 +71,34 @@ extension View {
     }
 }
 
+/// The copy of a shared receipt that an editor made among the receipts.
+@MainActor
+final class SharedReceiptCopy {
+    var filename: String?
+
+    /// Cancelled, removed or refused as too large: then nothing points to it.
+    func removeIfUnused(in context: ModelContext) {
+        guard let filename else { return }
+        let descriptor = FetchDescriptor<Transaction>(predicate: #Predicate { $0.receiptFilename == filename })
+        // When in doubt, the file stays.
+        guard let count = try? context.fetchCount(descriptor), count == 0 else { return }
+        TransactionReceiptService.removeFile(named: filename)
+    }
+}
+
+/// Drops the shared file once its editor is closed, saved or not.
+private final class PaymentHost: UIHostingController<AnyView> {
+    var receipt: URL?
+    var closed: (() -> Void)?
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        guard isBeingDismissed, let receipt else { return }
+        SharedReceiptInbox()?.remove(receipt)
+        closed?()
+    }
+}
+
 /// Presents on top of whatever is open. A sheet of the root view could not do
 /// that without closing an editor with unsaved input first.
 private struct PaymentCaptureModifier: ViewModifier {
@@ -59,6 +109,7 @@ private struct PaymentCaptureModifier: ViewModifier {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(ProAccessManager.self) private var proAccess
+    @Environment(\.scenePhase) private var scenePhase
     @Query(sort: [SortDescriptor<BudgetGroup>(\.sortOrder), SortDescriptor<BudgetGroup>(\.createdAt)])
     private var groups: [BudgetGroup]
 
@@ -68,7 +119,12 @@ private struct PaymentCaptureModifier: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content.task(id: Trigger(
+        content
+        // On its own task: reading must not be cut off by the next change.
+        .onChange(of: ready && scenePhase == .active, initial: true) { _, collect in
+            if collect { Task { await PaymentInbox.shared.collectReceipts() } }
+        }
+        .task(id: Trigger(
             ready: ready,
             waiting: PaymentInbox.shared.pending.count
         )) {
@@ -95,8 +151,10 @@ private struct PaymentCaptureModifier: ViewModifier {
     private func show(_ payment: PaymentPrefill, on presenter: UIViewController) {
         let group = payment.area(selected: selectedGroup, among: groups)
         let transactions = (try? modelContext.fetch(FetchDescriptor<Transaction>())) ?? []
+        let copy = SharedReceiptCopy()
         let editor = TransactionEditorView(
             payment: payment,
+            sharedReceiptCopy: copy,
             suggestedBudget: payment.budget(in: group, from: transactions),
             group: group
         )
@@ -105,7 +163,10 @@ private struct PaymentCaptureModifier: ViewModifier {
         .modelContainer(modelContext.container)
         .tint(accent)
 
-        let host = UIHostingController(rootView: editor)
+        let host = PaymentHost(rootView: AnyView(editor))
+        host.receipt = payment.receipt
+        let context = modelContext.container.mainContext
+        host.closed = { copy.removeIfUnused(in: context) }
         host.overrideUserInterfaceStyle = switch colorScheme {
         case .dark: .dark
         case .light: .light

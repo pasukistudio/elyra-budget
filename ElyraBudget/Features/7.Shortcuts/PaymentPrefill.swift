@@ -68,7 +68,7 @@ struct PaymentAmount: Equatable {
     }
 }
 
-/// What a payment fills into a new booking. Nothing of it is saved until the
+/// What a payment or a shared receipt fills into a new booking. Nothing of it is saved until the
 /// person confirms the editor.
 struct PaymentPrefill: Equatable {
     let title: String
@@ -77,6 +77,10 @@ struct PaymentPrefill: Equatable {
     let amount: PaymentAmount
     /// The amount as received, to show it when it is not taken over.
     let amountText: String
+    /// The shared file in the inbox, attached when the editor opens.
+    var receipt: URL?
+    /// False if a receipt named no date; today stands in then.
+    var dateRecognized = true
 
     init(amountText: String?, merchant: String?, cardName: String?, date: Date?, now: Date = .now) {
         let text = amountText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -86,6 +90,19 @@ struct PaymentPrefill: Equatable {
         let card = cardName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         note = card.isEmpty ? "" : String(localized: "Karte: \(card)")
         self.date = date ?? now
+    }
+
+    init(receipt: URL, facts: ReceiptFacts, now: Date = .now) {
+        self.receipt = receipt
+        title = facts.merchant ?? ""
+        note = ""
+        date = facts.date ?? now
+        dateRecognized = facts.date != nil
+        amount = PaymentAmount(value: facts.total, currencies: facts.currency.map { [$0] })
+        amountText = facts.total.map { total in
+            [total.formatted(.number.precision(.fractionLength(2))), facts.currency]
+                .compactMap { $0 }.joined(separator: " ")
+        } ?? ""
     }
 
     /// Whether the amount can be taken over into an area with this currency.
@@ -106,6 +123,9 @@ struct PaymentPrefill: Equatable {
         }
         if amount.value == nil, !amountText.isEmpty {
             return String(localized: "Aus „\(amountText)“ ließ sich kein Betrag lesen. Trage ihn selbst ein.")
+        }
+        if receipt != nil, amount.value == nil {
+            return String(localized: "Auf dem Beleg wurde kein Betrag erkannt. Trage ihn selbst ein.")
         }
         if amount.value != nil, amount.currencies == nil {
             return String(localized: "Der Betrag kam ohne Währung und steht hier als \(currencyCode). Bitte prüfe ihn.")

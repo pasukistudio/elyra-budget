@@ -17,7 +17,10 @@ final class AppNotificationPresenter: NSObject, UNUserNotificationCenterDelegate
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        Self.foregroundOptions
+        // A receipt shared while the app stays in front, as in Split View, is
+        // announced, but nothing becomes active again that would look for it.
+        Task { await PaymentInbox.shared.collectReceipts() }
+        return Self.foregroundOptions
     }
 
     func userNotificationCenter(

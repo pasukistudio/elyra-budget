@@ -25,6 +25,7 @@ struct TransactionEditorView: View {
     /// Set for a booking filled in from a payment.
     private let payment: PaymentPrefill?
     private let suggestedBudget: Budget?
+    private let sharedReceiptCopy: SharedReceiptCopy?
 
     // MARK: - Environment
 
@@ -67,6 +68,8 @@ struct TransactionEditorView: View {
     @State private var selectedBudget: Budget?
     @State private var selectedGroup: BudgetGroup?
     @State private var confirmingMove = false
+    /// A booking of another area that is to get the shared receipt.
+    @State private var attachTarget: Transaction?
 
     @Query(sort: \BudgetGroup.sortOrder) private var allGroups: [BudgetGroup]
 
@@ -82,6 +85,7 @@ struct TransactionEditorView: View {
     @State private var showingProUpgrade = false
     @State private var saveErrorMessage: String?
     @State private var didPrepare = false
+    @State private var didAttachSharedReceipt = false
     /// Builds the amount field anew after the app changed the amount.
     @State private var amountRevision = 0
     /// Proposed from the last booking; an income takes it back again.
@@ -98,12 +102,14 @@ struct TransactionEditorView: View {
         initialAmount: Decimal? = nil,
         initialReceiptJPEG: Data? = nil,
         payment: PaymentPrefill? = nil,
+        sharedReceiptCopy: SharedReceiptCopy? = nil,
         suggestedBudget: Budget? = nil,
         group: BudgetGroup? = nil
     ) {
         let initialAmount = initialAmount
             ?? payment?.amount(for: group?.currencyRawValue ?? AppCurrency.eur.rawValue)
         self.payment = payment
+        self.sharedReceiptCopy = sharedReceiptCopy
         self.suggestedBudget = suggestedBudget
         self.initialAmount = initialAmount
         self.initialReceiptJPEG = initialReceiptJPEG
@@ -202,6 +208,34 @@ struct TransactionEditorView: View {
         didPrepare = true
         proposeBudget()
         if let initialReceiptJPEG { attachPhoto(initialReceiptJPEG) }
+        attachSharedReceipt()
+    }
+
+    /// Receipts are Pro. Without it the file waits, in case the user buys it
+    /// from this editor.
+    private func attachSharedReceipt() {
+        guard proAccess.hasPro, !didAttachSharedReceipt, let file = payment?.receipt else { return }
+        didAttachSharedReceipt = true
+        if file.pathExtension.lowercased() == "pdf" {
+            sharedReceiptCopy?.filename = importReceipt(file)
+        } else {
+            attachPhoto((try? Data(contentsOf: file)).flatMap(UIImage.init(data:))?
+                .jpegData(compressionQuality: 0.9))
+            sharedReceiptCopy?.filename = receiptFilename
+        }
+    }
+
+    /// Returns the stored name, also of a file then refused as too large.
+    @discardableResult
+    private func importReceipt(_ url: URL) -> String? {
+        do {
+            let filename = try TransactionReceiptService.importFile(from: url)
+            attachReceipt(filename, data: TransactionReceiptService.syncableData(for: filename))
+            return filename
+        } catch {
+            receiptFailed()
+            return nil
+        }
     }
 
     private func proposeBudget() {
@@ -291,8 +325,19 @@ struct TransactionEditorView: View {
             })
             .onAppear(perform: prepare)
             .onChange(of: selectedType) { typeChanged() }
+            .onChange(of: proAccess.hasPro) { attachSharedReceipt() }
             .onChange(of: areaCurrencyCode) { areaCurrencyChanged() }
             .saveErrorAlert(message: $saveErrorMessage)
+            .alert(
+                "Beleg in anderem Bereich anhängen?",
+                isPresented: Binding(get: { attachTarget != nil }, set: { if !$0 { attachTarget = nil } }),
+                presenting: attachTarget
+            ) { booking in
+                Button("Anhängen") { attach(to: booking) }
+                Button("Abbrechen", role: .cancel) {}
+            } message: { booking in
+                Text("Wer „\(booking.effectiveGroup?.name ?? "")“ mit dir teilt, sieht dann auch den Beleg.")
+            }
             .alert("In anderen Bereich verschieben?", isPresented: $confirmingMove) {
                 Button("Verschieben") { saveTransaction() }
                 Button("Abbrechen", role: .cancel) {}
@@ -323,8 +368,7 @@ struct TransactionEditorView: View {
             ) { result in
                 do {
                     guard let url = try result.get().first else { return }
-                    let filename = try TransactionReceiptService.importFile(from: url)
-                    attachReceipt(filename, data: TransactionReceiptService.syncableData(for: filename))
+                    importReceipt(url)
                 } catch {
                     receiptFailed()
                 }
@@ -392,12 +436,7 @@ struct TransactionEditorView: View {
                 )
                 .id(amountRevision)
                 .environment(\.appCurrencyCode, areaCurrencyCode)
-                if let notice = payment?.amountNotice(for: areaCurrencyCode) {
-                    Label(notice, systemImage: "exclamationmark.triangle")
-                        .font(.footnote)
-                        .foregroundStyle(.orange)
-                        .accessibilityIdentifier("payment-amount-notice")
-                }
+                paymentSection
                 if let hint = MissingInput.hint(title: cleanedTitle, amount: normalizedAmount) {
                     Text(hint)
                         .font(.footnote)
@@ -650,6 +689,63 @@ struct TransactionEditorView: View {
             for: receiptFilename,
             data: receiptData
         )
+    }
+
+    /// What a payment or a shared receipt left open, and whether it is booked already.
+    @ViewBuilder
+    private var paymentSection: some View {
+        if let notice = payment?.amountNotice(for: areaCurrencyCode) {
+            paymentNotice(notice)
+                .accessibilityIdentifier("payment-amount-notice")
+        }
+        if payment?.dateRecognized == false {
+            paymentNotice(String(localized: "Auf dem Beleg wurde kein Datum erkannt. Eingetragen ist heute."))
+        }
+        if payment?.receipt != nil {
+            if !proAccess.hasPro {
+                paymentNotice(String(localized: "Der geteilte Beleg wird nur mit Pro angehängt."))
+            }
+            if let amount = normalizedAmountIfEntered {
+                MatchingBookingsCard(
+                    amount: amount,
+                    date: date,
+                    currencyCode: areaCurrencyCode,
+                    attach: proAccess.hasPro && receiptFilename != nil ? { booking in
+                        // Others may see that area, as when a booking moves there.
+                        if booking.effectiveGroup === effectiveGroup {
+                            attach(to: booking)
+                        } else {
+                            attachTarget = booking
+                        }
+                    } : nil,
+                    cardBackground: cardBackground
+                )
+            }
+        }
+    }
+
+    private func paymentNotice(_ text: String) -> some View {
+        Label(text, systemImage: "exclamationmark.triangle")
+            .font(.footnote)
+            .foregroundStyle(.orange)
+    }
+
+    private var normalizedAmountIfEntered: Decimal? {
+        amount == nil || normalizedAmount <= 0 ? nil : normalizedAmount
+    }
+
+    /// Puts the shared receipt on a booking that is already there, instead of
+    /// booking the purchase a second time.
+    private func attach(to existing: Transaction) {
+        guard let receiptFilename else { return }
+        let repository = SwiftDataTransactionRepository(modelContext: modelContext)
+        do {
+            try repository.attachReceipt(receiptFilename, data: receiptData, to: existing)
+            close()
+        } catch {
+            AppLogger.persistence.error("Beleg konnte nicht angehängt werden: \(error)")
+            saveErrorMessage = String(localized: "Der Beleg konnte nicht gespeichert werden.")
+        }
     }
 
     // MARK: - Speichern

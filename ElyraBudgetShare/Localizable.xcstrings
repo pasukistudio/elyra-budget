@@ -1,0 +1,86 @@
+{
+  "sourceLanguage" : "de",
+  "strings" : {
+    "Beleg bereit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receipt ready"
+          }
+        }
+      }
+    },
+    "Beleg nicht übernommen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receipt not received"
+          }
+        }
+      }
+    },
+    "Beleg übernommen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receipt received"
+          }
+        }
+      }
+    },
+    "Elyra Budget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elyra Budget"
+          }
+        }
+      }
+    },
+    "Fertig" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "Teile ein PDF oder ein Bild." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share a PDF or an image."
+          }
+        }
+      }
+    },
+    "Tippen, um die Buchung zu prüfen und zu speichern." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to check and save the transaction."
+          }
+        }
+      }
+    },
+    "Öffne Elyra Budget, um die Buchung zu prüfen. Gespeichert wird erst dort." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Elyra Budget to check the transaction. Nothing is saved until you do."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

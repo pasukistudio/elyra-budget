@@ -17558,6 +17558,96 @@
           }
         }
       }
+    },
+    "Auf dem Beleg wurde kein Betrag erkannt. Trage ihn selbst ein." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No amount was found on the receipt. Enter it yourself."
+          }
+        }
+      }
+    },
+    "Auf dem Beleg wurde kein Datum erkannt. Eingetragen ist heute." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No date was found on the receipt. Today is filled in."
+          }
+        }
+      }
+    },
+    "Der geteilte Beleg wird nur mit Pro angehängt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shared receipt is only attached with Pro."
+          }
+        }
+      }
+    },
+    "Schon gebucht?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already booked?"
+          }
+        }
+      }
+    },
+    "Hat schon einen Beleg." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already has a receipt."
+          }
+        }
+      }
+    },
+    "Beleg dort anhängen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach receipt there"
+          }
+        }
+      }
+    },
+    "Beleg in anderem Bereich anhängen?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach receipt in another area?"
+          }
+        }
+      }
+    },
+    "Anhängen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach"
+          }
+        }
+      }
+    },
+    "Wer „%@“ mit dir teilt, sieht dann auch den Beleg." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone you share “%@” with will then see the receipt too."
+          }
+        }
+      }
     }
   },
   "version" : "1.2"
