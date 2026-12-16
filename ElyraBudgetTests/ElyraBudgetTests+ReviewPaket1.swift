@@ -186,4 +186,13 @@ extension ElyraBudgetTests {
         #expect(day(paketDate(2026, 11, 1)) == 1130)
         #expect(day(paketDate(2027, 1, 1)) == 101)
     }
+
+    @Test func editingASavingsGoalKeepsItsArea() {
+        let home = BudgetGroup(name: "Privat")
+        let trip = BudgetGroup(name: "USA")
+        let goal = SavingsGoal(name: "Urlaub", group: trip)
+
+        #expect(SavingsGoalEditorView(goal: goal, budgets: [], group: home).group === trip)
+        #expect(SavingsGoalEditorView(goal: nil, budgets: [], group: home).group === home)
+    }
 }

@@ -74,7 +74,8 @@ struct SavingsGoalEditorView: View {
         self.goal = goal
         self.budgets = budgets
         self.type = goal?.type ?? type ?? .goal
-        self.group = group ?? goal?.group
+        // An existing goal stays in its area, wherever it is opened from.
+        self.group = goal?.group ?? group
         let prefill = linkedFixedCost
         _name = State(initialValue: goal?.name ?? prefill?.title ?? "")
         _targetAmount = State(initialValue: goal?.targetAmount ?? prefill?.amount)
