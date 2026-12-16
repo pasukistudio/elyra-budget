@@ -2517,6 +2517,22 @@
         }
       }
     },
+    "Aufgeklappt lässt du „Jede Kategorie“, „Jeder Händler“ und „Aktiviert“ so. „Benachrichtigen“ kann aus bleiben. Ältere iOS-Versionen fragen stattdessen nach „Sofort ausführen“." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufgeklappt lässt du „Jede Kategorie“, „Jeder Händler“ und „Aktiviert“ so. „Benachrichtigen“ kann aus bleiben. Ältere iOS-Versionen fragen stattdessen nach „Sofort ausführen“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded, keep “Any Category”, “Any Merchant” and “Enabled” on. “Notify” can stay off. Older iOS versions ask for “Run Immediately” instead."
+          }
+        }
+      }
+    },
     "Aus „%@“ ließ sich kein Betrag lesen. Trage ihn selbst ein." : {
       "localizations" : {
         "de" : {
@@ -2613,6 +2629,54 @@
         }
       }
     },
+    "Die Bezeichnungen in der App „Kurzbefehle“ können je nach iOS-Version abweichen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Bezeichnungen in der App „Kurzbefehle“ können je nach iOS-Version abweichen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Labels in the Shortcuts app can differ between iOS versions."
+          }
+        }
+      }
+    },
+    "Die Zeile oben, die „Apps und 18 weitere von Nirgendwo“ erhält, ist normal." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Zeile oben, die „Apps und 18 weitere von Nirgendwo“ erhält, ist normal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The line at the top that receives “Apps and 18 more” from “Nowhere” is normal."
+          }
+        }
+      }
+    },
+    "Eine App darf die Automation nicht selbst anlegen. Trigger, Karte und Werte wählst du in „Kurzbefehle“." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine App darf die Automation nicht selbst anlegen. Trigger, Karte und Werte wählst du in „Kurzbefehle“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An app cannot create the automation itself. You choose the trigger, card and values in Shortcuts."
+          }
+        }
+      }
+    },
     "Einrichten" : {
       "localizations" : {
         "de" : {
@@ -2629,18 +2693,18 @@
         }
       }
     },
-    "Füge die Aktion „Ausgabe erfassen“ von Elyra Budget hinzu." : {
+    "Füge die Aktion „Ausgabe erfassen“ von Elyra Budget hinzu. Sie lautet „Ausgabe über Betrag bei Händler erfassen“." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Füge die Aktion „Ausgabe erfassen“ von Elyra Budget hinzu."
+            "value" : "Füge die Aktion „Ausgabe erfassen“ von Elyra Budget hinzu. Sie lautet „Ausgabe über Betrag bei Händler erfassen“."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add the “Add expense” action from Elyra Budget."
+            "value" : "Add the “Add expense” action from Elyra Budget. It reads “Add expense of Amount at Merchant”."
           }
         }
       }
@@ -2657,6 +2721,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Applies to the watch only. Complications choose their own area."
+          }
+        }
+      }
+    },
+    "Gut zu wissen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gut zu wissen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good to know"
           }
         }
       }
@@ -2741,18 +2821,34 @@
         }
       }
     },
-    "Lege eine neue Automation an und wähle den Trigger „Transaktion“ (je nach iOS-Version „Wallet“)." : {
+    "Lege in „Kurzbefehle“ eine Automation mit dem Wallet-Trigger „Transaktion“ an und wähle deine Karte. Er heißt dann „Wenn … angetippt wird“." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lege eine neue Automation an und wähle den Trigger „Transaktion“ (je nach iOS-Version „Wallet“)."
+            "value" : "Lege in „Kurzbefehle“ eine Automation mit dem Wallet-Trigger „Transaktion“ an und wähle deine Karte. Er heißt dann „Wenn … angetippt wird“."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Create a new automation and choose the “Transaction” trigger (called “Wallet” in some iOS versions)."
+            "value" : "In Shortcuts, create an automation with the Wallet “Transaction” trigger and choose your card. It then reads “When … is tapped”."
+          }
+        }
+      }
+    },
+    "Mache beim Feld „Händler“ dasselbe und wähle dort „Händler“." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mache beim Feld „Händler“ dasselbe und wähle dort „Händler“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do the same for the “Merchant” field and choose “Merchant” there."
           }
         }
       }
@@ -2785,6 +2881,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A new Apple Watch app"
+          }
+        }
+      }
+    },
+    "Neuen Kurzbefehl anlegen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuen Kurzbefehl anlegen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create New Shortcut"
           }
         }
       }
@@ -2853,18 +2965,34 @@
         }
       }
     },
-    "Tippe in der Aktion auf „Betrag“, wähle die Kurzbefehleingabe und darin den Betrag. Mache bei „Händler“ dasselbe." : {
+    "Tippe auf das Feld „Betrag“ und wähle „Kurzbefehleingabe“." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe in der Aktion auf „Betrag“, wähle die Kurzbefehleingabe und darin den Betrag. Mache bei „Händler“ dasselbe."
+            "value" : "Tippe auf das Feld „Betrag“ und wähle „Kurzbefehleingabe“."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In the action, tap “Amount”, choose Shortcut Input and then the amount in it. Do the same for “Merchant”."
+            "value" : "Tap the “Amount” field and choose “Shortcut Input”."
+          }
+        }
+      }
+    },
+    "Tippe auf die eingesetzte Variable und stelle „Typ“ auf „Transaktion“. Steht dort „Währungsbetrag“, gibt es keinen Händler zur Auswahl." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf die eingesetzte Variable und stelle „Typ“ auf „Transaktion“. Steht dort „Währungsbetrag“, gibt es keinen Händler zur Auswahl."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the inserted variable and set “Type” to “Transaction”. If it says “Currency Amount”, there is no merchant to choose."
           }
         }
       }
@@ -2885,34 +3013,34 @@
         }
       }
     },
-    "Wähle die Karten aus, mit denen du bezahlst. Soll nicht jedes Mal nachgefragt werden, wähle „Sofort ausführen“." : {
+    "Wähle in derselben Liste „Betrag“." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähle die Karten aus, mit denen du bezahlst. Soll nicht jedes Mal nachgefragt werden, wähle „Sofort ausführen“."
+            "value" : "Wähle in derselben Liste „Betrag“."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Select the cards you pay with. If you don’t want to be asked every time, choose “Run Immediately”."
+            "value" : "In the same list, choose “Amount”."
           }
         }
       }
     },
-    "Zahlungen mit der Plastikkarte erkennt die Wallet nicht. Fehlt ein Wert, ergänzt du ihn in der Buchung. Die Bezeichnungen in der App „Kurzbefehle“ können je nach iOS-Version abweichen." : {
+    "Zahlungen mit der Plastikkarte erkennt die Wallet nicht. Fehlt ein Wert, ergänzt du ihn in der Buchung." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zahlungen mit der Plastikkarte erkennt die Wallet nicht. Fehlt ein Wert, ergänzt du ihn in der Buchung. Die Bezeichnungen in der App „Kurzbefehle“ können je nach iOS-Version abweichen."
+            "value" : "Zahlungen mit der Plastikkarte erkennt die Wallet nicht. Fehlt ein Wert, ergänzt du ihn in der Buchung."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wallet doesn’t see payments made with the plastic card. If a value is missing, add it in the booking. Labels in the Shortcuts app can differ between iOS versions."
+            "value" : "Wallet doesn’t see payments made with the plastic card. If a value is missing, add it in the booking."
           }
         }
       }
@@ -16599,22 +16727,6 @@
         }
       }
     },
-    "Öffne die App „Kurzbefehle“ und tippe auf „Automation“." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öffne die App „Kurzbefehle“ und tippe auf „Automation“."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open the Shortcuts app and tap “Automation”."
-          }
-        }
-      }
-    },
     "Öffnen" : {
       "localizations" : {
         "de" : {
@@ -17123,6 +17235,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%1$@”: %2$@"
+          }
+        }
+      }
+    },
+    "„Karte“ und „Datum“ dürfen leer bleiben." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Karte“ und „Datum“ dürfen leer bleiben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Card” and “Date” can stay empty."
           }
         }
       }
