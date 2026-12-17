@@ -40,7 +40,10 @@ protocol TransactionRepository {
     /// A draft for another area moves it there under a new ID.
     func update(_ transaction: Transaction, with draft: TransactionDraft, roundUp: RoundUpContext) throws
     /// Deletes the transaction together with its savings contributions.
-    func delete(_ transaction: Transaction) throws
+    /// Returns what `restore` needs to undo it.
+    @discardableResult
+    func delete(_ transaction: Transaction) throws -> DeletedTransaction
+    func restore(_ deleted: DeletedTransaction) throws
     /// Creates all transactions, or none of them.
     func importTransactions(_ drafts: [TransactionDraft], roundUp: RoundUpContext) throws
 }
@@ -209,7 +212,9 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         try saveOrRollback()
     }
 
-    func delete(_ transaction: Transaction) throws {
+    @discardableResult
+    func delete(_ transaction: Transaction) throws -> DeletedTransaction {
+        var deleted = DeletedTransaction(transaction)
         let receipt = transaction.receiptFilename
         let linkedContributionIDs = [
             transaction.savingsContributionID,
@@ -223,6 +228,16 @@ struct SwiftDataTransactionRepository: TransactionRepository {
                     )
                 )
                 for contribution in contributions {
+                    deleted.contributions.append(.init(
+                        id: contribution.id,
+                        amount: contribution.amount,
+                        date: contribution.date,
+                        note: contribution.note,
+                        automatic: contribution.automatic,
+                        occurrenceDate: contribution.occurrenceDate,
+                        goalID: contribution.goal?.id,
+                        transactionID: contribution.transactionID
+                    ))
                     modelContext.delete(contribution)
                 }
             } catch {
@@ -232,12 +247,30 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         }
         let occurrences = Occurrences(transaction)
         let settled = try settledPlan(of: transaction)
+        let cost = try fixedCost(occurrences.fixedCostID)
+        let goal = try savingsGoal(occurrences.savingsGoalID)
+        let skippedBefore = (cost: cost?.skippedOccurrences, goal: goal?.skippedOccurrences)
+        let effectiveBefore = settled?.configurationEffectiveDate
         try skip(occurrences, unlessStillCoveredBy: nil)
+        if let cost, let day = occurrences.fixedCostDate, cost.skippedOccurrences != skippedBefore.cost {
+            deleted.skippedFixedCost = .init(ownerID: cost.id, day: day)
+        }
+        if let goal, let day = occurrences.savingsGoalDate, goal.skippedOccurrences != skippedBefore.goal {
+            deleted.skippedSavingsGoal = .init(ownerID: goal.id, day: day)
+        }
         modelContext.delete(transaction)
         try keepPastClosed(settled, after: occurrences, remaining: nil)
+        if let settled, settled.configurationEffectiveDate != effectiveBefore {
+            deleted.reopenedPlan = .init(
+                fixedCostID: settled.id,
+                previous: effectiveBefore,
+                current: settled.configurationEffectiveDate
+            )
+        }
 
         try saveOrRollback()
         removeReceiptFileIfUnused(receipt, keeping: nil)
+        return deleted
     }
 
     /// Removes the local copy of a receipt nobody refers to any more. The
