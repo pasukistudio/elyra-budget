@@ -9,12 +9,13 @@ struct OverviewView: View {
     @State private var page = 0
     @State private var capturing = false
     @State private var choosingArea = false
+    @State private var showingNotices = false
 
     var body: some View {
         NavigationStack {
             TabView(selection: $page) {
                 summary.tag(0)
-                BudgetsPage(snapshot: snapshot).tag(1)
+                BudgetsPage(snapshot: snapshot) { showingNotices = true }.tag(1)
             }
             .tabViewStyle(.verticalPage)
         }
@@ -23,6 +24,9 @@ struct OverviewView: View {
         }
         .sheet(isPresented: $choosingArea) {
             AreaPickerView(snapshot: snapshot) { choosingArea = false }
+        }
+        .sheet(isPresented: $showingNotices) {
+            NoticesView(snapshot: snapshot) { showingNotices = false }
         }
         .onAppear(perform: openRequestedCapture)
         .onChange(of: store.wantsCapture) { openRequestedCapture() }
@@ -33,6 +37,7 @@ struct OverviewView: View {
         guard store.wantsCapture else { return }
         store.wantsCapture = false
         choosingArea = false
+        showingNotices = false
         page = 0
         capturing = true
     }
@@ -43,7 +48,7 @@ struct OverviewView: View {
     private var summary: some View {
         VStack(spacing: 2) {
             TimelineView(.everyMinute) { context in
-                SummaryPage(snapshot: snapshot, now: context.date)
+                SummaryPage(snapshot: snapshot, now: context.date) { showingNotices = true }
             }
             Button {
                 capturing = true
@@ -60,7 +65,7 @@ struct OverviewView: View {
                 .background(Color.accentColor, in: Capsule())
             }
             .buttonStyle(.plain)
-            .handGestureShortcut(.primaryAction, isEnabled: page == 0 && !capturing && !choosingArea)
+            .handGestureShortcut(.primaryAction, isEnabled: page == 0 && !capturing && !choosingArea && !showingNotices)
         }
         .padding(.top, compact ? -6 : -4)
         .padding(.bottom, compact ? 4 : 8)
@@ -134,51 +139,37 @@ private struct SummaryPage: View {
     let now: Date
     @Environment(WatchStore.self) private var store
 
+    let showNotices: () -> Void
+
     private var outdated: Bool { snapshot.isOutdated(now: now) }
 
     private var screen: CGRect { WKInterfaceDevice.current().screenBounds }
-    private var hasNotice: Bool { outdated || !store.queue.rejectedEntries.isEmpty }
-
-    /// Ohne Hinweise füllt der Ring den Platz zwischen Kopf und Knopf. Mit
-    /// Hinweis wird die Seite scrollbar.
+    /// Hinweise stehen als eine Zeile über dem Ring, der sich den Rest des
+    /// Platzes teilt: der Betrag bleibt immer ganz sichtbar.
     var body: some View {
-        if hasNotice {
-            ScrollView {
-                VStack(spacing: 4) {
-                    // Hinweise zuerst, der Ring folgt darunter.
-                    ForEach(store.queue.rejectedEntries) { entry in
-                        RejectedNotice(entry: entry)
-                    }
-                    if outdated {
-                        OutdatedBanner(snapshot: snapshot, now: now)
-                    }
-                    ring(side: screen.width * (screen.height < 215 ? 0.45 : 0.52))
-                        .opacity(outdated ? 0.45 : 1)
-                    if !outdated { figures }
-                }
-                .frame(maxWidth: .infinity)
+        let notice = Notice(queue: store.queue, snapshot: snapshot, now: now)
+        VStack(spacing: 2) {
+            if let notice {
+                NoticeLine(notice: notice, action: showNotices)
+            } else if let age = staleAge {
+                Text("Aktualisiert \(age)")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-        } else {
-            VStack(spacing: 2) {
-                if let age = staleAge {
-                    Text("Aktualisiert \(age)")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                GeometryReader { space in
-                    ring(side: max(min(space.size.width, space.size.height, screen.width * 0.62), 50))
-                        .frame(width: space.size.width, height: space.size.height)
-                }
-                figures
+            GeometryReader { space in
+                ring(side: max(min(space.size.width, space.size.height, screen.width * 0.62), 50))
+                    .opacity(outdated ? 0.45 : 1)
+                    .frame(width: space.size.width, height: space.size.height)
             }
+            if !outdated { figures(withPerDay: notice == nil) }
         }
     }
 
     @ViewBuilder
-    private var figures: some View {
+    private func figures(withPerDay: Bool) -> some View {
         statusLine
-        if let perDay = snapshot.perRemainingDay(today: now) {
+        if withPerDay, let perDay = snapshot.perRemainingDay(today: now) {
             Text("\(WatchText.money(perDay, snapshot.currencyCode)) je Resttag")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
@@ -270,6 +261,122 @@ private struct OutdatedBanner: View {
     }
 }
 
+/// Was die Übersicht in einer Zeile meldet; die Einzelheiten stehen im Blatt.
+private struct Notice {
+    let text: String
+    let color: Color
+
+    init?(queue: WatchExpenseQueue, snapshot: WatchSnapshot, now: Date) {
+        let rejected = queue.rejectedEntries
+        let undelivered = queue.undelivered(now: now)
+        let outdated = snapshot.isOutdated(now: now)
+        let count = rejected.count + undelivered.count + (outdated ? 1 : 0)
+        guard count > 0 else { return nil }
+        color = rejected.isEmpty ? .orange : .red
+        if count > 1 {
+            text = String(localized: "\(count) Hinweise")
+        } else if let entry = rejected.first {
+            text = String(localized: "\(entry.amountText) nicht gebucht")
+        } else if let entry = undelivered.first {
+            text = String(localized: "\(entry.amountText) nicht zugestellt")
+        } else {
+            text = String(localized: "Stand vom \(WatchText.day(of: snapshot.generatedAt))")
+        }
+    }
+}
+
+private extension WatchExpenseQueue.Entry {
+    var amountText: String { WatchText.money(request.amount, currencyCode ?? "EUR") }
+}
+
+private struct NoticeLine: View {
+    let notice: Notice
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(systemName: "exclamationmark.circle.fill")
+                Text(verbatim: notice.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 8, weight: .bold))
+            }
+            .font(.system(size: WatchText.noticeSize, weight: .semibold))
+            .foregroundStyle(notice.color)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 3)
+            .background(notice.color.opacity(0.18), in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 4)
+    }
+}
+
+/// Alle Hinweise in voller Länge, mit dem, was man tun kann.
+private struct NoticesView: View {
+    let snapshot: WatchSnapshot
+    let onDone: () -> Void
+    @Environment(WatchStore.self) private var store
+
+    var body: some View {
+        NavigationStack {
+            TimelineView(.everyMinute) { context in
+                ScrollView {
+                    VStack(spacing: 6) {
+                        ForEach(store.queue.undelivered(now: context.date)) { entry in
+                            UndeliveredNotice(entry: entry)
+                        }
+                        ForEach(store.queue.rejectedEntries) { entry in
+                            RejectedNotice(entry: entry)
+                        }
+                        if snapshot.isOutdated(now: context.date) {
+                            OutdatedBanner(snapshot: snapshot, now: context.date)
+                        }
+                    }
+                }
+                // Nichts mehr zu melden: zurück zur Übersicht.
+                .onChange(of: Notice(queue: store.queue, snapshot: snapshot, now: context.date) == nil) { _, empty in
+                    if empty { onDone() }
+                }
+            }
+            .navigationTitle("Hinweise")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+/// Seit Tagen ohne Antwort vom iPhone.
+private struct UndeliveredNotice: View {
+    let entry: WatchExpenseQueue.Entry
+    @Environment(WatchStore.self) private var store
+
+    private var text: String {
+        guard let budget = entry.budgetName else {
+            return String(localized: "\(entry.amountText) wurde nicht zugestellt.")
+        }
+        return String(localized: "\(entry.amountText) für \(budget) wurde nicht zugestellt.")
+    }
+
+    var body: some View {
+        VStack(spacing: 5) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: text)
+                    .font(.system(size: WatchText.noticeSize, weight: .semibold))
+                    .foregroundStyle(.orange)
+                Text("Keine Antwort vom iPhone. Prüfe dort, ob die Ausgabe schon gebucht ist.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+            .card(.orange.opacity(0.18))
+            Button("Erneut senden") { store.resend(entry.id) }
+            Button("Verwerfen", role: .destructive) { store.discard(entry.id) }
+        }
+    }
+}
+
 /// Bleibt, bis sie weggetippt wird.
 private struct RejectedNotice: View {
     let entry: WatchExpenseQueue.Entry
@@ -306,12 +413,14 @@ private struct RejectedNotice: View {
 /// Die Budgets als Karten, die knappsten zuerst.
 private struct BudgetsPage: View {
     let snapshot: WatchSnapshot
+    let showNotices: () -> Void
     @Environment(WatchStore.self) private var store
 
     private var outdated: Bool { snapshot.isOutdated(now: Date()) }
 
+    /// Ohne die schon gebuchten, deren Stand noch fehlt.
     private var waiting: [WatchExpenseRequest] {
-        snapshot.waiting(store.queue.pending).filter { $0.areaID == snapshot.areaID }
+        snapshot.waiting(store.queue.entries.map(\.request)).filter { $0.areaID == snapshot.areaID }
     }
 
     var body: some View {
@@ -320,8 +429,20 @@ private struct BudgetsPage: View {
                 if outdated {
                     OutdatedBanner(snapshot: snapshot, now: Date())
                 } else {
-                    ForEach(waiting) { request in
-                        waitingCard(request)
+                    TimelineView(.everyMinute) { context in
+                        let undelivered = Set(store.queue.undelivered(now: context.date).map(\.id))
+                        VStack(spacing: 5) {
+                            ForEach(waiting) { request in
+                                if undelivered.contains(request.id) {
+                                    Button(action: showNotices) {
+                                        waitingCard(request, undelivered: true)
+                                    }
+                                    .buttonStyle(.plain)
+                                } else {
+                                    waitingCard(request, undelivered: false)
+                                }
+                            }
+                        }
                     }
                 }
                 if snapshot.budgets.isEmpty {
@@ -346,11 +467,11 @@ private struct BudgetsPage: View {
         .navigationTitle("Budgets")
     }
 
-    private func waitingCard(_ request: WatchExpenseRequest) -> some View {
+    private func waitingCard(_ request: WatchExpenseRequest, undelivered: Bool) -> some View {
         let name = snapshot.budgets.first { $0.id == request.budgetID }?.name
         return VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 7) {
-                IconTile(symbol: "clock", color: Color(white: 0.25))
+                IconTile(symbol: undelivered ? "exclamationmark" : "clock", color: Color(white: 0.25))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: WatchText.money(request.amount, snapshot.currencyCode))
                         .font(.footnote.weight(.semibold))
@@ -360,11 +481,12 @@ private struct BudgetsPage: View {
                         .lineLimit(1)
                 }
             }
-            Text("Wartet auf das iPhone · schon abgezogen")
+            Text(undelivered
+                ? "Nicht zugestellt · schon abgezogen" : "Wartet auf das iPhone · schon abgezogen")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
         }
-        .card(.indigo.opacity(0.22))
+        .card((undelivered ? Color.orange : .indigo).opacity(0.22))
         .accessibilityElement(children: .combine)
     }
 }
