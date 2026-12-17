@@ -99,6 +99,7 @@ struct MonthlyBudgetEditorView: View {
             .sheetToolbar(
                 canConfirm: !editableGroups.isEmpty,
                 cancelTitle: "Später",
+                values: EditorValues(editableGroups.map { amountBinding(for: $0).wrappedValue }),
                 onConfirm: save
             )
             .task {

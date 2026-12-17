@@ -108,7 +108,12 @@ struct BudgetEditorView: View {
                 }
             #endif
 
-                .sheetToolbar(canConfirm: canSave, showsCancel: captureClose == nil, onConfirm: saveBudget)
+                .sheetToolbar(
+                    canConfirm: canSave,
+                    showsCancel: captureClose == nil,
+                    values: EditorValues([name, limit, selectedIcon, selectedColorHex, includesFixedCosts]),
+                    onConfirm: saveBudget
+                )
                 .saveErrorAlert(message: $saveErrorMessage)
                 .alert(
                     "Budget wiederherstellen?",
@@ -185,7 +190,7 @@ struct BudgetEditorView: View {
 
     private var limitSection: some View {
         Section {
-            AmountEditorField(amount: $limit, label: "Limit je Monat")
+            AmountEditorField(amount: $limit, focusOnAppear: budget == nil, label: "Limit je Monat")
         } header: {
             Text("Limit je Monat")
         } footer: {

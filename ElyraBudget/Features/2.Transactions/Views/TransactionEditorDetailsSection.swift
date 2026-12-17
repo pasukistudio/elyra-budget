@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TransactionEditorDetailsSection<AreaRow: View>: View {
     @Binding var title: String
+    var focusTitle = false
     @Binding var date: Date
     @Binding var selectedBudget: Budget?
     @Binding var showingBudgetMenu: Bool
@@ -16,6 +17,7 @@ struct TransactionEditorDetailsSection<AreaRow: View>: View {
                 TextField("Beschreibung", text: $title)
                     // Shops and names must be saved as typed.
                     .autocorrectionDisabled()
+                    .focused(onAppear: focusTitle)
                     .padding(.horizontal, 17)
                     .frame(minHeight: 56)
 

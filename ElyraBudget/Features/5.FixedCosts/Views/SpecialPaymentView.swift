@@ -41,7 +41,7 @@ struct SpecialPaymentView: View {
         NavigationStack {
             Form {
                 Section {
-                    AmountEditorField(amount: $amount)
+                    AmountEditorField(amount: $amount, focusOnAppear: true)
                 } footer: {
                     if let hint { Text(hint) }
                 }
@@ -51,7 +51,12 @@ struct SpecialPaymentView: View {
             }
             .navigationTitle("Sonderzahlung")
             .navigationBarTitleDisplayMode(.inline)
-            .sheetToolbar(confirmTitle: "Buchen", canConfirm: isValid, onConfirm: save)
+            .sheetToolbar(
+                confirmTitle: "Buchen",
+                canConfirm: isValid,
+                values: EditorValues([amount, date]),
+                onConfirm: save
+            )
             .saveErrorAlert(message: $saveErrorMessage)
         }
     }

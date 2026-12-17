@@ -204,6 +204,11 @@ struct BudgetGroupEditorView: View {
             }
             .sheetToolbar(
                 canConfirm: !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isNameTaken,
+                values: EditorValues([
+                    name, selectedIcon, selectedColorHex, standardMonthlyBudget,
+                    greenBudgetThreshold, orangeBudgetThreshold, hasMonthlyOverride,
+                    monthlyOverride, roundUpTransactionsEnabled, currencyCode
+                ]),
                 onConfirm: save
             )
             .saveErrorAlert(message: $saveErrorMessage)

@@ -324,7 +324,12 @@ struct TransactionEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
 
-            .sheetToolbar(canConfirm: canSave, showsCancel: captureClose == nil, onConfirm: {
+            .sheetToolbar(
+                canConfirm: canSave,
+                showsCancel: captureClose == nil,
+                values: editorValues,
+                holdsOpen: payment != nil,
+                onConfirm: {
                 if moveNeedsConfirmation {
                     confirmingMove = true
                 } else {
@@ -454,6 +459,8 @@ struct TransactionEditorView: View {
                 }
                 TransactionEditorDetailsSection(
                     title: $title,
+                    // With a quick amount only the description is missing.
+                    focusTitle: transaction == nil && payment == nil && initialAmount != nil,
                     date: $date,
                     selectedBudget: $selectedBudget,
                     showingBudgetMenu: $showingBudgetMenu,
@@ -541,6 +548,15 @@ struct TransactionEditorView: View {
         return amount < 0
             ? -amount
             : amount
+    }
+
+    private var editorValues: EditorValues {
+        EditorValues([
+            title, amount, date, note, selectedType,
+            // The proposed budget is no choice of the person.
+            selectedBudget === proposedBudget ? nil : selectedBudget?.id.uuidString ?? "-",
+            selectedGroup?.id, receiptFilename
+        ])
     }
 
     private var canSave: Bool {

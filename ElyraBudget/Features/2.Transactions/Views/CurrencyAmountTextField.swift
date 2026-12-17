@@ -17,7 +17,7 @@ struct CurrencyAmountTextField: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> UITextField {
-        let field = UITextField()
+        let field = FocusingTextField()
         field.delegate = context.coordinator
         field.keyboardType = .decimalPad
         field.accessibilityLabel = accessibilityText
@@ -31,12 +31,7 @@ struct CurrencyAmountTextField: UIViewRepresentable {
         field.minimumFontSize = 22
         field.font = Self.font(size: fontSize)
         field.text = text
-        if focusOnAppear {
-            // Only once the sheet has arrived can the field take the focus.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak field] in
-                field?.becomeFirstResponder()
-            }
-        }
+        field.focusesOnAppear = focusOnAppear
         return field
     }
 
