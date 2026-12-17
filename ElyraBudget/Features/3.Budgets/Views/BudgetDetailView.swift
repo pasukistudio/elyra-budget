@@ -76,7 +76,8 @@ struct BudgetDetailView: View {
         .sheet(isPresented: $showingNewTransaction) {
             TransactionEditorView(
                 preselectedBudget: budget,
-                initialDate: .now
+                initialDate: DayBudget.bookingDate(inMonth: selectedMonth),
+                group: budget.group
             )
         }
         .sheet(isPresented: editingTransactionIsPresented) {

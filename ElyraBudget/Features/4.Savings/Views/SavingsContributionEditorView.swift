@@ -21,7 +21,7 @@ struct SavingsContributionEditorView: View {
     let kind: SavingsContributionKind
 
     private var effectiveGroup: BudgetGroup? {
-        goal.group ?? selectedBudget?.group
+        goal.group ?? selectedBudget?.group ?? goal.budget?.group
     }
 
     private var availableBudgets: [Budget] {
@@ -50,7 +50,7 @@ struct SavingsContributionEditorView: View {
         self.budgets = budgets
         self.kind = kind
         _amount = State(initialValue: nil)
-        _selectedBudget = State(initialValue: goal.budget)
+        _selectedBudget = State(initialValue: goal.budget?.ifActive)
     }
 
     var body: some View {

@@ -193,7 +193,7 @@ enum FixedCostScheduler {
             date: dueDate,
             note: fixedCost.note,
             type: .expense,
-            budget: fixedCost.budget,
+            budget: fixedCost.budget?.ifActive,
             group: fixedCost.group ?? fixedCost.budget?.group
         )
         transaction.id = DeterministicID.uuid(for: "fixedcost-booking|" + occurrenceKey)

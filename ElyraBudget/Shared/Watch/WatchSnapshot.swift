@@ -26,6 +26,9 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
         /// Stand des Budgets mit den Schwellen seines Bereichs, für die Farbe
         /// des Balkens. Fehlt bei einem älteren Stand des Telefons.
         var status: Status?
+        /// Ein beendetes Budget, das diesen Monat noch zählt: die Uhr zeigt
+        /// es, bietet es aber nicht mehr zum Buchen an.
+        var isEnded: Bool?
     }
 
     /// Die Monatszahlen eines Bereichs, damit die Uhr ihn auch ohne Telefon
@@ -269,7 +272,7 @@ nonisolated extension WatchSnapshot.Area {
 
 nonisolated extension WatchSnapshot.BudgetLine {
     enum CodingKeys: String, CodingKey {
-        case id, name, iconName, colorHex, limit, spent, remaining, status
+        case id, name, iconName, colorHex, limit, spent, remaining, status, isEnded
     }
 
     init(from decoder: Decoder) throws {
@@ -282,6 +285,7 @@ nonisolated extension WatchSnapshot.BudgetLine {
         spent = try c.decodeDecimal(.spent)
         remaining = try c.decodeDecimal(.remaining)
         status = try c.decodeIfPresent(WatchSnapshot.Status.self, forKey: .status)
+        isEnded = try c.decodeIfPresent(Bool.self, forKey: .isEnded)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -294,6 +298,7 @@ nonisolated extension WatchSnapshot.BudgetLine {
         try c.encodeDecimal(spent, forKey: .spent)
         try c.encodeDecimal(remaining, forKey: .remaining)
         try c.encodeIfPresent(status, forKey: .status)
+        try c.encodeIfPresent(isEnded, forKey: .isEnded)
     }
 }
 

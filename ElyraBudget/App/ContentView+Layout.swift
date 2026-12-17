@@ -67,10 +67,10 @@ extension ContentView {
             BudgetEditorView(group: selectedBudgetGroup)
         }
         .sheet(isPresented: $showingBudgetManagement) {
-            BudgetManagementView()
+            BudgetManagementView(group: selectedBudgetGroup)
         }
         .sheet(isPresented: $showingArchivedBudgets) {
-            ArchivedBudgetsView()
+            ArchivedBudgetsView(group: selectedBudgetGroup)
         }
         .sheet(isPresented: $showingTransactionEditor) {
             TransactionEditorView(

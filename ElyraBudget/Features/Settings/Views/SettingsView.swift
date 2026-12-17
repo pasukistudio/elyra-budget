@@ -3,6 +3,28 @@ import OSLog
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// The name as typed. Another setting or a sync changes the profile too; that
+/// must not throw away what has not been saved yet.
+struct NameDraft {
+    var text = ""
+    private var loaded = ""
+
+    mutating func load(_ name: String) {
+        guard text == loaded else { return }
+        text = name
+        loaded = name
+    }
+
+    /// The cleaned name to save, nil if nothing was typed.
+    mutating func commit() -> String? {
+        guard text != loaded else { return nil }
+        let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        text = name
+        loaded = name
+        return name
+    }
+}
+
 struct SettingsView: View {
     @Environment(ProAccessManager.self) private var proAccess
     @Environment(\.modelContext) private var modelContext
@@ -12,7 +34,7 @@ struct SettingsView: View {
     @State private var page: SettingsPage?
 
     @State private var showingWhatsNew = false
-    @State private var draftName = ""
+    @State private var nameDraft = NameDraft()
     @State private var showingProUpgrade = false
     @State private var proUpgradeFeature = String(localized: "Mehr Funktionen")
     @State private var saveErrorMessage: String?
@@ -225,7 +247,7 @@ struct SettingsView: View {
         case .areas:
             BudgetGroupManagementView(selectedGroup: $selectedGroup)
         case .archivedBudgets:
-            ArchivedBudgetsView()
+            ArchivedBudgetsView(group: selectedGroup)
         case .archivedSavings:
             ArchivedSavingsView(goals: visibleArchivedGoals)
         case .recurringTransactions:
@@ -397,7 +419,7 @@ struct SettingsView: View {
                     .accessibilityHidden(true)
                 TextField(
                     "Dein Name",
-                    text: $draftName
+                    text: $nameDraft.text
                 )
                 .font(.title3.weight(.semibold))
                 .textContentType(.name)
@@ -556,24 +578,16 @@ struct SettingsView: View {
             return
         }
 
-        draftName = profile.name
+        nameDraft.load(profile.name)
     }
 
     private func saveName() {
-        guard let profile = profiles.first else {
+        guard let profile = profiles.first, let name = nameDraft.commit(),
+              profile.name != name else {
             return
         }
 
-        let cleanedName = draftName
-            .trimmingCharacters(
-                in: .whitespacesAndNewlines
-            )
-
-        guard profile.name != cleanedName else {
-            return
-        }
-
-        profile.name = cleanedName
+        profile.name = name
         profile.updatedAt = Date()
 
         saveSettings()

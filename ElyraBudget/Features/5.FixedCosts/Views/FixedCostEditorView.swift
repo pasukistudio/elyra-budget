@@ -70,6 +70,11 @@ struct FixedCostEditorView: View {
         group ?? selectedBudget?.group
     }
 
+    /// Amounts are shown in the currency of the chosen area.
+    private var areaCurrencyCode: String {
+        effectiveGroup?.currencyRawValue ?? currencyCode
+    }
+
     private var areaChoices: [BudgetGroup] {
         allGroups.filter { !$0.isArchived }
     }
@@ -229,6 +234,7 @@ struct FixedCostEditorView: View {
                         }
                     }
                 }
+                .environment(\.appCurrencyCode, areaCurrencyCode)
 
                 if showingBudgetMenu {
                     Color.black.opacity(0.001)
@@ -336,11 +342,11 @@ struct FixedCostEditorView: View {
     private var installmentPreview: String? {
         guard let result = enteredPlan else { return nil }
         if result.overpaid > 0 {
-            return String(localized: "Damit ist alles bezahlt, \(result.overpaid.formatted(.currency(code: currencyCode))) zu viel.")
+            return String(localized: "Damit ist alles bezahlt, \(result.overpaid.formatted(.currency(code: areaCurrencyCode))) zu viel.")
         }
         if result.isPaidOff { return String(localized: "Damit ist alles bezahlt.") }
         guard let end = result.endDate, let last = result.upcoming.last else { return nil }
-        let amount = last.amount.formatted(.currency(code: currencyCode))
+        let amount = last.amount.formatted(.currency(code: areaCurrencyCode))
         let date = end.formatted(.dateTime.day().month().year())
         return result.upcoming.count == 1
             ? String(localized: "Noch eine Rate über \(amount) am \(date).")
@@ -349,12 +355,12 @@ struct FixedCostEditorView: View {
 
     private var installmentNotice: String? {
         enteredPlan.flatMap {
-            InstallmentText.dueNotice($0, automatic: automaticBooking, isNew: fixedCost == nil, currencyCode: currencyCode)
+            InstallmentText.dueNotice($0, automatic: automaticBooking, isNew: fixedCost == nil, currencyCode: areaCurrencyCode)
         }
     }
 
     private var linkedSavingsGoal: SavingsGoal? {
-        fixedCost?.savingsGoals?.first { !$0.isArchived }
+        fixedCost?.activeSavingsGoal
     }
 
     private var hasLinkedSavingsGoal: Bool {

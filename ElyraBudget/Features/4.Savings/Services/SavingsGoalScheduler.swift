@@ -53,7 +53,7 @@ enum SavingsGoalScheduler {
                     date: occurrenceDate,
                     note: goal.note,
                     type: .expense,
-                    budget: goal.budget,
+                    budget: goal.budget?.ifActive,
                     group: goal.group ?? goal.budget?.group
                 )
                 // Stable IDs let two devices that book the same occurrence
