@@ -121,13 +121,9 @@ extension ContentView {
     }
 
     func rescheduleAppNotifications() {
-        // The question for permission waits until the onboarding is done.
-        let asksForPermission = !showingOnboarding
-            && notificationPlanKey.wantsNotifications(fixedCosts: fixedCosts)
+        // Never asks for permission: that happens where a person switches a
+        // reminder on. Without it, nothing is scheduled.
         AppNotificationScheduler.enqueue {
-            if asksForPermission {
-                _ = await FixedCostNotificationScheduler.requestAuthorizationIfNeeded()
-            }
             var currentBudgets = budgets
             var currentTransactions = transactions
             do {

@@ -191,7 +191,7 @@ struct ContentView: View {
             if hasCompletedInitialStartup { rescheduleAppNotifications() }
         }
         .onChange(of: showingOnboarding) { _, isShowing in
-            // Asks for permission once the onboarding is closed.
+            // What the onboarding set up is planned once it is closed.
             if !isShowing, hasCompletedInitialStartup { rescheduleAppNotifications() }
         }
         .onChange(of: scenePhase) { _, newPhase in

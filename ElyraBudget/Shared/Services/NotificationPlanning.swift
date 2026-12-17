@@ -99,14 +99,6 @@ struct NotificationPreferences: Equatable {
         orangeThreshold = source.orangeBudgetThreshold
         currencyCode = source.currencyRawValue
     }
-
-    /// Whether any notification is switched on, fixed cost reminders included.
-    func wantsNotifications(fixedCosts: [FixedCost]) -> Bool {
-        budget || savingsContributions || goalCompleted || bookingFailures
-            || monthlySummary || forecastRisks || overdueFixedCosts
-            || unusualExpenses || dailyDigest
-            || fixedCosts.contains { !$0.automaticBooking && $0.reminderEnabled }
-    }
 }
 
 /// The rules behind the local notifications, kept apart from the system

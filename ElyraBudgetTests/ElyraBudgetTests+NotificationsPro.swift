@@ -61,24 +61,6 @@ extension ElyraBudgetTests {
 
     // MARK: - E2 permission
 
-    @Test func defaultSwitchesAskForPermission() {
-        #expect(NotificationPreferences(settings: nil).wantsNotifications(fixedCosts: []))
-
-        let silent = UserSettings()
-        silent.budgetNotificationsEnabled = false
-        silent.savingsGoalCompletionNotificationsEnabled = false
-        silent.automaticBookingFailureNotificationsEnabled = false
-        silent.overdueFixedCostNotificationsEnabled = false
-        let preferences = NotificationPreferences(settings: silent)
-        #expect(!preferences.wantsNotifications(fixedCosts: []))
-
-        // A manual fixed cost with its reminder wants permission too.
-        let rent = FixedCost(title: "Miete", amount: 800, automaticBooking: false, reminderEnabled: true)
-        #expect(preferences.wantsNotifications(fixedCosts: [rent]))
-        let automatic = FixedCost(title: "Strom", amount: 80, automaticBooking: true, reminderEnabled: true)
-        #expect(!preferences.wantsNotifications(fixedCosts: [automatic]))
-    }
-
     @Test func deniedPermissionIsShownInTheSettings() {
         #expect(NotificationPermission(.denied) == .denied)
         #expect(NotificationPermission(.denied).hint != nil)
