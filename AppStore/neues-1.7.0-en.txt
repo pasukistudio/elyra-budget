@@ -3,5 +3,9 @@ What's New in 1.7.0:
 • Savings and fixed costs under “Plan”, the plus for anything new, settings at the top right
 • Day view and calendar: the transactions of a day and, with a monthly budget, what is left for it
 • Search finds transactions from all months
+• Apple Pay: with an automation in Shortcuts, a filled-in transaction opens after you pay
+• Share a receipt as a PDF or photo to the app: recognized details are filled in and, with Pro, the receipt is attached
+• End or delete budgets without changing earlier months
 • Undo a fixed cost you booked by mistake right after booking it
 • A new Apple Watch app: fresh design, the “Expense” complication for quick entry and, with a monthly budget, what you have per day left
+• Bug fixes, for example monthly budgets now stay in the right month after a time zone change

@@ -275,6 +275,12 @@ struct SettingsView: View {
                 linkRow("Support per E-Mail", "envelope.fill")
             }
 
+            NavigationLink {
+                PaymentHelpView()
+            } label: {
+                SettingsRowLabel(title: "Apple-Pay-Zahlungen erfassen", symbol: "creditcard.fill")
+            }
+
             actionButton("Was ist neu", "gift.fill") {
                 showingWhatsNew = true
             }

@@ -1,0 +1,28 @@
+{
+  "sourceLanguage" : "de",
+  "strings" : {
+    "Ausgabe in ${applicationName} erfassen" : {
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ausgabe in ${applicationName} erfassen",
+              "Neue Ausgabe in ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Add an expense in ${applicationName}",
+              "New expense in ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

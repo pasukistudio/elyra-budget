@@ -3,5 +3,9 @@ Neu in 1.7.0:
 • Sparen und Fixkosten unter „Planen“, alles Neue über das Plus, Einstellungen oben rechts
 • Tagesansicht und Kalender: Buchungen eines Tages und, mit Monatsbudget, was an dem Tag noch bleibt
 • Die Suche findet Buchungen aus allen Monaten
+• Apple Pay: Mit einer Automation in „Kurzbefehle“ öffnet sich nach dem Bezahlen die ausgefüllte Buchung
+• Beleg als PDF oder Foto an die App teilen: Erkannte Werte werden eingetragen, mit Pro hängt auch der Beleg an der Buchung
+• Budgets beenden oder löschen, ohne frühere Monate zu verändern
 • Aus Versehen gebuchte Fixkosten lassen sich direkt danach rückgängig machen
 • Neue Apple Watch App: neues Design, die Komplikation „Ausgabe“ zum schnellen Erfassen und mit Monatsbudget der Betrag je Resttag
+• Fehlerbehebungen, unter anderem bleiben Monatsbudgets nach einem Zeitzonenwechsel im richtigen Monat

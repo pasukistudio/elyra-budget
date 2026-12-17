@@ -2485,6 +2485,70 @@
         }
       }
     },
+    "Apple-Pay-Zahlungen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple-Pay-Zahlungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Pay Payments"
+          }
+        }
+      }
+    },
+    "Apple-Pay-Zahlungen erfassen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple-Pay-Zahlungen erfassen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Apple Pay Payments"
+          }
+        }
+      }
+    },
+    "Aufgeklappt lässt du „Jede Kategorie“, „Jeder Händler“ und „Aktiviert“ so. „Benachrichtigen“ kann aus bleiben. Ältere iOS-Versionen fragen stattdessen nach „Sofort ausführen“." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufgeklappt lässt du „Jede Kategorie“, „Jeder Händler“ und „Aktiviert“ so. „Benachrichtigen“ kann aus bleiben. Ältere iOS-Versionen fragen stattdessen nach „Sofort ausführen“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded, keep “Any Category”, “Any Merchant” and “Enabled” on. “Notify” can stay off. Older iOS versions ask for “Run Immediately” instead."
+          }
+        }
+      }
+    },
+    "Aus „%@“ ließ sich kein Betrag lesen. Trage ihn selbst ein." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus „%@“ ließ sich kein Betrag lesen. Trage ihn selbst ein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No amount could be read from “%@”. Please enter it yourself."
+          }
+        }
+      }
+    },
     "Ausblenden" : {
       "localizations" : {
         "de" : {
@@ -2517,6 +2581,134 @@
         }
       }
     },
+    "Ausgabe über ${amount} bei ${merchant} erfassen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgabe über ${amount} bei ${merchant} erfassen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add expense of ${amount} at ${merchant}"
+          }
+        }
+      }
+    },
+    "Bezahlt wurde „%@“. Dieser Bereich wird in %@ geführt, umgerechnet wird nicht. Trage den Betrag in %@ ein." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bezahlt wurde „%1$@“. Dieser Bereich wird in %2$@ geführt, umgerechnet wird nicht. Trage den Betrag in %3$@ ein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The payment was “%1$@”. This area is kept in %2$@ and nothing is converted. Enter the amount in %3$@."
+          }
+        }
+      }
+    },
+    "Der Betrag kam ohne Währung und steht hier als %@. Bitte prüfe ihn." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Betrag kam ohne Währung und steht hier als %@. Bitte prüfe ihn."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The amount came without a currency and is shown as %@. Please check it."
+          }
+        }
+      }
+    },
+    "Die Bezeichnungen in der App „Kurzbefehle“ können je nach iOS-Version abweichen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Bezeichnungen in der App „Kurzbefehle“ können je nach iOS-Version abweichen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Labels in the Shortcuts app can differ between iOS versions."
+          }
+        }
+      }
+    },
+    "Die Zeile oben, die „Apps und 18 weitere von Nirgendwo“ erhält, ist normal." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Zeile oben, die „Apps und 18 weitere von Nirgendwo“ erhält, ist normal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The line at the top that receives “Apps and 18 more” from “Nowhere” is normal."
+          }
+        }
+      }
+    },
+    "Eine App darf die Automation nicht selbst anlegen. Trigger, Karte und Werte wählst du in „Kurzbefehle“." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine App darf die Automation nicht selbst anlegen. Trigger, Karte und Werte wählst du in „Kurzbefehle“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An app cannot create the automation itself. You choose the trigger, card and values in Shortcuts."
+          }
+        }
+      }
+    },
+    "Einrichten" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einrichten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up"
+          }
+        }
+      }
+    },
+    "Füge die Aktion „Ausgabe erfassen“ von Elyra Budget hinzu. Sie lautet „Ausgabe über Betrag bei Händler erfassen“." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge die Aktion „Ausgabe erfassen“ von Elyra Budget hinzu. Sie lautet „Ausgabe über Betrag bei Händler erfassen“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add the “Add expense” action from Elyra Budget. It reads “Add expense of Amount at Merchant”."
+          }
+        }
+      }
+    },
     "Gilt nur für die Uhr. Komplikationen wählen ihren Bereich selbst." : {
       "localizations" : {
         "de" : {
@@ -2529,6 +2721,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Applies to the watch only. Complications choose their own area."
+          }
+        }
+      }
+    },
+    "Gut zu wissen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gut zu wissen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good to know"
+          }
+        }
+      }
+    },
+    "Händler" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Händler"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merchant"
+          }
+        }
+      }
+    },
+    "Karte" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karte"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Card"
+          }
+        }
+      }
+    },
+    "Karte: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karte: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Card: %@"
           }
         }
       }
@@ -2549,6 +2805,70 @@
         }
       }
     },
+    "Kurzbefehle öffnen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurzbefehle öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Shortcuts"
+          }
+        }
+      }
+    },
+    "Lege in „Kurzbefehle“ eine Automation mit dem Wallet-Trigger „Transaktion“ an und wähle deine Karte. Er heißt dann „Wenn … angetippt wird“." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lege in „Kurzbefehle“ eine Automation mit dem Wallet-Trigger „Transaktion“ an und wähle deine Karte. Er heißt dann „Wenn … angetippt wird“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Shortcuts, create an automation with the Wallet “Transaction” trigger and choose your card. It then reads “When … is tapped”."
+          }
+        }
+      }
+    },
+    "Mache beim Feld „Händler“ dasselbe und wähle dort „Händler“." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mache beim Feld „Händler“ dasselbe und wähle dort „Händler“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do the same for the “Merchant” field and choose “Merchant” there."
+          }
+        }
+      }
+    },
+    "Nach dem Bezahlen mit Apple Pay kann Elyra Budget die Buchung ausgefüllt öffnen. Du wählst Budget und Bereich und speicherst sie selbst." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach dem Bezahlen mit Apple Pay kann Elyra Budget die Buchung ausgefüllt öffnen. Du wählst Budget und Bereich und speicherst sie selbst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After paying with Apple Pay, Elyra Budget can open the booking already filled in. You choose the budget and area and save it yourself."
+          }
+        }
+      }
+    },
     "Neue Apple Watch App" : {
       "localizations" : {
         "de" : {
@@ -2561,6 +2881,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A new Apple Watch app"
+          }
+        }
+      }
+    },
+    "Neuen Kurzbefehl anlegen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuen Kurzbefehl anlegen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create New Shortcut"
           }
         }
       }
@@ -2629,6 +2965,38 @@
         }
       }
     },
+    "Tippe auf das Feld „Betrag“ und wähle „Kurzbefehleingabe“." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf das Feld „Betrag“ und wähle „Kurzbefehleingabe“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the “Amount” field and choose “Shortcut Input”."
+          }
+        }
+      }
+    },
+    "Tippe auf die eingesetzte Variable und stelle „Typ“ auf „Transaktion“. Steht dort „Währungsbetrag“, gibt es keinen Händler zur Auswahl." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf die eingesetzte Variable und stelle „Typ“ auf „Transaktion“. Steht dort „Währungsbetrag“, gibt es keinen Händler zur Auswahl."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the inserted variable and set “Type” to “Transaction”. If it says “Currency Amount”, there is no merchant to choose."
+          }
+        }
+      }
+    },
     "Wartet auf das iPhone · schon abgezogen" : {
       "localizations" : {
         "de" : {
@@ -2641,6 +3009,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting for iPhone · already deducted"
+          }
+        }
+      }
+    },
+    "Wähle in derselben Liste „Betrag“." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle in derselben Liste „Betrag“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the same list, choose “Amount”."
+          }
+        }
+      }
+    },
+    "Zahlungen mit der Plastikkarte erkennt die Wallet nicht. Fehlt ein Wert, ergänzt du ihn in der Buchung." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahlungen mit der Plastikkarte erkennt die Wallet nicht. Fehlt ein Wert, ergänzt du ihn in der Buchung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wallet doesn’t see payments made with the plastic card. If a value is missing, add it in the booking."
           }
         }
       }
@@ -11961,6 +12361,86 @@
         }
       }
     },
+    "Mit einer Automation in „Kurzbefehle“ öffnet sich nach dem Bezahlen die ausgefüllte Buchung. Die Anleitung steht in den Einstellungen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit einer Automation in „Kurzbefehle“ öffnet sich nach dem Bezahlen die ausgefüllte Buchung. Die Anleitung steht in den Einstellungen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With an automation in Shortcuts, a filled-in transaction opens after you pay. Settings shows how to set it up."
+          }
+        }
+      }
+    },
+    "Belege teilen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belege teilen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share Receipts"
+          }
+        }
+      }
+    },
+    "Teile ein PDF oder Foto an Elyra Budget und öffne die App: Erkannte Werte stehen schon in der Buchung. Mit Pro hängt auch der Beleg daran." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teile ein PDF oder Foto an Elyra Budget und öffne die App: Erkannte Werte stehen schon in der Buchung. Mit Pro hängt auch der Beleg daran."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share a PDF or photo to Elyra Budget and open the app: recognized details are already filled in. With Pro, the receipt is attached too."
+          }
+        }
+      }
+    },
+    "Budgets beenden" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgets beenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End Budgets"
+          }
+        }
+      }
+    },
+    "Halte ein Budget gedrückt, um es zu beenden oder zu löschen. Frühere Monate bleiben, wie sie waren." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte ein Budget gedrückt, um es zu beenden oder zu löschen. Frühere Monate bleiben, wie sie waren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold a budget to end or delete it. Earlier months stay as they were."
+          }
+        }
+      }
+    },
     "Neu in Elyra Budget" : {
       "localizations" : {
         "de" : {
@@ -16407,6 +16887,22 @@
         }
       }
     },
+    "Öffnet eine vorausgefüllte Buchung. Gespeichert wird erst, wenn du sie selbst speicherst." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet eine vorausgefüllte Buchung. Gespeichert wird erst, wenn du sie selbst speicherst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens a prefilled booking. Nothing is saved until you save it."
+          }
+        }
+      }
+    },
     "Über das Kalendersymbol wählst du einen Tag und siehst seine Buchungen. Mit Monatsbudget auch, was dir an dem Tag noch bleibt." : {
       "localizations" : {
         "de" : {
@@ -16823,6 +17319,22 @@
         }
       }
     },
+    "„Karte“ und „Datum“ dürfen leer bleiben." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Karte“ und „Datum“ dürfen leer bleiben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Card” and “Date” can stay empty."
+          }
+        }
+      }
+    },
     "„Persönlich“ behält seinen Namen." : {
       "localizations" : {
         "de" : {
@@ -17123,6 +17635,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@” will be deleted and is gone right away, also from this month. In earlier months it stays visible and unchanged, and its transactions keep it. The budget cannot be restored. In shared areas this applies to all members."
+          }
+        }
+      }
+    },
+    "Auf dem Beleg wurde kein Betrag erkannt. Trage ihn selbst ein." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No amount was found on the receipt. Enter it yourself."
+          }
+        }
+      }
+    },
+    "Auf dem Beleg wurde kein Datum erkannt. Eingetragen ist heute." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No date was found on the receipt. Today is filled in."
+          }
+        }
+      }
+    },
+    "Der geteilte Beleg wird nur mit Pro angehängt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shared receipt is only attached with Pro."
+          }
+        }
+      }
+    },
+    "Schon gebucht?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already booked?"
+          }
+        }
+      }
+    },
+    "Hat schon einen Beleg." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already has a receipt."
+          }
+        }
+      }
+    },
+    "Beleg dort anhängen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach receipt there"
+          }
+        }
+      }
+    },
+    "Beleg in anderem Bereich anhängen?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach receipt in another area?"
+          }
+        }
+      }
+    },
+    "Anhängen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach"
+          }
+        }
+      }
+    },
+    "Wer „%@“ mit dir teilt, sieht dann auch den Beleg." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone you share “%@” with will then see the receipt too."
           }
         }
       }

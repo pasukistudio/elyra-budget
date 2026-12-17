@@ -45,6 +45,21 @@ enum WhatsNew {
             systemImage: "applewatch",
             title: String(localized: "Neue Apple Watch App"),
             text: String(localized: "Neues Design und die Komplikation „Ausgabe“ zum schnellen Erfassen. Mit Monatsbudget siehst du auch, was dir je Resttag bleibt.")
+        ),
+        Item(
+            systemImage: "creditcard.fill",
+            title: String(localized: "Apple-Pay-Zahlungen"),
+            text: String(localized: "Mit einer Automation in „Kurzbefehle“ öffnet sich nach dem Bezahlen die ausgefüllte Buchung. Die Anleitung steht in den Einstellungen.")
+        ),
+        Item(
+            systemImage: "square.and.arrow.up",
+            title: String(localized: "Belege teilen"),
+            text: String(localized: "Teile ein PDF oder Foto an Elyra Budget und öffne die App: Erkannte Werte stehen schon in der Buchung. Mit Pro hängt auch der Beleg daran.")
+        ),
+        Item(
+            systemImage: "archivebox.fill",
+            title: String(localized: "Budgets beenden"),
+            text: String(localized: "Halte ein Budget gedrückt, um es zu beenden oder zu löschen. Frühere Monate bleiben, wie sie waren.")
         )
     ]
 
@@ -141,6 +156,10 @@ struct WhatsNewModifier: ViewModifier {
                 guard isDue else { return }
                 // Let a sheet that is just closing finish first.
                 try? await Task.sleep(for: .milliseconds(600))
+                // Not behind a payment's editor.
+                while PaymentInbox.shared.isBusy, !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(600))
+                }
                 if !Task.isCancelled { showing = true }
             }
     }

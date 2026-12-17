@@ -171,6 +171,17 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         removeReceiptFileIfUnused(previousReceipt, keeping: draft.receiptFilename)
     }
 
+    /// Adds a receipt and nothing else: an edit would round the amount up.
+    func attachReceipt(_ filename: String, data: Data?, to transaction: Transaction) throws {
+        let previous = transaction.receiptFilename
+        transaction.receiptFilename = filename
+        transaction.receiptData = data
+        transaction.receiptRecordName = "receipt-\(transaction.id.uuidString)"
+        transaction.updatedAt = .now
+        try saveOrRollback()
+        removeReceiptFileIfUnused(previous, keeping: filename)
+    }
+
     /// Replaces the booking by a new one in the other area. With the old ID,
     /// the sync would take it for deleted in the old area, and others who
     /// share that area would never learn that it left.
