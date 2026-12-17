@@ -170,8 +170,9 @@ struct ExpenseEntryView: View {
     }
 }
 
-/// „Gebucht“: der Ring läuft ab, solange „Rückgängig“ möglich ist, danach
-/// geht es zurück zur Übersicht.
+/// „Gebucht“: der Ring läuft ab, solange „Rückgängig“ möglich ist. Danach
+/// bleibt das Blatt noch kurz stehen, damit ein später Tipp nicht den Knopf
+/// darunter trifft, und geht dann zurück zur Übersicht.
 private struct BookedView: View {
     let request: WatchExpenseRequest
     let budgetName: String?
@@ -179,6 +180,10 @@ private struct BookedView: View {
     let onDone: () -> Void
     @Environment(WatchStore.self) private var store
     @State private var left: Double = 1
+    /// Das Rückgängig-Fenster ist vorbei.
+    @State private var closed = false
+    /// Jemand wollte zurücknehmen, als es nicht mehr ging.
+    @State private var failed = false
 
     private var compact: Bool { WKInterfaceDevice.current().screenBounds.height < 215 }
 
@@ -216,13 +221,8 @@ private struct BookedView: View {
                         .minimumScaleFactor(0.8)
                 }
                 .accessibilityElement(children: .combine)
-                Button("Rückgängig") {
-                    if store.undo(request) {
-                        WKInterfaceDevice.current().play(.click)
-                    }
-                    onDone()
-                }
-                .padding(.top, compact ? 0 : 4)
+                undoArea
+                    .padding(.top, compact ? 0 : 4)
             }
         }
         .task {
@@ -230,9 +230,68 @@ private struct BookedView: View {
             guard remaining > 0 else { return onDone() }
             left = remaining / WatchExpenseQueue.undoWindow
             withAnimation(.linear(duration: remaining)) { left = 0 }
-            try? await Task.sleep(for: .seconds(remaining))
+            try? await Task.sleep(for: .seconds(remaining + WatchExpenseQueue.undoGrace))
             guard !Task.isCancelled else { return }
+            closed = true
+            try? await Task.sleep(for: .seconds(1.5))
+            // Ein Hinweis bleibt, bis er gelesen ist.
+            guard !Task.isCancelled, !failed else { return }
             onDone()
+        }
+    }
+
+    /// Richtet sich nach der Warteschlange: was schon übergeben ist, bietet
+    /// kein „Rückgängig“ mehr an.
+    @ViewBuilder
+    private var undoArea: some View {
+        if failed {
+            VStack(spacing: 4) {
+                // Nur „übergeben“ sagen, wenn es stimmt.
+                Group {
+                    if store.queue.isHandedOver(request.id) {
+                        handedOverText
+                    } else {
+                        notice("Nicht mehr rückgängig. Nach der Übertragung am iPhone löschen.")
+                    }
+                }
+                .foregroundStyle(.orange)
+                Button("OK", action: onDone)
+            }
+        } else if closed {
+            // Nimmt den Platz des Knopfs ein und schluckt einen späten Tipp.
+            Button(action: undo) {
+                Text("Gespeichert")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else if store.queue.isHandedOver(request.id) {
+            handedOverText.foregroundStyle(.secondary)
+        } else {
+            Button("Rückgängig", action: undo)
+        }
+    }
+
+    private var handedOverText: some View {
+        notice("Schon ans iPhone übergeben. Bitte dort löschen.")
+    }
+
+    private func notice(_ text: LocalizedStringKey) -> some View {
+        Text(text)
+            .font(.footnote)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func undo() {
+        if store.undo(request) {
+            WKInterfaceDevice.current().play(.click)
+            onDone()
+        } else {
+            WKInterfaceDevice.current().play(.failure)
+            failed = true
         }
     }
 }

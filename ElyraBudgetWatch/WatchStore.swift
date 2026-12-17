@@ -84,7 +84,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
         }
         saveQueue()
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(WatchExpenseQueue.undoWindow + 0.5))
+            try? await Task.sleep(for: .seconds(Self.sendDelay))
             flush()
         }
         return request
@@ -95,6 +95,32 @@ final class WatchStore: NSObject, WCSessionDelegate {
         guard queue.undo(request.id, now: Date()) else { return false }
         saveQueue()
         return true
+    }
+
+    /// Kurz nach dem Rückgängig-Fenster.
+    private static let sendDelay = WatchExpenseQueue.undoWindow + WatchExpenseQueue.undoGrace + 0.5
+
+    /// „Erneut senden“ für eine nicht zugestellte Ausgabe.
+    func resend(_ id: UUID) {
+        cancelTransfers(id)
+        queue.retry(id, now: Date())
+        saveQueue()
+        flush(replacing: id)
+    }
+
+    /// „Verwerfen“: auch was noch im System liegt, soll nicht mehr ankommen.
+    func discard(_ id: UUID) {
+        cancelTransfers(id)
+        queue.discard(id)
+        saveQueue()
+    }
+
+    private func cancelTransfers(_ id: UUID) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        for transfer in WCSession.default.outstandingUserInfoTransfers
+        where WatchMessage.expense(from: transfer.userInfo)?.id == id {
+            transfer.cancel()
+        }
     }
 
     /// Das zuletzt benutzte Budget eines Bereichs, für die Auswahl.
@@ -116,7 +142,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
     func sendAfterUndoWindow() {
         guard !queue.unsent.isEmpty else { return }
         let newest = queue.unsent.map(\.createdAt).max() ?? Date()
-        let wait = max(WatchExpenseQueue.undoWindow + 0.5 - Date().timeIntervalSince(newest), 0)
+        let wait = max(Self.sendDelay - Date().timeIntervalSince(newest), 0)
         Self.keepAwake(for: wait) { [weak self] expired in
             // Läuft die Zeit nicht, gilt: lieber sofort senden als liegen lassen.
             self?.flush(all: expired)
@@ -138,18 +164,20 @@ final class WatchStore: NSObject, WCSessionDelegate {
     }
 
     /// Schickt alles, was das Rückgängig-Fenster hinter sich hat, ans Telefon.
-    /// Was länger ohne Antwort ist, geht noch einmal raus (das Telefon
-    /// erkennt die UUID).
-    func flush(all: Bool = false) {
+    /// Was ohne Antwort ist, geht in wachsenden Abständen noch einmal raus
+    /// (das Telefon erkennt die UUID).
+    func flush(all: Bool = false, replacing: UUID? = nil) {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         let now = Date()
         // Was noch in der Warteschlange des Systems liegt, nicht doppelt senden.
-        let outstanding = Set(WCSession.default.outstandingUserInfoTransfers.compactMap {
+        var outstanding = Set(WCSession.default.outstandingUserInfoTransfers.compactMap {
             WatchMessage.expense(from: $0.userInfo)?.id
         })
-        let resend = queue.awaitingReply(olderThan: 300, now: now).filter { !outstanding.contains($0.id) }
+        // Gerade abgebrochen, um sie neu zu schicken.
+        if let replacing { outstanding.remove(replacing) }
+        let retries = queue.dueForRetry(now: now)
         let due = all ? queue.unsent : queue.dueForSending(now: now)
-        for request in due + resend {
+        for request in due + retries where !outstanding.contains(request.id) {
             guard let info = try? WatchMessage.userInfo(for: request) else { continue }
             send(info)
             queue.markSent(request.id, at: now)
@@ -168,21 +196,35 @@ final class WatchStore: NSObject, WCSessionDelegate {
         session.sendMessage(info, replyHandler: { [weak self] answer in
             guard let reply = WatchMessage.reply(from: answer) else { return }
             Task { @MainActor in self?.handle(reply) }
-        }, errorHandler: { _ in
-            WCSession.default.transferUserInfo(info)
+        }, errorHandler: { [weak self] _ in
+            guard let id = WatchMessage.expense(from: info)?.id,
+                  let data = info[WatchMessage.expenseKey] as? Data else { return }
+            // Inzwischen verworfen: dann nicht doch noch übertragen.
+            Task { @MainActor in
+                guard self?.queue.entries.contains(where: { $0.id == id }) == true else { return }
+                WCSession.default.transferUserInfo([WatchMessage.expenseKey: data])
+            }
         })
     }
 
     @MainActor
     private func handle(_ reply: WatchExpenseReply) {
         queue.apply(reply)
+        // Der Stand mit der Buchung kann schon vor der Antwort da sein.
+        if let snapshot {
+            queue.confirm(snapshot.bookedExpenseIDs, generatedAt: snapshot.generatedAt)
+        }
         saveQueue()
     }
 
-    private func saveQueue() {
+    private func persistQueue() {
         if let data = try? queue.jsonData() {
             UserDefaults.standard.set(data, forKey: Self.queueKey)
         }
+    }
+
+    private func saveQueue() {
+        persistQueue()
         let shared = WatchSharedStore()
         if shared.loadPending() != queue.pending {
             shared.savePending(queue.pending)
@@ -229,7 +271,11 @@ final class WatchStore: NSObject, WCSessionDelegate {
             if let selectedAreaID, received.dropsSelection(selectedAreaID) {
                 storeSelection(nil)
             }
-            if queue.confirm(received.bookedExpenseIDs ?? []) { saveQueue() }
+            // Stand und Abzug zusammen an die Komplikation, sonst springt
+            // der Betrag kurz zurück.
+            if queue.confirm(received.bookedExpenseIDs, generatedAt: received.generatedAt) {
+                persistQueue()
+            }
             publishToComplication()
         } catch WatchMessage.DecodingFailure.unsupportedVersion {
             needsAppUpdate = true
