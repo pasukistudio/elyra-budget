@@ -135,9 +135,7 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
     }
 
     private func insertAllocation(month: Date, amount: Decimal, group: BudgetGroup) {
-        let allocation = BudgetGroupMonthlyAllocation(monthStart: month, amount: amount, group: group)
-        allocation.monthStart = Self.storedMonthStart(for: month)
-        modelContext.insert(allocation)
+        modelContext.insert(BudgetGroupMonthlyAllocation(monthStart: month, amount: amount, group: group))
     }
 
     /// Sets the budget of one month. An amount equal to the standard budget
