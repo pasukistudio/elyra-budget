@@ -70,33 +70,57 @@ nonisolated struct WatchExpenseReply: Codable, Equatable {
 }
 
 /// Warteschlange der Uhr: Ausgaben, die noch nicht ans Telefon gingen oder
-/// noch keine Antwort haben. Reiner Wert, damit sie sich ohne Gerät testen
-/// lässt; die Uhr speichert ihn als JSON.
+/// noch keine Antwort haben, dazu die gebuchten, deren Stand noch fehlt.
+/// Reiner Wert, damit sie sich ohne Gerät testen lässt; die Uhr speichert ihn
+/// als JSON. Neue Felder sind optional, damit gespeicherte Warteschlangen
+/// älterer Versionen lesbar bleiben.
 struct WatchExpenseQueue: Codable, Equatable {
     struct Entry: Codable, Equatable, Identifiable {
         var request: WatchExpenseRequest
-        /// Wann die Ausgabe an das Telefon übergeben wurde (`nil`: noch nicht).
+        /// Wann die Ausgabe zuletzt ans Telefon übergeben wurde (`nil`: noch nicht).
         var sentAt: Date?
         /// Für Anzeige und Hinweise auf der Uhr.
         var budgetName: String?
         var currencyCode: String?
+        /// Wann die erste Übergabe war; ab da zählt die Zeit ohne Antwort.
+        var firstSentAt: Date?
+        /// Wie oft übergeben wurde; bestimmt den Abstand zum nächsten Versuch.
+        var attempts: Int?
+        /// Wann das Telefon „gebucht“ geantwortet hat.
+        var answeredAt: Date?
         var id: UUID { request.id }
+
+        /// Seit Tagen ohne Antwort: wird nicht mehr von selbst gesendet.
+        func isUndelivered(now: Date) -> Bool {
+            sentAt != nil
+                && now.timeIntervalSince(firstSentAt ?? request.createdAt) >= WatchExpenseQueue.undeliveredAfter
+        }
     }
 
-    /// Wie lange „Rückgängig" auf der Uhr möglich ist.
+    /// Wie lange „Rückgängig" auf der Uhr angeboten wird.
     static let undoWindow: TimeInterval = 10
+    /// Ein Tipp ganz am Ende des Fensters zählt noch; gesendet wird erst danach.
+    static let undoGrace: TimeInterval = 1
+    /// Abstände zwischen den Versuchen; der letzte gilt für alle weiteren.
+    static let retryDelays: [TimeInterval] = [300, 1800, 7200, 43_200]
+    /// So lange ohne Antwort gilt eine Ausgabe als nicht zugestellt.
+    static let undeliveredAfter: TimeInterval = 3 * 86_400
 
     private(set) var entries: [Entry] = []
-    /// Vom Telefon abgelehnt und noch nicht weggetippt. Optional, damit
-    /// gespeicherte Warteschlangen älterer Versionen lesbar bleiben.
+    /// Vom Telefon abgelehnt und noch nicht weggetippt.
     private var rejected: [Entry]?
+    /// Gebucht, aber noch in keinem Stand des Telefons: bleibt abgezogen,
+    /// wird aber nie mehr gesendet.
+    private var confirmed: [Entry]?
 
     var rejectedEntries: [Entry] { rejected ?? [] }
+    var confirmedEntries: [Entry] { confirmed ?? [] }
 
+    /// Nichts mehr unterwegs.
     var isEmpty: Bool { entries.isEmpty }
 
-    /// Alles, was das Telefon noch nicht bestätigt hat, in der Reihenfolge der Erfassung.
-    var pending: [WatchExpenseRequest] { entries.map(\.request) }
+    /// Alles, was noch nicht in den Zahlen des Telefons steckt.
+    var pending: [WatchExpenseRequest] { (confirmedEntries + entries).map(\.request) }
 
     /// Noch nicht an `transferUserInfo` übergeben.
     var unsent: [WatchExpenseRequest] {
@@ -110,60 +134,104 @@ struct WatchExpenseQueue: Codable, Equatable {
         entries.append(Entry(request: request, budgetName: budgetName, currencyCode: currencyCode))
     }
 
-    /// Nicht übergeben und älter als das Rückgängig-Fenster: jetzt senden.
+    /// Nicht übergeben und das Rückgängig-Fenster ist vorbei: jetzt senden.
     func dueForSending(now: Date) -> [WatchExpenseRequest] {
         entries
-            .filter { $0.sentAt == nil && now.timeIntervalSince($0.request.createdAt) >= Self.undoWindow }
-            .map(\.request)
-    }
-
-    /// Übergeben, aber seit `age` Sekunden ohne Antwort: noch einmal senden.
-    /// Das Telefon erkennt die UUID und bucht nichts doppelt.
-    func awaitingReply(olderThan age: TimeInterval, now: Date) -> [WatchExpenseRequest] {
-        entries
-            .filter { entry in
-                guard let sentAt = entry.sentAt else { return false }
-                return now.timeIntervalSince(sentAt) >= age
+            .filter {
+                $0.sentAt == nil
+                    && now.timeIntervalSince($0.request.createdAt) >= Self.undoWindow + Self.undoGrace
             }
             .map(\.request)
     }
 
-    mutating func markSent(_ id: UUID, at date: Date) {
-        guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
-        entries[index].sentAt = date
+    /// Übergeben, ohne Antwort und der Abstand zum letzten Versuch ist um:
+    /// noch einmal senden. Das Telefon erkennt die UUID und bucht nichts doppelt.
+    func dueForRetry(now: Date) -> [WatchExpenseRequest] {
+        entries
+            .filter { entry in
+                guard let sentAt = entry.sentAt, !entry.isUndelivered(now: now) else { return false }
+                let index = min(max((entry.attempts ?? 1) - 1, 0), Self.retryDelays.count - 1)
+                return now.timeIntervalSince(sentAt) >= Self.retryDelays[index]
+            }
+            .map(\.request)
     }
 
-    /// Entfernt die Ausgabe nur, solange sie noch nicht übergeben wurde und
-    /// das Rückgängig-Fenster offen ist. Danach muss man am Telefon löschen.
+    func undelivered(now: Date) -> [Entry] {
+        entries.filter { $0.isUndelivered(now: now) }
+    }
+
+    mutating func markSent(_ id: UUID, at date: Date) {
+        guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
+        var entry = entries[index]
+        // Warteschlangen der Vorversion haben nur `sentAt`.
+        entry.attempts = (entry.attempts ?? (entry.sentAt == nil ? 0 : 1)) + 1
+        if entry.sentAt == nil, entry.firstSentAt == nil { entry.firstSentAt = date }
+        entry.sentAt = date
+        entries[index] = entry
+    }
+
+    /// „Erneut senden“: beginnt mit derselben UUID von vorn.
+    mutating func retry(_ id: UUID, now: Date) {
+        guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
+        entries[index].sentAt = nil
+        entries[index].attempts = nil
+        entries[index].firstSentAt = now
+    }
+
+    /// „Verwerfen“: die Ausgabe ist weg und nicht mehr abgezogen.
+    mutating func discard(_ id: UUID) {
+        entries.removeAll { $0.id == id }
+    }
+
+    /// Ob „Rückgängig“ noch geht: nicht übergeben und das Fenster offen.
+    func canUndo(_ id: UUID, now: Date) -> Bool {
+        guard let entry = entries.first(where: { $0.id == id }) else { return false }
+        return entry.sentAt == nil
+            && now.timeIntervalSince(entry.request.createdAt) < Self.undoWindow + Self.undoGrace
+    }
+
+    /// Schon ans Telefon übergeben (oder von ihm beantwortet).
+    func isHandedOver(_ id: UUID) -> Bool {
+        !entries.contains { $0.id == id && $0.sentAt == nil }
+    }
+
+    /// Entfernt die Ausgabe nur, solange `canUndo` gilt. Danach muss man am
+    /// Telefon löschen.
     @discardableResult
     mutating func undo(_ id: UUID, now: Date) -> Bool {
-        guard let index = entries.firstIndex(where: { $0.id == id }) else { return false }
-        let entry = entries[index]
-        guard entry.sentAt == nil,
-              now.timeIntervalSince(entry.request.createdAt) <= Self.undoWindow
-        else { return false }
-        entries.remove(at: index)
+        guard canUndo(id, now: now) else { return false }
+        entries.removeAll { $0.id == id }
         return true
     }
 
-    /// Antwort des Telefons: bei jedem Ergebnis ist die Ausgabe erledigt.
+    /// Antwort des Telefons: bei jedem Ergebnis wird nicht mehr gesendet.
+    /// Gebuchtes bleibt abgezogen, bis ein Stand es enthält.
     @discardableResult
-    mutating func apply(_ reply: WatchExpenseReply) -> Bool {
+    mutating func apply(_ reply: WatchExpenseReply, at date: Date = Date()) -> Bool {
         guard let index = entries.firstIndex(where: { $0.id == reply.id }) else { return false }
-        let entry = entries.remove(at: index)
+        var entry = entries.remove(at: index)
         if reply.outcome == .rejected {
             rejected = Array((rejectedEntries + [entry]).suffix(5))
+        } else {
+            entry.answeredAt = date
+            confirmed = Array((confirmedEntries + [entry]).suffix(30))
         }
         return true
     }
 
-    /// Der neue Stand enthält diese Ausgaben schon: sie sind erledigt, auch
-    /// wenn die Antwort noch unterwegs ist.
+    /// Ein neuer Stand: was er als gebucht nennt, ist erledigt, auch wenn die
+    /// Antwort noch unterwegs ist. Ist er nach der Antwort entstanden, steckt
+    /// die Buchung ebenfalls darin (ein älteres Telefon nennt keine IDs).
     @discardableResult
-    mutating func confirm(_ ids: [UUID]) -> Bool {
-        let before = entries.count
+    mutating func confirm(_ ids: [UUID], generatedAt: Date? = nil) -> Bool {
+        let before = self
         entries.removeAll { ids.contains($0.id) }
-        return entries.count != before
+        confirmed?.removeAll { entry in
+            if ids.contains(entry.id) { return true }
+            guard let generatedAt, let answeredAt = entry.answeredAt else { return false }
+            return generatedAt > answeredAt
+        }
+        return self != before
     }
 
     mutating func dismissRejected(_ id: UUID) {

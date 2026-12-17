@@ -554,13 +554,127 @@ extension ElyraBudgetTests {
         let request = WatchExpenseRequest(amount: 5, createdAt: created)
         queue.enqueue(request)
 
-        #expect(queue.dueForSending(now: created.addingTimeInterval(5)).isEmpty)
-        #expect(queue.dueForSending(now: created.addingTimeInterval(10)) == [request])
+        #expect(queue.dueForSending(now: created.addingTimeInterval(10)).isEmpty)
+        #expect(queue.dueForSending(now: created.addingTimeInterval(11)) == [request])
 
-        queue.markSent(request.id, at: created.addingTimeInterval(10))
+        queue.markSent(request.id, at: created.addingTimeInterval(11))
         #expect(queue.dueForSending(now: created.addingTimeInterval(60)).isEmpty)
-        #expect(queue.awaitingReply(olderThan: 300, now: created.addingTimeInterval(200)).isEmpty)
-        #expect(queue.awaitingReply(olderThan: 300, now: created.addingTimeInterval(400)) == [request])
+        #expect(queue.dueForRetry(now: created.addingTimeInterval(200)).isEmpty)
+        #expect(queue.dueForRetry(now: created.addingTimeInterval(400)) == [request])
+    }
+
+    /// Ein Tipp am Ende des Rings zählt noch, gesendet wird erst danach.
+    @Test func watchQueueUndoAtTheEndOfTheWindowStillWorks() {
+        var queue = WatchExpenseQueue()
+        let created = watchDate(2026, 12, 10)
+        let request = WatchExpenseRequest(amount: 5, createdAt: created)
+        queue.enqueue(request)
+
+        let end = created.addingTimeInterval(10.4)
+        #expect(queue.dueForSending(now: end).isEmpty)
+        #expect(queue.canUndo(request.id, now: end))
+        #expect(!queue.isHandedOver(request.id))
+        #expect(!queue.canUndo(request.id, now: created.addingTimeInterval(11)))
+
+        // Vorzeitig übergeben (keine Laufzeit mehr): nicht mehr zurücknehmbar.
+        queue.markSent(request.id, at: created.addingTimeInterval(2))
+        #expect(queue.isHandedOver(request.id))
+        let undone = queue.undo(request.id, now: created.addingTimeInterval(3))
+        #expect(!undone)
+        #expect(queue.pending == [request])
+    }
+
+    @Test func watchQueueRetriesWithGrowingDistance() {
+        var queue = WatchExpenseQueue()
+        let created = watchDate(2026, 12, 10)
+        let request = WatchExpenseRequest(amount: 5, createdAt: created)
+        queue.enqueue(request)
+        var sent = created.addingTimeInterval(11)
+        queue.markSent(request.id, at: sent)
+
+        for delay: TimeInterval in [300, 1800, 7200, 43_200, 43_200] {
+            #expect(queue.dueForRetry(now: sent.addingTimeInterval(delay - 1)).isEmpty)
+            sent = sent.addingTimeInterval(delay)
+            #expect(queue.dueForRetry(now: sent) == [request])
+            queue.markSent(request.id, at: sent)
+        }
+    }
+
+    @Test func watchQueueGivesUpAfterDaysAndCanSendAgainOrDiscard() {
+        var queue = WatchExpenseQueue()
+        let created = watchDate(2026, 12, 10)
+        let request = WatchExpenseRequest(amount: 5, createdAt: created)
+        queue.enqueue(request)
+        queue.markSent(request.id, at: created.addingTimeInterval(11))
+
+        let later = created.addingTimeInterval(4 * 86_400)
+        #expect(queue.undelivered(now: created.addingTimeInterval(2 * 86_400)).isEmpty)
+        #expect(queue.undelivered(now: later).map(\.id) == [request.id])
+        #expect(queue.dueForRetry(now: later).isEmpty)
+        // Bleibt abgezogen, bis man sich entscheidet.
+        #expect(queue.pending == [request])
+
+        var again = queue
+        again.retry(request.id, now: later)
+        #expect(again.undelivered(now: later).isEmpty)
+        #expect(again.dueForSending(now: later) == [request])
+        #expect(!again.canUndo(request.id, now: later))
+        again.markSent(request.id, at: later)
+        #expect(again.undelivered(now: later.addingTimeInterval(86_400)).isEmpty)
+        #expect(again.dueForRetry(now: later.addingTimeInterval(300)) == [request])
+
+        queue.discard(request.id)
+        #expect(queue.isEmpty)
+        #expect(queue.pending.isEmpty)
+        // Eine späte Antwort ändert nichts mehr.
+        let late = queue.apply(WatchExpenseReply(id: request.id, outcome: .booked))
+        #expect(!late)
+    }
+
+    @Test func watchQueueKeepsBookedExpenseUntilASnapshotHasIt() throws {
+        var queue = WatchExpenseQueue()
+        let created = watchDate(2026, 12, 10)
+        let first = WatchExpenseRequest(amount: 5, createdAt: created)
+        let second = WatchExpenseRequest(amount: 6, createdAt: created)
+        [first, second].forEach { queue.enqueue($0) }
+        queue.markSent(first.id, at: created)
+        queue.markSent(second.id, at: created)
+        let answered = created.addingTimeInterval(20)
+        queue.apply(WatchExpenseReply(id: first.id, outcome: .booked), at: answered)
+        queue.apply(WatchExpenseReply(id: second.id, outcome: .duplicate), at: answered)
+
+        // Beantwortet: weiter abgezogen, aber nie mehr gesendet.
+        #expect(queue.isEmpty)
+        #expect(queue.pending == [first, second])
+        #expect(queue.dueForRetry(now: created.addingTimeInterval(9_000)).isEmpty)
+        #expect(queue.dueForSending(now: created.addingTimeInterval(9_000)).isEmpty)
+
+        var restored = try WatchExpenseQueue.decode(from: queue.jsonData())
+        // Ein Stand von vorher ändert nichts.
+        let unchanged = restored.confirm([], generatedAt: created)
+        #expect(!unchanged)
+        restored.confirm([first.id], generatedAt: created)
+        #expect(restored.pending.map(\.id) == [second.id])
+        // Ein späterer Stand (älteres Telefon ohne IDs) enthält die Buchung.
+        restored.confirm([], generatedAt: answered.addingTimeInterval(1))
+        #expect(restored.pending.isEmpty)
+    }
+
+    @Test func watchQueueReadsWhatThePreviousVersionStored() throws {
+        let old = Data(#"""
+        {"entries":[{"request":{"id":"00000000-0000-0000-0000-000000000001","amount":"12.5",\#
+        "title":"","createdAt":"2026-12-10T10:00:00Z"},"sentAt":"2026-12-10T10:00:11Z",\#
+        "budgetName":"Essen","currencyCode":"EUR"}],"rejected":[]}
+        """#.utf8)
+        var queue = try WatchExpenseQueue.decode(from: old)
+        let request = try #require(queue.pending.first)
+        #expect(request.amount == Decimal(string: "12.5"))
+        let soon = request.createdAt.addingTimeInterval(600)
+        #expect(queue.dueForRetry(now: soon) == [request])
+        // Der eine Versuch von damals zählt mit: danach eine halbe Stunde.
+        queue.markSent(request.id, at: soon)
+        #expect(queue.dueForRetry(now: soon.addingTimeInterval(600)).isEmpty)
+        #expect(queue.undelivered(now: request.createdAt.addingTimeInterval(4 * 86_400)).count == 1)
     }
 
     @Test func watchExpenseUserInfoRoundTrip() throws {
