@@ -54,8 +54,15 @@ struct DeletedTransaction: Equatable {
 
     var contributions: [Contribution] = []
     var skippedFixedCost: Skip?
-    var skippedSavingsGoal: Skip?
     var reopenedPlan: ReopenedPlan?
+
+    /// Not for a booking the app made by itself. Its ID follows from its date:
+    /// brought back under a new one, another device that booked the date again
+    /// in between would keep both for good.
+    var canBeUndone: Bool {
+        savingsGoalOccurrenceDate == nil
+            && (fixedCostOccurrenceDate == nil || fixedCostBookingAutomatic == false)
+    }
 
     init(_ transaction: Transaction) {
         id = transaction.id
@@ -89,6 +96,7 @@ extension SwiftDataTransactionRepository {
     /// one, as after a move to another area. A fixed cost booked by hand is the
     /// exception: its ID follows from the date, and the sync brings it back.
     func restore(_ deleted: DeletedTransaction) throws {
+        guard deleted.canBeUndone else { return }
         do {
             let keepsID = deleted.fixedCostBookingAutomatic == false
             // Derived from the old one, so a second call finds the booking.
@@ -169,10 +177,6 @@ extension SwiftDataTransactionRepository {
         if let skip = deleted.skippedFixedCost, let cost = try fixedCost(skip.ownerID) {
             cost.skippedOccurrences = SkippedOccurrences.removing(skip.day, from: cost.skippedOccurrences)
             cost.updatedAt = .now
-        }
-        if let skip = deleted.skippedSavingsGoal, let goal = try savingsGoal(skip.ownerID) {
-            goal.skippedOccurrences = SkippedOccurrences.removing(skip.day, from: goal.skippedOccurrences)
-            goal.updatedAt = .now
         }
         if let plan = deleted.reopenedPlan, let cost = try fixedCost(plan.fixedCostID),
            cost.configurationEffectiveDate == plan.current {

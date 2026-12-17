@@ -1,4 +1,5 @@
 import Foundation
+import UserNotifications
 
 /// A budget that crossed one of its warning thresholds and has not been told yet.
 struct BudgetWarning: Equatable {
@@ -98,6 +99,12 @@ struct NotificationPreferences: Equatable {
         greenThreshold = source.greenBudgetThreshold
         orangeThreshold = source.orangeBudgetThreshold
         currencyCode = source.currencyRawValue
+    }
+
+    /// Saving a budget with a limit is a moment to ask: its warning needs the
+    /// permission. The switch is on from the start, so nobody else would.
+    func asksAfterSavingBudget(limit: Decimal, status: UNAuthorizationStatus) -> Bool {
+        budget && limit > 0 && status == .notDetermined
     }
 }
 

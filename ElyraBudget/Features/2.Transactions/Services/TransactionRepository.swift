@@ -214,6 +214,17 @@ struct SwiftDataTransactionRepository: TransactionRepository {
 
     @discardableResult
     func delete(_ transaction: Transaction) throws -> DeletedTransaction {
+        // Reads fail too, after something is deleted already: nothing of that
+        // may stay behind for a later save.
+        do {
+            return try deleteAndSave(transaction)
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
+    }
+
+    private func deleteAndSave(_ transaction: Transaction) throws -> DeletedTransaction {
         var deleted = DeletedTransaction(transaction)
         let receipt = transaction.receiptFilename
         let linkedContributionIDs = [
@@ -241,22 +252,17 @@ struct SwiftDataTransactionRepository: TransactionRepository {
                     modelContext.delete(contribution)
                 }
             } catch {
-                modelContext.rollback()
                 throw TransactionRepositoryError.linkedContributionsUnavailable(error)
             }
         }
         let occurrences = Occurrences(transaction)
         let settled = try settledPlan(of: transaction)
         let cost = try fixedCost(occurrences.fixedCostID)
-        let goal = try savingsGoal(occurrences.savingsGoalID)
-        let skippedBefore = (cost: cost?.skippedOccurrences, goal: goal?.skippedOccurrences)
+        let skippedBefore = cost?.skippedOccurrences
         let effectiveBefore = settled?.configurationEffectiveDate
         try skip(occurrences, unlessStillCoveredBy: nil)
-        if let cost, let day = occurrences.fixedCostDate, cost.skippedOccurrences != skippedBefore.cost {
+        if let cost, let day = occurrences.fixedCostDate, cost.skippedOccurrences != skippedBefore {
             deleted.skippedFixedCost = .init(ownerID: cost.id, day: day)
-        }
-        if let goal, let day = occurrences.savingsGoalDate, goal.skippedOccurrences != skippedBefore.goal {
-            deleted.skippedSavingsGoal = .init(ownerID: goal.id, day: day)
         }
         modelContext.delete(transaction)
         try keepPastClosed(settled, after: occurrences, remaining: nil)

@@ -104,31 +104,61 @@ struct LoeschenRueckgaengigTests {
         withExtendedLifetime(container) {}
     }
 
-    @Test func restoreTakesTheSkipOfAnAutomaticBookingBack() throws {
+    @Test func automaticBookingsAreNotOfferedForUndo() throws {
         let container = try container()
         let context = container.mainContext
         let repository = SwiftDataTransactionRepository(modelContext: context)
         let cost = FixedCost(title: "Miete", amount: 850, anchorDate: day(2026, 1, 1), dayOfMonth: 1)
         context.insert(cost)
-        func book() throws {
-            try FixedCostScheduler.processAutomaticBookings(
-                fixedCosts: [cost], savingsGoals: [], transactions: try all(Transaction.self, context),
-                modelContext: context, through: day(2026, 1, 2)
-            )
-        }
-        try book()
-        let booked = try #require(try all(Transaction.self, context).first)
+        let goal = SavingsGoal(
+            name: "Urlaub", targetAmount: 100, contributionAmount: 10,
+            anchorDate: day(2026, 1, 1), automaticBooking: true
+        )
+        context.insert(goal)
+        try FixedCostScheduler.processAutomaticBookings(
+            fixedCosts: [cost], savingsGoals: [], transactions: [], modelContext: context,
+            through: day(2026, 1, 2)
+        )
+        try SavingsGoalScheduler.processAutomaticBookings(
+            goals: [goal], transactions: [], modelContext: context, through: day(2026, 1, 2)
+        )
+        let booked = try all(Transaction.self, context)
+        #expect(Set(booked.map(\.title)) == ["Miete", "Urlaub"])
+        let undo = BookingUndo(staysOpen: { true })
 
-        let deleted = try repository.delete(booked)
+        for booking in booked {
+            let deleted = try repository.delete(booking)
+            #expect(!deleted.canBeUndone)
+            undo.offer(deleted)
+            #expect(undo.offer == nil)
+            try repository.restore(deleted)
+        }
+
+        #expect(try all(Transaction.self, context).isEmpty)
+        withExtendedLifetime(container) {}
+    }
+
+    @Test func restoreTakesTheSkipOfAHandBookingBack() throws {
+        let container = try container()
+        let context = container.mainContext
+        let fixedCosts = SwiftDataFixedCostRepository(modelContext: context)
+        let repository = SwiftDataTransactionRepository(modelContext: context)
+        let cost = FixedCost(
+            title: "Strom", amount: 60, anchorDate: day(2026, 1, 1), dayOfMonth: 1,
+            automaticBooking: false
+        )
+        context.insert(cost)
+        try context.save()
+        _ = try fixedCosts.book(FixedCostDueItem(fixedCost: cost, dueDate: day(2026, 1, 1)), savingsGoals: [])
+        // Deleting then skips the date, or the scheduler would book it again.
+        cost.automaticBooking = true
+
+        let deleted = try repository.delete(try #require(try all(Transaction.self, context).first))
         #expect(!cost.skippedOccurrences.isEmpty)
         try repository.restore(deleted)
 
         #expect(cost.skippedOccurrences.isEmpty)
-        try book()
-        let back = try all(Transaction.self, context)
-        #expect(back.count == 1)
-        #expect(back.first?.fixedCostID == cost.id)
-        #expect(back.first?.fixedCostOccurrenceDate == deleted.fixedCostOccurrenceDate)
+        #expect(try all(Transaction.self, context).count == 1)
         withExtendedLifetime(container) {}
     }
 
@@ -189,13 +219,17 @@ struct LoeschenRueckgaengigTests {
         let context = container.mainContext
         let fixedCosts = SwiftDataFixedCostRepository(modelContext: context)
         let repository = SwiftDataTransactionRepository(modelContext: context)
-        let cost = FixedCost(title: "Sofa", amount: 100, anchorDate: day(2026, 1, 1), dayOfMonth: 1)
+        let cost = FixedCost(
+            title: "Sofa", amount: 100, anchorDate: day(2026, 1, 1), dayOfMonth: 1,
+            automaticBooking: false
+        )
         cost.installmentTotal = 100
         context.insert(cost)
         try context.save()
         _ = try fixedCosts.book(FixedCostDueItem(fixedCost: cost, dueDate: day(2026, 1, 1)), savingsGoals: [])
         let effective = cost.configurationEffectiveDate
 
+        cost.automaticBooking = true
         let deleted = try repository.delete(try #require(try all(Transaction.self, context).first))
         #expect(cost.configurationEffectiveDate != effective)
         try repository.restore(deleted)

@@ -61,6 +61,18 @@ extension ElyraBudgetTests {
 
     // MARK: - E2 permission
 
+    @Test func savingABudgetWithALimitAsksOnce() {
+        let preferences = NotificationPreferences(settings: nil)
+        #expect(preferences.asksAfterSavingBudget(limit: 100, status: .notDetermined))
+        #expect(!preferences.asksAfterSavingBudget(limit: 0, status: .notDetermined))
+        #expect(!preferences.asksAfterSavingBudget(limit: 100, status: .denied))
+        #expect(!preferences.asksAfterSavingBudget(limit: 100, status: .authorized))
+
+        let off = UserSettings()
+        off.budgetNotificationsEnabled = false
+        #expect(!NotificationPreferences(settings: off).asksAfterSavingBudget(limit: 100, status: .notDetermined))
+    }
+
     @Test func deniedPermissionIsShownInTheSettings() {
         #expect(NotificationPermission(.denied) == .denied)
         #expect(NotificationPermission(.denied).hint != nil)

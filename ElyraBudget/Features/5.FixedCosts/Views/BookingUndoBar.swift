@@ -53,6 +53,7 @@ final class BookingUndo {
     }
 
     func offer(_ deleted: DeletedTransaction) {
+        guard deleted.canBeUndone else { return }
         show(Offer(deleted: deleted, message: String(localized: "\(deleted.title) gelöscht")))
     }
 
