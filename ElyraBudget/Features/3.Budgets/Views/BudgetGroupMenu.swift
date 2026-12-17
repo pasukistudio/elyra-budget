@@ -73,7 +73,8 @@ struct BudgetGroupMenu: View {
                     .fontWeight(.semibold)
                     .foregroundStyle(.primary)
                     .lineLimit(1)
-                    .frame(maxWidth: 130)
+                    // Narrow enough to leave room for the title of the tab.
+                    .frame(maxWidth: 96)
                     .fixedSize()
                 Text(currencyCode)
                     .font(.caption.weight(.semibold))
