@@ -210,6 +210,10 @@ final class WatchStore: NSObject, WCSessionDelegate {
     @MainActor
     private func handle(_ reply: WatchExpenseReply) {
         queue.apply(reply)
+        // Der Stand mit der Buchung kann schon vor der Antwort da sein.
+        if let snapshot {
+            queue.confirm(snapshot.bookedExpenseIDs, generatedAt: snapshot.generatedAt)
+        }
         saveQueue()
     }
 
@@ -269,7 +273,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
             }
             // Stand und Abzug zusammen an die Komplikation, sonst springt
             // der Betrag kurz zurück.
-            if queue.confirm(received.bookedExpenseIDs ?? [], generatedAt: received.generatedAt) {
+            if queue.confirm(received.bookedExpenseIDs, generatedAt: received.generatedAt) {
                 persistQueue()
             }
             publishToComplication()

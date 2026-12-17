@@ -219,17 +219,25 @@ struct WatchExpenseQueue: Codable, Equatable {
         return true
     }
 
-    /// Ein neuer Stand: was er als gebucht nennt, ist erledigt, auch wenn die
-    /// Antwort noch unterwegs ist. Ist er nach der Antwort entstanden, steckt
-    /// die Buchung ebenfalls darin (ein älteres Telefon nennt keine IDs).
+    /// Ein Stand des Telefons: was er als gebucht nennt, ist erledigt, auch
+    /// wenn die Antwort noch unterwegs ist. Beantwortetes fällt außerdem weg,
+    /// wenn der Stand die Buchung enthalten muss. Läuft deshalb nach jedem
+    /// neuen Stand und nach jeder Antwort, egal was zuerst ankommt.
     @discardableResult
-    mutating func confirm(_ ids: [UUID], generatedAt: Date? = nil) -> Bool {
+    mutating func confirm(_ ids: [UUID]?, generatedAt: Date? = nil) -> Bool {
         let before = self
-        entries.removeAll { ids.contains($0.id) }
+        entries.removeAll { ids?.contains($0.id) == true }
         confirmed?.removeAll { entry in
-            if ids.contains(entry.id) { return true }
+            if ids?.contains(entry.id) == true { return true }
             guard let generatedAt, let answeredAt = entry.answeredAt else { return false }
-            return generatedAt > answeredAt
+            // Ein neueres Telefon nennt IDs: dann zählt nur ein Stand von
+            // nach der Antwort.
+            if ids != nil { return generatedAt > answeredAt }
+            // Ein älteres nennt keine: ein Stand seit der ersten Übergabe
+            // enthält die Buchung. Er kann vor der Antwort da gewesen sein.
+            // `generatedAt` kommt nur auf die Sekunde genau an.
+            guard let sent = entry.firstSentAt ?? entry.sentAt else { return generatedAt > answeredAt }
+            return generatedAt.timeIntervalSince1970 >= sent.timeIntervalSince1970.rounded(.down)
         }
         return self != before
     }

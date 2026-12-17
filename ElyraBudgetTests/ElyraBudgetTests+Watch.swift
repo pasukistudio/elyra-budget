@@ -575,6 +575,8 @@ extension ElyraBudgetTests {
         #expect(queue.canUndo(request.id, now: end))
         #expect(!queue.isHandedOver(request.id))
         #expect(!queue.canUndo(request.id, now: created.addingTimeInterval(11)))
+        // Zu spät, aber noch nicht gesendet: nicht „übergeben“.
+        #expect(!queue.isHandedOver(request.id))
 
         // Vorzeitig übergeben (keine Laufzeit mehr): nicht mehr zurücknehmbar.
         queue.markSent(request.id, at: created.addingTimeInterval(2))
@@ -656,8 +658,42 @@ extension ElyraBudgetTests {
         restored.confirm([first.id], generatedAt: created)
         #expect(restored.pending.map(\.id) == [second.id])
         // Ein späterer Stand (älteres Telefon ohne IDs) enthält die Buchung.
-        restored.confirm([], generatedAt: answered.addingTimeInterval(1))
+        restored.confirm(nil, generatedAt: answered.addingTimeInterval(1))
         #expect(restored.pending.isEmpty)
+    }
+
+    /// Ein älteres iPhone nennt keine gebuchten IDs: der Abzug darf weder
+    /// bleiben, wenn der Stand vor der Antwort kommt, noch wenn er in
+    /// derselben Sekunde wie die Antwort entsteht.
+    @Test func watchQueueDoesNotSubtractTwiceWithAnOlderPhone() {
+        let created = watchDate(2026, 12, 10)
+        let sent = created.addingTimeInterval(11.6)
+        let request = WatchExpenseRequest(amount: 5, createdAt: created)
+        var queue = WatchExpenseQueue()
+        queue.enqueue(request)
+        queue.markSent(request.id, at: sent)
+        let reply = WatchExpenseReply(id: request.id, outcome: .booked)
+
+        // Stand vor der Antwort.
+        var early = queue
+        let generated = created.addingTimeInterval(12)
+        early.confirm(nil, generatedAt: generated)
+        #expect(early.pending == [request])
+        early.apply(reply, at: created.addingTimeInterval(60))
+        early.confirm(nil, generatedAt: generated)
+        #expect(early.pending.isEmpty)
+
+        // Stand nach der Antwort, auf die Sekunde abgeschnitten.
+        var late = queue
+        late.apply(reply, at: created.addingTimeInterval(11.8))
+        late.confirm(nil, generatedAt: created.addingTimeInterval(11))
+        #expect(late.pending.isEmpty)
+
+        // Ein Stand von vor der Übergabe enthält die Buchung nicht.
+        var stale = queue
+        stale.apply(reply, at: created.addingTimeInterval(20))
+        stale.confirm(nil, generatedAt: created.addingTimeInterval(5))
+        #expect(stale.pending == [request])
     }
 
     @Test func watchQueueReadsWhatThePreviousVersionStored() throws {

@@ -593,6 +593,22 @@
         }
       }
     },
+    "Nicht mehr rückgängig. Nach der Übertragung am iPhone löschen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht mehr rückgängig. Nach der Übertragung am iPhone löschen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t be undone anymore. Delete it on iPhone once it has arrived."
+          }
+        }
+      }
+    },
     "Nicht zugestellt · schon abgezogen" : {
       "localizations" : {
         "de" : {

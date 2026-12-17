@@ -246,7 +246,15 @@ private struct BookedView: View {
     private var undoArea: some View {
         if failed {
             VStack(spacing: 4) {
-                handedOverText.foregroundStyle(.orange)
+                // Nur „übergeben“ sagen, wenn es stimmt.
+                Group {
+                    if store.queue.isHandedOver(request.id) {
+                        handedOverText
+                    } else {
+                        notice("Nicht mehr rückgängig. Nach der Übertragung am iPhone löschen.")
+                    }
+                }
+                .foregroundStyle(.orange)
                 Button("OK", action: onDone)
             }
         } else if closed {
@@ -267,7 +275,11 @@ private struct BookedView: View {
     }
 
     private var handedOverText: some View {
-        Text("Schon ans iPhone übergeben. Bitte dort löschen.")
+        notice("Schon ans iPhone übergeben. Bitte dort löschen.")
+    }
+
+    private func notice(_ text: LocalizedStringKey) -> some View {
+        Text(text)
             .font(.footnote)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
