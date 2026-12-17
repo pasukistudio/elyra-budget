@@ -12361,6 +12361,86 @@
         }
       }
     },
+    "Mit einer Automation in „Kurzbefehle“ öffnet sich nach dem Bezahlen die ausgefüllte Buchung. Die Anleitung steht in den Einstellungen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit einer Automation in „Kurzbefehle“ öffnet sich nach dem Bezahlen die ausgefüllte Buchung. Die Anleitung steht in den Einstellungen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With an automation in Shortcuts, a filled-in transaction opens after you pay. Settings shows how to set it up."
+          }
+        }
+      }
+    },
+    "Belege teilen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belege teilen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share Receipts"
+          }
+        }
+      }
+    },
+    "Teile ein PDF oder Foto an Elyra Budget und öffne die App: Erkannte Werte stehen schon in der Buchung. Mit Pro hängt auch der Beleg daran." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teile ein PDF oder Foto an Elyra Budget und öffne die App: Erkannte Werte stehen schon in der Buchung. Mit Pro hängt auch der Beleg daran."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share a PDF or photo to Elyra Budget and open the app: recognized details are already filled in. With Pro, the receipt is attached too."
+          }
+        }
+      }
+    },
+    "Budgets beenden" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgets beenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End Budgets"
+          }
+        }
+      }
+    },
+    "Halte ein Budget gedrückt, um es zu beenden oder zu löschen. Frühere Monate bleiben, wie sie waren." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte ein Budget gedrückt, um es zu beenden oder zu löschen. Frühere Monate bleiben, wie sie waren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold a budget to end or delete it. Earlier months stay as they were."
+          }
+        }
+      }
+    },
     "Neu in Elyra Budget" : {
       "localizations" : {
         "de" : {
