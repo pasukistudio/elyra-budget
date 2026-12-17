@@ -222,5 +222,8 @@ struct ContentView: View {
         .onChange(of: selectedBudgetGroup?.id) { _, newID in
             persistedSelectedBudgetGroupID = newID?.uuidString ?? ""
         }
+        // Once more on the outside: the sheets attached above ("Neu in",
+        // the start's monthly budget) lie beyond the tint of the layout.
+        .tint(effectiveAccentColor)
     }
 }
