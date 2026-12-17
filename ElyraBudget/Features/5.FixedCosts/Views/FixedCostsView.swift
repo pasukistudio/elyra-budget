@@ -76,11 +76,11 @@ struct FixedCostsView: View {
         }
         .sheet(isPresented: $showingSavingsGoalEditor) {
             SavingsGoalEditorView(
-                goal: nil,
+                goal: savingsGoalFromFixedCost?.activeSavingsGoal,
                 budgets: visibleBudgets,
                 type: .goal,
-                group: selectedGroup,
-                linkedFixedCost: savingsGoalFromFixedCost
+                group: savingsGoalFromFixedCost?.group ?? selectedGroup,
+                linkedFixedCost: savingsGoalFromFixedCost?.activeSavingsGoal == nil ? savingsGoalFromFixedCost : nil
             )
         }
         .sheet(item: $specialPaymentFixedCost) { fixedCost in
@@ -227,6 +227,7 @@ struct FixedCostsView: View {
     private func actions(for fixedCost: FixedCost) -> FixedCostActions {
         FixedCostActions(
             isInstallment: fixedCost.isInstallment,
+            hasSavingsGoal: fixedCost.activeSavingsGoal != nil,
             history: { historyFixedCost = fixedCost },
             savingsGoal: {
                 savingsGoalFromFixedCost = fixedCost
@@ -320,6 +321,7 @@ struct FixedCostsView: View {
 /// Context menu and swipe of a fixed cost, the same for cards and rows.
 private struct FixedCostActions: ViewModifier {
     let isInstallment: Bool
+    let hasSavingsGoal: Bool
     let history: () -> Void
     let savingsGoal: () -> Void
     let delete: () -> Void
@@ -332,7 +334,7 @@ private struct FixedCostActions: ViewModifier {
                 }
                 if !isInstallment {
                     Button(action: savingsGoal) {
-                        Label("Sparziel anlegen", systemImage: "banknote")
+                        Label(hasSavingsGoal ? "Sparziel bearbeiten" : "Sparziel anlegen", systemImage: "banknote")
                     }
                 }
             }

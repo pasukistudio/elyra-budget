@@ -180,8 +180,13 @@ final class BudgetGroupMonthlyAllocation {
 
     var group: BudgetGroup?
 
+    /// `monthStart` is any date in the month, read in the device's calendar.
+    /// It is kept at noon UTC on the first, see
+    /// `SwiftDataBudgetGroupRepository.storedMonthStart(for:)`.
     init(monthStart: Date, amount: Decimal, group: BudgetGroup? = nil) {
-        self.monthStart = Calendar.current.dateInterval(of: .month, for: monthStart)?.start ?? monthStart
+        self.monthStart = AllocationMonthKey.canonicalMonthStart(
+            for: AllocationMonthKey.monthKey(for: monthStart)
+        ) ?? monthStart
         self.amount = amount
         self.group = group
         self.createdAt = .now

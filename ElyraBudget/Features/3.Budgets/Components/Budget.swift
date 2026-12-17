@@ -134,6 +134,12 @@ final class Budget {
         if isArchived, archivedAt == nil { archivedAt = updatedAt }
     }
 
+    /// The budgets of the chosen area, all of them without one.
+    static func inArea(_ group: BudgetGroup?, of budgets: [Budget]) -> [Budget] {
+        guard let group else { return budgets }
+        return budgets.filter { $0.group === group }
+    }
+
     /// Automatic bookings must not bring an ended budget back: they book
     /// without a budget instead.
     var ifActive: Budget? { isArchived ? nil : self }

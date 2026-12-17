@@ -76,7 +76,8 @@ enum WatchSnapshotBuilder {
                     used: used, limit: budget.limit,
                     green: Double(budget.group?.greenBudgetThreshold ?? greenThreshold) / 100,
                     orange: Double(budget.group?.orangeBudgetThreshold ?? orangeThreshold) / 100
-                )
+                ),
+                isEnded: budget.isArchived ? true : nil
             )
         }
 

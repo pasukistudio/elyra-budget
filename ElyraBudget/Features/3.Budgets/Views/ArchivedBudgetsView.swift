@@ -21,6 +21,13 @@ struct ArchivedBudgetsView: View {
     @Query
     private var allBudgets: [Budget]
 
+    /// The chosen area; nil shows all.
+    private let group: BudgetGroup?
+
+    init(group: BudgetGroup?) {
+        self.group = group
+    }
+
     @State
     private var budgetToDelete: Budget?
     @State private var saveErrorMessage: String?
@@ -71,7 +78,7 @@ struct ArchivedBudgetsView: View {
     // MARK: - Archivierte Budgets
 
     private var archivedBudgets: [Budget] {
-        allBudgets
+        Budget.inArea(group, of: allBudgets)
             .filter {
                 $0.isArchived && !$0.isHidden
             }
@@ -141,7 +148,7 @@ struct ArchivedBudgetsView: View {
                     Text(
                         budget.limit,
                         format: .currency(
-                            code: currencyCode
+                            code: budget.group?.currencyRawValue ?? currencyCode
                         )
                     )
                     .font(.caption)

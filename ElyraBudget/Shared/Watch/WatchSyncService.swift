@@ -84,7 +84,7 @@ extension WatchSyncService {
 
         let areas = try context.fetch(FetchDescriptor<BudgetGroup>(
             predicate: #Predicate { !$0.isArchived },
-            sortBy: [SortDescriptor(\.createdAt)]
+            sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)]
         ))
         let budgets = try context.fetch(FetchDescriptor<Budget>())
         let transactions = try context.fetch(FetchDescriptor<Transaction>())
