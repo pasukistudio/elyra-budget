@@ -141,18 +141,29 @@ struct FilterChip: View {
     }
 }
 
-/// Small coloured label such as "PRO".
+/// Small coloured label such as "PRO". Without a colour it follows the tint
+/// of the surrounding view, which is the accent colour of the app.
 struct StatusBadge: View {
     var text: Text
-    var color: Color
+    var color: Color?
 
     var body: some View {
+        if let color {
+            label
+                .background(color.opacity(0.15), in: Capsule())
+                .foregroundStyle(color.readable)
+        } else {
+            label
+                .background(.tint.opacity(0.15), in: Capsule())
+                .foregroundStyle(.tint)
+        }
+    }
+
+    private var label: some View {
         text
             .font(.caption.weight(.bold))
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(color.opacity(0.15), in: Capsule())
-            .foregroundStyle(color.readable)
     }
 }
 

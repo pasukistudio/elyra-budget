@@ -64,7 +64,7 @@ struct PresetColorSelectionView: View {
                     HStack(spacing: 10) {
                         Label("Eigene Farbe", systemImage: "paintpalette")
                         Spacer()
-                        StatusBadge(text: Text(verbatim: "PRO"), color: .accentColor)
+                        StatusBadge(text: Text(verbatim: "PRO"), color: nil)
                         Image(systemName: "lock.fill")
                             .foregroundStyle(.secondary)
                     }

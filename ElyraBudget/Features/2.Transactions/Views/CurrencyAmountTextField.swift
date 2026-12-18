@@ -31,7 +31,6 @@ struct CurrencyAmountTextField: UIViewRepresentable {
         field.borderStyle = .none
         field.backgroundColor = .clear
         field.textColor = .label
-        // No tint set here: the cursor follows the accent colour of the app.
         field.placeholder = placeholder ?? "0\(decimalSeparator)00"
         field.adjustsFontSizeToFitWidth = true
         field.minimumFontSize = min(22, fontSize)
@@ -44,6 +43,9 @@ struct CurrencyAmountTextField: UIViewRepresentable {
     func updateUIView(_ field: UITextField, context: Context) {
         field.font = Self.font(size: fontSize, bold: isBold)
         field.textColor = .label
+        // The cursor follows the accent colour the environment resolves, also
+        // in sheets and in dark mode.
+        field.tintColor = UIColor(Color(Color.accentColor.resolve(in: context.environment)))
 
         if context.coordinator.resetToken != resetToken {
             context.coordinator.resetToken = resetToken

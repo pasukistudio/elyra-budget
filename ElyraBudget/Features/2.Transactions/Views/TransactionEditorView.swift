@@ -685,7 +685,7 @@ struct TransactionEditorView: View {
             Label(title, systemImage: symbol)
                 .foregroundStyle(.tint)
             if showsProBadge {
-                StatusBadge(text: Text(verbatim: "PRO"), color: .accentColor)
+                StatusBadge(text: Text(verbatim: "PRO"), color: nil)
             }
         }
             .frame(maxWidth: .infinity, alignment: .leading)
