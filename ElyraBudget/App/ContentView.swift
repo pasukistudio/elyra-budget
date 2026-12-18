@@ -121,7 +121,7 @@ struct ContentView: View {
             BudgetGroupManagementView(selectedGroup: $selectedBudgetGroup)
         }
         .sheet(item: $editingBudgetGroup) { group in
-            BudgetGroupEditorView(group: group)
+            BudgetGroupEditorView(group: group, selectedDate: selectedDate)
         }
         .onReceive(NotificationCenter.default.publisher(for: .elyraAreaWillBeRemoved)) { note in
             guard let id = note.object as? UUID, selectedBudgetGroup?.id == id else { return }
