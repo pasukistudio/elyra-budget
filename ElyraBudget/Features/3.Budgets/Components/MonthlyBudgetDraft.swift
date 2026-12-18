@@ -7,19 +7,22 @@ struct MonthlyBudgetDraft: Equatable {
     var standard: Decimal?
     /// The value of the shown month. Empty means the month follows the standard.
     var monthValue: Decimal?
+    private let openedWithStandard: Decimal?
     private let openedWithMonthValue: Decimal?
 
     init(group: BudgetGroup, month: Date) {
         standard = group.standardMonthlyBudget > 0 ? group.standardMonthlyBudget : nil
         monthValue = group.monthlyAllocation(for: month)?.amount
+        openedWithStandard = standard
         openedWithMonthValue = monthValue
     }
 
-    /// A month value that was not touched stays as it is, even if it equals
-    /// the standard: it was set on purpose.
+    /// What was not touched is left as the area holds it now: a month value
+    /// stays even if it equals the standard (it was set on purpose), and a
+    /// standard changed elsewhere meanwhile is not written back.
     var change: MonthlyBudgetChange {
         MonthlyBudgetChange(
-            standard: max(.zero, standard ?? .zero),
+            standard: standard == openedWithStandard ? nil : max(.zero, standard ?? .zero),
             monthValue: monthValue,
             keepsMonthValue: monthValue == openedWithMonthValue
         )

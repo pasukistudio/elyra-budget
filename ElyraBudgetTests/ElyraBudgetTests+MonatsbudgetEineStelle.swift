@@ -326,4 +326,27 @@ extension ElyraBudgetTests {
         #expect(home.currencyRawValue == "EUR")
         #expect(trip.currencyRawValue == "GBP")
     }
+
+    @Test func aStandardChangedElsewhereIsNotWrittenBackByTheEditor() throws {
+        let container = try monatsbudgetContainer()
+        let context = container.mainContext
+        let group = monatsbudgetBereich(context)
+        let repository = SwiftDataBudgetGroupRepository(modelContext: context)
+        let december = monatsbudgetTag(12)
+
+        // The editor opens, then another member or device changes the standard.
+        var draft = MonthlyBudgetDraft(group: group, month: december)
+        group.standardMonthlyBudget = 1_800
+        draft.monthValue = 700
+        try repository.saveMonthlyBudgets([(group: group, change: draft.change)], month: december)
+
+        #expect(group.standardMonthlyBudget == 1_800)
+        #expect(group.monthlyBudget(for: december) == 700)
+
+        // A standard the person did change is saved.
+        var edited = MonthlyBudgetDraft(group: group, month: december)
+        edited.standard = 2_000
+        try repository.saveMonthlyBudgets([(group: group, change: edited.change)], month: december)
+        #expect(group.standardMonthlyBudget == 2_000)
+    }
 }

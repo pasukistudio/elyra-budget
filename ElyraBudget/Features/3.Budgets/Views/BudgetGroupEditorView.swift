@@ -147,7 +147,7 @@ struct BudgetGroupEditorView: View {
                         HStack(spacing: 6) {
                             let amount = group.monthlyBudget(for: selectedMonth)
                             if amount > 0 {
-                                Text(amount, format: .currency(code: chosenCurrency))
+                                Text(amount, format: .currency(code: group.currencyRawValue))
                             } else {
                                 Text("Kein Limit")
                             }

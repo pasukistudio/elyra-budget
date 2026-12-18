@@ -67,7 +67,7 @@ struct MonthlyBudgetEditorView: View {
                     } header: {
                         Text("Monatsbudget")
                     } footer: {
-                        Text("Gilt für alle Monate ohne eigenen Betrag.")
+                        Text("Gilt für alle Monate ohne eigenen Betrag, auch für vergangene.")
                     }
 
                     Section {
@@ -86,6 +86,10 @@ struct MonthlyBudgetEditorView: View {
                             useStandardButton(for: group)
                         } header: {
                             groupLabel(group)
+                        } footer: {
+                            if group.id == editableGroups.last?.id {
+                                Text("„Jeden Monat“ gilt für alle Monate ohne eigenen Betrag, auch für vergangene.")
+                            }
                         }
                     }
                 }

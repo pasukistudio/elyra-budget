@@ -26,15 +26,17 @@ struct BudgetGroupDraft {
 /// What the monthly budget editor changes on one area: the budget for all
 /// months and the value of one month.
 struct MonthlyBudgetChange: Equatable {
-    /// The budget for every month without a value of its own. Zero means no limit.
-    var standard: Decimal
+    /// The budget for every month without a value of its own. Zero means no
+    /// limit. Nil leaves what the area holds now, so a change made elsewhere
+    /// in the meantime is not written back.
+    var standard: Decimal?
     /// The value of the month. Nil lets the month follow the standard.
     var monthValue: Decimal?
     /// True leaves the value of the month as it is, whatever `monthValue` says.
     var keepsMonthValue = false
 
     /// A change of the month's value only, the standard stays as it is.
-    static func month(_ amount: Decimal?, standard: Decimal) -> MonthlyBudgetChange {
+    static func month(_ amount: Decimal?, standard: Decimal? = nil) -> MonthlyBudgetChange {
         MonthlyBudgetChange(standard: standard, monthValue: amount)
     }
 }
@@ -167,12 +169,13 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
     /// are never touched.
     func saveMonthlyBudgets(_ changes: [(group: BudgetGroup, change: MonthlyBudgetChange)], month: Date) throws {
         for (group, change) in changes {
-            let standard = max(.zero, change.standard)
             var changed = false
-            if group.standardMonthlyBudget != standard {
-                group.standardMonthlyBudget = standard
+            if let newStandard = change.standard.map({ max(.zero, $0) }),
+               group.standardMonthlyBudget != newStandard {
+                group.standardMonthlyBudget = newStandard
                 changed = true
             }
+            let standard = group.standardMonthlyBudget
             if !change.keepsMonthValue {
                 let allocation = group.monthlyAllocation(for: month)
                 if let amount = change.monthValue.map({ max(.zero, $0) }), amount != standard {

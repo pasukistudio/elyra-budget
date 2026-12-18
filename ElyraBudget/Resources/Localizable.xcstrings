@@ -8589,7 +8589,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Own amount per month"
+            "value" : "Own Amount per Month"
           }
         }
       }
@@ -10360,6 +10360,28 @@
         }
       }
     },
+    "Gilt für alle Monate ohne eigenen Betrag, auch für vergangene." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applies to all months without their own amount, including past ones."
+          }
+        }
+      }
+    },
+    "„Jeden Monat“ gilt für alle Monate ohne eigenen Betrag, auch für vergangene." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Every Month” applies to all months without their own amount, including past ones."
+          }
+        }
+      }
+    },
     "Gleicher Tag, gleicher Titel und gleicher Betrag wie eine vorhandene Buchung." : {
       "localizations" : {
         "de" : {
@@ -11151,7 +11173,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Every month"
+            "value" : "Every Month"
           }
         }
       }
