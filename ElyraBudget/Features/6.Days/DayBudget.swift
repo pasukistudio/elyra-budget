@@ -68,7 +68,7 @@ struct DayBudget {
             && inArea(transaction.effectiveGroup) {
             let number = calendar.component(.day, from: transaction.date)
             var day = days[number] ?? Day()
-            let impact = transaction.budget?.budgetImpact(for: transaction) ?? transaction.budgetImpact
+            let impact = transaction.effectiveBudgetImpact
             day.bookingCount += 1
             day.spent += impact
             if transaction.type == .income {

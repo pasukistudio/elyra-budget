@@ -57,7 +57,7 @@ enum WatchSnapshotBuilder {
         }
 
         let spent = inMonth.reduce(into: Decimal.zero) { result, transaction in
-            result += transaction.budget?.budgetImpact(for: transaction) ?? transaction.budgetImpact
+            result += transaction.effectiveBudgetImpact
         }
 
         let lines = activeBudgets.map { budget -> WatchSnapshot.BudgetLine in
