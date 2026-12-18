@@ -214,7 +214,7 @@ struct FixedCostEditorView: View {
                 }
                 .environment(\.appCurrencyCode, areaCurrencyCode)
             }
-            .navigationTitle(fixedCost?.title ?? (isInstallment ? String(localized: "Raten") : String(localized: "Fixkosten")))
+            .navigationTitle(fixedCost?.title ?? (isInstallment ? String(localized: "Ratenzahlung") : String(localized: "Fixkosten")))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif

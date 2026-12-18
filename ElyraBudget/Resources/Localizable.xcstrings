@@ -2891,6 +2891,22 @@
         }
       }
     },
+    "Erstelle Budgets für Lebensmittel, Wohnen, Mobilität und mehr." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstelle Budgets für Lebensmittel, Wohnen, Mobilität und mehr."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create budgets for groceries, housing, transportation, and more."
+          }
+        }
+      }
+    },
     "Fixkosten / Rate hinzufügen" : {
       "localizations" : {
         "de" : {
@@ -4978,7 +4994,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose area"
+            "value" : "Choose Area"
           }
         }
       }
@@ -9369,22 +9385,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Appearance"
-          }
-        }
-      }
-    },
-    "Erstelle Budgets für Lebensmittel, Wohnen, Mobilität und weitere Bereiche." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erstelle Budgets für Lebensmittel, Wohnen, Mobilität und weitere Bereiche."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create budgets for groceries, housing, transportation, and more."
           }
         }
       }
