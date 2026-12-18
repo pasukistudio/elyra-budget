@@ -23,10 +23,13 @@ struct BedienungTests {
     }
 
     @Test func fieldTakesTheFocusWhenItComesOnScreenLate() async throws {
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.rootViewController = UIViewController()
-        window.makeKeyAndVisible()
+        try await WindowGate.shared.run {
+            try await checkFieldTakesTheFocusWhenItComesOnScreenLate()
+        }
+    }
+
+    private func checkFieldTakesTheFocusWhenItComesOnScreenLate() async throws {
+        let window = try await readyWindow(UIViewController())
         defer { window.isHidden = true }
 
         let field = FocusingTextField()
@@ -35,10 +38,7 @@ struct BedienungTests {
         try await Task.sleep(for: .milliseconds(700))
         window.rootViewController?.view.addSubview(field)
 
-        for _ in 0..<50 where !field.isFirstResponder {
-            try await Task.sleep(for: .milliseconds(100))
-        }
-        #expect(field.isFirstResponder)
+        #expect(await wait { field.isFirstResponder })
     }
 
     private func window(_ controller: UIViewController) throws -> UIWindow {
@@ -49,8 +49,42 @@ struct BedienungTests {
         return window
     }
 
+    /// Waits for a condition, but not longer than the limit. A fixed sleep is
+    /// too short on a slow machine and too long on a fast one.
+    private func wait(upTo seconds: Double = 10, _ condition: () -> Bool) async -> Bool {
+        let end = ContinuousClock.now + .seconds(seconds)
+        while !condition() {
+            if ContinuousClock.now > end { return false }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return true
+    }
+
+    /// A window that is the key window of its scene, so that the keyboard and
+    /// the responder chain are its own.
+    private func readyWindow(_ controller: UIViewController) async throws -> UIWindow {
+        let window = try window(controller)
+        try #require(await wait { window.isKeyWindow })
+        return window
+    }
+
+    /// The field has the focus: asked again until the keyboard is there, as
+    /// the system may refuse while the window is still coming up.
+    private func focus(_ field: UITextField) async -> Bool {
+        await wait {
+            if !field.isFirstResponder { _ = field.becomeFirstResponder() }
+            return field.isFirstResponder
+        }
+    }
+
     @Test func fieldLeavesTheFocusToAFieldChosenMeanwhile() async throws {
-        let window = try window(UIViewController())
+        try await WindowGate.shared.run {
+            try await checkFieldLeavesTheFocusToAFieldChosenMeanwhile()
+        }
+    }
+
+    private func checkFieldLeavesTheFocusToAFieldChosenMeanwhile() async throws {
+        let window = try await readyWindow(UIViewController())
         defer { window.isHidden = true }
         let view = try #require(window.rootViewController?.view)
         let other = UITextField(frame: CGRect(x: 0, y: 100, width: 100, height: 40))
@@ -60,9 +94,11 @@ struct BedienungTests {
         view.addSubview(field)
 
         // The person taps before the field has taken the focus.
-        #expect(other.becomeFirstResponder())
-        try await Task.sleep(for: .seconds(1))
+        try #require(await focus(other))
 
+        // Time to watch: the field asks about every tenth of a second.
+        try await Task.sleep(for: .seconds(1))
+        #expect(!field.isFirstResponder)
         #expect(other.isFirstResponder)
     }
 
@@ -83,20 +119,26 @@ struct BedienungTests {
     }
 
     @Test func swiftUIFieldLeavesTheFocusToAFieldChosenMeanwhile() async throws {
-        let window = try window(UIHostingController(rootView: TwoFields()))
-        defer { window.isHidden = true }
-        var fields: [UITextField] = []
-        for _ in 0..<50 where fields.count < 2 || !fields[0].isFirstResponder {
-            try await Task.sleep(for: .milliseconds(50))
-            fields = textFields(in: window)
+        try await WindowGate.shared.run {
+            try await checkSwiftUIFieldLeavesTheFocusToAFieldChosenMeanwhile()
         }
-        try #require(fields.count == 2 && fields[0].isFirstResponder)
+    }
+
+    private func checkSwiftUIFieldLeavesTheFocusToAFieldChosenMeanwhile() async throws {
+        let window = try await readyWindow(UIHostingController(rootView: TwoFields()))
+        defer { window.isHidden = true }
+        try #require(await wait {
+            let fields = textFields(in: window)
+            return fields.count == 2 && fields[0].isFirstResponder
+        })
+        let fields = textFields(in: window)
 
         // Right after the focus arrived, while it is still being watched.
-        #expect(fields[1].becomeFirstResponder())
+        try #require(await focus(fields[1]))
         try await Task.sleep(for: .seconds(1))
 
         #expect(fields[1].isFirstResponder)
+        #expect(!fields[0].isFirstResponder)
     }
 
     @Test func overviewOffersTheNextStepOnlyWithoutABooking() {
