@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 extension ElyraBudgetTests {
-    @Test func everyFeaturedIconHasAReadableName() {
+    @Test func everyFeaturedIconHasAReadableNameInTheIconGrid() {
         let german = Locale(identifier: "de_DE")
         let english = Locale(identifier: "en_US")
         for name in CategoryIconLibrary.budgetFeatured {
