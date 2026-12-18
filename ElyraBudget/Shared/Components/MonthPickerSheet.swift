@@ -75,7 +75,7 @@ struct MonthPickerSheet: View {
                 monthPicker
                 yearPicker
             }
-            .navigationTitle("Monat auswählen")
+            .navigationTitle("Monat wählen")
             .toolbar {
                 confirmationToolbar
             }

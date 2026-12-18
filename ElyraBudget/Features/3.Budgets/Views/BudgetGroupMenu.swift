@@ -57,7 +57,7 @@ struct BudgetGroupMenu: View {
         }
         .accessibilityLabel(accessibilityText)
         .accessibilityShowsLargeContentViewer {
-            Label(selection?.name ?? String(localized: "Bereich auswählen"), systemImage: symbol)
+            Label(selection?.name ?? String(localized: "Bereich wählen"), systemImage: symbol)
         }
     }
 
@@ -98,7 +98,7 @@ struct BudgetGroupMenu: View {
     }
 
     private var accessibilityText: String {
-        guard let selection else { return String(localized: "Bereich auswählen") }
+        guard let selection else { return String(localized: "Bereich wählen") }
         return String(localized: "Bereich \(selection.name), Währung \(currencyCode). Bereich wechseln")
     }
 

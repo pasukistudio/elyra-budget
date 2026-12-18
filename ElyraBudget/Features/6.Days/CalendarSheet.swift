@@ -123,7 +123,7 @@ struct CalendarSheet: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(.isHeader)
-                .accessibilityHint("Monat auswählen")
+                .accessibilityHint("Monat wählen")
                 .accessibilityIdentifier("calendar-month")
                 Spacer(minLength: 4)
                 page("chevron.right", "Nächster Monat", 1)

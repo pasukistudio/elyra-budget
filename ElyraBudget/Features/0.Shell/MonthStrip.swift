@@ -24,7 +24,7 @@ struct MonthStrip: View {
             ForEach(MonthStripWindow.months(around: selectedDate), id: \.self) { month in
                 cell(month)
             }
-            Button("Monat auswählen", systemImage: "chevron.down", action: pickMonth)
+            Button("Monat wählen", systemImage: "chevron.down", action: pickMonth)
                 .labelStyle(.iconOnly)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
@@ -46,7 +46,7 @@ struct MonthStrip: View {
                     .frame(minHeight: 44)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Monat auswählen")
+            .accessibilityLabel("Monat wählen")
             .accessibilityValue(selectedDate.formatted(.dateTime.month(.wide).year()))
             Spacer(minLength: 4)
             step("chevron.right", "Nächster Monat", 1)

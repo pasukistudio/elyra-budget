@@ -2891,6 +2891,22 @@
         }
       }
     },
+    "Fixkosten / Rate hinzufügen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixkosten / Rate hinzufügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Fixed Cost / Installment"
+          }
+        }
+      }
+    },
     "Füge die Aktion „Ausgabe erfassen“ von Elyra Budget hinzu. Sie lautet „Ausgabe über Betrag bei Händler erfassen“." : {
       "localizations" : {
         "de" : {
@@ -3021,6 +3037,22 @@
         }
       }
     },
+    "Icon wählen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icon wählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Icon"
+          }
+        }
+      }
+    },
     "Karte" : {
       "localizations" : {
         "de" : {
@@ -3146,6 +3178,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Do the same for the “Merchant” field and choose “Merchant” there."
+          }
+        }
+      }
+    },
+    "Monat wählen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monat wählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Month"
           }
         }
       }
@@ -4819,22 +4867,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Area %1$@, currency %2$@. Switch area"
-          }
-        }
-      }
-    },
-    "Bereich auswählen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bereich auswählen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select Area"
           }
         }
       }
@@ -6561,22 +6593,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Date"
-          }
-        }
-      }
-    },
-    "Datum auswählen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Datum auswählen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select Date"
           }
         }
       }
@@ -9709,22 +9725,6 @@
         }
       }
     },
-    "Fixkosten oder Rate hinzufügen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fixkosten oder Rate hinzufügen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Fixed Cost or Installment Plan"
-          }
-        }
-      }
-    },
     "Fixkosten pausieren" : {
       "localizations" : {
         "de" : {
@@ -10709,22 +10709,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Icon"
-          }
-        }
-      }
-    },
-    "Icon auswählen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Icon auswählen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose Icon"
           }
         }
       }
@@ -12329,22 +12313,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Month 0000"
-          }
-        }
-      }
-    },
-    "Monat auswählen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Monat auswählen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select Month"
           }
         }
       }
@@ -14131,22 +14099,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Installment"
-          }
-        }
-      }
-    },
-    "Raten" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raten"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installment Plan"
           }
         }
       }
