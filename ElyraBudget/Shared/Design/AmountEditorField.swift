@@ -19,6 +19,7 @@ struct AmountEditorField: View {
     private let placeholder: String?
 
     @State private var amountText: String
+    @State private var resetToken = 0
     /// Grows with the text size.
     @ScaledMetric(relativeTo: .largeTitle) private var baseSize = 34.0
     @ScaledMetric(relativeTo: .body) private var rowSize = 17.0
@@ -64,6 +65,8 @@ struct AmountEditorField: View {
             fontSize: fontSize,
             isBold: style == .large,
             placeholder: placeholder,
+            allowsEmpty: style == .row,
+            resetToken: resetToken,
             decimalSeparator: decimalSeparator,
             focusOnAppear: focusOnAppear,
             accessibilityText: String(localized: label)
@@ -74,6 +77,7 @@ struct AmountEditorField: View {
         .onChange(of: amount) { _, newValue in
             // What the text already says needs no rewriting while it is typed.
             guard newValue != Self.parsed(amountText, separator: decimalSeparator) else { return }
+            resetToken += 1
             amountText = newValue.map {
                 Self.formattedAmount($0, separator: decimalSeparator)
             } ?? ""

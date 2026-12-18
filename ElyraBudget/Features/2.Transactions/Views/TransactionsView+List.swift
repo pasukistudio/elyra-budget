@@ -57,6 +57,7 @@ extension TransactionsView {
                         }
                             .buttonStyle(.plain)
                             .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isButton)
                             .accessibilityHint("Buchung bearbeiten")
                             .contextMenu {
                                 transactionContextMenu(

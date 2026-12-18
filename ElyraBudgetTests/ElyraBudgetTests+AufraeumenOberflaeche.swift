@@ -18,3 +18,13 @@ extension ElyraBudgetTests {
         #expect(CategoryIconLibrary.displayName(for: "unknown.symbol", locale: german) == "unknown.symbol")
     }
 }
+
+@MainActor
+extension ElyraBudgetTests {
+    @Test func anEmptiedOptionalAmountStaysEmptyInsteadOfZero() {
+        typealias Coordinator = CurrencyAmountTextField.Coordinator
+        #expect(Coordinator.textAfterDeleting("0,00", allowsEmpty: true, decimalSeparator: ",") == "")
+        #expect(Coordinator.textAfterDeleting("0,00", allowsEmpty: false, decimalSeparator: ",") == "0,00")
+        #expect(Coordinator.textAfterDeleting("5,00", allowsEmpty: true, decimalSeparator: ",") == "5,00")
+    }
+}

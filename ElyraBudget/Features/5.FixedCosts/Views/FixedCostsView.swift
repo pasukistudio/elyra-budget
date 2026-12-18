@@ -212,6 +212,7 @@ struct FixedCostsView: View {
                     }
                         .buttonStyle(.plain)
                         .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isButton)
                         .accessibilityHint(fixedCost.isInstallment ? String(localized: "Ratenzahlung bearbeiten") : String(localized: "Fixkosten bearbeiten"))
                         .modifier(actions(for: fixedCost))
                 }

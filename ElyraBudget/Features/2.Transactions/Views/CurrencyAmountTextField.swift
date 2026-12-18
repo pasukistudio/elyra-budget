@@ -7,6 +7,10 @@ struct CurrencyAmountTextField: UIViewRepresentable {
     let fontSize: CGFloat
     var isBold = true
     var placeholder: String?
+    /// An emptied field stays empty instead of falling back to zero.
+    var allowsEmpty = false
+    /// Changes when the value was set from outside while the field is open.
+    var resetToken = 0
     let decimalSeparator: String
     /// Opens the number pad right away, for a new entry.
     var focusOnAppear = false
@@ -15,7 +19,7 @@ struct CurrencyAmountTextField: UIViewRepresentable {
     var accessibilityText: String?
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(text: $text, decimalSeparator: decimalSeparator)
+        Coordinator(text: $text, decimalSeparator: decimalSeparator, allowsEmpty: allowsEmpty)
     }
 
     func makeUIView(context: Context) -> UITextField {
@@ -41,6 +45,13 @@ struct CurrencyAmountTextField: UIViewRepresentable {
         field.font = Self.font(size: fontSize, bold: isBold)
         field.textColor = .label
 
+        if context.coordinator.resetToken != resetToken {
+            context.coordinator.resetToken = resetToken
+            field.text = text
+            // The new value wins over what is still being typed.
+            if field.isFirstResponder { field.resignFirstResponder() }
+            return
+        }
         guard field.text != text, !context.coordinator.isEditing else { return }
         field.text = text
     }
@@ -53,9 +64,12 @@ struct CurrencyAmountTextField: UIViewRepresentable {
         private let text: Binding<String>
         private let decimalSeparator: String
         var isEditing = false
+        var resetToken = 0
+        private let allowsEmpty: Bool
         private var shouldReplaceExistingValue = false
 
-        init(text: Binding<String>, decimalSeparator: String) {
+        init(text: Binding<String>, decimalSeparator: String, allowsEmpty: Bool = false) {
+            self.allowsEmpty = allowsEmpty
             self.text = text
             self.decimalSeparator = decimalSeparator
         }
@@ -183,7 +197,7 @@ struct CurrencyAmountTextField: UIViewRepresentable {
                 let integer = String(current[..<separatorIndex])
                 let shortened = integer.dropLast()
                 let normalizedInteger = shortened.isEmpty ? "0" : String(shortened)
-                set(
+                setAfterDeleting(
                     field,
                     text: normalizedInteger + "\(decimalSeparator)00",
                     cursor: max(1, cursor - 1)
@@ -192,7 +206,7 @@ struct CurrencyAmountTextField: UIViewRepresentable {
             }
 
             let normalized = normalizedIntegerPart(of: updated)
-            set(field, text: normalized, cursor: min(cursor, normalized.count))
+            setAfterDeleting(field, text: normalized, cursor: min(cursor, normalized.count))
             return false
         }
 
@@ -212,6 +226,16 @@ struct CurrencyAmountTextField: UIViewRepresentable {
         private func moveCursorToFractionStart(in field: UITextField, text: String) {
             let offset = (text.firstIndex(of: Character(decimalSeparator)).map { text.distance(from: text.startIndex, to: $0) } ?? text.count) + 1
             setCursor(in: field, offset: offset)
+        }
+
+        /// What a deletion leaves: an optional field shows nothing instead of zero.
+        static func textAfterDeleting(_ text: String, allowsEmpty: Bool, decimalSeparator: String) -> String {
+            allowsEmpty && text == "0\(decimalSeparator)00" ? "" : text
+        }
+
+        private func setAfterDeleting(_ field: UITextField, text: String, cursor: Int) {
+            let result = Self.textAfterDeleting(text, allowsEmpty: allowsEmpty, decimalSeparator: decimalSeparator)
+            set(field, text: result, cursor: result.isEmpty ? 0 : cursor)
         }
 
         private func set(_ field: UITextField, text: String, cursor: Int) {

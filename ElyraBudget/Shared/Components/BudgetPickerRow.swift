@@ -32,7 +32,9 @@ struct BudgetPickerRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .simultaneousGesture(TapGesture().onEnded { closeKeyboard() })
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel("Budget")
         .accessibilityValue(selection?.name ?? String(localized: "Kein Budget"))
     }
