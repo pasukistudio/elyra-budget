@@ -319,7 +319,7 @@ final class FakeDevice {
     }
 
     @discardableResult
-    func sync() async throws -> SyncReport {
+    func sync(localChanges: Bool = true) async throws -> SyncReport {
         try context.save()
         return try await SyncEngine(
             context: context,
@@ -330,7 +330,7 @@ final class FakeDevice {
             account: account,
             origins: origins,
             otherStates: { self.otherStates }
-        ).sync()
+        ).sync(localChanges: localChanges)
     }
 
     func all<Model: PersistentModel>(_ type: Model.Type) throws -> [Model] {
@@ -622,6 +622,25 @@ extension ElyraBudgetTests {
 
         #expect(server.uploads == uploads)
         #expect(one.uploaded == 0 && two.uploaded == 0, "\(one) \(two)")
+    }
+
+    @Test func idleSyncOnlyListensAndTheNextFullSyncUploads() async throws {
+        let (server, first, second) = try await pair()
+        // An edit here is not looked at by an idle run ...
+        try #require(first.all(Transaction.self).first).title = "Lokal"
+        let idle = try await first.sync(localChanges: false)
+        #expect(idle.uploaded == 0)
+        // ... but a full run sends it.
+        let full = try await first.sync()
+        #expect(full.uploaded > 0)
+        // News from the server arrive in an idle run.
+        try await second.sync()
+        try #require(second.all(Transaction.self).first).title = "Vom Zweitgerät"
+        try await second.sync()
+        let received = try await first.sync(localChanges: false)
+        #expect(received.received > 0)
+        #expect(try first.all(Transaction.self).map(\.title) == ["Vom Zweitgerät"])
+        _ = server
     }
 
     @Test func syncTransfersEditsAndDeletions() async throws {

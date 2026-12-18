@@ -245,11 +245,14 @@ struct SyncEngine {
         return status
     }
 
-    func sync() async throws -> SyncReport {
+    /// `localChanges` false: nothing was saved here since the last run, so
+    /// areas already known only look for news on the server. Skips hashing the
+    /// whole store (dating, upload check, foreign IDs) for the idle interval.
+    func sync(localChanges: Bool = true) async throws -> SyncReport {
         var report = SyncReport()
         var state = loadState()
         // Before any network call, so a change made offline is dated.
-        try? noteLocalChanges(state: &state)
+        if localChanges { try? noteLocalChanges(state: &state) }
 
         let remote = try await backend.householdIDs()
         if state.households.isEmpty {
@@ -286,6 +289,8 @@ struct SyncEngine {
                 report.lostAreas.append(SyncLostArea(id: id, name: name))
                 continue
             }
+            // Only an area synced before and untouched here can skip the upload.
+            let listensOnly = !localChanges && isLocal && parked == nil && state.households[key] != nil
             do {
                 // First contact: take the server's rows first, so a stale
                 // local copy cannot overwrite them.
@@ -293,10 +298,12 @@ struct SyncEngine {
                     state.households[key] = restarting
                     try await pull(id, state: &state, report: &report, afterSwitch: restarting != nil)
                 }
-                if remote.contains(id) {
+                if remote.contains(id), !listensOnly {
                     try await renewForeignIDs(in: id, remote: remote, others: others, state: &state)
                 }
-                try await push(id, existsRemotely: remote.contains(id), state: &state, report: &report)
+                if !listensOnly {
+                    try await push(id, existsRemotely: remote.contains(id), state: &state, report: &report)
+                }
                 try await pull(id, state: &state, report: &report)
             } catch let error as CancellationError {
                 throw error

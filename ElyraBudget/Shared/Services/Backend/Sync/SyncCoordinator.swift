@@ -25,6 +25,8 @@ final class SyncCoordinator {
     private(set) var lastSuccess = UserDefaults.standard.object(forKey: SyncCoordinator.lastSuccessKey) as? Date
     private static let lastSuccessKey = "elyraBudget.sync.lastSuccess"
     private var runAgain = false
+    /// A run asked for since the last one wants to look at local changes too.
+    private var fullRequested = false
     /// Whether the last finished run reached the server and sent everything.
     private var lastRunSucceeded = false
     /// Changes made here that gave way to a newer version in the account. Stays
@@ -173,7 +175,10 @@ final class SyncCoordinator {
         }
     }
 
-    func sync(_ context: ModelContext) async {
+    /// `localChanges` false is the idle interval: only the server is asked for
+    /// news. Everything else (manual, after a save, leaving the app) is full.
+    func sync(_ context: ModelContext, localChanges: Bool = true) async {
+        if localChanges { fullRequested = true }
         if isRunning {
             runAgain = true
             return
@@ -182,6 +187,8 @@ final class SyncCoordinator {
         defer { isRunning = false }
         repeat {
             runAgain = false
+            let full = fullRequested
+            fullRequested = false
             lastRunSucceeded = false
             do {
                 let user = try await BackendClient.shared.auth.session.user.id
@@ -191,7 +198,7 @@ final class SyncCoordinator {
                 // Another account than before: the person decides first.
                 if try AccountTakeover.holdsSync(user: user, context: context) { return }
                 // Older versions could leave duplicate records behind.
-                try DuplicateRecordCleaner.run(in: context)
+                if full { try DuplicateRecordCleaner.run(in: context) }
                 let report = try await SyncEngine(
                     context: context,
                     backend: SupabaseSyncBackend(),
@@ -199,7 +206,7 @@ final class SyncCoordinator {
                     saveState: store.save,
                     account: user,
                     otherStates: { AccountTakeover.otherAccountStates(besides: user) }
-                ).sync()
+                ).sync(localChanges: full)
                 lastSuccess = .now
                 lastRunSucceeded = true
                 UserDefaults.standard.set(lastSuccess, forKey: Self.lastSuccessKey)
