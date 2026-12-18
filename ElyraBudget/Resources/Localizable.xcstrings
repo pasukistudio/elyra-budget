@@ -107,6 +107,22 @@
         }
       }
     },
+    "%@ (Summe %@), %@, %@, %@, %@ (Summe %@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (Summe %@), %@, %@, %@, %@ (Summe %@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (total %2$@), %3$@, %4$@, %5$@, %6$@ (total %7$@)"
+          }
+        }
+      }
+    },
     "%@ am %@ buchen" : {
       "localizations" : {
         "de" : {
