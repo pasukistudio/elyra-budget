@@ -520,7 +520,7 @@ enum ElyraBudgetBackupService {
         let savingsGoalIDs = Set(backup.savingsGoals.map(\.id))
         var allocationKeys = Set<String>()
         for allocation in backup.allocations {
-            let key = "\(allocation.groupID.uuidString)|\(AllocationMonthKey.allocationKey(for: allocation.monthStart))"
+            let key = "\(allocation.groupID.uuidString)|\(AllocationMonthKey.storedMonthKey(for: allocation.monthStart))"
             guard allocationKeys.insert(key).inserted else {
                 throw ElyraBudgetBackupError.invalidFile
             }
