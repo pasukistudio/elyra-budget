@@ -4189,12 +4189,12 @@
         }
       }
     },
-    "Ausgaben erhöhen den verwendeten Betrag des ausgewählten Budgets." : {
+    "Ausgaben erhöhen den verwendeten Betrag des gewählten Budgets." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ausgaben erhöhen den verwendeten Betrag des ausgewählten Budgets."
+            "value" : "Ausgaben erhöhen den verwendeten Betrag des gewählten Budgets."
           }
         },
         "en" : {
@@ -4557,12 +4557,12 @@
         }
       }
     },
-    "Automatische Sparbuchungen werden als Ausgabe vom ausgewählten Budget erfasst." : {
+    "Automatische Sparbuchungen werden als Ausgabe vom gewählten Budget erfasst." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Automatische Sparbuchungen werden als Ausgabe vom ausgewählten Budget erfasst."
+            "value" : "Automatische Sparbuchungen werden als Ausgabe vom gewählten Budget erfasst."
           }
         },
         "en" : {
@@ -5057,18 +5057,18 @@
         }
       }
     },
-    "Bereiche mit einer anderen Währung stehen nicht zur Auswahl. Beträge werden nie umgerechnet." : {
+    "Bereiche mit einer anderen Währung lassen sich nicht wählen. Beträge werden nie umgerechnet." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bereiche mit einer anderen Währung stehen nicht zur Auswahl. Beträge werden nie umgerechnet."
+            "value" : "Bereiche mit einer anderen Währung lassen sich nicht wählen. Beträge werden nie umgerechnet."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Areas with a different currency can’t be selected. Amounts are never converted."
+            "value" : "Areas with a different currency can’t be chosen. Amounts are never converted."
           }
         }
       }
@@ -5665,54 +5665,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Budget Actions"
-          }
-        }
-      }
-    },
-    "Budgetbereich" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budgetbereich"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Area"
-          }
-        }
-      }
-    },
-    "Budgetbereich %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budgetbereich %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Area %@"
-          }
-        }
-      }
-    },
-    "Budgetbereiche" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budgetbereiche"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Areas"
           }
         }
       }
@@ -6325,12 +6277,12 @@
         }
       }
     },
-    "Das ausgewählte Budget gehört zu einem anderen Budgetbereich." : {
+    "Das gewählte Budget gehört zu einem anderen Bereich." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das ausgewählte Budget gehört zu einem anderen Budgetbereich."
+            "value" : "Das gewählte Budget gehört zu einem anderen Bereich."
           }
         },
         "en" : {
@@ -6911,12 +6863,12 @@
         }
       }
     },
-    "Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert, auf deinen Geräten abgeglichen, und du kannst Budgetbereiche mit anderen teilen." : {
+    "Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert, auf deinen Geräten abgeglichen, und du kannst Bereiche mit anderen teilen." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert, auf deinen Geräten abgeglichen, und du kannst Budgetbereiche mit anderen teilen."
+            "value" : "Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert, auf deinen Geräten abgeglichen, und du kannst Bereiche mit anderen teilen."
           }
         },
         "en" : {
@@ -7263,12 +7215,12 @@
         }
       }
     },
-    "Der Budgetbereich konnte nicht gespeichert werden." : {
+    "Der Bereich konnte nicht gespeichert werden." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Budgetbereich konnte nicht gespeichert werden."
+            "value" : "Der Bereich konnte nicht gespeichert werden."
           }
         },
         "en" : {
@@ -7279,12 +7231,12 @@
         }
       }
     },
-    "Der Budgetbereich konnte nicht wiederhergestellt werden." : {
+    "Der Bereich konnte nicht wiederhergestellt werden." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Budgetbereich konnte nicht wiederhergestellt werden."
+            "value" : "Der Bereich konnte nicht wiederhergestellt werden."
           }
         },
         "en" : {
@@ -7615,12 +7567,12 @@
         }
       }
     },
-    "Die Auszahlung wird dem ausgewählten Budget gutgeschrieben." : {
+    "Die Auszahlung wird dem gewählten Budget gutgeschrieben." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Auszahlung wird dem ausgewählten Budget gutgeschrieben."
+            "value" : "Die Auszahlung wird dem gewählten Budget gutgeschrieben."
           }
         },
         "en" : {
@@ -7887,12 +7839,12 @@
         }
       }
     },
-    "Die Einzahlung wird als Ausgabe vom ausgewählten Budget erfasst." : {
+    "Die Einzahlung wird als Ausgabe vom gewählten Budget erfasst." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Einzahlung wird als Ausgabe vom ausgewählten Budget erfasst."
+            "value" : "Die Einzahlung wird als Ausgabe vom gewählten Budget erfasst."
           }
         },
         "en" : {
@@ -8121,12 +8073,12 @@
         }
       }
     },
-    "Die Zuordnung gehört zu einem anderen Budgetbereich." : {
+    "Die Zuordnung gehört zu einem anderen Bereich." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Zuordnung gehört zu einem anderen Budgetbereich."
+            "value" : "Die Zuordnung gehört zu einem anderen Bereich."
           }
         },
         "en" : {
@@ -8899,12 +8851,12 @@
         }
       }
     },
-    "Einladung in einen Haushalt annehmen" : {
+    "Einladung in einen Bereich annehmen" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Einladung in einen Haushalt annehmen"
+            "value" : "Einladung in einen Bereich annehmen"
           }
         },
         "en" : {
@@ -10373,22 +10325,6 @@
         }
       }
     },
-    "Geteilte Budgetbereiche" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geteilte Budgetbereiche"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shared Areas"
-          }
-        }
-      }
-    },
     "Getönt: über dem Tagesbudget" : {
       "localizations" : {
         "en" : {
@@ -10521,12 +10457,12 @@
         }
       }
     },
-    "Haushalt teilen" : {
+    "Bereich teilen" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Haushalt teilen"
+            "value" : "Bereich teilen"
           }
         },
         "en" : {
@@ -10697,12 +10633,12 @@
         }
       }
     },
-    "Ich lade dich in Elyra Budget zum Bereich „%@“ ein. Öffne in der App die Budgetbereiche, tippe auf „Bereich beitreten“ und gib diesen Code ein: %@ (sieben Tage gültig)." : {
+    "Ich lade dich in Elyra Budget zum Bereich „%@“ ein. Öffne in der App die Bereiche, tippe auf „Bereich beitreten“ und gib diesen Code ein: %@ (sieben Tage gültig)." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ich lade dich in Elyra Budget zum Bereich „%@“ ein. Öffne in der App die Budgetbereiche, tippe auf „Bereich beitreten“ und gib diesen Code ein: %@ (sieben Tage gültig)."
+            "value" : "Ich lade dich in Elyra Budget zum Bereich „%@“ ein. Öffne in der App die Bereiche, tippe auf „Bereich beitreten“ und gib diesen Code ein: %@ (sieben Tage gültig)."
           }
         },
         "en" : {
@@ -11343,22 +11279,6 @@
         }
       }
     },
-    "Kein Budgetbereich" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kein Budgetbereich"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Area"
-          }
-        }
-      }
-    },
     "Kein Limit" : {
       "localizations" : {
         "de" : {
@@ -11725,12 +11645,12 @@
         }
       }
     },
-    "Lege zuerst einen Budgetbereich an." : {
+    "Lege zuerst einen Bereich an." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lege zuerst einen Budgetbereich an."
+            "value" : "Lege zuerst einen Bereich an."
           }
         },
         "en" : {
@@ -11885,18 +11805,18 @@
         }
       }
     },
-    "Links wählst du den Budgetbereich, rechts öffnest du die Einstellungen." : {
+    "Links wählst du den Bereich, rechts öffnest du die Einstellungen." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Links wählst du den Budgetbereich, rechts öffnest du die Einstellungen."
+            "value" : "Links wählst du den Bereich, rechts öffnest du die Einstellungen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose the budget area on the left, open settings on the right."
+            "value" : "Choose the area on the left, open settings on the right."
           }
         }
       }
@@ -12093,12 +12013,12 @@
         }
       }
     },
-    "Mindestens ein Budgetbereich muss aktiv bleiben." : {
+    "Mindestens ein Bereich muss aktiv bleiben." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mindestens ein Budgetbereich muss aktiv bleiben."
+            "value" : "Mindestens ein Bereich muss aktiv bleiben."
           }
         },
         "en" : {
@@ -14119,22 +14039,6 @@
         }
       }
     },
-    "Ratenplan" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ratenplan"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installment Plan"
-          }
-        }
-      }
-    },
     "Ratenzahlung" : {
       "localizations" : {
         "de" : {
@@ -14375,12 +14279,12 @@
         }
       }
     },
-    "Rückerstattungen reduzieren den verwendeten Betrag des ausgewählten Budgets." : {
+    "Rückerstattungen reduzieren den verwendeten Betrag des gewählten Budgets." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rückerstattungen reduzieren den verwendeten Betrag des ausgewählten Budgets."
+            "value" : "Rückerstattungen reduzieren den verwendeten Betrag des gewählten Budgets."
           }
         },
         "en" : {
@@ -16581,12 +16485,12 @@
         }
       }
     },
-    "Zum Einladen öffne den Budgetbereich und tippe auf „Teilen & Mitglieder“." : {
+    "Zum Einladen öffne den Bereich und tippe auf „Teilen & Mitglieder“." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zum Einladen öffne den Budgetbereich und tippe auf „Teilen & Mitglieder“."
+            "value" : "Zum Einladen öffne den Bereich und tippe auf „Teilen & Mitglieder“."
           }
         },
         "en" : {

@@ -155,7 +155,7 @@ extension OnboardingView {
                     systemImage: "person.crop.circle",
                     color: .teal,
                     title: "Ganz oben",
-                    text: "Links wählst du den Budgetbereich, rechts öffnest du die Einstellungen."
+                    text: "Links wählst du den Bereich, rechts öffnest du die Einstellungen."
                 )
                 onboardingInfoCard(
                     systemImage: "hand.tap.fill",

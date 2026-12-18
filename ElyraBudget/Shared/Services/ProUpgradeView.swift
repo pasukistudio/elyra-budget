@@ -84,9 +84,9 @@ struct ProUpgradeView: View {
 
             comparison("Buchungen, Budgets, Fixkosten, Sparziele", free: true)
             comparison("Datensicherung und deine Geräte", free: true)
-            comparison("Einladung in einen Haushalt annehmen", free: true)
+            comparison("Einladung in einen Bereich annehmen", free: true)
             Divider()
-            comparison("Haushalt teilen", detail: "Eine Person zahlt, Eingeladene nichts")
+            comparison("Bereich teilen", detail: "Eine Person zahlt, Eingeladene nichts")
             comparison("Statistiken und Monatsberichte")
             comparison("Sparprognosen und Hinweise dazu")
             comparison("CSV-Import, CSV- und PDF-Export")

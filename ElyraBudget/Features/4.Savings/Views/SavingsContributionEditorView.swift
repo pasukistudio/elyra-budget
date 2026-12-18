@@ -91,8 +91,8 @@ struct SavingsContributionEditorView: View {
                     }
                 } footer: {
                     Text(kind == .deposit
-                        ? "Die Einzahlung wird als Ausgabe vom ausgewählten Budget erfasst."
-                        : "Die Auszahlung wird dem ausgewählten Budget gutgeschrieben.")
+                        ? "Die Einzahlung wird als Ausgabe vom gewählten Budget erfasst."
+                        : "Die Auszahlung wird dem gewählten Budget gutgeschrieben.")
                 }
             }
             .navigationTitle(kind.title)
@@ -116,7 +116,7 @@ struct SavingsContributionEditorView: View {
             return
         }
         guard BudgetGroupRelationshipValidator.isValid(budget: selectedBudget, in: effectiveGroup) else {
-            saveErrorMessage = String(localized: "Die Zuordnung gehört zu einem anderen Budgetbereich.")
+            saveErrorMessage = String(localized: "Die Zuordnung gehört zu einem anderen Bereich.")
             return
         }
 

@@ -557,10 +557,10 @@ struct TransactionEditorView: View {
     private var typeFooterText: String {
         switch selectedType {
         case .expense:
-            return String(localized: "Ausgaben erhöhen den verwendeten Betrag des ausgewählten Budgets.")
+            return String(localized: "Ausgaben erhöhen den verwendeten Betrag des gewählten Budgets.")
 
         case .refund:
-            return String(localized: "Rückerstattungen reduzieren den verwendeten Betrag des ausgewählten Budgets.")
+            return String(localized: "Rückerstattungen reduzieren den verwendeten Betrag des gewählten Budgets.")
 
         case .income:
             return String(localized: "Einnahmen beeinflussen das Budget nicht.")
@@ -590,7 +590,7 @@ struct TransactionEditorView: View {
         }
         return blockedAreas.isEmpty || areaChoices.count < 2
             ? nil
-            : String(localized: "Bereiche mit einer anderen Währung stehen nicht zur Auswahl. Beträge werden nie umgerechnet.")
+            : String(localized: "Bereiche mit einer anderen Währung lassen sich nicht wählen. Beträge werden nie umgerechnet.")
     }
 
     /// An existing booking cannot go to an area with another currency.

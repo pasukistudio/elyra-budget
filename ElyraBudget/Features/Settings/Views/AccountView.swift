@@ -90,7 +90,7 @@ struct AccountView: View {
         AccountPageState(isSignedIn: account.isSignedIn, hasSignedInBefore: AccountPageState.hasSignedInBefore())
     }
 
-    static let signedOutIntro = String(localized: "Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert, auf deinen Geräten abgeglichen, und du kannst Budgetbereiche mit anderen teilen.")
+    static let signedOutIntro = String(localized: "Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert, auf deinen Geräten abgeglichen, und du kannst Bereiche mit anderen teilen.")
     static let signedOutHint = String(localized: "Du bist abgemeldet. Deine Daten bleiben auf diesem Gerät, es wird aber nichts abgeglichen.")
     static let signOutAlertText = String(localized: "Deine Daten bleiben auf diesem Gerät. Bis du dich wieder anmeldest, wird nichts abgeglichen.")
 
@@ -215,7 +215,7 @@ struct AccountView: View {
         } header: {
             Text("Gemeinsam nutzen")
         } footer: {
-            Text("Zum Einladen öffne den Budgetbereich und tippe auf „Teilen & Mitglieder“.")
+            Text("Zum Einladen öffne den Bereich und tippe auf „Teilen & Mitglieder“.")
         }
     }
 

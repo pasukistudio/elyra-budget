@@ -146,7 +146,7 @@ struct BudgetGroupManagementView: View {
 
     private func delete(_ group: BudgetGroup) {
         guard !groups.isEmpty else {
-            saveErrorMessage = String(localized: "Mindestens ein Budgetbereich muss aktiv bleiben.")
+            saveErrorMessage = String(localized: "Mindestens ein Bereich muss aktiv bleiben.")
             return
         }
 
@@ -278,7 +278,7 @@ private struct ArchivedAreasView: View {
             try SwiftDataBudgetGroupRepository(modelContext: modelContext)
                 .restore(group, sortOrder: groups.count)
         } catch {
-            saveErrorMessage = String(localized: "Der Budgetbereich konnte nicht wiederhergestellt werden.")
+            saveErrorMessage = String(localized: "Der Bereich konnte nicht wiederhergestellt werden.")
         }
     }
 }
