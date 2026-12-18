@@ -2362,22 +2362,6 @@
         }
       }
     },
-    "Aktuell wird das Standardbudget verwendet." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktuell wird das Standardbudget verwendet."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The default budget is currently in use."
-          }
-        }
-      }
-    },
     "Akzentfarbe" : {
       "localizations" : {
         "de" : {
@@ -2698,6 +2682,54 @@
         }
       }
     },
+    "Das Monatsbudget gilt für alle Monate, für die du keinen eigenen Betrag festlegst." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Monatsbudget gilt für alle Monate, für die du keinen eigenen Betrag festlegst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The monthly budget applies to every month you don’t set a separate amount for."
+          }
+        }
+      }
+    },
+    "Dein Monatsbudget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Monatsbudget"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Monthly Budget"
+          }
+        }
+      }
+    },
+    "Dein Monatsbudget ist der Betrag, den du im Monat ausgeben willst. Budgets zeigen dir, wofür du ihn ausgibst." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Monatsbudget ist der Betrag, den du im Monat ausgeben willst. Budgets zeigen dir, wofür du ihn ausgibst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your monthly budget is the amount you plan to spend each month. Budgets show you what you spend it on."
+          }
+        }
+      }
+    },
     "Der Betrag kam ohne Währung und steht hier als %@. Bitte prüfe ihn." : {
       "localizations" : {
         "de" : {
@@ -2742,6 +2774,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The line at the top that receives “Apps and 18 more” from “Nowhere” is normal."
+          }
+        }
+      }
+    },
+    "Ein neuer Monat hat begonnen. Lege jetzt dein Monatsbudget für %@ fest." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein neuer Monat hat begonnen. Lege jetzt dein Monatsbudget für %@ fest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new month has begun. Set your monthly budget for %@ now."
           }
         }
       }
@@ -2807,6 +2855,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add the “Add expense” action from Elyra Budget. It reads “Add expense of Amount at Merchant”."
+          }
+        }
+      }
+    },
+    "Für %@ kannst du das Monatsbudget einmalig überschreiben." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für %@ kannst du das Monatsbudget einmalig überschreiben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can override the monthly budget once for %@."
           }
         }
       }
@@ -2925,6 +2989,22 @@
         }
       }
     },
+    "Kein Monatsbudget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Monatsbudget"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Monthly Budget"
+          }
+        }
+      }
+    },
     "Keine Antwort vom iPhone. Prüfe dort, ob die Ausgabe schon gebucht ist." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3002,6 +3082,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Do the same for the “Merchant” field and choose “Merchant” there."
+          }
+        }
+      }
+    },
+    "Monatsbudget verwenden" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monatsbudget verwenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Monthly Budget"
           }
         }
       }
@@ -3136,6 +3232,22 @@
         }
       }
     },
+    "Nur für diesen Monat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur für diesen Monat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Month Only"
+          }
+        }
+      }
+    },
     "Original %@ · %@ gespart" : {
       "localizations" : {
         "de" : {
@@ -3230,6 +3342,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tap the inserted variable and set “Type” to “Transaction”. If it says “Currency Amount”, there is no merchant to choose."
+          }
+        }
+      }
+    },
+    "Verwendet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwendet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used"
           }
         }
       }
@@ -5269,22 +5397,6 @@
         }
       }
     },
-    "Budget diesen Monat" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budget diesen Monat"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budget This Month"
-          }
-        }
-      }
-    },
     "Budget erstellen" : {
       "localizations" : {
         "de" : {
@@ -5925,22 +6037,6 @@
         }
       }
     },
-    "Das Gesamtbudget ist dein monatlicher Rahmen. Budgets zeigen dir, wofür du ihn ausgibst." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Gesamtbudget ist dein monatlicher Rahmen. Budgets zeigen dir, wofür du ihn ausgibst."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Total Budget is your monthly limit. Budgets show you what you spend it on."
-          }
-        }
-      }
-    },
     "Das Limit ist optional. Ohne Limit dient das Budget nur als Kategorie für deine Buchungen." : {
       "localizations" : {
         "de" : {
@@ -6017,22 +6113,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The Pro offer isn’t available right now. Please try again later."
-          }
-        }
-      }
-    },
-    "Das Standardbudget wird für alle Monate verwendet, für die du keinen eigenen Monatswert festlegst." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Standardbudget wird für alle Monate verwendet, für die du keinen eigenen Monatswert festlegst."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The default budget applies to every month you don’t set a separate amount for."
           }
         }
       }
@@ -6603,22 +6683,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your monthly budget of %1$@, divided by %2$lld days, is your daily budget."
-          }
-        }
-      }
-    },
-    "Dein Monatsrahmen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dein Monatsrahmen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your Monthly Limit"
           }
         }
       }
@@ -8121,22 +8185,6 @@
         }
       }
     },
-    "Dieser Betrag gilt nur für %@. In allen anderen Monaten wird das Standardbudget verwendet." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieser Betrag gilt nur für %@. In allen anderen Monaten wird das Standardbudget verwendet."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This amount only applies to %@. All other months use the default budget."
-          }
-        }
-      }
-    },
     "Dieses Budget gilt automatisch für Monate ohne eigene Anpassung." : {
       "localizations" : {
         "de" : {
@@ -8511,22 +8559,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "An automatic savings contribution will be booked today."
-          }
-        }
-      }
-    },
-    "Ein neuer Monat hat begonnen. Lege jetzt dein Budget für %@ fest." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein neuer Monat hat begonnen. Lege jetzt dein Budget für %@ fest."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A new month has begun. Set your budget for %@ now."
           }
         }
       }
@@ -9911,22 +9943,6 @@
         }
       }
     },
-    "Für %@ kannst du das Standardbudget einmalig überschreiben." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Für %@ kannst du das Standardbudget einmalig überschreiben."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can override the default budget once for %@."
-          }
-        }
-      }
-    },
     "Für diese Fixkosten wurden noch keine Buchungen oder geplanten Termine gefunden." : {
       "localizations" : {
         "de" : {
@@ -10177,22 +10193,6 @@
         }
       }
     },
-    "Gesamt belegt" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gesamt belegt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Total Used"
-          }
-        }
-      }
-    },
     "Gesamtbetrag" : {
       "localizations" : {
         "de" : {
@@ -10205,22 +10205,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Total Amount"
-          }
-        }
-      }
-    },
-    "Gesamtbudget pro Monat" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gesamtbudget pro Monat"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Total Budget per Month"
           }
         }
       }
@@ -11311,22 +11295,6 @@
         }
       }
     },
-    "Kein Kontingent" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kein Kontingent"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Allowance"
-          }
-        }
-      }
-    },
     "Kein Limit" : {
       "localizations" : {
         "de" : {
@@ -11339,22 +11307,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No Limit"
-          }
-        }
-      }
-    },
-    "Kein Monatslimit" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kein Monatslimit"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Monthly Limit"
           }
         }
       }
@@ -15075,38 +15027,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Default"
-          }
-        }
-      }
-    },
-    "Standardbudget" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standardbudget"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Default Budget"
-          }
-        }
-      }
-    },
-    "Standardbudget verwenden" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standardbudget verwenden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use Default Budget"
           }
         }
       }

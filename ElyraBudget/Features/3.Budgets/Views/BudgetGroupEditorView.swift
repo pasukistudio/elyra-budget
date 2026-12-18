@@ -81,7 +81,7 @@ struct BudgetGroupEditorView: View {
                             amount: $standardMonthlyBudget,
                             label: "Jeden Monat",
                             style: .row,
-                            placeholder: String(localized: "Kein Kontingent")
+                            placeholder: String(localized: "Kein Limit")
                         )
                         .environment(\.appCurrencyCode, chosenCurrency)
                     }
@@ -106,7 +106,7 @@ struct BudgetGroupEditorView: View {
                     }
 
                     if hasMonthlyOverride {
-                        Button("Standardbudget verwenden") {
+                        Button("Monatsbudget verwenden") {
                             hasMonthlyOverride = false
                             monthlyOverride = nil
                         }

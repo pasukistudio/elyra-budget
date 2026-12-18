@@ -25,13 +25,13 @@ extension OnboardingView {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 OnboardingPageHeader(
-                    title: "Dein Monatsrahmen",
+                    title: "Dein Monatsbudget",
                     systemImage: "square.grid.2x2.fill",
-                    description: "Das Gesamtbudget ist dein monatlicher Rahmen. Budgets zeigen dir, wofür du ihn ausgibst."
+                    description: "Dein Monatsbudget ist der Betrag, den du im Monat ausgeben willst. Budgets zeigen dir, wofür du ihn ausgibst."
                 )
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Gesamtbudget pro Monat")
+                    Text("Monatsbudget")
                         .font(.headline)
                     TextField(exampleBudgetPlaceholder, text: $monthlyBudgetText)
                         .textFieldStyle(.roundedBorder)
