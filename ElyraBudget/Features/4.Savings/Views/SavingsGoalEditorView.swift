@@ -213,15 +213,14 @@ struct SavingsGoalEditorView: View {
         Color(hexString: selectedColorHex)
     }
 
-    private var currencySymbol: String {
-        AppCurrency(rawValue: currencyCode)?.symbol ?? currencyCode
-    }
-
     private var intervalSection: some View {
         Section {
             Toggle("Automatisch sparen", isOn: $automaticBooking)
             if automaticBooking {
-                SavingsAmountRow(title: "Sparbetrag", amount: $contributionAmount, currencySymbol: currencySymbol)
+                HStack {
+                    Text("Sparbetrag")
+                    AmountEditorField(amount: $contributionAmount, label: "Sparbetrag", style: .row)
+                }
                 Picker("Häufigkeit", selection: $frequency) {
                     ForEach(SavingsFrequency.allCases) { Text($0.title).tag($0) }
                 }
@@ -388,36 +387,6 @@ struct SavingsGoalEditorView: View {
             close()
         } catch {
             saveErrorMessage = error.localizedDescription
-        }
-    }
-}
-
-private struct SavingsAmountRow: View {
-    let title: LocalizedStringKey
-    @Binding var amount: Decimal?
-    let currencySymbol: String
-
-    var body: some View {
-        HStack {
-            Text(title)
-            Spacer()
-            TextField(
-                Decimal.zero.formatted(.number.precision(.fractionLength(2))),
-                value: $amount,
-                format: .number.precision(.fractionLength(0 ... 2))
-            )
-            .multilineTextAlignment(.trailing)
-            .frame(minWidth: 100)
-            #if os(iOS)
-            .keyboardType(.decimalPad)
-            #endif
-            .accessibilityLabel(title)
-            .amountLimit($amount)
-
-            Text(currencySymbol)
-                .foregroundStyle(.secondary)
-                .frame(minWidth: 22, alignment: .leading)
-                .accessibilityHidden(true)
         }
     }
 }

@@ -3,21 +3,35 @@ import SwiftUI
 /// The big amount field of every editor: right aligned, with the symbol of
 /// the area's currency on the side the language puts it.
 struct AmountEditorField: View {
+    enum Style {
+        /// The big field of the booking and fixed cost editors.
+        case large
+        /// A form row next to its title, in the size of the text.
+        case row
+    }
+
     @Environment(\.appCurrencyCode) private var currencyCode
     @Environment(\.locale) private var locale
     @Binding var amount: Decimal?
     private let focusOnAppear: Bool
     private let label: LocalizedStringResource
+    private let style: Style
+    private let placeholder: String?
 
     @State private var amountText: String
     /// Grows with the text size.
     @ScaledMetric(relativeTo: .largeTitle) private var baseSize = 34.0
+    @ScaledMetric(relativeTo: .body) private var rowSize = 17.0
 
     init(
         amount: Binding<Decimal?>,
         focusOnAppear: Bool = false,
-        label: LocalizedStringResource = "Betrag"
+        label: LocalizedStringResource = "Betrag",
+        style: Style = .large,
+        placeholder: String? = nil
     ) {
+        self.style = style
+        self.placeholder = placeholder
         _amount = amount
         self.focusOnAppear = focusOnAppear
         self.label = label
@@ -39,7 +53,7 @@ struct AmountEditorField: View {
                 symbolView
             }
         }
-        .frame(minHeight: 56)
+        .frame(minHeight: style == .row ? 44 : 56)
         .contentShape(Rectangle())
         .amountLimit($amount)
     }
@@ -48,15 +62,18 @@ struct AmountEditorField: View {
         CurrencyAmountTextField(
             text: $amountText,
             fontSize: fontSize,
+            isBold: style == .large,
+            placeholder: placeholder,
             decimalSeparator: decimalSeparator,
             focusOnAppear: focusOnAppear,
             accessibilityText: String(localized: label)
         )
         .onChange(of: amountText) { _, newValue in
-            amount = Decimal(string: newValue.replacingOccurrences(of: decimalSeparator, with: "."))
+            amount = Self.parsed(newValue, separator: decimalSeparator)
         }
         .onChange(of: amount) { _, newValue in
-            guard !isEditingAmount else { return }
+            // What the text already says needs no rewriting while it is typed.
+            guard newValue != Self.parsed(amountText, separator: decimalSeparator) else { return }
             amountText = newValue.map {
                 Self.formattedAmount($0, separator: decimalSeparator)
             } ?? ""
@@ -69,7 +86,7 @@ struct AmountEditorField: View {
 
     private var symbolView: some View {
         Text(symbolStyle.text)
-            .font(.system(size: fontSize, weight: .bold))
+            .font(style == .row ? .body : .system(size: fontSize, weight: .bold))
             .foregroundStyle(.secondary)
     }
 
@@ -79,6 +96,7 @@ struct AmountEditorField: View {
 
     /// Long amounts get smaller so that they stay on one line.
     private var fontSize: CGFloat {
+        if style == .row { return rowSize }
         let digits = amountText.isEmpty ? 4 : amountText.filter(\.isNumber).count
         let largest = min(52, baseSize)
         return max(22, min(largest, largest - CGFloat(max(0, digits - 5)) * 5))
@@ -98,8 +116,7 @@ struct AmountEditorField: View {
         return integer + separator + String(decimals.prefix(2))
     }
 
-    private var isEditingAmount: Bool {
-        let normalizedText = amountText.replacingOccurrences(of: decimalSeparator, with: ".")
-        return normalizedText != (amount.map { NSDecimalNumber(decimal: $0).stringValue } ?? "")
+    private static func parsed(_ text: String, separator: String) -> Decimal? {
+        Decimal(string: text.replacingOccurrences(of: separator, with: "."), locale: Locale(identifier: "en_US_POSIX"))
     }
 }

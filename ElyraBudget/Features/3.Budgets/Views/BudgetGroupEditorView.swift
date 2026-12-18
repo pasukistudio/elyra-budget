@@ -77,17 +77,13 @@ struct BudgetGroupEditorView: View {
                 Section {
                     HStack {
                         Text("Jeden Monat")
-                        Spacer()
-                        TextField("Kein Kontingent", value: $standardMonthlyBudget, format: .number.precision(.fractionLength(2)))
-                            .multilineTextAlignment(.trailing)
-                            .frame(maxWidth: 130)
-                            #if os(iOS)
-                            .keyboardType(.decimalPad)
-                            #endif
-                            .accessibilityLabel("Jeden Monat")
-                            .amountLimit($standardMonthlyBudget)
-                        Text(currencySymbol)
-                            .foregroundStyle(.secondary)
+                        AmountEditorField(
+                            amount: $standardMonthlyBudget,
+                            label: "Jeden Monat",
+                            style: .row,
+                            placeholder: String(localized: "Kein Kontingent")
+                        )
+                        .environment(\.appCurrencyCode, chosenCurrency)
                     }
 
                 } header: {
@@ -99,22 +95,14 @@ struct BudgetGroupEditorView: View {
                 Section {
                     HStack {
                         Text("Nur \(monthTitle)")
-                        Spacer()
                         // Empty means: the month takes the amount above.
-                        TextField(
-                            "Standard",
-                            value: monthlyOverrideBinding,
-                            format: .number.precision(.fractionLength(2))
+                        AmountEditorField(
+                            amount: monthlyOverrideBinding,
+                            label: LocalizedStringResource("Nur \(monthTitle)"),
+                            style: .row,
+                            placeholder: String(localized: "Standard")
                         )
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: 130)
-                        #if os(iOS)
-                        .keyboardType(.decimalPad)
-                        #endif
-                        .accessibilityLabel("Nur \(monthTitle)")
-                        .amountLimit(monthlyOverrideBinding)
-                        Text(currencySymbol)
-                            .foregroundStyle(.secondary)
+                        .environment(\.appCurrencyCode, chosenCurrency)
                     }
 
                     if hasMonthlyOverride {
@@ -342,10 +330,6 @@ struct BudgetGroupEditorView: View {
                 hasMonthlyOverride = newValue != nil
             }
         )
-    }
-
-    private var currencySymbol: String {
-        AppCurrency(rawValue: chosenCurrency)?.symbol ?? chosenCurrency
     }
 
     /// Nil leaves the area's currency as it is. A locked area keeps its own.

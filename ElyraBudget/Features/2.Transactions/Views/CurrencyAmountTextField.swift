@@ -5,6 +5,8 @@ import UIKit
 struct CurrencyAmountTextField: UIViewRepresentable {
     @Binding var text: String
     let fontSize: CGFloat
+    var isBold = true
+    var placeholder: String?
     let decimalSeparator: String
     /// Opens the number pad right away, for a new entry.
     var focusOnAppear = false
@@ -26,25 +28,25 @@ struct CurrencyAmountTextField: UIViewRepresentable {
         field.backgroundColor = .clear
         field.textColor = .label
         field.tintColor = .systemBlue
-        field.placeholder = "0\(decimalSeparator)00"
+        field.placeholder = placeholder ?? "0\(decimalSeparator)00"
         field.adjustsFontSizeToFitWidth = true
-        field.minimumFontSize = 22
-        field.font = Self.font(size: fontSize)
+        field.minimumFontSize = min(22, fontSize)
+        field.font = Self.font(size: fontSize, bold: isBold)
         field.text = text
         field.focusesOnAppear = focusOnAppear
         return field
     }
 
     func updateUIView(_ field: UITextField, context: Context) {
-        field.font = Self.font(size: fontSize)
+        field.font = Self.font(size: fontSize, bold: isBold)
         field.textColor = .label
 
         guard field.text != text, !context.coordinator.isEditing else { return }
         field.text = text
     }
 
-    private static func font(size: CGFloat) -> UIFont {
-        .monospacedDigitSystemFont(ofSize: size, weight: .bold)
+    private static func font(size: CGFloat, bold: Bool) -> UIFont {
+        .monospacedDigitSystemFont(ofSize: size, weight: bold ? .bold : .regular)
     }
 
     final class Coordinator: NSObject, UITextFieldDelegate {
