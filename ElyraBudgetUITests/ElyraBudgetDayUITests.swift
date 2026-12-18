@@ -43,7 +43,7 @@ final class ElyraBudgetDayUITests: XCTestCase {
     /// The fifth of the running month, or the first at its start: both carry
     /// bookings in the example data.
     @MainActor
-    private func chooseDay(_ app: XCUIApplication, button: String = "Datum auswählen") {
+    private func chooseDay(_ app: XCUIApplication, button: String = "Datum wählen") {
         tap(app.navigationBars.buttons[button], app, "Kalender")
         let days = app.buttons.matching(identifier: "calendar-day")
         XCTAssertTrue(days.firstMatch.waitForExistence(timeout: 8))
@@ -64,8 +64,8 @@ final class ElyraBudgetDayUITests: XCTestCase {
         tap(app.tabBars.buttons["Buchungen"], app, "Buchungen")
         XCTAssertTrue(app.buttons.matching(identifier: "day-cell").firstMatch.waitForExistence(timeout: 8))
         tap(app.tabBars.buttons["Budgets"], app, "Budgets")
-        XCTAssertTrue(app.buttons["Monat auswählen"].waitForExistence(timeout: 8))
-        XCTAssertFalse(app.navigationBars.buttons["Datum auswählen"].exists)
+        XCTAssertTrue(app.buttons["Monat wählen"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.navigationBars.buttons["Datum wählen"].exists)
         // Says that budgets stay with the whole month.
         XCTAssertTrue(app.descendants(matching: .any)["whole-month-hint"].waitForExistence(timeout: 5))
         tap(app.tabBars.buttons["Buchungen"], app, "Buchungen")
@@ -91,10 +91,10 @@ final class ElyraBudgetDayUITests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(identifier: "day-cell").firstMatch.waitForExistence(timeout: 8))
 
         tap(app.buttons["Ganzer Monat"], app, "Ganzer Monat")
-        XCTAssertTrue(app.buttons["Monat auswählen"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["Monat wählen"].waitForExistence(timeout: 8))
         tap(app.tabBars.buttons["Übersicht"], app, "Übersicht")
         XCTAssertTrue(app.buttons["overview-statistics"].waitForExistence(timeout: 8)
-            || app.buttons["Monat auswählen"].exists)
+            || app.buttons["Monat wählen"].exists)
     }
 
     /// The button beside the search field, if the search is still open.
@@ -167,14 +167,14 @@ final class ElyraBudgetDayUITests: XCTestCase {
         pictures(launch(["-elyraBudget.demoData.dark", "YES"]), "dunkel")
         pictures(launch(large), "ax3")
         pictures(launch(["-AppleLanguages", "(en)", "-AppleLocale", "en_US"], german: false), "englisch",
-                 calendar: "Select Date", transactions: "Transactions")
+                 calendar: "Choose Date", transactions: "Transactions")
     }
 
     @MainActor
     private func pictures(
         _ app: XCUIApplication,
         _ name: String,
-        calendar: String = "Datum auswählen",
+        calendar: String = "Datum wählen",
         transactions: String = "Buchungen"
     ) {
         Thread.sleep(forTimeInterval: 1)

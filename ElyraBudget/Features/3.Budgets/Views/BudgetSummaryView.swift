@@ -60,7 +60,7 @@ struct BudgetSummaryView: View {
                 AdaptiveStack {
                     value("Ausgaben", figures.countedExpenses)
                     value("Rückerstattungen", figures.refunds, color: figures.refunds > 0 ? DesignColor.refund : .primary)
-                    value("Gesamt belegt", figures.occupied, color: figures.occupied < 0 ? DesignColor.ok : .primary)
+                    value("Verwendet", figures.occupied, color: figures.occupied < 0 ? DesignColor.ok : .primary)
                 }
                 if figures.notCounted > 0 {
                     Text("Nicht angerechnet: \(figures.notCounted, format: .currency(code: currencyCode)) aus Fixkosten oder Sparzielen")

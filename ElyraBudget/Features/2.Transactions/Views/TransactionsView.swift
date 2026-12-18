@@ -13,6 +13,7 @@ struct TransactionsView: View {
     let onNewTransaction: () -> Void
     @Environment(\.appCurrencyCode) var currencyCode
     @Environment(ProAccessManager.self) var proAccess
+    @ScaledMetric(relativeTo: .largeTitle) private var exportIconSize: CGFloat = 44
     @Environment(\.modelContext)
     var modelContext
 
@@ -172,7 +173,7 @@ struct TransactionsView: View {
             NavigationStack {
                 VStack(spacing: 18) {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 44))
+                        .font(.system(size: exportIconSize))
                         .foregroundStyle(.green)
                     Text("Export bereit")
                         .font(.title3.bold())

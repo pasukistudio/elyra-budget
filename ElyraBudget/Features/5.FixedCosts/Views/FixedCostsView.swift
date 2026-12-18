@@ -143,7 +143,7 @@ struct FixedCostsView: View {
 
             Section {
                 Button { fixedCostEditorRequest = FixedCostEditorRequest(fixedCost: nil) } label: {
-                    Label("Fixkosten oder Rate hinzufügen", systemImage: "plus")
+                    Label("Fixkosten / Rate hinzufügen", systemImage: "plus")
                         .labelStyle(.button)
                         .frame(maxWidth: .infinity)
                 }
@@ -250,7 +250,7 @@ struct FixedCostsView: View {
             Button {
                 fixedCostEditorRequest = FixedCostEditorRequest(fixedCost: nil)
             } label: {
-                Label("Fixkosten oder Rate hinzufügen", systemImage: "plus")
+                Label("Fixkosten / Rate hinzufügen", systemImage: "plus")
                     .frame(maxWidth: .infinity)
             }
             .designButtonStyle()

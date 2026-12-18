@@ -145,7 +145,7 @@ struct BudgetsView: View {
         .accessibilityAction(named: "Budget bearbeiten") {
             editingBudget = budget
         }
-        .accessibilityAction(named: "Budget beenden") {
+        .accessibilityAction(named: "Budget archivieren") {
             if !budget.isArchived { budgetToEnd = budget }
         }
         .accessibilityAction(named: "Budget löschen") {
@@ -274,7 +274,7 @@ struct BudgetsView: View {
             )
         } description: {
             Text(
-                "Erstelle Budgets für Lebensmittel, Wohnen, Mobilität und weitere Bereiche."
+                "Erstelle Budgets für Lebensmittel, Wohnen, Mobilität und mehr."
             )
         } actions: {
             // The same button as below a list of budgets.
@@ -311,7 +311,7 @@ struct BudgetsView: View {
                 budgetToEnd = budget
             } label: {
                 Label(
-                    "Beenden",
+                    "Archivieren",
                     systemImage: "archivebox"
                 )
             }

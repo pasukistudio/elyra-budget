@@ -58,8 +58,8 @@ enum WhatsNew {
         ),
         Item(
             systemImage: "archivebox.fill",
-            title: String(localized: "Budgets beenden"),
-            text: String(localized: "Halte ein Budget gedrückt, um es zu beenden oder zu löschen. Frühere Monate bleiben, wie sie waren.")
+            title: String(localized: "Budgets archivieren"),
+            text: String(localized: "Halte ein Budget gedrückt, um es zu archivieren oder zu löschen. Frühere Monate bleiben, wie sie waren.")
         )
     ]
 

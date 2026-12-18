@@ -168,7 +168,7 @@ struct BudgetManagementView: View {
                 budgetToEnd = budget
             } label: {
                 Label(
-                    "Beenden",
+                    "Archivieren",
                     systemImage: "archivebox"
                 )
             }

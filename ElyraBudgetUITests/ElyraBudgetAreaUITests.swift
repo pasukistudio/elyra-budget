@@ -81,8 +81,8 @@ final class ElyraBudgetAreaUITests: XCTestCase {
     private func addArea(_ app: XCUIApplication, name: String, selected: String) {
         openAreaMenu(app, selected: selected)
         tap(app.buttons["Neuen Bereich hinzufügen"], app, "Neuer Bereich")
-        let field = app.textFields["Bezeichnung"]
-        tap(field, app, "Bezeichnung")
+        let field = app.textFields["Name"]
+        tap(field, app, "Name")
         field.typeText(name)
         tap(app.navigationBars.buttons["Speichern"], app, "Speichern")
     }
@@ -220,7 +220,7 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         sleep(2)
         shot(app, "nach-einfuehrung")
         XCTAssertTrue(app.areaButton("Persönlich").exists, "Kein Bereich ausgewählt")
-        XCTAssertFalse(app.buttons["Bereich auswählen"].exists)
+        XCTAssertFalse(app.buttons["Bereich wählen"].exists)
         // The example booking is only added on request.
         XCTAssertFalse(app.staticTexts["Supermarkt"].exists)
         XCTAssertEqual(page, 4, "Die Einführung hat vier Seiten")
@@ -411,8 +411,8 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         let cell = app.buttons[formatter.string(from: previous)]
         tap(cell, app, "Vormonat")
         XCTAssertTrue(cell.isSelected)
-        tap(app.buttons["Monat auswählen"], app, "Monat auswählen")
-        XCTAssertTrue(app.navigationBars["Monat auswählen"].waitForExistence(timeout: 5))
+        tap(app.buttons["Monat wählen"], app, "Monat wählen")
+        XCTAssertTrue(app.navigationBars["Monat wählen"].waitForExistence(timeout: 5))
         tap(app.navigationBars.buttons["Fertig"], app, "Fertig")
 
         tap(app.tabBars.buttons["Buchungen"], app, "Buchungen")

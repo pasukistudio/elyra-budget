@@ -26,8 +26,7 @@ struct TransactionRowView: View {
         if let original = transaction.roundUpOriginalAmount {
             let style = Decimal.FormatStyle.Currency(code: currencyCode)
             lines.append(
-                "\(String(localized: "Original")) \(original.formatted(style)) · "
-                    + "\((transaction.amount - original).formatted(style)) \(String(localized: "gespart"))"
+                String(localized: "Original \(original.formatted(style)) · \((transaction.amount - original).formatted(style)) gespart")
             )
         }
         return lines.joined(separator: "\n")

@@ -110,12 +110,13 @@ private struct BackupFile: Identifiable {
 private struct BackupSavedView: View {
     let backup: URL
     @Environment(\.dismiss) private var dismiss
+    @ScaledMetric(relativeTo: .largeTitle) private var iconSize: CGFloat = 44
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 20) {
                 Image(systemName: "externaldrive.badge.checkmark")
-                    .font(.system(size: 44))
+                    .font(.system(size: iconSize))
                     .foregroundStyle(.tint)
                 Text("Sicherung angelegt")
                     .font(.title2.bold())

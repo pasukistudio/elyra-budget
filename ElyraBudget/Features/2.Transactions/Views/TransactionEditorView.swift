@@ -672,7 +672,7 @@ struct TransactionEditorView: View {
                 Button {
                     showingProUpgrade = true
                 } label: {
-                    receiptRow("Foto oder PDF hinzufügen · PRO", symbol: "lock.fill")
+                    receiptRow("Foto oder PDF hinzufügen", symbol: "lock.fill", showsProBadge: true)
                 }
                 .buttonStyle(.plain)
             }
@@ -680,9 +680,14 @@ struct TransactionEditorView: View {
     }
 
     /// A row in a card of its own, like the other fields.
-    private func receiptRow(_ title: LocalizedStringKey, symbol: String) -> some View {
-        Label(title, systemImage: symbol)
-            .foregroundStyle(.tint)
+    private func receiptRow(_ title: LocalizedStringKey, symbol: String, showsProBadge: Bool = false) -> some View {
+        HStack(spacing: 8) {
+            Label(title, systemImage: symbol)
+                .foregroundStyle(.tint)
+            if showsProBadge {
+                StatusBadge(text: Text(verbatim: "PRO"), color: nil)
+            }
+        }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
             .frame(minHeight: 52)

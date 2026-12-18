@@ -53,7 +53,7 @@ extension OverviewView {
 
     func statusTitle(_ status: MonthlyBudgetStatus) -> LocalizedStringKey {
         switch status {
-        case .noLimit: return "Kein Monatslimit"
+        case .noLimit: return "Kein Monatsbudget"
         case .green: return "Im grünen Bereich"
         case .orange, .warning: return "Achte auf dein Budget"
         case .exhausted: return "Budget ausgeschöpft"

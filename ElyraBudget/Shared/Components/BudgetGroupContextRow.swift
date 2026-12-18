@@ -48,7 +48,7 @@ struct BudgetGroupPickerRow: View {
             HStack(spacing: 8) {
                 BudgetGroupContextRow(group: group)
                 Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
             .contentShape(Rectangle())
