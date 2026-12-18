@@ -62,10 +62,10 @@ extension ElyraBudgetTests {
         let firstDay = calendar.date(from: DateComponents(year: 2026, month: 9, day: 1))!
         let lastDay = calendar.date(from: DateComponents(year: 2026, month: 9, day: 30))!
 
-        #expect(AllocationMonthKey.allocationKey(for: firstDay) == "2026-09")
+        #expect(AllocationMonthKey.storedMonthKey(for: firstDay) == "2026-09")
         #expect(
-            AllocationMonthKey.allocationKey(for: firstDay)
-                == AllocationMonthKey.allocationKey(for: lastDay)
+            AllocationMonthKey.storedMonthKey(for: firstDay)
+                == AllocationMonthKey.storedMonthKey(for: lastDay)
         )
     }
 

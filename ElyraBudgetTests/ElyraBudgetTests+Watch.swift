@@ -28,11 +28,11 @@ extension ElyraBudgetTests {
 
     private func watchSnapshot(
         area: BudgetGroup?, areas: [BudgetGroup], budgets: [Budget],
-        transactions: [Transaction], hasPro: Bool = true
+        transactions: [Transaction]
     ) -> WatchSnapshot {
         WatchSnapshotBuilder.build(
             area: area, areas: areas, budgets: budgets, transactions: transactions,
-            hasPro: hasPro, currencyCode: "EUR",
+            currencyCode: "EUR",
             month: watchDate(2026, 12, 10), now: watchDate(2026, 12, 10),
             calendar: watchCalendar
         )
@@ -172,15 +172,7 @@ extension ElyraBudgetTests {
     }
 
     @Test func watchSnapshotWithoutProCarriesNoAmountsOrNames() throws {
-        let context = ModelContext(try watchContainer())
-        let area = BudgetGroup(name: "Geheim")
-        let food = Budget(name: "Essen", limit: 300, group: area)
-        context.insert(area)
-        context.insert(food)
-        let tx = Transaction(amount: 20, date: watchDate(2026, 12, 3), budget: food)
-        context.insert(tx)
-
-        let snapshot = watchSnapshot(area: area, areas: [area], budgets: [food], transactions: [tx], hasPro: false)
+        let snapshot = WatchSnapshot.locked(currencyCode: "EUR", generatedAt: watchDate(2026, 12, 10))
 
         #expect(snapshot.hasPro == false)
         #expect(snapshot.areaName == nil)

@@ -303,7 +303,7 @@ struct BudgetBeendenTests {
         #expect(try third.all(Budget.self).first { $0.id == id }?.pausedPeriods == gap)
     }
 
-    @Test func anEndedBudgetIsNotUsedByAutomaticBookings() {
+    @Test func ifActiveIsNilOnlyForAnEndedBudget() {
         let budget = Budget(name: "Wohnen")
         #expect(budget.ifActive === budget)
         budget.isArchived = true

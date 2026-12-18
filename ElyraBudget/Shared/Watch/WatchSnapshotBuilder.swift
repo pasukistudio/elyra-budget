@@ -13,7 +13,6 @@ enum WatchSnapshotBuilder {
         transactions: [Transaction],
         fixedCosts: [FixedCost] = [],
         savingsGoals: [SavingsGoal] = [],
-        hasPro: Bool,
         currencyCode: String,
         greenThreshold: Int = 70,
         orangeThreshold: Int = 100,
@@ -21,10 +20,6 @@ enum WatchSnapshotBuilder {
         now: Date,
         calendar: Calendar = .autoupdatingCurrent
     ) -> WatchSnapshot {
-        guard hasPro else {
-            return .locked(currencyCode: currencyCode, generatedAt: now)
-        }
-
         let visibleBudgets = budgets.filter { budget in
             area == nil || budget.group === area
         }

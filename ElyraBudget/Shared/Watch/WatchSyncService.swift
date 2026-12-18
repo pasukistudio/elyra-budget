@@ -102,7 +102,6 @@ extension WatchSyncService {
                 transactions: transactions,
                 fixedCosts: fixedCosts,
                 savingsGoals: savingsGoals,
-                hasPro: true,
                 currencyCode: currency,
                 greenThreshold: area?.greenBudgetThreshold ?? settings?.greenBudgetThreshold ?? 70,
                 orangeThreshold: area?.orangeBudgetThreshold ?? settings?.orangeBudgetThreshold ?? 100,
