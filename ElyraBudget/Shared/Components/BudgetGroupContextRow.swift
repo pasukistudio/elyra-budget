@@ -54,5 +54,6 @@ struct BudgetGroupPickerRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("area-picker")
     }
 }
