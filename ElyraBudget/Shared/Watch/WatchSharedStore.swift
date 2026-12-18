@@ -34,17 +34,13 @@ nonisolated struct WatchSharedStore {
     /// Ausgaben, die noch auf das Telefon warten: die Komplikation zieht sie
     /// wie die Uhr-App sofort ab.
     func savePending(_ requests: [WatchExpenseRequest]) {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        guard let data = try? encoder.encode(requests) else { return }
+        guard let data = try? WatchJSON.encoder().encode(requests) else { return }
         defaults.set(data, forKey: Self.pendingKey)
     }
 
     func loadPending() -> [WatchExpenseRequest] {
         guard let data = defaults.data(forKey: Self.pendingKey) else { return [] }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return (try? decoder.decode([WatchExpenseRequest].self, from: data)) ?? []
+        return (try? WatchJSON.decoder.decode([WatchExpenseRequest].self, from: data)) ?? []
     }
 }
 

@@ -67,12 +67,7 @@ enum DuplicateRecordCleaner {
         removed += normalized.removed
 
         if removed > 0 || normalized.moved > 0 {
-            do {
-                try modelContext.save()
-            } catch {
-                modelContext.rollback()
-                throw error
-            }
+            try modelContext.saveOrRollback()
             AppLogger.persistence.info(
                 "Doppelte Datensätze bereinigt: \(removed), Monatswerte vereinheitlicht: \(normalized.moved)"
             )

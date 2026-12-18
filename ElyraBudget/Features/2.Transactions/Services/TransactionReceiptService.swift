@@ -1,5 +1,6 @@
 import Foundation
 import ImageIO
+import SwiftData
 import UniformTypeIdentifiers
 
 enum TransactionReceiptService {
@@ -68,6 +69,16 @@ enum TransactionReceiptService {
         guard let url = url(for: filename),
               FileManager.default.fileExists(atPath: url.path) else { return }
         try? FileManager.default.removeItem(at: url)
+    }
+
+    /// Deletes the stored file when no booking refers to it any more. When in
+    /// doubt (the count fails), the file stays.
+    static func removeFileIfUnused(named filename: String, in context: ModelContext) {
+        let descriptor = FetchDescriptor<Transaction>(
+            predicate: #Predicate { $0.receiptFilename == filename }
+        )
+        guard let count = try? context.fetchCount(descriptor), count == 0 else { return }
+        removeFile(named: filename)
     }
 
     nonisolated static func data(for filename: String) -> Data? {

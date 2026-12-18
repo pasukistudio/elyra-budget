@@ -119,7 +119,7 @@ struct SwiftDataSavingsRepository: SavingsRepository {
         value.group = draft.group
         value.updatedAt = .now
         if existing == nil { modelContext.insert(value) }
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
         return value
     }
 
@@ -136,7 +136,7 @@ struct SwiftDataSavingsRepository: SavingsRepository {
             goal.sortOrder = index
             goal.updatedAt = .now
         }
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     func setArchived(_ isArchived: Bool, for goal: SavingsGoal) throws {
@@ -146,7 +146,7 @@ struct SwiftDataSavingsRepository: SavingsRepository {
         }
         goal.isArchived = isArchived
         goal.updatedAt = .now
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     func migrateLegacyGoals(_ goals: [SavingsGoal]) throws {
@@ -156,7 +156,7 @@ struct SwiftDataSavingsRepository: SavingsRepository {
             goal.type = .reserve
             goal.updatedAt = .now
         }
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     func delete(_ goal: SavingsGoal) throws {
@@ -167,7 +167,7 @@ struct SwiftDataSavingsRepository: SavingsRepository {
             throw error
         }
         modelContext.delete(goal)
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     func add(_ draft: SavingsContributionDraft, to goal: SavingsGoal) throws {
@@ -197,7 +197,7 @@ struct SwiftDataSavingsRepository: SavingsRepository {
         contribution.transactionID = transaction.id
         modelContext.insert(contribution)
         modelContext.insert(transaction)
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     func processAutomaticBookings(for goal: SavingsGoal, transactions: [Transaction]) throws {
@@ -234,12 +234,4 @@ struct SwiftDataSavingsRepository: SavingsRepository {
         return max(date, lowerBound)
     }
 
-    private func saveOrRollback() throws {
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            throw error
-        }
-    }
 }

@@ -185,7 +185,7 @@ private struct BookedView: View {
     /// Jemand wollte zurücknehmen, als es nicht mehr ging.
     @State private var failed = false
 
-    private var compact: Bool { WKInterfaceDevice.current().screenBounds.height < 215 }
+    private var compact: Bool { WatchLayout.isCompact }
 
     private var caption: String {
         guard let budgetName else { return String(localized: "gebucht") }

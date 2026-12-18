@@ -33,7 +33,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
             queue = stored
         }
         if let data = UserDefaults.standard.data(forKey: Self.storedKey) {
-            snapshot = try? WatchMessage.snapshotFromStored(data)
+            snapshot = try? WatchMessage.snapshot(fromData: data)
             publishToComplication()
         }
     }
@@ -264,7 +264,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
     @MainActor
     func apply(data: Data) {
         do {
-            let received = try WatchMessage.snapshotFromStored(data)
+            let received = try WatchMessage.snapshot(fromData: data)
             snapshot = received
             needsAppUpdate = false
             UserDefaults.standard.set(data, forKey: Self.storedKey)
@@ -316,11 +316,5 @@ final class WatchStore: NSObject, WCSessionDelegate {
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
         guard session.isReachable else { return }
         Task { @MainActor in self.requestRefresh() }
-    }
-}
-
-nonisolated extension WatchMessage {
-    static func snapshotFromStored(_ data: Data) throws -> WatchSnapshot {
-        try snapshot(fromData: data)
     }
 }

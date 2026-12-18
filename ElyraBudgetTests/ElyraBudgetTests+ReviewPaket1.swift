@@ -82,7 +82,7 @@ extension ElyraBudgetTests {
         func snapshot() -> WatchSnapshot {
             WatchSnapshotBuilder.build(
                 area: area, areas: [area], budgets: [food, fun], transactions: [cinema],
-                hasPro: true, currencyCode: "EUR", month: paketDate(2026, 12, 10),
+                currencyCode: "EUR", month: paketDate(2026, 12, 10),
                 now: paketDate(2026, 12, 10), calendar: paketCalendar
             )
         }
