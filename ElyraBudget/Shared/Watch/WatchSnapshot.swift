@@ -130,25 +130,13 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
     // MARK: - JSON
 
     func jsonData() throws -> Data {
-        try Self.encoder.encode(self)
+        try WatchJSON.encoder(sortedKeys: true).encode(self)
     }
 
     static func decode(from data: Data) throws -> WatchSnapshot {
-        try decoder.decode(WatchSnapshot.self, from: data)
+        try WatchJSON.decoder.decode(WatchSnapshot.self, from: data)
     }
 
-    private static var encoder: JSONEncoder {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.sortedKeys]
-        return encoder
-    }
-
-    private static var decoder: JSONDecoder {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return decoder
-    }
 
     // MARK: - Beträge als Text
 

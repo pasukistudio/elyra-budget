@@ -247,14 +247,10 @@ struct WatchExpenseQueue: Codable, Equatable {
     }
 
     func jsonData() throws -> Data {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        return try encoder.encode(self)
+        try WatchJSON.encoder().encode(self)
     }
 
     static func decode(from data: Data) throws -> WatchExpenseQueue {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return try decoder.decode(WatchExpenseQueue.self, from: data)
+        try WatchJSON.decoder.decode(WatchExpenseQueue.self, from: data)
     }
 }
