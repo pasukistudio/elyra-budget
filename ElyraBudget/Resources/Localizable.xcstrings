@@ -16453,18 +16453,18 @@
         }
       }
     },
-    "Ziehe den Griff links, um die Reihenfolge der Budgets zu ändern." : {
+    "Ziehe den Griff rechts, um die Reihenfolge der Budgets zu ändern." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ziehe den Griff links, um die Reihenfolge der Budgets zu ändern."
+            "value" : "Ziehe den Griff rechts, um die Reihenfolge der Budgets zu ändern."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drag the handle on the left to reorder your budgets."
+            "value" : "Drag the handle on the right to reorder your budgets."
           }
         }
       }

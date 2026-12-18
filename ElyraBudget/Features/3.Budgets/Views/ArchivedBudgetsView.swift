@@ -48,29 +48,7 @@ struct ArchivedBudgetsView: View {
             #endif
 
             .sheetToolbar(cancelTitle: "Fertig")
-            .alert(
-                "Budget löschen?",
-                isPresented: deleteConfirmationIsPresented,
-                presenting: budgetToDelete
-            ) { budget in
-                Button(
-                    "Löschen",
-                    role: .destructive
-                ) {
-                    deleteBudget(budget)
-                }
-
-                Button(
-                    "Abbrechen",
-                    role: .cancel
-                ) {
-                    budgetToDelete = nil
-                }
-            } message: { budget in
-                Text(verbatim: budget.isUsed
-                    ? DeletionMessage.deleteUsedBudget(name: budget.name, hasBookingThisMonth: !budget.transactions(in: .now).isEmpty)
-                    : DeletionMessage.budget(name: budget.name))
-            }
+            .budgetDeletionAlert(budgetToDelete: $budgetToDelete, onDelete: deleteBudget)
             .saveErrorAlert(message: $saveErrorMessage)
         }
     }
@@ -250,21 +228,5 @@ struct ArchivedBudgetsView: View {
             AppLogger.persistence.error("\(errorMessage): \(error)")
             saveErrorMessage = errorMessage
         }
-    }
-
-    // MARK: - Löschen-Bestätigung
-
-    private var deleteConfirmationIsPresented:
-        Binding<Bool> {
-        Binding(
-            get: {
-                budgetToDelete != nil
-            },
-            set: { isPresented in
-                if !isPresented {
-                    budgetToDelete = nil
-                }
-            }
-        )
     }
 }
