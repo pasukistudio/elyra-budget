@@ -36,4 +36,17 @@ nonisolated enum OccurrenceDay {
         let result = calendar.dateComponents([.year, .month, .day], from: day)
         return (result.year ?? 0, result.month ?? 0, result.day ?? 0)
     }
+
+    /// Marker of one occurrence of an item (fixed cost, savings goal): the
+    /// item ID and the day, `<uuid>-<year>-<month>-<day>`. The format is
+    /// stored in bookings and feeds `DeterministicID`, so it must not change.
+    static func marker(id: UUID, date: Date, calendar: Calendar) -> String {
+        "\(id.uuidString)-\(dayKey(for: date, calendar: calendar))"
+    }
+
+    /// `<year>-<month>-<day>` of the day an occurrence belongs to.
+    static func dayKey(for date: Date, calendar: Calendar) -> String {
+        let day = components(for: date, calendar: calendar)
+        return "\(day.year)-\(day.month)-\(day.day)"
+    }
 }

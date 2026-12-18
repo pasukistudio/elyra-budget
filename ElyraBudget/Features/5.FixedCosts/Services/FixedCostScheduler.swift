@@ -249,7 +249,7 @@ enum FixedCostScheduler {
         var transactionByDate: [String: Transaction] = [:]
         for transaction in linkedTransactions {
             guard let occurrenceDate = transaction.fixedCostOccurrenceDate else { continue }
-            let key = dayKey(for: occurrenceDate, calendar: calendar)
+            let key = OccurrenceDay.dayKey(for: occurrenceDate, calendar: calendar)
             transactionByDate[key] = transactionByDate[key] ?? transaction
         }
         let currentDay = calendar.startOfDay(for: date)
@@ -268,13 +268,13 @@ enum FixedCostScheduler {
         )
         let scheduledDates = scheduled.map(\.date)
         let allKeys = Set(transactionByDate.keys).union(
-            scheduledDates.map { dayKey(for: $0, calendar: calendar) }
+            scheduledDates.map { OccurrenceDay.dayKey(for: $0, calendar: calendar) }
         )
 
         return allKeys.compactMap { key in
             guard let occurrenceDate = (
                 transactionByDate[key]?.fixedCostOccurrenceDate
-                    ?? scheduledDates.first(where: { dayKey(for: $0, calendar: calendar) == key })
+                    ?? scheduledDates.first(where: { OccurrenceDay.dayKey(for: $0, calendar: calendar) == key })
             ) else { return nil }
 
             if let transaction = transactionByDate[key] {
@@ -292,7 +292,7 @@ enum FixedCostScheduler {
                 status: occurrenceDate <= calendar.startOfDay(for: date) && !fixedCost.automaticBooking
                     ? .due
                     : .scheduled,
-                amount: scheduled.first { dayKey(for: $0.date, calendar: calendar) == key }?.amount
+                amount: scheduled.first { OccurrenceDay.dayKey(for: $0.date, calendar: calendar) == key }?.amount
                     ?? fixedCost.amount
             )
         }
@@ -304,7 +304,7 @@ enum FixedCostScheduler {
         date: Date,
         calendar: Calendar = .autoupdatingCurrent
     ) -> String {
-        "\(id.uuidString)-\(dayKey(for: date, calendar: calendar))"
+        OccurrenceDay.marker(id: id, date: date, calendar: calendar)
     }
 
     private static func transactionMarker(
@@ -316,10 +316,5 @@ enum FixedCostScheduler {
             return nil
         }
         return marker(for: id, date: date, calendar: calendar)
-    }
-
-    private static func dayKey(for date: Date, calendar: Calendar) -> String {
-        let day = OccurrenceDay.components(for: date, calendar: calendar)
-        return "\(day.year)-\(day.month)-\(day.day)"
     }
 }
