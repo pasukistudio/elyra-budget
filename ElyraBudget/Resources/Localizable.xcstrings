@@ -3136,6 +3136,22 @@
         }
       }
     },
+    "Original %@ · %@ gespart" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original %@ · %@ gespart"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original %1$@ · %2$@ saved"
+          }
+        }
+      }
+    },
     "Schon ans iPhone übergeben. Bitte dort löschen." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13681,22 +13697,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Orange Up To"
-          }
-        }
-      }
-    },
-    "Original" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Original"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Original"
           }
         }
       }
