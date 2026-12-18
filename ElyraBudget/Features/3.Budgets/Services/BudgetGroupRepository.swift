@@ -121,7 +121,7 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
             TransactionRoundUpService.disable(for: value)
         }
 
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
         return value
     }
 
@@ -156,7 +156,7 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
             }
             group.updatedAt = .now
         }
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     func reorder(_ groups: [BudgetGroup]) throws {
@@ -164,21 +164,21 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
             group.sortOrder = index
             group.updatedAt = .now
         }
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     func archive(_ group: BudgetGroup) throws {
         try keepPersonalArea(group)
         group.isArchived = true
         group.updatedAt = .now
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     func restore(_ group: BudgetGroup, sortOrder: Int) throws {
         group.isArchived = false
         group.sortOrder = sortOrder
         group.updatedAt = .now
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     func delete(_ group: BudgetGroup) throws {
@@ -198,7 +198,7 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
         transactions.forEach(modelContext.delete)
         modelContext.delete(group)
 
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     private func keepPersonalArea(_ group: BudgetGroup) throws {
@@ -208,12 +208,4 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
         }
     }
 
-    private func saveOrRollback() throws {
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            throw error
-        }
-    }
 }

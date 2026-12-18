@@ -71,12 +71,7 @@ enum SavingsGoalScheduler {
         }
 
         guard modelContext.hasChanges else { return }
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            throw error
-        }
+        try modelContext.saveOrRollback()
     }
 
     static func marker(

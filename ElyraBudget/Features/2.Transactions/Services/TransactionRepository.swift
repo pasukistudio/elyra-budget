@@ -56,7 +56,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         // Insert before applying the round-up so the transaction and its
         // automatic savings contribution are committed together.
         try insert(draft, roundUp: roundUp)
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     func importTransactions(_ drafts: [TransactionDraft], roundUp: RoundUpContext) throws {
@@ -64,7 +64,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
             // Imported bookings are not rounded up.
             try insert(draft, roundUp: roundUp, roundsUp: false)
         }
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     /// Fixed costs and savings goals stay in their area, so their bookings do.
@@ -170,7 +170,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         transaction.updatedAt = .now
         try applyRoundUp(to: transaction, group: draft.group, roundUp: roundUp, persistImmediately: true)
 
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
         removeReceiptFileIfUnused(previousReceipt, keeping: draft.receiptFilename)
     }
 
@@ -181,7 +181,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         transaction.receiptData = data
         transaction.receiptRecordName = "receipt-\(transaction.id.uuidString)"
         transaction.updatedAt = .now
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
         removeReceiptFileIfUnused(previous, keeping: filename)
     }
 
@@ -209,7 +209,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         modelContext.delete(transaction)
 
         try insert(draft, roundUp: roundUp, createdAt: createdAt)
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     @discardableResult
@@ -274,7 +274,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
             )
         }
 
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
         removeReceiptFileIfUnused(receipt, keeping: nil)
         return deleted
     }
@@ -423,12 +423,4 @@ struct SwiftDataTransactionRepository: TransactionRepository {
             : nil
     }
 
-    private func saveOrRollback() throws {
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            throw error
-        }
-    }
 }

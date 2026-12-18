@@ -86,12 +86,7 @@ enum TransactionRoundUpService {
             modelContext: modelContext
         )
         guard persistImmediately, modelContext.hasChanges else { return }
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            throw error
-        }
+        try modelContext.saveOrRollback()
     }
 
     static func applyAllIfNeeded(
@@ -128,12 +123,7 @@ enum TransactionRoundUpService {
             )
         }
         guard modelContext.hasChanges else { return }
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            throw error
-        }
+        try modelContext.saveOrRollback()
     }
 
     @discardableResult

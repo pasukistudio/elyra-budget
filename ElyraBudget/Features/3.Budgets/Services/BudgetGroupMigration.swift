@@ -66,12 +66,7 @@ enum BudgetGroupMigration {
         }
 
         if didChange {
-            do {
-                try modelContext.save()
-            } catch {
-                modelContext.rollback()
-                throw error
-            }
+            try modelContext.saveOrRollback()
         }
     }
 
@@ -86,12 +81,7 @@ enum BudgetGroupMigration {
 
         group.isArchived = false
         group.updatedAt = .now
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            throw error
-        }
+        try modelContext.saveOrRollback()
     }
 
     static let personalColorKey = "elyraBudget.personalAreaColorMigrated"
@@ -162,12 +152,7 @@ enum BudgetGroupMigration {
         }
 
         if didChange {
-            do {
-                try modelContext.save()
-            } catch {
-                modelContext.rollback()
-                throw error
-            }
+            try modelContext.saveOrRollback()
         }
 
         return group

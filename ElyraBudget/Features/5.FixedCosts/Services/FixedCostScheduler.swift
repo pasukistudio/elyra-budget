@@ -95,12 +95,7 @@ enum FixedCostScheduler {
         }
 
         guard modelContext.hasChanges else { return }
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            throw error
-        }
+        try modelContext.saveOrRollback()
     }
 
     /// The ID of the new booking, or nil if there was nothing to book.
@@ -137,12 +132,7 @@ enum FixedCostScheduler {
             modelContext: modelContext,
             calendar: .autoupdatingCurrent
         )
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            throw error
-        }
+        try modelContext.saveOrRollback()
         return id
     }
 

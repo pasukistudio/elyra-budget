@@ -65,12 +65,12 @@ struct SwiftDataBudgetRepository: BudgetRepository {
         }
         value.group = draft.group
         if existing == nil { modelContext.insert(value) }
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     func reorder(_ budgets: [Budget]) throws {
         renumber(budgets)
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     func archive(_ budget: Budget, remaining: [Budget] = []) throws {
@@ -92,7 +92,7 @@ struct SwiftDataBudgetRepository: BudgetRepository {
         }
         budget.updatedAt = now
         renumber(remaining)
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     func restore(_ budget: Budget, sortOrder: Int) throws {
@@ -112,7 +112,7 @@ struct SwiftDataBudgetRepository: BudgetRepository {
         budget.archivedAt = nil
         budget.sortOrder = sortOrder
         budget.updatedAt = now
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     func remove(_ budget: Budget, remaining: [Budget] = []) throws {
@@ -127,7 +127,7 @@ struct SwiftDataBudgetRepository: BudgetRepository {
         budget.pinArchiveDate()
         budget.isHidden = true
         budget.updatedAt = .now
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     /// Hidden budgets nothing points to any more can go for good.
@@ -135,7 +135,7 @@ struct SwiftDataBudgetRepository: BudgetRepository {
         let unused = try modelContext.fetch(FetchDescriptor<Budget>()).filter { $0.isHidden && !$0.isUsed }
         guard !unused.isEmpty else { return }
         unused.forEach(modelContext.delete)
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     func archivedBudget(named name: String, in group: BudgetGroup?) throws -> Budget? {
@@ -154,7 +154,7 @@ struct SwiftDataBudgetRepository: BudgetRepository {
         guard !budget.isUsed else { throw BudgetError.inUse }
         modelContext.delete(budget)
         renumber(remaining)
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     private func renumber(_ budgets: [Budget]) {
@@ -164,12 +164,4 @@ struct SwiftDataBudgetRepository: BudgetRepository {
         }
     }
 
-    private func saveOrRollback() throws {
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            throw error
-        }
-    }
 }
