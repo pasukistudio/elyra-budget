@@ -57,7 +57,7 @@ struct SavingsContributionEditorView: View {
         NavigationStack {
             Form {
                 Section {
-                    AmountEditorField(amount: $amount)
+                    AmountEditorField(amount: $amount, focusOnAppear: true)
                 }
 
                 Section("Sparziel") {
@@ -99,7 +99,11 @@ struct SavingsContributionEditorView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .sheetToolbar(canConfirm: (amount ?? 0) > 0, onConfirm: save)
+            .sheetToolbar(
+                canConfirm: (amount ?? 0) > 0,
+                values: EditorValues([amount, date, note, selectedBudget?.id]),
+                onConfirm: save
+            )
             .saveErrorAlert(message: $saveErrorMessage)
         }
     }

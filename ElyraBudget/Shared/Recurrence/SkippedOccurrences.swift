@@ -26,4 +26,14 @@ enum SkippedOccurrences {
         days.insert(key(for: date, calendar: calendar))
         return days.sorted().joined(separator: ",")
     }
+
+    static func removing(
+        _ date: Date,
+        from stored: String,
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> String {
+        var days = Set(stored.split(separator: ",").map(String.init))
+        days.remove(key(for: date, calendar: calendar))
+        return days.sorted().joined(separator: ",")
+    }
 }

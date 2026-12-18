@@ -18,6 +18,18 @@ extension OverviewView {
         }
     }
 
+    var overviewStart: OverviewStart? {
+        OverviewStart.of(
+            hasBookings: !visibleTransactions.isEmpty,
+            hasBudgets: budgets.contains {
+                AreaScope.contains($0.group, selected: selectedGroup, currencyCode: currencyCode)
+            },
+            hasPlans: !visibleSavingsGoals.isEmpty || fixedCosts.contains {
+                AreaScope.contains($0.group, selected: selectedGroup, currencyCode: currencyCode)
+            }
+        )
+    }
+
     var currentMonth: Date { selectedDate }
 
     var monthlyLimit: Decimal {

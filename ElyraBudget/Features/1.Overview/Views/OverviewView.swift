@@ -28,6 +28,7 @@ struct OverviewView: View {
     @State var editingTransaction: Transaction?
     /// The date of a booking added from the day view.
     @State var addingOnDay: Date?
+    @State var addingBudget = false
 
     @Query(
         filter: #Predicate<Budget> { !$0.isArchived },
@@ -130,14 +131,26 @@ struct OverviewView: View {
                 if let selectedDay {
                     dayCards(selectedDay, monthTransactions: monthTransactions, summary: summary)
                 } else {
+                    let start = overviewStart
+                    if let start {
+                        OverviewStartCard(
+                            start: start,
+                            addExpense: {
+                                addingOnDay = selectedDate.isInSameMonth(as: .now) ? .now : selectedDate
+                            },
+                            addBudget: { addingBudget = true }
+                        )
+                    }
                     monthReviewHint
                     statusCard(summary)
-                    fixedCostsCard
-                    budgetsCard(monthTransactions)
-                    distributionCard(monthTransactions)
-                    recentCard(monthTransactions)
-                    savingsCard
-                    statisticsCard
+                    if start?.hidesEmptyCards != true {
+                        fixedCostsCard
+                        budgetsCard(monthTransactions)
+                        distributionCard(monthTransactions)
+                        recentCard(monthTransactions)
+                        savingsCard
+                        statisticsCard
+                    }
                 }
             }
             .designContentWidth()
@@ -172,6 +185,9 @@ struct OverviewView: View {
             set: { if !$0 { addingOnDay = nil } }
         )) {
             TransactionEditorView(initialDate: addingOnDay ?? .now, group: selectedGroup)
+        }
+        .sheet(isPresented: $addingBudget) {
+            BudgetEditorView(group: selectedGroup)
         }
         .sheet(isPresented: $showingSelectedGroupEditor) {
             if let selectedGroup {

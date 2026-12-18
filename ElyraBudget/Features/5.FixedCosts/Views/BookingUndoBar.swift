@@ -3,14 +3,17 @@ import SwiftUI
 import UIKit
 import os
 
-/// The bookings just made by hand, offered for undoing for a moment. Shared by
-/// all tabs, so the bar stays when the tab changes.
+/// What was just booked by hand or deleted, offered for undoing for a moment.
+/// Shared by all tabs, so the bar stays when the tab changes.
 @MainActor
 @Observable
 final class BookingUndo {
     struct Offer: Identifiable, Equatable {
         let id = UUID()
-        let transactionIDs: [UUID]
+        /// Bookings to take back.
+        var transactionIDs: [UUID] = []
+        /// A deleted booking to bring back.
+        var deleted: DeletedTransaction?
         let message: String
     }
 
@@ -46,9 +49,17 @@ final class BookingUndo {
         } else {
             message = String(localized: "\(booked.count) Fixkosten gebucht")
         }
-        let offer = Offer(transactionIDs: booked.map(\.id), message: message)
+        show(Offer(transactionIDs: booked.map(\.id), message: message))
+    }
+
+    func offer(_ deleted: DeletedTransaction) {
+        guard deleted.canBeUndone else { return }
+        show(Offer(deleted: deleted, message: String(localized: "\(deleted.title) gelöscht")))
+    }
+
+    private func show(_ offer: Offer) {
         self.offer = offer
-        AccessibilityNotification.Announcement(message).post()
+        AccessibilityNotification.Announcement(offer.message).post()
 
         expiry?.cancel()
         // With VoiceOver there is no knowing how long it takes to get there.
@@ -71,6 +82,19 @@ extension View {
     /// stacked safe area bars have crashed SwiftUI on iOS 27.
     func bookingUndoBar(_ undo: BookingUndo) -> some View {
         modifier(BookingUndoBarModifier(undo: undo))
+    }
+}
+
+/// For a page that may be shown without the shared offer, as in a preview.
+struct OptionalBookingUndoBar: ViewModifier {
+    let undo: BookingUndo?
+
+    func body(content: Content) -> some View {
+        if let undo {
+            content.bookingUndoBar(undo)
+        } else {
+            content
+        }
     }
 }
 
@@ -123,7 +147,11 @@ private struct BookingUndoBarModifier: ViewModifier {
         undo.dismiss()
         let repository = SwiftDataFixedCostRepository(modelContext: modelContext)
         do {
-            try repository.undoBookings(offer.transactionIDs)
+            if let deleted = offer.deleted {
+                try SwiftDataTransactionRepository(modelContext: modelContext).restore(deleted)
+            } else {
+                try repository.undoBookings(offer.transactionIDs)
+            }
         } catch {
             problem = error.localizedDescription
             return

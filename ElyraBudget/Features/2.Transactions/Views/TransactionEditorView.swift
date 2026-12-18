@@ -30,6 +30,7 @@ struct TransactionEditorView: View {
     // MARK: - Environment
 
     @Environment(\.captureClose) private var captureClose
+    @Environment(BookingUndo.self) private var bookingUndo: BookingUndo?
     @Environment(\.appCurrencyCode) private var currencyCode
     @Environment(\.dismiss)
     private var dismiss
@@ -83,6 +84,7 @@ struct TransactionEditorView: View {
     @State private var showingReceiptPreview = false
     @State private var confirmingReceiptRemoval = false
     @State private var showingProUpgrade = false
+    @State private var confirmingDeletion = false
     @State private var saveErrorMessage: String?
     @State private var didPrepare = false
     @State private var didAttachSharedReceipt = false
@@ -171,13 +173,19 @@ struct TransactionEditorView: View {
         allGroups.filter { !$0.isArchived }
     }
 
+    /// Nil once deleted: the page is drawn a last time while it closes, and
+    /// a deleted booking must not be read then.
+    private var storedTransaction: Transaction? {
+        transaction.flatMap { $0.isDeleted || $0.modelContext == nil ? nil : $0 }
+    }
+
     private var staysInItsArea: Bool {
-        transaction.map { !SwiftDataTransactionRepository.canChangeArea($0) } ?? false
+        storedTransaction.map { !SwiftDataTransactionRepository.canChangeArea($0) } ?? false
     }
 
     /// The area the booking leaves, if the user chose another one.
     private var leftArea: BudgetGroup? {
-        guard let old = transaction?.effectiveGroup, let new = effectiveGroup, old !== new else {
+        guard let old = storedTransaction?.effectiveGroup, let new = effectiveGroup, old !== new else {
             return nil
         }
         return old
@@ -316,7 +324,12 @@ struct TransactionEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
 
-            .sheetToolbar(canConfirm: canSave, showsCancel: captureClose == nil, onConfirm: {
+            .sheetToolbar(
+                canConfirm: canSave,
+                showsCancel: captureClose == nil,
+                values: editorValues,
+                holdsOpen: payment != nil,
+                onConfirm: {
                 if moveNeedsConfirmation {
                     confirmingMove = true
                 } else {
@@ -446,6 +459,8 @@ struct TransactionEditorView: View {
                 }
                 TransactionEditorDetailsSection(
                     title: $title,
+                    // With a quick amount only the description is missing.
+                    focusTitle: transaction == nil && payment == nil && initialAmount != nil,
                     date: $date,
                     selectedBudget: $selectedBudget,
                     showingBudgetMenu: $showingBudgetMenu,
@@ -458,6 +473,9 @@ struct TransactionEditorView: View {
                     cardBackground: cardBackground
                 )
                 receiptSection
+                if transaction != nil {
+                    deleteButton
+                }
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
@@ -532,6 +550,15 @@ struct TransactionEditorView: View {
             : amount
     }
 
+    private var editorValues: EditorValues {
+        EditorValues([
+            title, amount, date, note, selectedType,
+            // The proposed budget is no choice of the person.
+            selectedBudget === proposedBudget ? nil : selectedBudget?.id.uuidString ?? "-",
+            selectedGroup?.id, receiptFilename
+        ])
+    }
+
     private var canSave: Bool {
         !cleanedTitle.isEmpty
             && normalizedAmount > 0
@@ -582,7 +609,7 @@ struct TransactionEditorView: View {
 
     /// An existing booking cannot go to an area with another currency.
     private var blockedAreas: Set<UUID> {
-        guard let origin = transaction?.effectiveGroup else { return [] }
+        guard let origin = storedTransaction?.effectiveGroup else { return [] }
         return Set(areaChoices.filter { !BudgetGroup.canMove(from: origin, to: $0) }.map(\.id))
     }
 
@@ -689,6 +716,43 @@ struct TransactionEditorView: View {
             for: receiptFilename,
             data: receiptData
         )
+    }
+
+    private var deleteButton: some View {
+        Button(role: .destructive) {
+            closeKeyboard()
+            confirmingDeletion = true
+        } label: {
+            Label("Buchung löschen", systemImage: "trash")
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(cardBackground)
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.red)
+        .accessibilityIdentifier("transaction-delete")
+        .alert("Buchung löschen?", isPresented: $confirmingDeletion) {
+            Button("Löschen", role: .destructive, action: deleteTransaction)
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text(verbatim: storedTransaction?.deletionMessage ?? "")
+        }
+    }
+
+    private func deleteTransaction() {
+        guard let transaction = storedTransaction else { return }
+        let repository = SwiftDataTransactionRepository(modelContext: modelContext)
+        do {
+            bookingUndo?.offer(try repository.delete(transaction))
+            close()
+        } catch TransactionRepositoryError.linkedContributionsUnavailable(let error) {
+            AppLogger.persistence.error("Zugehöriger Sparbeitrag konnte nicht geladen werden: \(error)")
+            saveErrorMessage = String(localized: "Der zugehörige Sparbeitrag konnte nicht geladen werden. Die Buchung wurde nicht gelöscht.")
+        } catch {
+            AppLogger.persistence.error("Buchung konnte nicht gelöscht werden: \(error)")
+            saveErrorMessage = String(localized: "Die Buchung konnte nicht gelöscht werden.")
+        }
     }
 
     /// What a payment or a shared receipt left open, and whether it is booked already.

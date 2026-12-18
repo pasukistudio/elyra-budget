@@ -1,6 +1,7 @@
 import SwiftData
 import OSLog
 import SwiftUI
+import UserNotifications
 
 struct BudgetEditorView: View {
     let budget: Budget?
@@ -11,6 +12,8 @@ struct BudgetEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    @Query private var userSettings: [UserSettings]
 
     @State private var name: String
     @State private var limit: Decimal?
@@ -108,7 +111,12 @@ struct BudgetEditorView: View {
                 }
             #endif
 
-                .sheetToolbar(canConfirm: canSave, showsCancel: captureClose == nil, onConfirm: saveBudget)
+                .sheetToolbar(
+                    canConfirm: canSave,
+                    showsCancel: captureClose == nil,
+                    values: EditorValues([name, limit, selectedIcon, selectedColorHex, includesFixedCosts]),
+                    onConfirm: saveBudget
+                )
                 .saveErrorAlert(message: $saveErrorMessage)
                 .alert(
                     "Budget wiederherstellen?",
@@ -185,7 +193,7 @@ struct BudgetEditorView: View {
 
     private var limitSection: some View {
         Section {
-            AmountEditorField(amount: $limit, label: "Limit je Monat")
+            AmountEditorField(amount: $limit, focusOnAppear: budget == nil, label: "Limit je Monat")
         } header: {
             Text("Limit je Monat")
         } footer: {
@@ -356,6 +364,15 @@ struct BudgetEditorView: View {
         if let captureClose { captureClose.action() } else { dismiss() }
     }
 
+    private func askForWarnings(limit: Decimal) {
+        let preferences = NotificationPreferences(settings: userSettings.first)
+        Task {
+            let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+            guard preferences.asksAfterSavingBudget(limit: limit, status: status) else { return }
+            _ = await FixedCostNotificationScheduler.requestAuthorizationIfNeeded()
+        }
+    }
+
     private var repository: SwiftDataBudgetRepository {
         SwiftDataBudgetRepository(modelContext: modelContext)
     }
@@ -378,6 +395,7 @@ struct BudgetEditorView: View {
             .map(\.sortOrder).max().map { $0 + 1 } ?? 0
         do {
             try repository.restore(archived, sortOrder: order)
+            askForWarnings(limit: archived.limit)
             close()
         } catch {
             AppLogger.persistence.error("Budget konnte nicht wiederhergestellt werden: \(error)")
@@ -398,6 +416,7 @@ struct BudgetEditorView: View {
         )
         do {
             try SwiftDataBudgetRepository(modelContext: modelContext).save(draft, to: budget)
+            askForWarnings(limit: draft.limit)
             close()
         } catch {
             AppLogger.persistence.error(

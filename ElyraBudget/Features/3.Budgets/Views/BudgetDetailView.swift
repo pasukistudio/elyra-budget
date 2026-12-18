@@ -9,6 +9,8 @@ struct BudgetDetailView: View {
     @Environment(\.modelContext)
     private var modelContext
 
+    @Environment(BookingUndo.self) private var bookingUndo: BookingUndo?
+
     @Query
     private var userSettings: [UserSettings]
 
@@ -109,6 +111,8 @@ struct BudgetDetailView: View {
             Text(verbatim: transaction.deletionMessage)
         }
         .saveErrorAlert(message: $saveErrorMessage)
+        // The bar of the tab lies under this page.
+        .modifier(OptionalBookingUndoBar(undo: bookingUndo))
     }
 
     // MARK: - Budgetübersicht

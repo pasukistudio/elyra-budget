@@ -123,7 +123,12 @@ struct SavingsGoalEditorView: View {
                 IconPickerView(selectedIcon: $selectedIcon)
             }
             #endif
-            .sheetToolbar(canConfirm: canSave, showsCancel: captureClose == nil, onConfirm: save)
+            .sheetToolbar(
+                canConfirm: canSave,
+                showsCancel: captureClose == nil,
+                values: editorValues,
+                onConfirm: save
+            )
             .saveErrorAlert(message: $saveErrorMessage)
             .alert(
                 "Sparziel automatisch ausfüllen?",
@@ -375,6 +380,14 @@ struct SavingsGoalEditorView: View {
         Section("Notiz") {
             TextField("Optional", text: $note, axis: .vertical)
         }
+    }
+
+    private var editorValues: EditorValues {
+        EditorValues([
+            name, targetAmount, hasTargetDate, targetDate, contributionAmount,
+            frequency, schedule, anchorDate, automaticBooking, note,
+            selectedBudget?.id, selectedFixedCost?.id, selectedIcon, selectedColorHex
+        ])
     }
 
     private var canSave: Bool {

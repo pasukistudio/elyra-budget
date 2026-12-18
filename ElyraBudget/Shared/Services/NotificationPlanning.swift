@@ -1,4 +1,5 @@
 import Foundation
+import UserNotifications
 
 /// A budget that crossed one of its warning thresholds and has not been told yet.
 struct BudgetWarning: Equatable {
@@ -100,12 +101,10 @@ struct NotificationPreferences: Equatable {
         currencyCode = source.currencyRawValue
     }
 
-    /// Whether any notification is switched on, fixed cost reminders included.
-    func wantsNotifications(fixedCosts: [FixedCost]) -> Bool {
-        budget || savingsContributions || goalCompleted || bookingFailures
-            || monthlySummary || forecastRisks || overdueFixedCosts
-            || unusualExpenses || dailyDigest
-            || fixedCosts.contains { !$0.automaticBooking && $0.reminderEnabled }
+    /// Saving a budget with a limit is a moment to ask: its warning needs the
+    /// permission. The switch is on from the start, so nobody else would.
+    func asksAfterSavingBudget(limit: Decimal, status: UNAuthorizationStatus) -> Bool {
+        budget && limit > 0 && status == .notDetermined
     }
 }
 

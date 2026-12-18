@@ -106,7 +106,7 @@ struct FixedCostEditorView: View {
                                 .foregroundStyle(.secondary)
                                 .listRowSeparator(.hidden)
                         }
-                        AmountEditorField(amount: $amount)
+                        AmountEditorField(amount: $amount, focusOnAppear: fixedCost == nil)
                             .listRowSeparator(.hidden)
                         // Chosen when adding; it cannot be changed afterwards.
                         Picker("Art", selection: $isInstallment) {
@@ -264,7 +264,12 @@ struct FixedCostEditorView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .sheetToolbar(canConfirm: canSave, showsCancel: captureClose == nil, onConfirm: save)
+            .sheetToolbar(
+                canConfirm: canSave,
+                showsCancel: captureClose == nil,
+                values: editorValues,
+                onConfirm: save
+            )
             .saveErrorAlert(message: $saveErrorMessage)
             .sheet(isPresented: $showingSavingsGoalEditor) {
                 SavingsGoalEditorView(
@@ -278,6 +283,15 @@ struct FixedCostEditorView: View {
                 .environment(\.captureClose, nil)
             }
         }
+    }
+
+    private var editorValues: EditorValues {
+        EditorValues([
+            title, amount, isInstallment, frequency, schedule, anchorDate,
+            automaticBooking, reminderEnabled, isPaused, pauseUntil, note,
+            selectedBudget?.id, group?.id,
+            installment.mode, installment.rateInput, installment.countInput, installment.paidBeforeCount
+        ])
     }
 
     private var canSave: Bool {
