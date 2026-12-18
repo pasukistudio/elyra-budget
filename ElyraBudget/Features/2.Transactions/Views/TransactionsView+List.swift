@@ -46,14 +46,16 @@ extension TransactionsView {
             ForEach(TransactionDayGroup.groups(of: shown), id: \.date) { group in
                 Section {
                     ForEach(group.transactions, id: \.persistentModelID) { transaction in
-                        TransactionRowView(
-                            transaction: transaction,
-                            currencyCode: currencyCode
-                        )
+                        Button {
+                            editingTransaction = transaction
+                        } label: {
+                            TransactionRowView(
+                                transaction: transaction,
+                                currencyCode: currencyCode
+                            )
                             .contentShape(Rectangle())
-                            .onTapGesture {
-                                editingTransaction = transaction
-                            }
+                        }
+                            .buttonStyle(.plain)
                             .accessibilityElement(children: .combine)
                             .accessibilityAddTraits(.isButton)
                             .accessibilityHint("Buchung bearbeiten")

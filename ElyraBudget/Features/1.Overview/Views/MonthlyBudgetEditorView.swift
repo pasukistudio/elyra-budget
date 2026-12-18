@@ -134,23 +134,22 @@ struct MonthlyBudgetEditorView: View {
                     .foregroundStyle(Color(hexString: group.iconColorHex))
             }
 
-            Spacer()
-
-            TextField(
-                "Standard",
-                value: amountBinding(for: group),
-                format: .number.precision(.fractionLength(0 ... 2))
+            AmountEditorField(
+                amount: optionalAmountBinding(for: group),
+                label: LocalizedStringResource(stringLiteral: group.name),
+                style: .row
             )
-            .multilineTextAlignment(.trailing)
-#if os(iOS)
-            .keyboardType(.decimalPad)
-#endif
-            .frame(maxWidth: 120)
-            .amountLimit(amountBinding(for: group))
-
-            Text(currencySymbol(for: group))
-                .foregroundStyle(.secondary)
+            .environment(\.appCurrencyCode, group.currencyRawValue)
         }
+    }
+
+    /// The field leaves an emptied amount as zero.
+    private func optionalAmountBinding(for group: BudgetGroup) -> Binding<Decimal?> {
+        let binding = amountBinding(for: group)
+        return Binding(
+            get: { binding.wrappedValue },
+            set: { binding.wrappedValue = $0 ?? 0 }
+        )
     }
 
     private func amountBinding(for group: BudgetGroup) -> Binding<Decimal> {
@@ -181,10 +180,5 @@ struct MonthlyBudgetEditorView: View {
         } catch {
             saveErrorMessage = String(localized: "Das Monatsbudget konnte nicht gespeichert werden.")
         }
-    }
-
-    /// Each area counts in its own currency.
-    private func currencySymbol(for group: BudgetGroup) -> String {
-        AppCurrency(rawValue: group.currencyRawValue)?.symbol ?? group.currencyRawValue
     }
 }

@@ -206,11 +206,13 @@ struct FixedCostsView: View {
         if !costs.isEmpty {
             Section {
                 ForEach(costs) { fixedCost in
-                    FixedCostRow(fixedCost: fixedCost, figures: figures, currencyCode: currencyCode)
-                        .contentShape(Rectangle())
-                        .onTapGesture { edit(fixedCost) }
+                    Button { edit(fixedCost) } label: {
+                        FixedCostRow(fixedCost: fixedCost, figures: figures, currencyCode: currencyCode)
+                            .contentShape(Rectangle())
+                    }
+                        .buttonStyle(.plain)
                         .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
+                            .accessibilityAddTraits(.isButton)
                         .accessibilityHint(fixedCost.isInstallment ? String(localized: "Ratenzahlung bearbeiten") : String(localized: "Fixkosten bearbeiten"))
                         .modifier(actions(for: fixedCost))
                 }
@@ -227,6 +229,7 @@ struct FixedCostsView: View {
     private func actions(for fixedCost: FixedCost) -> FixedCostActions {
         FixedCostActions(
             isInstallment: fixedCost.isInstallment,
+            edit: { edit(fixedCost) },
             hasSavingsGoal: fixedCost.activeSavingsGoal != nil,
             history: { historyFixedCost = fixedCost },
             savingsGoal: {
@@ -321,6 +324,7 @@ struct FixedCostsView: View {
 /// Context menu and swipe of a fixed cost, the same for cards and rows.
 private struct FixedCostActions: ViewModifier {
     let isInstallment: Bool
+    let edit: () -> Void
     let hasSavingsGoal: Bool
     let history: () -> Void
     let savingsGoal: () -> Void
@@ -329,6 +333,10 @@ private struct FixedCostActions: ViewModifier {
     func body(content: Content) -> some View {
         content
             .contextMenu {
+                // Edit first, the list's own actions, delete last.
+                Button(action: edit) {
+                    Label("Bearbeiten", systemImage: "pencil")
+                }
                 Button(action: history) {
                     Label("Verlauf anzeigen", systemImage: "clock.arrow.circlepath")
                 }
@@ -337,6 +345,10 @@ private struct FixedCostActions: ViewModifier {
                         Label(hasSavingsGoal ? "Sparziel bearbeiten" : "Sparziel anlegen", systemImage: "banknote")
                     }
                 }
+                Divider()
+                Button(role: .destructive, action: delete) {
+                    Label("Löschen", systemImage: "trash")
+                }
             }
             .swipeActions {
                 Button(role: .destructive, action: delete) {
@@ -344,6 +356,9 @@ private struct FixedCostActions: ViewModifier {
                 }
                 // The app's accent would otherwise colour it too.
                 .tint(.red)
+                Button(action: edit) {
+                    Label("Bearbeiten", systemImage: "pencil")
+                }
             }
     }
 }

@@ -33,7 +33,6 @@ struct FixedCostEditorView: View {
     @State private var pauseUntil: Date
     @State private var note: String
     @State private var selectedBudget: Budget?
-    @State private var showingBudgetMenu = false
     @State private var showingSavingsGoalEditor = false
     @State private var saveErrorMessage: String?
     /// Chosen when adding; it cannot be changed afterwards.
@@ -153,22 +152,7 @@ struct FixedCostEditorView: View {
                     }
 
                     Section {
-                        HStack(spacing: 12) {
-                            Text("Budget")
-                            Spacer(minLength: 8)
-                            Button {
-                                closeKeyboard()
-                                withAnimation(.easeInOut(duration: 0.16)) {
-                                    showingBudgetMenu.toggle()
-                                }
-                            } label: {
-                                selectedBudgetValue
-                                Image(systemName: "chevron.up.chevron.down")
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .foregroundStyle(showingBudgetMenu ? Color.accentColor : Color.secondary.opacity(0.55))
-                            }
-                            .buttonStyle(.plain)
-                        }
+                        BudgetPickerRow(budgets: budgetChoices, selection: $selectedBudget)
                         if fixedCost == nil, areaChoices.count > 1 {
                             BudgetGroupPickerRow(group: effectiveGroup, choices: areaChoices, choose: choose)
                         } else {
@@ -228,30 +212,6 @@ struct FixedCostEditorView: View {
                     }
                 }
                 .environment(\.appCurrencyCode, areaCurrencyCode)
-
-                if showingBudgetMenu {
-                    Color.black.opacity(0.001)
-                        .ignoresSafeArea()
-                        .onTapGesture { closeBudgetMenu() }
-                        .accessibilityLabel("Menü schließen")
-                        .accessibilityAddTraits(.isButton)
-                        .zIndex(1)
-
-                    VStack {
-                        Spacer()
-                        HStack {
-                            Spacer()
-                            TransactionEditorBudgetMenu(
-                                budgets: budgetChoices,
-                                selectedBudget: $selectedBudget,
-                                isPresented: $showingBudgetMenu
-                            )
-                            .padding(.trailing, 25)
-                            .padding(.bottom, 300)
-                        }
-                    }
-                    .zIndex(2)
-                }
             }
             .navigationTitle(fixedCost?.title ?? (isInstallment ? String(localized: "Raten") : String(localized: "Fixkosten")))
             #if os(iOS)
@@ -436,29 +396,4 @@ struct FixedCostEditorView: View {
             saveErrorMessage = error.localizedDescription
         }
     }
-
-    @ViewBuilder
-    private var selectedBudgetValue: some View {
-        if let selectedBudget {
-            HStack(spacing: 7) {
-                Image(systemName: selectedBudget.iconName)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Color(hexString: selectedBudget.iconColorHex))
-                Text(selectedBudget.name)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-        } else {
-            Text("Kein Budget")
-                .foregroundStyle(.tint)
-                .lineLimit(1)
-        }
-    }
-
-    private func closeBudgetMenu() {
-        withAnimation(.easeInOut(duration: 0.16)) {
-            showingBudgetMenu = false
-        }
-    }
-
 }

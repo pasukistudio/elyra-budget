@@ -13,6 +13,17 @@ struct CategoryIconOption: Identifiable, Hashable {
         systemName
     }
 
+    // MARK: - Name für VoiceOver
+
+    /// The first keyword in the given language, falling back to English and
+    /// then to the symbol name.
+    func displayName(locale: Locale) -> String {
+        let languageCode = locale.language.languageCode?.identifier ?? "en"
+        return keywords[languageCode]?.first
+            ?? keywords["en"]?.first
+            ?? systemName
+    }
+
     // MARK: - Suche
 
     func matches(

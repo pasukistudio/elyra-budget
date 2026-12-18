@@ -20,12 +20,15 @@ struct IconPickerView: View {
 
     // MARK: - Layout
 
-    private let columns = [
+    @ScaledMetric(relativeTo: .body)
+    private var tileSize: CGFloat = 48
+
+    private var columns: [GridItem] {[
         GridItem(
-            .adaptive(minimum: 52),
+            .adaptive(minimum: tileSize + 4),
             spacing: 12
         )
-    ]
+    ]}
 
     // MARK: - Icons
 
@@ -96,17 +99,12 @@ struct IconPickerView: View {
                         : Color.secondary.opacity(0.08)
                 )
                 .frame(
-                    width: 48,
-                    height: 48
+                    width: tileSize,
+                    height: tileSize
                 )
 
                 Image(systemName: iconName)
-                    .font(
-                        .system(
-                            size: 18,
-                            weight: .semibold
-                        )
-                    )
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(
                         isSelected
                             ? Color.accentColor
@@ -129,7 +127,9 @@ struct IconPickerView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(iconName)
+        .accessibilityLabel(
+            CategoryIconLibrary.displayName(for: iconName, locale: locale)
+        )
         .accessibilityAddTraits(
             isSelected ? .isSelected : []
         )

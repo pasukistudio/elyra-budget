@@ -58,11 +58,8 @@ struct SavingsGoalEditorView: View {
     @State private var fixedCostToApply: FixedCost?
     @State private var selectedIcon: String
     @State private var selectedColorHex: String
-    @State private var showingIconPicker = false
     @State private var saveErrorMessage: String?
 
-    private let iconColumns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 5)
-    private let featuredIcons = CategoryIconLibrary.budgetFeatured
 
     init(
         goal: SavingsGoal?,
@@ -119,9 +116,6 @@ struct SavingsGoalEditorView: View {
             .navigationTitle(goal == nil ? type.creationTitle : type.editTitle)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
-            .sheet(isPresented: $showingIconPicker) {
-                IconPickerView(selectedIcon: $selectedIcon)
-            }
             #endif
             .sheetToolbar(
                 canConfirm: canSave,
@@ -209,80 +203,24 @@ struct SavingsGoalEditorView: View {
 
     private var appearanceSection: some View {
         Section("Darstellung") {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Icon")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-
-                LazyVGrid(columns: iconColumns, spacing: 12) {
-                    ForEach(featuredIcons, id: \.self) { iconName in
-                        iconButton(iconName)
-                    }
-                }
-
-                Button {
-                    showingIconPicker = true
-                } label: {
-                    HStack {
-                        Text("Weitere Icons")
-                            .foregroundStyle(.primary)
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                    }
-                    .contentShape(Rectangle())
-                    .padding(.trailing, 22)
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 10)
-            }
-            .padding(.vertical, 6)
+            IconGridSection(selection: $selectedIcon, color: selectedColor)
 
             PresetColorSelectionView(selection: $selectedColorHex)
         }
-    }
-
-    private func iconButton(_ iconName: String) -> some View {
-        let isSelected = selectedIcon == iconName
-
-        return Button {
-            withAnimation(.easeInOut(duration: 0.15)) {
-                selectedIcon = iconName
-            }
-        } label: {
-            ZStack {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(isSelected ? selectedColor.opacity(0.18) : Color.secondary.opacity(0.08))
-                    .frame(width: 48, height: 48)
-                Image(systemName: iconName)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(isSelected ? selectedColor : .secondary)
-                if isSelected {
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(selectedColor, lineWidth: 2)
-                        .frame(width: 48, height: 48)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Icon auswählen")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var selectedColor: Color {
         Color(hexString: selectedColorHex)
     }
 
-    private var currencySymbol: String {
-        AppCurrency(rawValue: currencyCode)?.symbol ?? currencyCode
-    }
-
     private var intervalSection: some View {
         Section {
             Toggle("Automatisch sparen", isOn: $automaticBooking)
             if automaticBooking {
-                SavingsAmountRow(title: "Sparbetrag", amount: $contributionAmount, currencySymbol: currencySymbol)
+                HStack {
+                    Text("Sparbetrag")
+                    AmountEditorField(amount: $contributionAmount, label: "Sparbetrag", style: .row)
+                }
                 Picker("Häufigkeit", selection: $frequency) {
                     ForEach(SavingsFrequency.allCases) { Text($0.title).tag($0) }
                 }
@@ -300,27 +238,7 @@ struct SavingsGoalEditorView: View {
 
     private var assignmentSection: some View {
         Section {
-            Menu {
-                Button("Kein Budget") { selectedBudget = nil }
-                ForEach(budgets, id: \.persistentModelID) { budget in
-                    Button {
-                        selectedBudget = budget
-                    } label: {
-                        Label(budget.name, systemImage: budget.iconName)
-                    }
-                }
-            } label: {
-                HStack {
-                    Text("Budget")
-                    Spacer()
-                    selectedBudgetValue
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.secondary.opacity(0.55))
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+            BudgetPickerRow(budgets: budgets, selection: $selectedBudget)
         } header: {
             Text("Zuordnung")
         } footer: {
@@ -398,23 +316,6 @@ struct SavingsGoalEditorView: View {
         (!automaticBooking || (contributionAmount ?? 0) > 0)
     }
 
-    @ViewBuilder
-    private var selectedBudgetValue: some View {
-        if let selectedBudget {
-            HStack(spacing: 7) {
-                Image(systemName: selectedBudget.iconName)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Color(hexString: selectedBudget.iconColorHex))
-                Text(selectedBudget.name)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-        } else {
-            Text("Kein Budget")
-                .foregroundStyle(.tint)
-        }
-    }
-
     private var fixedCostPrefillConfirmationIsPresented: Binding<Bool> {
         Binding(
             get: { fixedCostToApply != nil },
@@ -486,36 +387,6 @@ struct SavingsGoalEditorView: View {
             close()
         } catch {
             saveErrorMessage = error.localizedDescription
-        }
-    }
-}
-
-private struct SavingsAmountRow: View {
-    let title: LocalizedStringKey
-    @Binding var amount: Decimal?
-    let currencySymbol: String
-
-    var body: some View {
-        HStack {
-            Text(title)
-            Spacer()
-            TextField(
-                Decimal.zero.formatted(.number.precision(.fractionLength(2))),
-                value: $amount,
-                format: .number.precision(.fractionLength(0 ... 2))
-            )
-            .multilineTextAlignment(.trailing)
-            .frame(minWidth: 100)
-            #if os(iOS)
-            .keyboardType(.decimalPad)
-            #endif
-            .accessibilityLabel(title)
-            .amountLimit($amount)
-
-            Text(currencySymbol)
-                .foregroundStyle(.secondary)
-                .frame(minWidth: 22, alignment: .leading)
-                .accessibilityHidden(true)
         }
     }
 }

@@ -18,7 +18,6 @@ struct BudgetGroupEditorView: View {
     private let selectedMonth: Date
     @State private var hasMonthlyOverride: Bool
     @State private var monthlyOverride: Decimal?
-    @State private var showingIconPicker = false
     @State private var roundUpTransactionsEnabled: Bool
     @State private var currencyCode: String
     /// What the account says about this area, for the question who may choose its currency.
@@ -28,13 +27,6 @@ struct BudgetGroupEditorView: View {
     @State private var saveErrorMessage: String?
     /// Carried out once the page is gone, so it never shows a deleted area.
     @State private var removal: AreaRemoval?
-
-    private let iconColumns = Array(
-        repeating: GridItem(.flexible(), spacing: 12),
-        count: 5
-    )
-
-    private let featuredIcons = CategoryIconLibrary.budgetFeatured
 
     init(
         group: BudgetGroup?,
@@ -85,17 +77,13 @@ struct BudgetGroupEditorView: View {
                 Section {
                     HStack {
                         Text("Jeden Monat")
-                        Spacer()
-                        TextField("Kein Kontingent", value: $standardMonthlyBudget, format: .number.precision(.fractionLength(2)))
-                            .multilineTextAlignment(.trailing)
-                            .frame(maxWidth: 130)
-                            #if os(iOS)
-                            .keyboardType(.decimalPad)
-                            #endif
-                            .accessibilityLabel("Jeden Monat")
-                            .amountLimit($standardMonthlyBudget)
-                        Text(currencySymbol)
-                            .foregroundStyle(.secondary)
+                        AmountEditorField(
+                            amount: $standardMonthlyBudget,
+                            label: "Jeden Monat",
+                            style: .row,
+                            placeholder: String(localized: "Kein Kontingent")
+                        )
+                        .environment(\.appCurrencyCode, chosenCurrency)
                     }
 
                 } header: {
@@ -107,22 +95,14 @@ struct BudgetGroupEditorView: View {
                 Section {
                     HStack {
                         Text("Nur \(monthTitle)")
-                        Spacer()
                         // Empty means: the month takes the amount above.
-                        TextField(
-                            "Standard",
-                            value: monthlyOverrideBinding,
-                            format: .number.precision(.fractionLength(2))
+                        AmountEditorField(
+                            amount: monthlyOverrideBinding,
+                            label: LocalizedStringResource("Nur \(monthTitle)"),
+                            style: .row,
+                            placeholder: String(localized: "Standard")
                         )
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: 130)
-                        #if os(iOS)
-                        .keyboardType(.decimalPad)
-                        #endif
-                        .accessibilityLabel("Nur \(monthTitle)")
-                        .amountLimit(monthlyOverrideBinding)
-                        Text(currencySymbol)
-                            .foregroundStyle(.secondary)
+                        .environment(\.appCurrencyCode, chosenCurrency)
                     }
 
                     if hasMonthlyOverride {
@@ -157,23 +137,7 @@ struct BudgetGroupEditorView: View {
                 }
 
                 Section("Darstellung") {
-                    Text("Icon")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-
-                    LazyVGrid(columns: iconColumns, spacing: 12) {
-                        ForEach(featuredIcons, id: \.self) { iconName in
-                            iconButton(iconName)
-                        }
-                    }
-
-                    Button {
-                        showingIconPicker = true
-                    } label: {
-                        Label("Weitere Icons", systemImage: "chevron.right")
-                            .labelStyle(.titleAndIcon)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                    IconGridSection(selection: $selectedIcon, color: selectedColor)
 
                     PresetColorSelectionView(selection: $selectedColorHex)
                 }
@@ -191,9 +155,6 @@ struct BudgetGroupEditorView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .sheet(isPresented: $showingIconPicker) {
-                IconPickerView(selectedIcon: $selectedIcon)
-            }
             .alert("Buchungen automatisch aufrunden?", isPresented: $showingRoundUpConfirmation) {
                 Button("Aufrundung aktivieren") {
                     roundUpTransactionsEnabled = true
@@ -371,10 +332,6 @@ struct BudgetGroupEditorView: View {
         )
     }
 
-    private var currencySymbol: String {
-        AppCurrency(rawValue: chosenCurrency)?.symbol ?? chosenCurrency
-    }
-
     /// Nil leaves the area's currency as it is. A locked area keeps its own.
     private var savedCurrency: String? {
         guard currencyLockReason == nil else { return nil }
@@ -389,29 +346,6 @@ struct BudgetGroupEditorView: View {
     private var normalizedMonthlyOverride: Decimal {
         guard let monthlyOverride, monthlyOverride >= 0 else { return 0 }
         return monthlyOverride
-    }
-
-    private func iconButton(_ iconName: String) -> some View {
-        let isSelected = selectedIcon == iconName
-
-        return Button {
-            selectedIcon = iconName
-        } label: {
-            ZStack {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(isSelected ? selectedColor.opacity(0.18) : Color.secondary.opacity(0.08))
-                    .frame(width: 48, height: 48)
-                Image(systemName: iconName)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(isSelected ? selectedColor : .secondary)
-                if isSelected {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(selectedColor, lineWidth: 2)
-                        .frame(width: 48, height: 48)
-                }
-            }
-        }
-        .buttonStyle(.plain)
     }
 
 }
