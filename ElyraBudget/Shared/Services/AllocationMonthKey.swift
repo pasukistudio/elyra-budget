@@ -5,7 +5,7 @@ enum AllocationMonthKey {
     /// A locale-independent logical key for merging month allocations. The
     /// creator's calendar determines the logical month once; that key then
     /// travels in the payload and is used by every receiving device.
-    static func monthKey(for date: Date, calendar: Calendar = .current) -> String {
+    static func monthKey(for date: Date, calendar: Calendar = .autoupdatingCurrent) -> String {
         let components = calendar.dateComponents([.year, .month], from: date)
         return String(format: "%04d-%02d", components.year ?? 0, components.month ?? 0)
     }

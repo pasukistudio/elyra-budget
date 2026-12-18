@@ -128,7 +128,7 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
     /// The date a new month value is stored with: noon UTC on the first,
     /// as shared areas store it. Midnight in one time zone is still the
     /// previous month in another, so the value would move with the clock.
-    static func storedMonthStart(for month: Date, calendar: Calendar = .current) -> Date {
+    static func storedMonthStart(for month: Date, calendar: Calendar = .autoupdatingCurrent) -> Date {
         AllocationMonthKey.canonicalMonthStart(
             for: AllocationMonthKey.monthKey(for: month, calendar: calendar)
         ) ?? month

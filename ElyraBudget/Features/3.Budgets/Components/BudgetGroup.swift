@@ -185,7 +185,7 @@ final class BudgetGroupMonthlyAllocation {
     /// `SwiftDataBudgetGroupRepository.storedMonthStart(for:)`.
     init(monthStart: Date, amount: Decimal, group: BudgetGroup? = nil) {
         self.monthStart = AllocationMonthKey.canonicalMonthStart(
-            for: AllocationMonthKey.monthKey(for: monthStart)
+            for: AllocationMonthKey.monthKey(for: monthStart, calendar: .autoupdatingCurrent)
         ) ?? monthStart
         self.amount = amount
         self.group = group
