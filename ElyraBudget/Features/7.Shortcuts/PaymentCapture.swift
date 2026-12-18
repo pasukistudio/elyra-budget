@@ -86,10 +86,7 @@ final class SharedReceiptCopy {
     /// Cancelled, removed or refused as too large: then nothing points to it.
     func removeIfUnused(in context: ModelContext) {
         guard let filename else { return }
-        let descriptor = FetchDescriptor<Transaction>(predicate: #Predicate { $0.receiptFilename == filename })
-        // When in doubt, the file stays.
-        guard let count = try? context.fetchCount(descriptor), count == 0 else { return }
-        TransactionReceiptService.removeFile(named: filename)
+        TransactionReceiptService.removeFileIfUnused(named: filename, in: context)
     }
 }
 

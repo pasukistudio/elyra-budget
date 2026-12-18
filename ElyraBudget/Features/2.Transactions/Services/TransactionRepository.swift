@@ -285,12 +285,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
     /// Called after saving, so a failed save never loses a file.
     private func removeReceiptFileIfUnused(_ filename: String?, keeping kept: String?) {
         guard let filename, filename != kept else { return }
-        let descriptor = FetchDescriptor<Transaction>(
-            predicate: #Predicate { $0.receiptFilename == filename }
-        )
-        // When in doubt, the file stays.
-        guard let count = try? modelContext.fetchCount(descriptor), count == 0 else { return }
-        TransactionReceiptService.removeFile(named: filename)
+        TransactionReceiptService.removeFileIfUnused(named: filename, in: modelContext)
     }
 
     /// The installment plan this booking belongs to, if it is paid off.
