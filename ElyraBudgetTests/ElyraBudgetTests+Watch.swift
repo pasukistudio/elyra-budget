@@ -172,14 +172,26 @@ extension ElyraBudgetTests {
     }
 
     @Test func watchSnapshotWithoutProCarriesNoAmountsOrNames() throws {
-        let snapshot = WatchSnapshot.locked(currencyCode: "EUR", generatedAt: watchDate(2026, 12, 10))
+        let context = ModelContext(try watchContainer())
+        let area = BudgetGroup(name: "Geheim")
+        let food = Budget(name: "Essen", limit: 300, group: area)
+        context.insert(area)
+        context.insert(food)
+        context.insert(Transaction(amount: 20, date: watchDate(2026, 12, 3), budget: food))
+        try context.save()
+
+        let snapshot = try WatchSyncService.makeSnapshot(
+            context: context, hasPro: false, persistedAreaID: area.id.uuidString,
+            now: watchDate(2026, 12, 10), calendar: watchCalendar
+        )
 
         #expect(snapshot.hasPro == false)
         #expect(snapshot.areaName == nil)
         #expect(snapshot.budgets.isEmpty)
+        #expect(snapshot.areas.isEmpty)
         #expect(snapshot.limit == 0 && snapshot.spent == 0)
         let json = String(decoding: try snapshot.jsonData(), as: UTF8.self)
-        #expect(!json.contains("Geheim"))
+        #expect(!json.contains("Geheim") && !json.contains("Essen"))
     }
 
     @Test func watchSnapshotJSONRoundTripKeepsExactAmounts() throws {
