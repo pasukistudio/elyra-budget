@@ -266,7 +266,13 @@ struct SavingsView: View {
                 Label("Löschen", systemImage: "trash")
             }
         }
-        .swipeActions {
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button(role: .destructive) {
+                goalToDelete = goal
+            } label: {
+                Label("Löschen", systemImage: "trash")
+            }
+            .tint(.red)
             Button {
                 goalToArchive = goal
             } label: {
