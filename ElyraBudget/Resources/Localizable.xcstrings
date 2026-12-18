@@ -9719,22 +9719,6 @@
         }
       }
     },
-    "Foto oder PDF hinzufügen · PRO" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Foto oder PDF hinzufügen · PRO"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Photo or PDF · PRO"
-          }
-        }
-      }
-    },
     "Free-Ansicht testen" : {
       "localizations" : {
         "de" : {

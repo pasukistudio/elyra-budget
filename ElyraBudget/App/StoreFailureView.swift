@@ -4,11 +4,12 @@ import SwiftUI
 /// left untouched so no data is lost; the user can retry or contact support.
 struct StoreFailureView: View {
     let error: Error
+    @ScaledMetric(relativeTo: .largeTitle) private var iconSize: CGFloat = 48
 
     var body: some View {
         VStack(spacing: 16) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 48))
+                .font(.system(size: iconSize))
                 .foregroundStyle(.orange)
                 .accessibilityHidden(true)
             Text("Daten konnten nicht geladen werden")

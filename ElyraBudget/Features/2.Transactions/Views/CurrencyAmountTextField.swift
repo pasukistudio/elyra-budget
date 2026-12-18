@@ -31,7 +31,7 @@ struct CurrencyAmountTextField: UIViewRepresentable {
         field.borderStyle = .none
         field.backgroundColor = .clear
         field.textColor = .label
-        field.tintColor = .systemBlue
+        // No tint set here: the cursor follows the accent colour of the app.
         field.placeholder = placeholder ?? "0\(decimalSeparator)00"
         field.adjustsFontSizeToFitWidth = true
         field.minimumFontSize = min(22, fontSize)
