@@ -4,7 +4,10 @@ import Testing
 import UIKit
 @testable import ElyraBudget
 
+/// One after the other: the focus tests share the one keyboard of the app and
+/// would take it from each other when they run side by side.
 @MainActor
+@Suite(.serialized)
 struct BedienungTests {
     @Test func editorValuesNoticeAChange() {
         let opened = EditorValues(["", nil as Decimal?, false])
