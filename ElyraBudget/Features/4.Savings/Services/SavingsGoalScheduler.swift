@@ -71,12 +71,7 @@ enum SavingsGoalScheduler {
         }
 
         guard modelContext.hasChanges else { return }
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            throw error
-        }
+        try modelContext.saveOrRollback()
     }
 
     static func marker(
@@ -84,8 +79,7 @@ enum SavingsGoalScheduler {
         date: Date,
         calendar: Calendar = .autoupdatingCurrent
     ) -> String {
-        let day = OccurrenceDay.components(for: date, calendar: calendar)
-        return "\(id.uuidString)-\(day.year)-\(day.month)-\(day.day)"
+        OccurrenceDay.marker(id: id, date: date, calendar: calendar)
     }
 
     private static func transactionMarker(

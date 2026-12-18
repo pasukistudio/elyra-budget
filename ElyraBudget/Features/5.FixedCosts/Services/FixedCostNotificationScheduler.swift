@@ -105,7 +105,7 @@ enum FixedCostNotificationScheduler {
                     ),
                     repeats: false
                 )
-                let identifier = "\(identifierPrefix)\(fixedCost.id.uuidString)-\(dayKey(for: occurrence, calendar: calendar))"
+                let identifier = "\(identifierPrefix)\(fixedCost.id.uuidString)-\(AppNotificationScheduler.dayKey(for: occurrence, calendar: calendar))"
                 let request = UNNotificationRequest(
                         identifier: identifier,
                         content: content,
@@ -189,10 +189,5 @@ enum FixedCostNotificationScheduler {
         }
 
         return date > now ? quietHours.deliveryDate(for: date, calendar: calendar) : nil
-    }
-
-    private static func dayKey(for date: Date, calendar: Calendar) -> String {
-        let components = calendar.dateComponents([.year, .month, .day], from: date)
-        return "\(components.year ?? 0)-\(components.month ?? 0)-\(components.day ?? 0)"
     }
 }

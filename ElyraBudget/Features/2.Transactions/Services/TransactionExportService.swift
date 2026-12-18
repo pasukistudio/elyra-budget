@@ -203,7 +203,7 @@ enum TransactionExportService {
             if transaction.type == .income {
                 income += abs(transaction.amount)
             } else {
-                expenses += transaction.budget?.budgetImpact(for: transaction) ?? transaction.budgetImpact
+                expenses += transaction.effectiveBudgetImpact
             }
         }
         return (income, expenses)

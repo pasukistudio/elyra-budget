@@ -33,9 +33,10 @@ final class WatchSyncService {
     }
 
     /// Neuer Stand vom Telefon. Gleiche Werte gehen kein zweites Mal raus.
-    func push(_ snapshot: WatchSnapshot) {
+    /// With `force` it goes out even when nothing changed, and only once.
+    func push(_ snapshot: WatchSnapshot, force: Bool = false) {
         latest = snapshot
-        if let lastSent, Self.isSameContent(lastSent, snapshot) { return }
+        if !force, let lastSent, Self.isSameContent(lastSent, snapshot) { return }
         send(snapshot)
     }
 
@@ -102,7 +103,6 @@ extension WatchSyncService {
                 transactions: transactions,
                 fixedCosts: fixedCosts,
                 savingsGoals: savingsGoals,
-                hasPro: true,
                 currencyCode: currency,
                 greenThreshold: area?.greenBudgetThreshold ?? settings?.greenBudgetThreshold ?? 70,
                 orangeThreshold: area?.orangeBudgetThreshold ?? settings?.orangeBudgetThreshold ?? 100,

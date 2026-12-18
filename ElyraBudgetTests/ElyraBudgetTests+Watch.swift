@@ -28,11 +28,11 @@ extension ElyraBudgetTests {
 
     private func watchSnapshot(
         area: BudgetGroup?, areas: [BudgetGroup], budgets: [Budget],
-        transactions: [Transaction], hasPro: Bool = true
+        transactions: [Transaction]
     ) -> WatchSnapshot {
         WatchSnapshotBuilder.build(
             area: area, areas: areas, budgets: budgets, transactions: transactions,
-            hasPro: hasPro, currencyCode: "EUR",
+            currencyCode: "EUR",
             month: watchDate(2026, 12, 10), now: watchDate(2026, 12, 10),
             calendar: watchCalendar
         )
@@ -177,17 +177,21 @@ extension ElyraBudgetTests {
         let food = Budget(name: "Essen", limit: 300, group: area)
         context.insert(area)
         context.insert(food)
-        let tx = Transaction(amount: 20, date: watchDate(2026, 12, 3), budget: food)
-        context.insert(tx)
+        context.insert(Transaction(amount: 20, date: watchDate(2026, 12, 3), budget: food))
+        try context.save()
 
-        let snapshot = watchSnapshot(area: area, areas: [area], budgets: [food], transactions: [tx], hasPro: false)
+        let snapshot = try WatchSyncService.makeSnapshot(
+            context: context, hasPro: false, persistedAreaID: area.id.uuidString,
+            now: watchDate(2026, 12, 10), calendar: watchCalendar
+        )
 
         #expect(snapshot.hasPro == false)
         #expect(snapshot.areaName == nil)
         #expect(snapshot.budgets.isEmpty)
+        #expect(snapshot.areas.isEmpty)
         #expect(snapshot.limit == 0 && snapshot.spent == 0)
         let json = String(decoding: try snapshot.jsonData(), as: UTF8.self)
-        #expect(!json.contains("Geheim"))
+        #expect(!json.contains("Geheim") && !json.contains("Essen"))
     }
 
     @Test func watchSnapshotJSONRoundTripKeepsExactAmounts() throws {

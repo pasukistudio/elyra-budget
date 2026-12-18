@@ -2,10 +2,6 @@ import Foundation
 
 /// Locale-independent keys for month allocations.
 enum AllocationMonthKey {
-    static func allocationKey(for monthStart: Date) -> String {
-        storedMonthKey(for: monthStart)
-    }
-
     /// A locale-independent logical key for merging month allocations. The
     /// creator's calendar determines the logical month once; that key then
     /// travels in the payload and is used by every receiving device.

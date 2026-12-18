@@ -606,7 +606,9 @@ enum AppNotificationScheduler {
         }
     }
 
-    private static func dayKey(for date: Date, calendar: Calendar) -> String {
+    /// Calendar day of a date as part of a notification identifier. Plain
+    /// components on purpose: pending identifiers must stay as they are.
+    static func dayKey(for date: Date, calendar: Calendar) -> String {
         let components = calendar.dateComponents([.year, .month, .day], from: date)
         return "\(components.year ?? 0)-\(components.month ?? 0)-\(components.day ?? 0)"
     }

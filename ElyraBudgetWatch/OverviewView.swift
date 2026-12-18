@@ -42,7 +42,7 @@ struct OverviewView: View {
         capturing = true
     }
 
-    private var compact: Bool { WKInterfaceDevice.current().screenBounds.height < 215 }
+    private var compact: Bool { WatchLayout.isCompact }
 
     /// Der Knopf „Ausgabe“ steht fest am unteren Rand, auch auf kleinen Uhren.
     private var summary: some View {

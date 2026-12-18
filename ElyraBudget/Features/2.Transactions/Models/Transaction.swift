@@ -135,6 +135,12 @@ final class Transaction {
         }
     }
 
+    /// What the booking takes from its budget: the budget's own rule when it
+    /// has one, else the plain impact.
+    var effectiveBudgetImpact: Decimal {
+        budget?.budgetImpact(for: self) ?? budgetImpact
+    }
+
     /// Resolves the transaction's budget context for filtering and aggregation.
     /// Older records may not have an explicit group but still belong to the
     /// group of their assigned budget.

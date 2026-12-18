@@ -93,7 +93,7 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
         value.group = draft.group
         value.updatedAt = .now
         if existing == nil { modelContext.insert(value) }
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
         return value
     }
 
@@ -185,12 +185,12 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
 
     func insert(_ fixedCost: FixedCost) throws {
         modelContext.insert(fixedCost)
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     func delete(_ fixedCost: FixedCost) throws {
         modelContext.delete(fixedCost)
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     func addSpecialPayment(_ amount: Decimal, on date: Date, to fixedCost: FixedCost) throws {
@@ -214,7 +214,7 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
         payment.fixedCostID = fixedCost.id
         payment.fixedCostBookingAutomatic = false
         modelContext.insert(payment)
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     @discardableResult
@@ -256,7 +256,7 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
             modelContext.rollback()
             throw error
         }
-        try saveOrRollback()
+        try modelContext.saveOrRollback()
     }
 
     func processAutomaticBookings(
@@ -284,12 +284,4 @@ struct SwiftDataFixedCostRepository: FixedCostRepository {
         )
     }
 
-    private func saveOrRollback() throws {
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            throw error
-        }
-    }
 }
