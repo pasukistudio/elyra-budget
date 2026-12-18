@@ -2682,6 +2682,54 @@
         }
       }
     },
+    "Budget archivieren" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget archivieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive budget"
+          }
+        }
+      }
+    },
+    "Budget archivieren?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget archivieren?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive budget?"
+          }
+        }
+      }
+    },
+    "Budgets archivieren" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgets archivieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive Budgets"
+          }
+        }
+      }
+    },
     "Das Monatsbudget gilt für alle Monate, für die du keinen eigenen Betrag festlegst." : {
       "localizations" : {
         "de" : {
@@ -2920,6 +2968,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Good to know"
+          }
+        }
+      }
+    },
+    "Halte ein Budget gedrückt, um es zu archivieren oder zu löschen. Frühere Monate bleiben, wie sie waren." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte ein Budget gedrückt, um es zu archivieren oder zu löschen. Frühere Monate bleiben, wie sie waren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold a budget to archive or delete it. Earlier months stay as they were."
           }
         }
       }
@@ -12599,38 +12663,6 @@
         }
       }
     },
-    "Budgets beenden" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budgets beenden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "End Budgets"
-          }
-        }
-      }
-    },
-    "Halte ein Budget gedrückt, um es zu beenden oder zu löschen. Frühere Monate bleiben, wie sie waren." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Halte ein Budget gedrückt, um es zu beenden oder zu löschen. Frühere Monate bleiben, wie sie waren."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touch and hold a budget to end or delete it. Earlier months stay as they were."
-          }
-        }
-      }
-    },
     "Neu in Elyra Budget" : {
       "localizations" : {
         "de" : {
@@ -17585,54 +17617,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatically collected rounding differences"
-          }
-        }
-      }
-    },
-    "Beenden" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beenden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "End"
-          }
-        }
-      }
-    },
-    "Budget beenden" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budget beenden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "End budget"
-          }
-        }
-      }
-    },
-    "Budget beenden?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budget beenden?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "End budget?"
           }
         }
       }
