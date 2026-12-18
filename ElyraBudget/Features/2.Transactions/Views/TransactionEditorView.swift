@@ -341,7 +341,12 @@ struct TransactionEditorView: View {
                 }
             })
             .onAppear(perform: prepare)
-            .onDisappear { removeUnusedReceiptFiles(keeping: nil) }
+            .onDisappear {
+                // Not while the camera, a picker or the preview covers it.
+                guard !showingReceiptCamera, !showingReceiptImporter,
+                      !showingReceiptLibrary, !showingReceiptPreview else { return }
+                removeUnusedReceiptFiles(keeping: nil)
+            }
             .onChange(of: selectedType) { typeChanged() }
             .onChange(of: proAccess.hasPro) { attachSharedReceipt() }
             .onChange(of: areaCurrencyCode) { areaCurrencyChanged() }

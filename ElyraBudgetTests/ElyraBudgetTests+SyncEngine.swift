@@ -643,6 +643,56 @@ extension ElyraBudgetTests {
         _ = server
     }
 
+    @Test func idleSyncKeepsLocalEditAndDeletionNotYetUploaded() async throws {
+        let (_, first, second) = try await pair()
+        // Edited here, changed meanwhile elsewhere.
+        try #require(first.all(Transaction.self).first).title = "Lokal"
+        try #require(second.all(Transaction.self).first).title = "Anderswo"
+        try await second.sync()
+        try await first.sync(localChanges: false)
+        #expect(try first.all(Transaction.self).map(\.title) == ["Lokal"])
+        // Deleted here, changed meanwhile elsewhere: not brought back.
+        let (_, third, fourth) = try await pair()
+        third.context.delete(try #require(third.all(Transaction.self).first))
+        try #require(fourth.all(Transaction.self).first).title = "Anderswo"
+        try await fourth.sync()
+        try await third.sync(localChanges: false)
+        #expect(try third.all(Transaction.self).isEmpty)
+    }
+
+    @Test func aRunThatDidNotFinishAsksForAFullOneAgain() {
+        var plan = SyncRunPlan()
+        plan.ask(localChanges: true)
+        let first = plan.take()
+        // An idle ask asks for nothing.
+        plan.ask(localChanges: false)
+        let idle = plan.take()
+        // The full run failed: the next ask, even an idle one, is full.
+        plan.retry()
+        plan.ask(localChanges: false)
+        let afterFailure = plan.take()
+        let once = plan.take()
+        #expect(first && !idle && afterFailure && !once)
+        var report = SyncReport()
+        #expect(!SyncRunPlan.needsRetry(report))
+        report.problems = ["x"]
+        #expect(SyncRunPlan.needsRetry(report))
+        report = SyncReport()
+        report.pausedAreas = [UUID(): SharingStatus(state: .paused, shared: false, canSync: false)]
+        #expect(SyncRunPlan.needsRetry(report))
+    }
+
+    @Test func liveSyncRunsFullAfterASaveAndAfterFiveMinutes() {
+        let pending = LiveSync.Pending()
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(pending.takeFull(now: start, interval: 300))
+        #expect(!pending.takeFull(now: start.addingTimeInterval(15), interval: 300))
+        pending.localChanges = true
+        #expect(pending.takeFull(now: start.addingTimeInterval(30), interval: 300))
+        #expect(!pending.takeFull(now: start.addingTimeInterval(200), interval: 300))
+        #expect(pending.takeFull(now: start.addingTimeInterval(331), interval: 300))
+    }
+
     @Test func syncTransfersEditsAndDeletions() async throws {
         let (_, first, second) = try await pair()
         let transaction = try #require(second.all(Transaction.self).first)

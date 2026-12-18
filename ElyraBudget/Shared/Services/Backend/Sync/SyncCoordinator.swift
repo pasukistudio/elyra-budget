@@ -25,8 +25,8 @@ final class SyncCoordinator {
     private(set) var lastSuccess = UserDefaults.standard.object(forKey: SyncCoordinator.lastSuccessKey) as? Date
     private static let lastSuccessKey = "elyraBudget.sync.lastSuccess"
     private var runAgain = false
-    /// A run asked for since the last one wants to look at local changes too.
-    private var fullRequested = false
+    /// What the next run has to look at; see `SyncRunPlan`.
+    private var plan = SyncRunPlan()
     /// Whether the last finished run reached the server and sent everything.
     private var lastRunSucceeded = false
     /// Changes made here that gave way to a newer version in the account. Stays
@@ -178,7 +178,7 @@ final class SyncCoordinator {
     /// `localChanges` false is the idle interval: only the server is asked for
     /// news. Everything else (manual, after a save, leaving the app) is full.
     func sync(_ context: ModelContext, localChanges: Bool = true) async {
-        if localChanges { fullRequested = true }
+        plan.ask(localChanges: localChanges)
         if isRunning {
             runAgain = true
             return
@@ -187,8 +187,7 @@ final class SyncCoordinator {
         defer { isRunning = false }
         repeat {
             runAgain = false
-            let full = fullRequested
-            fullRequested = false
+            let full = plan.take()
             lastRunSucceeded = false
             do {
                 let user = try await BackendClient.shared.auth.session.user.id
@@ -196,7 +195,10 @@ final class SyncCoordinator {
                 let store = SyncStateStore(user: user)
                 try context.save()
                 // Another account than before: the person decides first.
-                if try AccountTakeover.holdsSync(user: user, context: context) { return }
+                if try AccountTakeover.holdsSync(user: user, context: context) {
+                    plan.retry()
+                    return
+                }
                 // Older versions could leave duplicate records behind.
                 if full { try DuplicateRecordCleaner.run(in: context) }
                 let report = try await SyncEngine(
@@ -207,6 +209,9 @@ final class SyncCoordinator {
                     account: user,
                     otherStates: { AccountTakeover.otherAccountStates(besides: user) }
                 ).sync(localChanges: full)
+                // An unfinished run must not delay the upload to the next
+                // full run: the next idle one is full again.
+                if SyncRunPlan.needsRetry(report) { plan.retry() }
                 lastSuccess = .now
                 lastRunSucceeded = true
                 UserDefaults.standard.set(lastSuccess, forKey: Self.lastSuccessKey)
@@ -228,6 +233,7 @@ final class SyncCoordinator {
                     + report.lostAreas.map { String(localized: "„\($0.name)“ ist nicht mehr im Konto.") })
                     .joined(separator: "\n")
             } catch {
+                plan.retry()
                 AppLogger.persistence.error("Abgleich fehlgeschlagen: \(error.localizedDescription)")
                 lastSummary = String(localized: "Abgleich fehlgeschlagen: \(ServerMessage.german(error))")
                 problems = [String(localized: "Der Abgleich ist fehlgeschlagen. Prüfe deine Internetverbindung.")]
@@ -281,5 +287,29 @@ enum AutomaticSyncPause {
         defaults.set(false, forKey: SyncCoordinator.automaticKey)
         defer { defaults.set(before, forKey: SyncCoordinator.automaticKey) }
         try await work()
+    }
+}
+
+/// Whether the next run looks at local changes (upload) or only listens. A
+/// run that did not finish its work asks for a full one again.
+struct SyncRunPlan: Equatable {
+    private(set) var full = false
+
+    /// A caller asks; idle callers do not lower what is already asked for.
+    mutating func ask(localChanges: Bool) {
+        if localChanges { full = true }
+    }
+
+    /// Starts a run: its kind, and nothing is asked for any more.
+    mutating func take() -> Bool {
+        defer { full = false }
+        return full
+    }
+
+    /// The run did not do all its work: the next one, also an idle one, is full.
+    mutating func retry() { full = true }
+
+    static func needsRetry(_ report: SyncReport) -> Bool {
+        !report.problems.isEmpty || !report.pausedAreas.isEmpty
     }
 }

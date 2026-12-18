@@ -354,6 +354,7 @@ extension ElyraBudgetTests {
         try await Task.sleep(for: .milliseconds(700))
         await phone.ask()
         #expect(phone.transport.sent.isEmpty)
+        #expect(phone.model.snapshotsBuilt == 0)
 
         // The session becomes usable: the state is calculated then.
         phone.transport.canSend = true
