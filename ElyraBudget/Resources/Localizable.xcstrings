@@ -2661,7 +2661,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add expense"
+            "value" : "Add Expense"
           }
         }
       }
@@ -2902,7 +2902,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Send again"
+            "value" : "Send Again"
           }
         }
       }
@@ -3133,22 +3133,6 @@
         }
       }
     },
-    "Kein Monatslimit" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kein Monatslimit"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Monthly Limit"
-          }
-        }
-      }
-    },
     "Keine Antwort vom iPhone. Prüfe dort, ob die Ausgabe schon gebucht ist." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3321,7 +3305,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New month"
+            "value" : "New Month"
           }
         }
       }
@@ -3337,7 +3321,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New month – open iPhone"
+            "value" : "New Month – Open iPhone"
           }
         }
       }
@@ -3598,7 +3582,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last used"
+            "value" : "Last Used"
           }
         }
       }
@@ -10884,7 +10868,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open iPhone app"
+            "value" : "Open iPhone App"
           }
         }
       }

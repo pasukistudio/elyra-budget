@@ -5,7 +5,7 @@ import Foundation
 
 /// Zustand des Monatsbudgets in der Übersicht.
 nonisolated enum MonthlyBudgetStatus: Equatable {
-    /// Kein Monatslimit festgelegt.
+    /// Kein Monatsbudget festgelegt.
     case noLimit
     case green
     case orange
