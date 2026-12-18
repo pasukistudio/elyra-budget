@@ -145,3 +145,53 @@ enum RecurrenceCalendar {
         return calendar.date(bySetting: .day, value: day, of: start)
     }
 }
+
+extension RecurrenceCalendar {
+    /// The dates of one rule, soonest first, starting with the first one the
+    /// rule yields for its anchor. Every loop over the dates of a fixed cost or
+    /// a savings plan walks this sequence and filters it; it stops after
+    /// `limit` dates.
+    struct Occurrences: Sequence, IteratorProtocol {
+        static let limit = 5000
+
+        private let frequency: RecurrenceFrequency
+        private let schedule: RecurrenceSchedule
+        private let dayOfMonth: Int
+        private let calendar: Calendar
+        private var upcoming: Date?
+        private var remaining = Occurrences.limit
+
+        init(
+            anchorDate: Date,
+            frequency: RecurrenceFrequency,
+            schedule: RecurrenceSchedule,
+            dayOfMonth: Int,
+            calendar: Calendar
+        ) {
+            self.frequency = frequency
+            self.schedule = schedule
+            self.dayOfMonth = dayOfMonth
+            self.calendar = calendar
+            self.upcoming = RecurrenceCalendar.firstOccurrence(
+                anchorDate: anchorDate,
+                frequency: frequency,
+                schedule: schedule,
+                dayOfMonth: dayOfMonth,
+                calendar: calendar
+            )
+        }
+
+        mutating func next() -> Date? {
+            guard remaining > 0, let current = upcoming else { return nil }
+            remaining -= 1
+            upcoming = RecurrenceCalendar.nextOccurrence(
+                after: current,
+                frequency: frequency,
+                schedule: schedule,
+                dayOfMonth: dayOfMonth,
+                calendar: calendar
+            )
+            return current
+        }
+    }
+}
