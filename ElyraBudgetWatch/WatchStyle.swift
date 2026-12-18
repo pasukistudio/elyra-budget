@@ -35,10 +35,17 @@ extension WatchSnapshot.Status {
     }
 }
 
+enum WatchLayout {
+    /// Small watches (40 mm and below): tighter spacing, smaller notices.
+    static var isCompact: Bool {
+        WKInterfaceDevice.current().screenBounds.height < 215
+    }
+}
+
 enum WatchText {
     /// Hinweise etwas kleiner auf kleinen Uhren, damit der Ring sichtbar bleibt.
     static var noticeSize: CGFloat {
-        WKInterfaceDevice.current().screenBounds.height < 215 ? 11 : 13
+        WatchLayout.isCompact ? 11 : 13
     }
 
     static func money(_ amount: Decimal, _ currencyCode: String) -> String {

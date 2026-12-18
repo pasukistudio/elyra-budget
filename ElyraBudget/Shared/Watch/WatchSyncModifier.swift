@@ -179,8 +179,7 @@ final class WatchSyncModel {
             persistedAreaID: defaults.string(forKey: Self.areaKey) ?? ""
         ) else { return }
         if snapshot.hasPro, !bookedIDs.isEmpty { snapshot.bookedExpenseIDs = bookedIDs }
-        service.push(snapshot)
-        if force { service.resend() }
+        service.push(snapshot, force: force)
     }
 }
 
