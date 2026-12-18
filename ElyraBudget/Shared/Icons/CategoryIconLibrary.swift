@@ -440,6 +440,14 @@ enum CategoryIconLibrary {
         )
     ]
 
+    // MARK: - Name eines Icons
+
+    /// A readable name for a symbol, for VoiceOver.
+    static func displayName(for systemName: String, locale: Locale) -> String {
+        all.first { $0.systemName == systemName }?.displayName(locale: locale)
+            ?? systemName
+    }
+
     // MARK: - Häufige Budget-Icons
 
     static let budgetFeatured: [String] = [

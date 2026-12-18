@@ -58,11 +58,8 @@ struct SavingsGoalEditorView: View {
     @State private var fixedCostToApply: FixedCost?
     @State private var selectedIcon: String
     @State private var selectedColorHex: String
-    @State private var showingIconPicker = false
     @State private var saveErrorMessage: String?
 
-    private let iconColumns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 5)
-    private let featuredIcons = CategoryIconLibrary.budgetFeatured
 
     init(
         goal: SavingsGoal?,
@@ -119,9 +116,6 @@ struct SavingsGoalEditorView: View {
             .navigationTitle(goal == nil ? type.creationTitle : type.editTitle)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
-            .sheet(isPresented: $showingIconPicker) {
-                IconPickerView(selectedIcon: $selectedIcon)
-            }
             #endif
             .sheetToolbar(
                 canConfirm: canSave,
@@ -209,65 +203,10 @@ struct SavingsGoalEditorView: View {
 
     private var appearanceSection: some View {
         Section("Darstellung") {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Icon")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-
-                LazyVGrid(columns: iconColumns, spacing: 12) {
-                    ForEach(featuredIcons, id: \.self) { iconName in
-                        iconButton(iconName)
-                    }
-                }
-
-                Button {
-                    showingIconPicker = true
-                } label: {
-                    HStack {
-                        Text("Weitere Icons")
-                            .foregroundStyle(.primary)
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                    }
-                    .contentShape(Rectangle())
-                    .padding(.trailing, 22)
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 10)
-            }
-            .padding(.vertical, 6)
+            IconGridSection(selection: $selectedIcon, color: selectedColor)
 
             PresetColorSelectionView(selection: $selectedColorHex)
         }
-    }
-
-    private func iconButton(_ iconName: String) -> some View {
-        let isSelected = selectedIcon == iconName
-
-        return Button {
-            withAnimation(.easeInOut(duration: 0.15)) {
-                selectedIcon = iconName
-            }
-        } label: {
-            ZStack {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(isSelected ? selectedColor.opacity(0.18) : Color.secondary.opacity(0.08))
-                    .frame(width: 48, height: 48)
-                Image(systemName: iconName)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(isSelected ? selectedColor : .secondary)
-                if isSelected {
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(selectedColor, lineWidth: 2)
-                        .frame(width: 48, height: 48)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Icon auswählen")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var selectedColor: Color {
