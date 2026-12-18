@@ -66,7 +66,7 @@ extension OverviewView {
                         .foregroundStyle(.secondary)
                     if selectedGroup != nil {
                         Button("Festlegen", systemImage: "pencil") {
-                            showingSelectedGroupEditor = true
+                            showingMonthlyBudgetEditor = true
                         }
                         .buttonStyle(.bordered)
                         .accessibilityLabel("Monatsbudget festlegen")

@@ -408,14 +408,14 @@ extension ElyraBudgetTests {
         context.insert(group)
         let repository = SwiftDataBudgetGroupRepository(modelContext: context)
 
-        try repository.setMonthlyBudgets([(group: group, amount: 1_000)], month: .now)
+        try repository.saveMonthlyBudgets([(group: group, change: .month(1_000, standard: group.standardMonthlyBudget))], month: .now)
         #expect(group.monthlyAllocation(for: .now) == nil)
 
-        try repository.setMonthlyBudgets([(group: group, amount: 1_200)], month: .now)
+        try repository.saveMonthlyBudgets([(group: group, change: .month(1_200, standard: group.standardMonthlyBudget))], month: .now)
         #expect(group.monthlyAllocation(for: .now)?.amount == 1_200)
 
         // Back to the standard: the month follows it again.
-        try repository.setMonthlyBudgets([(group: group, amount: 1_000)], month: .now)
+        try repository.saveMonthlyBudgets([(group: group, change: .month(1_000, standard: group.standardMonthlyBudget))], month: .now)
         #expect(group.monthlyAllocation(for: .now) == nil)
         group.standardMonthlyBudget = 1_100
         #expect(group.monthlyBudget(for: .now) == 1_100)

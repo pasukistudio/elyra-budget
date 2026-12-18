@@ -18,6 +18,25 @@ struct BudgetGroupDraft {
     /// ISO code of the area's currency. Nil keeps what the area has, or takes
     /// the person's default for a new one.
     var currencyRawValue: String? = nil
+    /// True leaves the standard budget and the month value as they are: the
+    /// monthly budget editor changes them, not the area editor.
+    var keepsMonthlyBudget = false
+}
+
+/// What the monthly budget editor changes on one area: the budget for all
+/// months and the value of one month.
+struct MonthlyBudgetChange: Equatable {
+    /// The budget for every month without a value of its own. Zero means no limit.
+    var standard: Decimal
+    /// The value of the month. Nil lets the month follow the standard.
+    var monthValue: Decimal?
+    /// True leaves the value of the month as it is, whatever `monthValue` says.
+    var keepsMonthValue = false
+
+    /// A change of the month's value only, the standard stays as it is.
+    static func month(_ amount: Decimal?, standard: Decimal) -> MonthlyBudgetChange {
+        MonthlyBudgetChange(standard: standard, monthValue: amount)
+    }
 }
 
 /// Data needed when round-up is switched on. Existing bookings are not
@@ -63,7 +82,7 @@ protocol BudgetGroupRepository {
         to existing: BudgetGroup?,
         roundUp: RoundUpActivationContext
     ) throws -> BudgetGroup
-    func setMonthlyBudgets(_ amounts: [(group: BudgetGroup, amount: Decimal)], month: Date) throws
+    func saveMonthlyBudgets(_ changes: [(group: BudgetGroup, change: MonthlyBudgetChange)], month: Date) throws
     func reorder(_ groups: [BudgetGroup]) throws
     func archive(_ group: BudgetGroup) throws
     func restore(_ group: BudgetGroup, sortOrder: Int) throws
@@ -87,7 +106,9 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
         value.iconName = draft.iconName
         value.iconColorHex = draft.iconColorHex
         value.updatedAt = .now
-        value.standardMonthlyBudget = draft.standardMonthlyBudget
+        if !draft.keepsMonthlyBudget {
+            value.standardMonthlyBudget = draft.standardMonthlyBudget
+        }
         value.greenBudgetThreshold = draft.greenBudgetThreshold
         value.orangeBudgetThreshold = draft.orangeBudgetThreshold
         if let code = draft.currencyRawValue {
@@ -100,15 +121,17 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
             modelContext.insert(value)
         }
 
-        if let amount = draft.monthlyOverride {
-            if let allocation = value.monthlyAllocation(for: draft.monthStart) {
-                allocation.amount = amount
-                allocation.updatedAt = .now
-            } else {
-                insertAllocation(month: draft.monthStart, amount: amount, group: value)
+        if !draft.keepsMonthlyBudget {
+            if let amount = draft.monthlyOverride {
+                if let allocation = value.monthlyAllocation(for: draft.monthStart) {
+                    allocation.amount = amount
+                    allocation.updatedAt = .now
+                } else {
+                    insertAllocation(month: draft.monthStart, amount: amount, group: value)
+                }
+            } else if let allocation = value.monthlyAllocation(for: draft.monthStart) {
+                modelContext.delete(allocation)
             }
-        } else if let allocation = value.monthlyAllocation(for: draft.monthStart) {
-            modelContext.delete(allocation)
         }
 
         if draft.roundUpTransactionsEnabled {
@@ -138,23 +161,37 @@ struct SwiftDataBudgetGroupRepository: BudgetGroupRepository {
         modelContext.insert(BudgetGroupMonthlyAllocation(monthStart: month, amount: amount, group: group))
     }
 
-    /// Sets the budget of one month. An amount equal to the standard budget
-    /// is not kept as a value of its own, so the month keeps following the
-    /// standard when that changes later.
-    func setMonthlyBudgets(_ amounts: [(group: BudgetGroup, amount: Decimal)], month: Date) throws {
-        for (group, amount) in amounts {
-            let allocation = group.monthlyAllocation(for: month)
-            if amount == group.standardMonthlyBudget {
-                guard let allocation else { continue }
-                modelContext.delete(allocation)
-            } else if let allocation {
-                guard allocation.amount != amount else { continue }
-                allocation.amount = amount
-                allocation.updatedAt = .now
-            } else {
-                insertAllocation(month: month, amount: amount, group: group)
+    /// Sets the standard budget and the value of one month. A month value
+    /// equal to the standard is not kept as a value of its own, so the month
+    /// keeps following the standard when that changes later. Other months
+    /// are never touched.
+    func saveMonthlyBudgets(_ changes: [(group: BudgetGroup, change: MonthlyBudgetChange)], month: Date) throws {
+        for (group, change) in changes {
+            let standard = max(.zero, change.standard)
+            var changed = false
+            if group.standardMonthlyBudget != standard {
+                group.standardMonthlyBudget = standard
+                changed = true
             }
-            group.updatedAt = .now
+            if !change.keepsMonthValue {
+                let allocation = group.monthlyAllocation(for: month)
+                if let amount = change.monthValue.map({ max(.zero, $0) }), amount != standard {
+                    if let allocation {
+                        if allocation.amount != amount {
+                            allocation.amount = amount
+                            allocation.updatedAt = .now
+                            changed = true
+                        }
+                    } else {
+                        insertAllocation(month: month, amount: amount, group: group)
+                        changed = true
+                    }
+                } else if let allocation {
+                    modelContext.delete(allocation)
+                    changed = true
+                }
+            }
+            if changed { group.updatedAt = .now }
         }
         try modelContext.saveOrRollback()
     }
