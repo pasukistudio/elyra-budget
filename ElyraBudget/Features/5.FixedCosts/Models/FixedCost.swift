@@ -123,14 +123,19 @@ final class FixedCost {
         return occurrences
     }
 
+    /// The first date on or after `date` that is due: not before the start of
+    /// the configuration, not paused and not skipped. Booked ones count.
     func nextDueDate(
         after date: Date = .now,
         calendar: Calendar = .autoupdatingCurrent
     ) -> Date? {
         let target = calendar.startOfDay(for: date)
-        return occurrences(calendar: calendar).first {
-            $0 >= target && isActive(on: $0, calendar: calendar)
+        var next: Date?
+        forEachScheduledOccurrence(from: target, calendar: calendar) { date in
+            next = date
+            return false
         }
+        return next
     }
 
     /// The earliest occurrence that is neither booked nor skipped. It lies in

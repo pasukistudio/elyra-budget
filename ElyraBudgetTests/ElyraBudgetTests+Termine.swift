@@ -135,6 +135,22 @@ struct TermineTests {
         #expect(cost.nextDueDate(after: day(c, 2026, 3, 11), calendar: c) == day(c, 2026, 6, 10))
     }
 
+    @Test func nextDueDateLeavesOutSkippedDatesAndWhatComesBeforeTheConfiguration() {
+        let c = zone()
+        let cost = FixedCost(title: "M", amount: 10, anchorDate: day(c, 2026, 1, 10), dayOfMonth: 10)
+        skip(cost, day(c, 2026, 4, 10), c)
+        #expect(cost.nextDueDate(after: day(c, 2026, 3, 11), calendar: c) == day(c, 2026, 5, 10))
+
+        cost.configurationEffectiveDate = day(c, 2026, 6, 1)
+        #expect(cost.nextDueDate(after: day(c, 2026, 3, 11), calendar: c) == day(c, 2026, 6, 10))
+
+        // The first of the month lies before an anchor in the middle of it.
+        let first = FixedCost(
+            title: "F", amount: 10, schedule: .firstDayOfMonth, anchorDate: day(c, 2026, 1, 10)
+        )
+        #expect(first.nextDueDate(after: day(c, 2025, 6, 1), calendar: c) == day(c, 2026, 2, 1))
+    }
+
     // MARK: Raten
 
     private func plan(_ c: Calendar) -> FixedCost {
