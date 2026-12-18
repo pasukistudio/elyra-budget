@@ -2261,7 +2261,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign out?"
+            "value" : "Sign Out?"
           }
         }
       }
@@ -2485,7 +2485,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Search all months"
+            "value" : "Search All Months"
           }
         }
       }
@@ -2709,7 +2709,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Archive budget"
+            "value" : "Archive Budget"
           }
         }
       }
@@ -2725,7 +2725,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Archive budget?"
+            "value" : "Archive Budget?"
           }
         }
       }
@@ -3015,7 +3015,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Good to know"
+            "value" : "Good to Know"
           }
         }
       }
@@ -4632,7 +4632,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Import backup?"
+            "value" : "Import Backup?"
           }
         }
       }
@@ -5334,7 +5334,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edit transaction"
+            "value" : "Edit Transaction"
           }
         }
       }
@@ -6464,7 +6464,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keep data from this device?"
+            "value" : "Keep Data from This Device?"
           }
         }
       }
@@ -11310,7 +11310,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No archived areas"
+            "value" : "No Archived Areas"
           }
         }
       }
@@ -11534,7 +11534,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Really delete account?"
+            "value" : "Really Delete Account?"
           }
         }
       }
@@ -11880,7 +11880,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deposit manually"
+            "value" : "Deposit Manually"
           }
         }
       }
@@ -11944,7 +11944,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "More features"
+            "value" : "More Features"
           }
         }
       }
@@ -12514,7 +12514,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start fresh?"
+            "value" : "Start Fresh?"
           }
         }
       }
@@ -17536,7 +17536,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restore budget?"
+            "value" : "Restore Budget?"
           }
         }
       }
@@ -17600,7 +17600,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Create new"
+            "value" : "Create New"
           }
         }
       }
@@ -17704,7 +17704,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Already booked?"
+            "value" : "Already Booked?"
           }
         }
       }
@@ -17724,7 +17724,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attach receipt there"
+            "value" : "Attach Receipt There"
           }
         }
       }
@@ -17734,7 +17734,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attach receipt in another area?"
+            "value" : "Attach Receipt in Another Area?"
           }
         }
       }
@@ -17770,7 +17770,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discard changes?"
+            "value" : "Discard Changes?"
           }
         }
       }
@@ -17802,7 +17802,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keep editing"
+            "value" : "Keep Editing"
           }
         }
       }
@@ -17818,7 +17818,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete transaction"
+            "value" : "Delete Transaction"
           }
         }
       }
@@ -17850,7 +17850,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Getting started"
+            "value" : "Getting Started"
           }
         }
       }
@@ -17898,7 +17898,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add first expense"
+            "value" : "Add First Expense"
           }
         }
       }
@@ -17914,7 +17914,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Create budget"
+            "value" : "Create Budget"
           }
         }
       }
