@@ -167,6 +167,9 @@ final class WatchSyncModel {
     }
 
     private func rebuild(hasPro: Bool, force: Bool) {
+        // Without a watch to send to the state is not computed at all. It is
+        // when the session becomes usable: `onNeedsSnapshot` forces a rebuild.
+        guard transport.canSend else { return }
         guard let context = readyContext, var snapshot = try? WatchSyncService.makeSnapshot(
             context: context, hasPro: hasPro,
             persistedAreaID: defaults.string(forKey: Self.areaKey) ?? ""

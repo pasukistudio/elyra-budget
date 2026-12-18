@@ -347,6 +347,22 @@ extension ElyraBudgetTests {
         #expect(snapshot.areas.map(\.name) == ["Privat", "Haushalt"])
     }
 
+    @Test @MainActor func watchGetsTheStateOnlyOnceItCanBeSent() async throws {
+        let phone = try Background(container: try watchContainer(), pro: true)
+        phone.transport.canSend = false
+        phone.model.scheduleRefresh(hasPro: true)
+        try await Task.sleep(for: .milliseconds(700))
+        await phone.ask()
+        #expect(phone.transport.sent.isEmpty)
+
+        // The session becomes usable: the state is calculated then.
+        phone.transport.canSend = true
+        await phone.ask()
+        let snapshot = try #require(phone.transport.lastSnapshot)
+        #expect(snapshot.areaName == "Haushalt")
+        #expect(snapshot.areas.first { $0.name == "Haushalt" }?.limit == snapshot.limit)
+    }
+
     @Test @MainActor func watchGetsNoProHintWithoutInterface() async throws {
         let phone = try Background(container: try watchContainer(), pro: false)
         await phone.ask()

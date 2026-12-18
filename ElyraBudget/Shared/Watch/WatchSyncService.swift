@@ -112,10 +112,11 @@ extension WatchSyncService {
             )
         }
 
-        var snapshot = build(area)
-        snapshot.areas = areas.map { group in
-            let own = build(group)
-            return WatchSnapshot.Area(
+        // The chosen area is one of them: built once, not twice.
+        let built = areas.map { ($0, build($0)) }
+        var snapshot = built.first { $0.0.id == area?.id }?.1 ?? build(area)
+        snapshot.areas = built.map { group, own in
+            WatchSnapshot.Area(
                 id: group.id, name: group.name, limit: own.limit, spent: own.spent,
                 remaining: own.remaining, status: own.status, budgets: own.budgets,
                 currencyCode: group.currencyRawValue,
