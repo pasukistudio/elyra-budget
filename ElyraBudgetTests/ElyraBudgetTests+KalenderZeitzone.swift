@@ -115,4 +115,44 @@ extension ElyraBudgetTests {
             #expect(back == kalenderDatum(identifier, 2026, 12, 31), "\(identifier)")
         }
     }
+
+    // MARK: - Default calendar paths (no calendar passed)
+
+    @Test func defaultPathsAgreeWithTheDeviceCalendar() throws {
+        // Without an argument every function reads the calendar of the device.
+        // In-process the zone cannot be switched safely (tests run in parallel
+        // and `Calendar.current` follows the same default zone), so this pins
+        // the wiring of the defaults, not a live zone change.
+        let device = Calendar.autoupdatingCurrent
+        let household = UUID()
+        let date = kalenderDatum(device.timeZone.identifier, 2026, 12, 31, 23, 30)
+        let key = AllocationMonthKey.monthKey(for: date, calendar: device)
+        #expect(AllocationMonthKey.monthKey(for: date) == key)
+        #expect(SwiftDataBudgetGroupRepository.storedMonthStart(for: date) == AllocationMonthKey.canonicalMonthStart(for: key))
+        #expect(
+            SyncMapping.allocationID(household: household, month: date)
+                == SyncMapping.allocationID(household: household, month: date, calendar: device)
+        )
+        #expect(SyncFormat.day(date) == SyncFormat.day(date, calendar: device))
+        #expect(SyncFormat.monthStart(date) == SyncFormat.monthStart(date, calendar: device))
+        #expect(SyncFormat.date(fromDay: "2026-12-31") == SyncFormat.date(fromDay: "2026-12-31", calendar: device))
+    }
+
+    @Test func newAllocationAndLookupShareTheDeviceCalendar() throws {
+        // Stored with the default calendar, found with the default calendar,
+        // also for a midnight value that an older version wrote in a far zone.
+        let device = Calendar.autoupdatingCurrent
+        let group = BudgetGroup(name: "Haushalt")
+        let inDecember = kalenderDatum(device.timeZone.identifier, 2026, 12, 31, 23, 30)
+        let allocation = BudgetGroupMonthlyAllocation(monthStart: inDecember, amount: 1_400, group: group)
+        #expect(allocation.monthStart == AllocationMonthKey.canonicalMonthStart(for: "2026-12"))
+        group.monthlyAllocations = [allocation]
+        #expect(group.monthlyAllocation(for: inDecember)?.amount == 1_400)
+        #expect(group.monthlyBudget(for: inDecember) == 1_400)
+        #expect(group.monthlyAllocation(for: kalenderDatum(device.timeZone.identifier, 2027, 1, 1, 0, 30)) == nil)
+        #expect(MonthStripWindow.start(of: inDecember) == MonthStripWindow.start(of: inDecember, calendar: device))
+        #expect(
+            BudgetPauses.monthNumber(of: inDecember) == BudgetPauses.monthNumber(of: inDecember, calendar: device)
+        )
+    }
 }

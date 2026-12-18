@@ -65,8 +65,8 @@ struct MonthStrip: View {
     }
 
     private func cell(_ month: Date) -> some View {
-        let isSelected = Calendar.current.isDate(month, equalTo: selectedDate, toGranularity: .month)
-        let isThisYear = Calendar.current.isDate(month, equalTo: .now, toGranularity: .year)
+        let isSelected = Calendar.autoupdatingCurrent.isDate(month, equalTo: selectedDate, toGranularity: .month)
+        let isThisYear = Calendar.autoupdatingCurrent.isDate(month, equalTo: .now, toGranularity: .year)
         return Button {
             withAnimation(.snappy) { selectedDate = month }
         } label: {
@@ -97,16 +97,16 @@ struct MonthStrip: View {
 
 /// Which months the strip shows: two before the chosen one and one after it.
 nonisolated enum MonthStripWindow {
-    static func start(of date: Date, calendar: Calendar = .current) -> Date {
+    static func start(of date: Date, calendar: Calendar = .autoupdatingCurrent) -> Date {
         calendar.dateInterval(of: .month, for: date)?.start ?? date
     }
 
     /// The same day in another month, as far as that month has it.
-    static func month(_ offset: Int, from date: Date, calendar: Calendar = .current) -> Date {
+    static func month(_ offset: Int, from date: Date, calendar: Calendar = .autoupdatingCurrent) -> Date {
         calendar.date(byAdding: .month, value: offset, to: date) ?? date
     }
 
-    static func months(around date: Date, calendar: Calendar = .current) -> [Date] {
+    static func months(around date: Date, calendar: Calendar = .autoupdatingCurrent) -> [Date] {
         let first = start(of: date, calendar: calendar)
         return (-2...1).map { month($0, from: first, calendar: calendar) }
     }

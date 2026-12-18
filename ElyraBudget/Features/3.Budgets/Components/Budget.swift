@@ -91,13 +91,13 @@ final class Budget {
 
     // MARK: - Berechnete Budgetwerte
 
-    func transactions(in month: Date, calendar: Calendar = .current) -> [Transaction] {
+    func transactions(in month: Date, calendar: Calendar = .autoupdatingCurrent) -> [Transaction] {
         return (transactions ?? []).filter {
             $0.date.isInSameMonth(as: month, calendar: calendar)
         }
     }
 
-    func spentAmount(in month: Date, calendar: Calendar = .current) -> Decimal {
+    func spentAmount(in month: Date, calendar: Calendar = .autoupdatingCurrent) -> Decimal {
         transactions(in: month, calendar: calendar).reduce(.zero) {
             $0 + budgetImpact(for: $1)
         }
@@ -120,7 +120,7 @@ final class Budget {
     /// budget ended without a booking in the current month counts only up to
     /// the month before (`archivedAt` is then the end of that month). Without
     /// an archive date the last change stands in for it.
-    func countsTowardsLimit(in month: Date, calendar: Calendar = .current) -> Bool {
+    func countsTowardsLimit(in month: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
         guard let monthInterval = calendar.dateInterval(of: .month, for: month) else { return false }
         if (transactions ?? []).contains(where: { monthInterval.contains($0.date) }) { return true }
         if BudgetPauses.contains(monthStart: monthInterval.start, in: pausedPeriods, calendar: calendar) { return false }
@@ -156,12 +156,12 @@ final class Budget {
 /// devices in other time zones agree. A month is in a gap from `from` up to
 /// but not including `until`. A budget can come back several times.
 enum BudgetPauses {
-    static func monthNumber(of date: Date, calendar: Calendar = .current) -> Int {
+    static func monthNumber(of date: Date, calendar: Calendar = .autoupdatingCurrent) -> Int {
         let parts = calendar.dateComponents([.year, .month], from: date)
         return (parts.year ?? 0) * 12 + (parts.month ?? 1) - 1
     }
 
-    static func contains(monthStart: Date, in stored: String, calendar: Calendar = .current) -> Bool {
+    static func contains(monthStart: Date, in stored: String, calendar: Calendar = .autoupdatingCurrent) -> Bool {
         let number = monthNumber(of: monthStart, calendar: calendar)
         return periods(in: stored).contains { number >= $0.from && number < $0.until }
     }

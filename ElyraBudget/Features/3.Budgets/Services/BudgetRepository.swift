@@ -74,7 +74,7 @@ struct SwiftDataBudgetRepository: BudgetRepository {
     }
 
     func archive(_ budget: Budget, remaining: [Budget] = []) throws {
-        try archive(budget, remaining: remaining, now: .now, calendar: .current)
+        try archive(budget, remaining: remaining, now: .now, calendar: .autoupdatingCurrent)
     }
 
     func archive(_ budget: Budget, remaining: [Budget], now: Date, calendar: Calendar) throws {
@@ -96,7 +96,7 @@ struct SwiftDataBudgetRepository: BudgetRepository {
     }
 
     func restore(_ budget: Budget, sortOrder: Int) throws {
-        try restore(budget, sortOrder: sortOrder, now: .now, calendar: .current)
+        try restore(budget, sortOrder: sortOrder, now: .now, calendar: .autoupdatingCurrent)
     }
 
     func restore(_ budget: Budget, sortOrder: Int, now: Date, calendar: Calendar) throws {
