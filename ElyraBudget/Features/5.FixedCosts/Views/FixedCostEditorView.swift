@@ -118,7 +118,8 @@ struct FixedCostEditorView: View {
                         if let hint = MissingInput.hint(
                             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
                             // Zero is allowed here, an empty field is not.
-                            amount: amount == nil ? 0 : 1
+                            amount: amount == nil ? 0 : 1,
+                            field: .label
                         ) {
                             Text(hint)
                         }
@@ -213,7 +214,7 @@ struct FixedCostEditorView: View {
                 }
                 .environment(\.appCurrencyCode, areaCurrencyCode)
             }
-            .navigationTitle(fixedCost?.title ?? (isInstallment ? String(localized: "Raten") : String(localized: "Fixkosten")))
+            .navigationTitle(fixedCost?.title ?? (isInstallment ? String(localized: "Ratenzahlung") : String(localized: "Fixkosten")))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif

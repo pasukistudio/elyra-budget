@@ -116,7 +116,7 @@ extension OverviewView {
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Label {
-                        Text("Budget")
+                        Text("Monatsbudget")
                     } icon: {
                         Image(systemName: "pencil")
                     }
@@ -136,7 +136,7 @@ extension OverviewView {
             .accessibilityLabel("Monatsbudget anpassen")
             .accessibilityValue(limit.formatted(.currency(code: currencyCode)))
         } else {
-            StatValue(title: Text("Budget"), value: money(limit))
+            StatValue(title: Text("Monatsbudget"), value: money(limit))
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }

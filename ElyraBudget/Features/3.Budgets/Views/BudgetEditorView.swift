@@ -72,7 +72,7 @@ struct BudgetEditorView: View {
                 limitSection
                 nameSection
                 previewSection
-                Section("Zuordnung") {
+                Section("Budgetbereich") {
                     BudgetGroupContextRow(group: group)
                 }
                 appearanceSection
@@ -181,7 +181,7 @@ struct BudgetEditorView: View {
     }
 
     private var nameSection: some View {
-        Section("Budget") {
+        Section("Name") {
             TextField(
                 "Name",
                 text: $name

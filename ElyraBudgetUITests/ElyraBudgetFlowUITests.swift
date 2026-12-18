@@ -243,7 +243,7 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         app.launch()
 
         require(app.tabBars.buttons["Buchungen"], app, "App gestartet")
-        tap(app.buttons["Bereich auswählen"].firstMatch, app, "Bereichsmenü")
+        tap(app.buttons["Bereich wählen"].firstMatch, app, "Bereichsmenü")
         tap(app.buttons["Neuen Bereich hinzufügen"], app, "Neuen Bereich hinzufügen")
         let name = app.textFields.element(boundBy: 0)
         tap(name, app, "Name")

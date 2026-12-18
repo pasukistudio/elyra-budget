@@ -267,7 +267,7 @@ struct SavingsGoalEditorView: View {
                                 .foregroundStyle(selectedFixedCost == nil ? Color.accentColor : Color.secondary)
                                 .lineLimit(1)
                             Image(systemName: "chevron.up.chevron.down")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.caption2.weight(.semibold))
                                 .foregroundStyle(Color.secondary.opacity(0.55))
                         }
                         .contentShape(Rectangle())

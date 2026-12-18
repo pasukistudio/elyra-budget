@@ -54,17 +54,17 @@ struct MonthlyBudgetEditorView: View {
                     Section {
                         standardAmountRow(for: selectedGroup)
                     } header: {
-                        Text("Standardbudget")
+                        Text("Monatsbudget")
                     } footer: {
-                        Text("Das Standardbudget wird für alle Monate verwendet, für die du keinen eigenen Monatswert festlegst.")
+                        Text("Das Monatsbudget gilt für alle Monate, für die du keinen eigenen Betrag festlegst.")
                     }
 
                     Section {
                         amountRow(for: selectedGroup)
                     } header: {
-                        Text("Budget diesen Monat")
+                        Text("Nur für diesen Monat")
                     } footer: {
-                        Text("Für \(monthTitle) kannst du das Standardbudget einmalig überschreiben.")
+                        Text("Für \(monthTitle) kannst du das Monatsbudget einmalig überschreiben.")
                     }
                 } else {
                     Section {
@@ -81,7 +81,7 @@ struct MonthlyBudgetEditorView: View {
             .safeAreaInset(edge: .top) {
                 if isMonthlyStartPrompt {
                     Label(
-                        "Ein neuer Monat hat begonnen. Lege jetzt dein Budget für \(monthTitle) fest.",
+                        "Ein neuer Monat hat begonnen. Lege jetzt dein Monatsbudget für \(monthTitle) fest.",
                         systemImage: "calendar.badge.clock"
                     )
                     .font(.subheadline)

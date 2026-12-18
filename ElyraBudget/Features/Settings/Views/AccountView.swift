@@ -402,7 +402,7 @@ struct AccountToolsView: View {
                     ForEach(check.areas, id: \.name) { area in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(area.name).font(.headline)
-                            Text("\(ContentsCount.noun(area.transactions, "Buchung", "Buchungen")) (Summe \(area.transactionSum.formatted())), \(ContentsCount.noun(area.budgets, "Budget", "Budgets")), \(area.fixedCosts) Fixkosten, \(ContentsCount.noun(area.savingsGoals, "Sparziel", "Sparziele")), \(ContentsCount.noun(area.contributions, "Beitrag", "Beiträge")) (Summe \(area.contributionSum.formatted()))")
+                            Text(verbatim: String(localized: "\(ContentsCount.transactions(area.transactions)) (Summe \(area.transactionSum.formatted())), \(ContentsCount.budgets(area.budgets)), \(ContentsCount.fixedCosts(area.fixedCosts)), \(ContentsCount.savingsGoals(area.savingsGoals)), \(ContentsCount.contributions(area.contributions)) (Summe \(area.contributionSum.formatted()))"))
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }

@@ -28,8 +28,8 @@ struct BudgetTransactionRowView: View {
         first = "\(budget.name) · \(first)"
         guard let original = transaction.roundUpOriginalAmount else { return first }
         let style = Decimal.FormatStyle.Currency(code: currencyCode)
-        return "\(first)\n\(String(localized: "Original")) \(original.formatted(style)) · "
-            + "\((transaction.amount - original).formatted(style)) \(String(localized: "gespart"))"
+        let saved = (transaction.amount - original).formatted(style)
+        return "\(first)\n" + String(localized: "Original \(original.formatted(style)) · \(saved) gespart")
     }
 
     private var amountColor: Color {

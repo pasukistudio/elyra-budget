@@ -53,7 +53,7 @@ struct BudgetGroupEditorView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Bezeichnung", text: $name)
+                    TextField("Name", text: $name)
                         // A name is not prose: no word is swapped for another.
                         .autocorrectionDisabled()
                         .disabled(keepsName)
@@ -81,7 +81,7 @@ struct BudgetGroupEditorView: View {
                             amount: $standardMonthlyBudget,
                             label: "Jeden Monat",
                             style: .row,
-                            placeholder: String(localized: "Kein Kontingent")
+                            placeholder: String(localized: "Kein Limit")
                         )
                         .environment(\.appCurrencyCode, chosenCurrency)
                     }
@@ -106,7 +106,7 @@ struct BudgetGroupEditorView: View {
                     }
 
                     if hasMonthlyOverride {
-                        Button("Standardbudget verwenden") {
+                        Button("Monatsbudget verwenden") {
                             hasMonthlyOverride = false
                             monthlyOverride = nil
                         }

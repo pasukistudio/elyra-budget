@@ -63,7 +63,7 @@ struct IconPickerView: View {
                 }
                 .padding()
             }
-            .navigationTitle("Icon auswählen")
+            .navigationTitle("Icon wählen")
 
 #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

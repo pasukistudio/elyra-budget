@@ -41,7 +41,7 @@ struct RootScreen<Content: View, Actions: ToolbarContent>: View {
                     }
                     if let openCalendar {
                         KeptToolbarItem(placement: .topBarTrailing) {
-                            Button("Datum auswählen", systemImage: "calendar", action: openCalendar)
+                            Button("Datum wählen", systemImage: "calendar", action: openCalendar)
                         }
                         DesignToolbarSpacer()
                     }

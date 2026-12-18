@@ -15,6 +15,7 @@ struct PresetColorSelectionView: View {
     )
 
     @State private var showingProUpgrade = false
+    @ScaledMetric(relativeTo: .footnote) private var checkmarkSize: CGFloat = 14
 
     private var selectedColor: Color {
         Color(hexString: selection)
@@ -63,11 +64,7 @@ struct PresetColorSelectionView: View {
                     HStack(spacing: 10) {
                         Label("Eigene Farbe", systemImage: "paintpalette")
                         Spacer()
-                        Text("PRO")
-                            .font(.caption.bold())
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(.tint.opacity(0.15), in: Capsule())
+                        StatusBadge(text: Text(verbatim: "PRO"), color: nil)
                         Image(systemName: "lock.fill")
                             .foregroundStyle(.secondary)
                     }
@@ -99,8 +96,8 @@ struct PresetColorSelectionView: View {
 
                 if isSelected {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(.white)
+                        .font(.system(size: checkmarkSize, weight: .bold))
+                        .foregroundStyle(color.onColor)
                 }
             }
             .frame(width: 44, height: 44)

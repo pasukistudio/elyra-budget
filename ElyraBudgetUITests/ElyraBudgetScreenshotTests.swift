@@ -74,7 +74,7 @@ final class ElyraBudgetScreenshotTests: XCTestCase {
 
         // The day view, on a day with a booking within the daily budget.
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.navigationBars.buttons[t("Datum auswählen", "Select Date")].tap()
+        app.navigationBars.buttons[t("Datum wählen", "Choose Date")].tap()
         let days = app.buttons.matching(identifier: "calendar-day")
         XCTAssertTrue(days.firstMatch.waitForExistence(timeout: 8))
         days.element(boundBy: 7).tap()

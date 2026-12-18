@@ -107,6 +107,22 @@
         }
       }
     },
+    "%@ (Summe %@), %@, %@, %@, %@ (Summe %@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (Summe %@), %@, %@, %@, %@ (Summe %@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (total %2$@), %3$@, %4$@, %5$@, %6$@ (total %7$@)"
+          }
+        }
+      }
+    },
     "%@ am %@ buchen" : {
       "localizations" : {
         "de" : {
@@ -2362,22 +2378,6 @@
         }
       }
     },
-    "Aktuell wird das Standardbudget verwendet." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktuell wird das Standardbudget verwendet."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The default budget is currently in use."
-          }
-        }
-      }
-    },
     "Akzentfarbe" : {
       "localizations" : {
         "de" : {
@@ -2698,6 +2698,102 @@
         }
       }
     },
+    "Budget archivieren" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget archivieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive budget"
+          }
+        }
+      }
+    },
+    "Budget archivieren?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget archivieren?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive budget?"
+          }
+        }
+      }
+    },
+    "Budgets archivieren" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgets archivieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive Budgets"
+          }
+        }
+      }
+    },
+    "Das Monatsbudget gilt für alle Monate, für die du keinen eigenen Betrag festlegst." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Monatsbudget gilt für alle Monate, für die du keinen eigenen Betrag festlegst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The monthly budget applies to every month you don’t set a separate amount for."
+          }
+        }
+      }
+    },
+    "Dein Monatsbudget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Monatsbudget"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Monthly Budget"
+          }
+        }
+      }
+    },
+    "Dein Monatsbudget ist der Betrag, den du im Monat ausgeben willst. Budgets zeigen dir, wofür du ihn ausgibst." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Monatsbudget ist der Betrag, den du im Monat ausgeben willst. Budgets zeigen dir, wofür du ihn ausgibst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your monthly budget is the amount you plan to spend each month. Budgets show you what you spend it on."
+          }
+        }
+      }
+    },
     "Der Betrag kam ohne Währung und steht hier als %@. Bitte prüfe ihn." : {
       "localizations" : {
         "de" : {
@@ -2742,6 +2838,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The line at the top that receives “Apps and 18 more” from “Nowhere” is normal."
+          }
+        }
+      }
+    },
+    "Ein neuer Monat hat begonnen. Lege jetzt dein Monatsbudget für %@ fest." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein neuer Monat hat begonnen. Lege jetzt dein Monatsbudget für %@ fest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new month has begun. Set your monthly budget for %@ now."
           }
         }
       }
@@ -2795,6 +2907,38 @@
         }
       }
     },
+    "Erstelle Budgets für Lebensmittel, Wohnen, Mobilität und mehr." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstelle Budgets für Lebensmittel, Wohnen, Mobilität und mehr."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create budgets for groceries, housing, transportation, and more."
+          }
+        }
+      }
+    },
+    "Fixkosten / Rate hinzufügen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixkosten / Rate hinzufügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Fixed Cost / Installment"
+          }
+        }
+      }
+    },
     "Füge die Aktion „Ausgabe erfassen“ von Elyra Budget hinzu. Sie lautet „Ausgabe über Betrag bei Händler erfassen“." : {
       "localizations" : {
         "de" : {
@@ -2807,6 +2951,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add the “Add expense” action from Elyra Budget. It reads “Add expense of Amount at Merchant”."
+          }
+        }
+      }
+    },
+    "Für %@ kannst du das Monatsbudget einmalig überschreiben." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für %@ kannst du das Monatsbudget einmalig überschreiben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can override the monthly budget once for %@."
           }
         }
       }
@@ -2860,6 +3020,22 @@
         }
       }
     },
+    "Halte ein Budget gedrückt, um es zu archivieren oder zu löschen. Frühere Monate bleiben, wie sie waren." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte ein Budget gedrückt, um es zu archivieren oder zu löschen. Frühere Monate bleiben, wie sie waren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold a budget to archive or delete it. Earlier months stay as they were."
+          }
+        }
+      }
+    },
     "Hinweise" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2893,6 +3069,22 @@
         }
       }
     },
+    "Icon wählen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icon wählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Icon"
+          }
+        }
+      }
+    },
     "Karte" : {
       "localizations" : {
         "de" : {
@@ -2921,6 +3113,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Card: %@"
+          }
+        }
+      }
+    },
+    "Kein Monatsbudget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Monatsbudget"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Monthly Budget"
+          }
+        }
+      }
+    },
+    "Kein Monatslimit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Monatslimit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Monthly Limit"
           }
         }
       }
@@ -3002,6 +3226,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Do the same for the “Merchant” field and choose “Merchant” there."
+          }
+        }
+      }
+    },
+    "Monat wählen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monat wählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Month"
+          }
+        }
+      }
+    },
+    "Monatsbudget verwenden" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monatsbudget verwenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Monthly Budget"
           }
         }
       }
@@ -3136,6 +3392,38 @@
         }
       }
     },
+    "Nur für diesen Monat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur für diesen Monat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Month Only"
+          }
+        }
+      }
+    },
+    "Original %@ · %@ gespart" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original %@ · %@ gespart"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original %1$@ · %2$@ saved"
+          }
+        }
+      }
+    },
     "Schon ans iPhone übergeben. Bitte dort löschen." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3214,6 +3502,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tap the inserted variable and set “Type” to “Transaction”. If it says “Currency Amount”, there is no merchant to choose."
+          }
+        }
+      }
+    },
+    "Verwendet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwendet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used"
           }
         }
       }
@@ -4615,22 +4919,6 @@
         }
       }
     },
-    "Bereich auswählen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bereich auswählen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select Area"
-          }
-        }
-      }
-    },
     "Bereich beitreten" : {
       "localizations" : {
         "de" : {
@@ -4722,7 +5010,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose area"
+            "value" : "Choose Area"
           }
         }
       }
@@ -5249,22 +5537,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit Budget"
-          }
-        }
-      }
-    },
-    "Budget diesen Monat" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budget diesen Monat"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budget This Month"
           }
         }
       }
@@ -5909,22 +6181,6 @@
         }
       }
     },
-    "Das Gesamtbudget ist dein monatlicher Rahmen. Budgets zeigen dir, wofür du ihn ausgibst." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Gesamtbudget ist dein monatlicher Rahmen. Budgets zeigen dir, wofür du ihn ausgibst."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Total Budget is your monthly limit. Budgets show you what you spend it on."
-          }
-        }
-      }
-    },
     "Das Limit ist optional. Ohne Limit dient das Budget nur als Kategorie für deine Buchungen." : {
       "localizations" : {
         "de" : {
@@ -6001,22 +6257,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The Pro offer isn’t available right now. Please try again later."
-          }
-        }
-      }
-    },
-    "Das Standardbudget wird für alle Monate verwendet, für die du keinen eigenen Monatswert festlegst." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Standardbudget wird für alle Monate verwendet, für die du keinen eigenen Monatswert festlegst."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The default budget applies to every month you don’t set a separate amount for."
           }
         }
       }
@@ -6405,22 +6645,6 @@
         }
       }
     },
-    "Datum auswählen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Datum auswählen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select Date"
-          }
-        }
-      }
-    },
     "Datum wählen" : {
       "localizations" : {
         "de" : {
@@ -6587,22 +6811,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your monthly budget of %1$@, divided by %2$lld days, is your daily budget."
-          }
-        }
-      }
-    },
-    "Dein Monatsrahmen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dein Monatsrahmen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your Monthly Limit"
           }
         }
       }
@@ -8105,22 +8313,6 @@
         }
       }
     },
-    "Dieser Betrag gilt nur für %@. In allen anderen Monaten wird das Standardbudget verwendet." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieser Betrag gilt nur für %@. In allen anderen Monaten wird das Standardbudget verwendet."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This amount only applies to %@. All other months use the default budget."
-          }
-        }
-      }
-    },
     "Dieses Budget gilt automatisch für Monate ohne eigene Anpassung." : {
       "localizations" : {
         "de" : {
@@ -8495,22 +8687,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "An automatic savings contribution will be booked today."
-          }
-        }
-      }
-    },
-    "Ein neuer Monat hat begonnen. Lege jetzt dein Budget für %@ fest." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein neuer Monat hat begonnen. Lege jetzt dein Budget für %@ fest."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A new month has begun. Set your budget for %@ now."
           }
         }
       }
@@ -9229,22 +9405,6 @@
         }
       }
     },
-    "Erstelle Budgets für Lebensmittel, Wohnen, Mobilität und weitere Bereiche." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erstelle Budgets für Lebensmittel, Wohnen, Mobilität und weitere Bereiche."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create budgets for groceries, housing, transportation, and more."
-          }
-        }
-      }
-    },
     "Erstelle zuerst ein Budget, um es hier verwalten zu können." : {
       "localizations" : {
         "de" : {
@@ -9597,22 +9757,6 @@
         }
       }
     },
-    "Fixkosten oder Rate hinzufügen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fixkosten oder Rate hinzufügen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Fixed Cost or Installment Plan"
-          }
-        }
-      }
-    },
     "Fixkosten pausieren" : {
       "localizations" : {
         "de" : {
@@ -9715,22 +9859,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add Photo or PDF"
-          }
-        }
-      }
-    },
-    "Foto oder PDF hinzufügen · PRO" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Foto oder PDF hinzufügen · PRO"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Photo or PDF · PRO"
           }
         }
       }
@@ -9907,22 +10035,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add the first deposit for this savings goal."
-          }
-        }
-      }
-    },
-    "Für %@ kannst du das Standardbudget einmalig überschreiben." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Für %@ kannst du das Standardbudget einmalig überschreiben."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can override the default budget once for %@."
           }
         }
       }
@@ -10177,22 +10289,6 @@
         }
       }
     },
-    "Gesamt belegt" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gesamt belegt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Total Used"
-          }
-        }
-      }
-    },
     "Gesamtbetrag" : {
       "localizations" : {
         "de" : {
@@ -10205,22 +10301,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Total Amount"
-          }
-        }
-      }
-    },
-    "Gesamtbudget pro Monat" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gesamtbudget pro Monat"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Total Budget per Month"
           }
         }
       }
@@ -10661,22 +10741,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Icon"
-          }
-        }
-      }
-    },
-    "Icon auswählen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Icon auswählen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose Icon"
           }
         }
       }
@@ -11311,22 +11375,6 @@
         }
       }
     },
-    "Kein Kontingent" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kein Kontingent"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Allowance"
-          }
-        }
-      }
-    },
     "Kein Limit" : {
       "localizations" : {
         "de" : {
@@ -11339,22 +11387,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No Limit"
-          }
-        }
-      }
-    },
-    "Kein Monatslimit" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kein Monatslimit"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Monthly Limit"
           }
         }
       }
@@ -12317,22 +12349,6 @@
         }
       }
     },
-    "Monat auswählen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Monat auswählen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select Month"
-          }
-        }
-      }
-    },
     "Monatlich" : {
       "localizations" : {
         "de" : {
@@ -12643,38 +12659,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Share a PDF or photo to Elyra Budget and open the app: recognized details are already filled in. With Pro, the receipt is attached too."
-          }
-        }
-      }
-    },
-    "Budgets beenden" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budgets beenden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "End Budgets"
-          }
-        }
-      }
-    },
-    "Halte ein Budget gedrückt, um es zu beenden oder zu löschen. Frühere Monate bleiben, wie sie waren." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Halte ein Budget gedrückt, um es zu beenden oder zu löschen. Frühere Monate bleiben, wie sie waren."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touch and hold a budget to end or delete it. Earlier months stay as they were."
           }
         }
       }
@@ -13701,22 +13685,6 @@
         }
       }
     },
-    "Original" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Original"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Original"
-          }
-        }
-      }
-    },
     "PDF exportieren" : {
       "localizations" : {
         "de" : {
@@ -14163,22 +14131,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Installment"
-          }
-        }
-      }
-    },
-    "Raten" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raten"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installment Plan"
           }
         }
       }
@@ -15091,38 +15043,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Default"
-          }
-        }
-      }
-    },
-    "Standardbudget" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standardbudget"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Default Budget"
-          }
-        }
-      }
-    },
-    "Standardbudget verwenden" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standardbudget verwenden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use Default Budget"
           }
         }
       }
@@ -16741,6 +16661,38 @@
         }
       }
     },
+    "Zum Speichern fehlt noch: Betrag und Bezeichnung" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Speichern fehlt noch: Betrag und Bezeichnung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still needed to save: amount and name"
+          }
+        }
+      }
+    },
+    "Zum Speichern fehlt noch: Bezeichnung" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Speichern fehlt noch: Bezeichnung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still needed to save: name"
+          }
+        }
+      }
+    },
     "Zuordnung" : {
       "localizations" : {
         "de" : {
@@ -17681,54 +17633,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatically collected rounding differences"
-          }
-        }
-      }
-    },
-    "Beenden" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beenden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "End"
-          }
-        }
-      }
-    },
-    "Budget beenden" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budget beenden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "End budget"
-          }
-        }
-      }
-    },
-    "Budget beenden?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budget beenden?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "End budget?"
           }
         }
       }

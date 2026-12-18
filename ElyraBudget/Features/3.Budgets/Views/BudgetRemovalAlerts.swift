@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension View {
-    /// The confirmation alerts for ending and deleting a budget, shared by
+    /// The confirmation alerts for archiving and deleting a budget, shared by
     /// every list that offers these actions. A nil binding hides the alert.
     func budgetRemovalAlerts(
         budgetToEnd: Binding<Budget?>,
@@ -11,14 +11,14 @@ extension View {
     ) -> some View {
         self
             .alert(
-                "Budget beenden?",
+                "Budget archivieren?",
                 isPresented: Binding(
                     get: { budgetToEnd.wrappedValue != nil },
                     set: { if !$0 { budgetToEnd.wrappedValue = nil } }
                 ),
                 presenting: budgetToEnd.wrappedValue
             ) { budget in
-                Button("Beenden") {
+                Button("Archivieren") {
                     onEnd(budget)
                     budgetToEnd.wrappedValue = nil
                 }
