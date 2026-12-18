@@ -64,7 +64,8 @@ extension ElyraBudgetTests {
     // MARK: - Heutiges Verhalten (Bereichs-Editor und Übersicht)
 
     @Test func areaEditorSavesStandardAndMonthValueSeparately() throws {
-        let context = try monatsbudgetContainer().mainContext
+        let container = try monatsbudgetContainer()
+        let context = container.mainContext
         let group = monatsbudgetBereich(context)
         let repository = SwiftDataBudgetGroupRepository(modelContext: context)
         let december = monatsbudgetTag(12)
@@ -89,7 +90,8 @@ extension ElyraBudgetTests {
     }
 
     @Test func monthValuesOfOtherMonthsStayWhenOneMonthChanges() throws {
-        let context = try monatsbudgetContainer().mainContext
+        let container = try monatsbudgetContainer()
+        let context = container.mainContext
         let group = monatsbudgetBereich(context)
         let repository = SwiftDataBudgetGroupRepository(modelContext: context)
 
@@ -105,7 +107,8 @@ extension ElyraBudgetTests {
     }
 
     @Test func monthValueEqualToTheStandardIsNotKeptAndZeroIs() throws {
-        let context = try monatsbudgetContainer().mainContext
+        let container = try monatsbudgetContainer()
+        let context = container.mainContext
         let group = monatsbudgetBereich(context)
         let repository = SwiftDataBudgetGroupRepository(modelContext: context)
         let december = monatsbudgetTag(12)
@@ -125,7 +128,8 @@ extension ElyraBudgetTests {
     }
 
     @Test func monthValuesOfSeveralAreasAndCurrenciesStaySeparate() throws {
-        let context = try monatsbudgetContainer().mainContext
+        let container = try monatsbudgetContainer()
+        let context = container.mainContext
         let home = monatsbudgetBereich(context, name: "Haushalt", standard: 1_000, currency: "EUR")
         let trip = monatsbudgetBereich(context, name: "Reise", standard: 500, currency: "GBP")
         let repository = SwiftDataBudgetGroupRepository(modelContext: context)
@@ -148,7 +152,8 @@ extension ElyraBudgetTests {
     }
 
     @Test func archivedAreaKeepsItsValuesAndStaysArchived() throws {
-        let context = try monatsbudgetContainer().mainContext
+        let container = try monatsbudgetContainer()
+        let context = container.mainContext
         let group = monatsbudgetBereich(context)
         let repository = SwiftDataBudgetGroupRepository(modelContext: context)
         let december = monatsbudgetTag(12)
@@ -169,7 +174,8 @@ extension ElyraBudgetTests {
     // MARK: - Ein Editor für Standard und Monatswert
 
     @Test func oneEditorSavesStandardAndMonthValueTogether() throws {
-        let context = try monatsbudgetContainer().mainContext
+        let container = try monatsbudgetContainer()
+        let context = container.mainContext
         let group = monatsbudgetBereich(context)
         let repository = SwiftDataBudgetGroupRepository(modelContext: context)
         let december = monatsbudgetTag(12)
@@ -190,7 +196,8 @@ extension ElyraBudgetTests {
     }
 
     @Test func emptyingTheMonthFieldLetsTheMonthFollowTheStandard() throws {
-        let context = try monatsbudgetContainer().mainContext
+        let container = try monatsbudgetContainer()
+        let context = container.mainContext
         let group = monatsbudgetBereich(context)
         let repository = SwiftDataBudgetGroupRepository(modelContext: context)
         let december = monatsbudgetTag(12)
@@ -205,7 +212,8 @@ extension ElyraBudgetTests {
     }
 
     @Test func aTypedZeroForTheMonthIsAValueAndAnEmptyFieldIsNot() throws {
-        let context = try monatsbudgetContainer().mainContext
+        let container = try monatsbudgetContainer()
+        let context = container.mainContext
         let group = monatsbudgetBereich(context)
         let repository = SwiftDataBudgetGroupRepository(modelContext: context)
         let december = monatsbudgetTag(12)
@@ -219,7 +227,8 @@ extension ElyraBudgetTests {
     }
 
     @Test func emptyingTheStandardRemovesTheLimitButKeepsMonthValues() throws {
-        let context = try monatsbudgetContainer().mainContext
+        let container = try monatsbudgetContainer()
+        let context = container.mainContext
         let group = monatsbudgetBereich(context)
         let repository = SwiftDataBudgetGroupRepository(modelContext: context)
         let december = monatsbudgetTag(12)
@@ -234,7 +243,8 @@ extension ElyraBudgetTests {
     }
 
     @Test func aMonthValueThatWasNotTouchedStaysEvenIfItEqualsTheStandard() throws {
-        let context = try monatsbudgetContainer().mainContext
+        let container = try monatsbudgetContainer()
+        let context = container.mainContext
         let group = monatsbudgetBereich(context)
         let december = monatsbudgetTag(12)
         // As the area editor once saved it: equal to the standard, but set on purpose.
@@ -258,7 +268,8 @@ extension ElyraBudgetTests {
     }
 
     @Test func areaEditorKeepsWhatTheMonthlyBudgetEditorSaved() throws {
-        let context = try monatsbudgetContainer().mainContext
+        let container = try monatsbudgetContainer()
+        let context = container.mainContext
         let group = monatsbudgetBereich(context)
         let repository = SwiftDataBudgetGroupRepository(modelContext: context)
         let december = monatsbudgetTag(12)
@@ -277,7 +288,8 @@ extension ElyraBudgetTests {
     }
 
     @Test func aNewAreaTakesItsStandardBudgetFromTheAreaEditor() throws {
-        let context = try monatsbudgetContainer().mainContext
+        let container = try monatsbudgetContainer()
+        let context = container.mainContext
         let repository = SwiftDataBudgetGroupRepository(modelContext: context)
         let draft = BudgetGroupDraft(
             name: "Neu", iconName: "house.fill", iconColorHex: "#007AFF",
@@ -292,7 +304,8 @@ extension ElyraBudgetTests {
     }
 
     @Test func severalAreasSaveTheirOwnAmountsInTheirOwnCurrency() throws {
-        let context = try monatsbudgetContainer().mainContext
+        let container = try monatsbudgetContainer()
+        let context = container.mainContext
         let home = monatsbudgetBereich(context, name: "Haushalt", standard: 1_000, currency: "EUR")
         let trip = monatsbudgetBereich(context, name: "Reise", standard: 500, currency: "GBP")
         let repository = SwiftDataBudgetGroupRepository(modelContext: context)
