@@ -76,7 +76,6 @@ struct TransactionEditorView: View {
 
     // MARK: - Budgetmenü
 
-    @State private var showingBudgetMenu = false
     @State private var showingReceiptImporter = false
     @State private var showingReceiptCamera = false
     @State private var showingReceiptLibrary = false
@@ -288,31 +287,7 @@ struct TransactionEditorView: View {
 
     var body: some View {
         EditorNavigation {
-            ZStack {
-                editorContent
-
-                if showingBudgetMenu {
-                    dismissBackground
-
-                    VStack {
-                        Spacer()
-
-                        HStack {
-                            Spacer()
-
-                            TransactionEditorBudgetMenu(
-                                budgets: visibleBudgets,
-                                selectedBudget: $selectedBudget,
-                                isPresented: $showingBudgetMenu
-                            )
-                                .padding(.trailing, 25)
-                                .padding(.bottom, 360)
-                        }
-                    }
-                    .allowsHitTesting(true)
-                    .zIndex(2)
-                }
-            }
+            editorContent
             .background(editorBackground)
             .navigationTitle(
                 transaction == nil
@@ -463,7 +438,7 @@ struct TransactionEditorView: View {
                     focusTitle: transaction == nil && payment == nil && initialAmount != nil,
                     date: $date,
                     selectedBudget: $selectedBudget,
-                    showingBudgetMenu: $showingBudgetMenu,
+                    budgets: visibleBudgets,
                     footerText: budgetFooterText,
                     cardBackground: cardBackground,
                     areaRow: { areaRow }
@@ -501,29 +476,6 @@ struct TransactionEditorView: View {
             uiColor:
                 .secondarySystemGroupedBackground
         )
-    }
-
-    // MARK: - Hintergrund zum Schließen
-
-    private var dismissBackground: some View {
-        Color.black
-            .opacity(0.001)
-            .ignoresSafeArea()
-            .contentShape(Rectangle())
-            .onTapGesture {
-                closeBudgetMenu()
-            }
-            .accessibilityLabel("Menü schließen")
-            .accessibilityAddTraits(.isButton)
-            .zIndex(1)
-    }
-
-    private func closeBudgetMenu() {
-        withAnimation(
-            .easeInOut(duration: 0.16)
-        ) {
-            showingBudgetMenu = false
-        }
     }
 
     // MARK: - Werte

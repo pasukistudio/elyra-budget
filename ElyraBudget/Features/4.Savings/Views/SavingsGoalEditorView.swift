@@ -300,27 +300,7 @@ struct SavingsGoalEditorView: View {
 
     private var assignmentSection: some View {
         Section {
-            Menu {
-                Button("Kein Budget") { selectedBudget = nil }
-                ForEach(budgets, id: \.persistentModelID) { budget in
-                    Button {
-                        selectedBudget = budget
-                    } label: {
-                        Label(budget.name, systemImage: budget.iconName)
-                    }
-                }
-            } label: {
-                HStack {
-                    Text("Budget")
-                    Spacer()
-                    selectedBudgetValue
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.secondary.opacity(0.55))
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+            BudgetPickerRow(budgets: budgets, selection: $selectedBudget)
         } header: {
             Text("Zuordnung")
         } footer: {
@@ -396,23 +376,6 @@ struct SavingsGoalEditorView: View {
         !selectedColorHex.isEmpty &&
         (type == .reserve || (targetAmount ?? 0) > 0) &&
         (!automaticBooking || (contributionAmount ?? 0) > 0)
-    }
-
-    @ViewBuilder
-    private var selectedBudgetValue: some View {
-        if let selectedBudget {
-            HStack(spacing: 7) {
-                Image(systemName: selectedBudget.iconName)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Color(hexString: selectedBudget.iconColorHex))
-                Text(selectedBudget.name)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-        } else {
-            Text("Kein Budget")
-                .foregroundStyle(.tint)
-        }
     }
 
     private var fixedCostPrefillConfirmationIsPresented: Binding<Bool> {
