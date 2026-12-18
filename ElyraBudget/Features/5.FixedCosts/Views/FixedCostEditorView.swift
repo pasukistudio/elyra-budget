@@ -118,7 +118,8 @@ struct FixedCostEditorView: View {
                         if let hint = MissingInput.hint(
                             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
                             // Zero is allowed here, an empty field is not.
-                            amount: amount == nil ? 0 : 1
+                            amount: amount == nil ? 0 : 1,
+                            field: .label
                         ) {
                             Text(hint)
                         }

@@ -16677,6 +16677,38 @@
         }
       }
     },
+    "Zum Speichern fehlt noch: Betrag und Bezeichnung" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Speichern fehlt noch: Betrag und Bezeichnung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still needed to save: amount and name"
+          }
+        }
+      }
+    },
+    "Zum Speichern fehlt noch: Bezeichnung" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Speichern fehlt noch: Bezeichnung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still needed to save: name"
+          }
+        }
+      }
+    },
     "Zuordnung" : {
       "localizations" : {
         "de" : {

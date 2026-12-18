@@ -111,6 +111,12 @@ extension ElyraBudgetTests {
         #expect(MissingInput.hint(title: "Kino", amount: 5) == nil)
     }
 
+    @Test func missingInputCallsTheFieldALabelForFixedCosts() {
+        #expect(MissingInput.hint(title: "", amount: 0, field: .label) == "Zum Speichern fehlt noch: Betrag und Bezeichnung")
+        #expect(MissingInput.hint(title: "", amount: 5, field: .label) == "Zum Speichern fehlt noch: Bezeichnung")
+        #expect(MissingInput.hint(title: "Miete", amount: 0, field: .label) == "Zum Speichern fehlt noch: Betrag")
+    }
+
     @Test func transactionRepositoryKeepsLinkedContributionInStep() throws {
         let container = try transactionContainer()
         let context = container.mainContext

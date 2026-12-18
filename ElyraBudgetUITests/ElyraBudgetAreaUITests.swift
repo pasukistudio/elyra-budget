@@ -81,8 +81,8 @@ final class ElyraBudgetAreaUITests: XCTestCase {
     private func addArea(_ app: XCUIApplication, name: String, selected: String) {
         openAreaMenu(app, selected: selected)
         tap(app.buttons["Neuen Bereich hinzufügen"], app, "Neuer Bereich")
-        let field = app.textFields["Bezeichnung"]
-        tap(field, app, "Bezeichnung")
+        let field = app.textFields["Name"]
+        tap(field, app, "Name")
         field.typeText(name)
         tap(app.navigationBars.buttons["Speichern"], app, "Speichern")
     }

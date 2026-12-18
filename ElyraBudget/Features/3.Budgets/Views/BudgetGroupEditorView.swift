@@ -53,7 +53,7 @@ struct BudgetGroupEditorView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Bezeichnung", text: $name)
+                    TextField("Name", text: $name)
                         // A name is not prose: no word is swapped for another.
                         .autocorrectionDisabled()
                         .disabled(keepsName)
