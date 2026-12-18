@@ -80,6 +80,19 @@ extension ElyraBudgetTests {
         #expect(url.lastPathComponent == "..-..-ausbruch.jpg")
     }
 
+    @Test func temporaryReceiptCopyIsNotWrittenTwiceButFollowsNewContent() throws {
+        let name = "\(UUID().uuidString)-beleg.pdf"
+        let url = try TransactionReceiptService.temporaryURL(for: name, data: Data([1, 2]))
+        defer { try? FileManager.default.removeItem(at: url) }
+        let first = try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date
+        Thread.sleep(forTimeInterval: 0.05)
+        _ = try TransactionReceiptService.temporaryURL(for: name, data: Data([1, 2]))
+        #expect(try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date == first)
+        // Other content of another size is written.
+        _ = try TransactionReceiptService.temporaryURL(for: name, data: Data([1, 2, 3]))
+        #expect(try Data(contentsOf: url) == Data([1, 2, 3]))
+    }
+
     @Test func backupKeepsOldReceiptNamesAndDefusesPaths() throws {
         let container = try paketGContainer()
         let context = container.mainContext

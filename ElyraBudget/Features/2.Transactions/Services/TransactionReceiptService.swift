@@ -129,6 +129,10 @@ enum TransactionReceiptService {
             withIntermediateDirectories: true
         )
         let url = directory.appendingPathComponent(safeFilename(filename), isDirectory: false)
+        // Called while a view is drawn: an equal file is not written again.
+        if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size == data.count {
+            return url
+        }
         try data.write(to: url, options: .atomic)
         return url
     }
