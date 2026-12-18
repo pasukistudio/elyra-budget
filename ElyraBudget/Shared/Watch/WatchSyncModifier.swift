@@ -166,7 +166,14 @@ final class WatchSyncModel {
         defaults.set(ids.suffix(30).map(\.uuidString), forKey: Self.bookedKey)
     }
 
+    /// How many states were calculated; the tests look at it.
+    private(set) var snapshotsBuilt = 0
+
     private func rebuild(hasPro: Bool, force: Bool) {
+        // Without a watch to send to the state is not computed at all. It is
+        // when the session becomes usable: `onNeedsSnapshot` forces a rebuild.
+        guard transport.canSend else { return }
+        snapshotsBuilt += 1
         guard let context = readyContext, var snapshot = try? WatchSyncService.makeSnapshot(
             context: context, hasPro: hasPro,
             persistedAreaID: defaults.string(forKey: Self.areaKey) ?? ""

@@ -123,6 +123,7 @@ struct OverviewView: View {
         // Filtered and added up once per update, shared by all cards.
         let monthTransactions = transactionsOfMonth
         let summary = AnalyticsSummary(transactions: monthTransactions)
+        let usage = budgetUsage(monthTransactions)
 
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -145,8 +146,8 @@ struct OverviewView: View {
                     statusCard(summary)
                     if start?.hidesEmptyCards != true {
                         fixedCostsCard
-                        budgetsCard(monthTransactions)
-                        distributionCard(monthTransactions)
+                        budgetsCard(usage: usage)
+                        distributionCard(usage: usage)
                         recentCard(monthTransactions)
                         savingsCard
                         statisticsCard

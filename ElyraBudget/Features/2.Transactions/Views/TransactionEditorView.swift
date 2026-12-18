@@ -65,6 +65,9 @@ struct TransactionEditorView: View {
     @State private var note: String
     @State private var receiptFilename: String?
     @State private var receiptData: Data?
+    /// Receipt files this editor wrote to the receipt folder. Those that no
+    /// booking refers to when the editor goes away are removed again.
+    @State private var createdReceiptFiles: [String] = []
     @State private var selectedType: TransactionType
     @State private var selectedBudget: Budget?
     @State private var selectedGroup: BudgetGroup?
@@ -238,6 +241,7 @@ struct TransactionEditorView: View {
     private func importReceipt(_ url: URL) -> String? {
         do {
             let filename = try TransactionReceiptService.importFile(from: url)
+            createdReceiptFiles.append(filename)
             attachReceipt(filename, data: TransactionReceiptService.syncableData(for: filename))
             return filename
         } catch {
@@ -337,6 +341,12 @@ struct TransactionEditorView: View {
                 }
             })
             .onAppear(perform: prepare)
+            .onDisappear {
+                // Not while the camera, a picker or the preview covers it.
+                guard !showingReceiptCamera, !showingReceiptImporter,
+                      !showingReceiptLibrary, !showingReceiptPreview else { return }
+                removeUnusedReceiptFiles(keeping: nil)
+            }
             .onChange(of: selectedType) { typeChanged() }
             .onChange(of: proAccess.hasPro) { attachSharedReceipt() }
             .onChange(of: areaCurrencyCode) { areaCurrencyChanged() }
@@ -416,13 +426,37 @@ struct TransactionEditorView: View {
             receiptFailed()
             return
         }
+        createdReceiptFiles.append(photo.filename)
         attachReceipt(photo.filename, data: photo.data)
+    }
+
+    /// Removes the files this editor made that no booking refers to, except
+    /// the one that is attached right now.
+    private func removeUnusedReceiptFiles(keeping kept: String?) {
+        var remaining: [String] = []
+        for filename in createdReceiptFiles {
+            let descriptor = FetchDescriptor<Transaction>(
+                predicate: #Predicate { $0.receiptFilename == filename }
+            )
+            // When in doubt, the file stays.
+            guard filename != kept, let count = try? modelContext.fetchCount(descriptor) else {
+                remaining.append(filename)
+                continue
+            }
+            if count == 0 {
+                TransactionReceiptService.removeFile(named: filename)
+            } else {
+                remaining.append(filename)
+            }
+        }
+        createdReceiptFiles = remaining
     }
 
     private func attachReceipt(_ filename: String, data: Data?) {
         // With an account the receipt has to fit on the server.
         if let data, data.count > SyncReceipt.sizeLimit {
             saveErrorMessage = String(localized: "Der Beleg ist zu groß. PDFs dürfen höchstens 2 MB haben.")
+            removeUnusedReceiptFiles(keeping: receiptFilename)
             return
         }
         receiptFilename = filename

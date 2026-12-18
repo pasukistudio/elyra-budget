@@ -122,10 +122,8 @@ extension OverviewView {
 
     // MARK: - Budgets
 
-    func budgetsCard(_ monthTransactions: [Transaction]) -> some View {
-        let usage = budgetUsage(monthTransactions)
-
-        return DesignCard {
+    func budgetsCard(usage: [UUID: Decimal]) -> some View {
+        DesignCard {
             VStack(alignment: .leading, spacing: 14) {
                 headerButton(.budgets, identifier: "overview-budgets") {
                     CardHeader(
@@ -188,10 +186,10 @@ extension OverviewView {
 
     // MARK: - Ausgabenverteilung
 
-    func distributionCard(_ monthTransactions: [Transaction]) -> some View {
+    func distributionCard(usage: [UUID: Decimal]) -> some View {
         // Chart and list show the same entries.
         let slices = OverviewBudgetSpending.limited(
-            budgetSpendings(budgetUsage(monthTransactions)), to: 4
+            budgetSpendings(usage), to: 4
         )
 
         return DesignCard {

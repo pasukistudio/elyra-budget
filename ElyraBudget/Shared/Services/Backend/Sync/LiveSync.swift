@@ -13,7 +13,26 @@ struct LiveSync {
     /// Covers missed notifications and a database without live updates.
     private static let fallbackInterval = Duration.seconds(15)
 
+    /// Even without a signalled save, everything is looked at this often, as a
+    /// net for changes that made no notice.
+    private static let fullInterval: TimeInterval = 300
+
     let context: ModelContext
+
+    /// What the next run has to look at. Only the main actor touches it.
+    @MainActor
+    final class Pending {
+        var localChanges = true
+        var lastFull = Date.distantPast
+
+        /// Whether the next run looks at local changes too, and forgets them.
+        func takeFull(now: Date = .now, interval: TimeInterval) -> Bool {
+            let full = localChanges || now.timeIntervalSince(lastFull) >= interval
+            localChanges = false
+            if full { lastFull = now }
+            return full
+        }
+    }
 
     /// Runs until the calling task is cancelled.
     func run() async {
@@ -22,9 +41,11 @@ struct LiveSync {
             bufferingPolicy: .bufferingNewest(1)
         )
 
+        let pending = Pending()
         await withTaskGroup(of: Void.self) { group in
             group.addTask { @MainActor in
                 for await _ in NotificationCenter.default.notifications(named: ModelContext.didSave).map({ _ in () }) {
+                    pending.localChanges = true
                     signal.yield()
                 }
             }
@@ -42,7 +63,8 @@ struct LiveSync {
                     // Several changes in a row become one sync.
                     try? await Task.sleep(for: Self.settleDelay)
                     if Task.isCancelled { return }
-                    await SyncCoordinator.shared.sync(context)
+                    let full = pending.takeFull(interval: Self.fullInterval)
+                    await SyncCoordinator.shared.sync(context, localChanges: full)
                 }
             }
         }
