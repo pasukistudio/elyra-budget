@@ -51,17 +51,19 @@ struct BudgetsView: View {
     }
 
     var body: some View {
-        Group {
-            if visibleBudgets.isEmpty {
+        // Filtered and sorted once per update, shared by everything below.
+        let visible = visibleBudgets
+        return Group {
+            if visible.isEmpty {
                 emptyState
                     .underRootHeader()
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             } else {
-                budgetList
+                budgetList(visible)
                     .transition(.opacity)
             }
         }
-        .animation(.snappy(duration: 0.3), value: visibleBudgets.isEmpty)
+        .animation(.snappy(duration: 0.3), value: visible.isEmpty)
         .task { try? repository.purgeHidden() }
         .sheet(item: $editingBudget) { budget in
             BudgetEditorView(
@@ -89,7 +91,7 @@ struct BudgetsView: View {
 
     // MARK: - Budgetliste
 
-    private var budgetList: some View {
+    private func budgetList(_ visibleBudgets: [Budget]) -> some View {
         // Added up once per pass, for the cards and the sum above them.
         let spent = Dictionary(
             visibleBudgets.map { ($0.persistentModelID, $0.spentAmount(in: selectedDate)) },
@@ -104,13 +106,13 @@ struct BudgetsView: View {
                     WholeMonthHint(subject: .budgets, day: selectedDay)
                 }
 
-                planCard(spent: spent)
+                planCard(visibleBudgets, spent: spent)
 
                 ForEach(visibleBudgets, id: \.persistentModelID) { budget in
                     budgetLink(budget, spent: spent[budget.persistentModelID] ?? 0)
                 }
 
-                listButtons
+                listButtons(count: visibleBudgets.count)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
@@ -165,7 +167,7 @@ struct BudgetsView: View {
 
     /// Nothing to show without a limit and without an area to set one for.
     @ViewBuilder
-    private func planCard(spent: [PersistentIdentifier: Decimal]) -> some View {
+    private func planCard(_ visibleBudgets: [Budget], spent: [PersistentIdentifier: Decimal]) -> some View {
         // Never add up over currencies.
         let figures = BudgetPlanFigures(
             visibleBudgets
@@ -241,7 +243,7 @@ struct BudgetsView: View {
 
     // MARK: - Knöpfe
 
-    private var listButtons: some View {
+    private func listButtons(count: Int) -> some View {
         VStack(spacing: 10) {
             Button {
                 showingBudgetEditor = true
@@ -249,7 +251,7 @@ struct BudgetsView: View {
                 Label("Budget erstellen", systemImage: "plus")
                     .frame(maxWidth: .infinity)
             }
-            if visibleBudgets.count > 1 {
+            if count > 1 {
                 Button {
                     showingOrder = true
                 } label: {

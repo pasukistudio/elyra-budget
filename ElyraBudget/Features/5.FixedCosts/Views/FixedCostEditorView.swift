@@ -167,14 +167,7 @@ struct FixedCostEditorView: View {
                     }
 
                     if isInstallment {
-                        InstallmentEditorSection(
-                            form: $installment,
-                            total: amount,
-                            offersCount: fixedCost == nil,
-                            preview: installmentPreview,
-                            notice: installmentNotice,
-                            state: fixedCost == nil ? nil : enteredPlan
-                        )
+                        installmentSection
                     }
 
                     Section {
@@ -312,9 +305,22 @@ struct FixedCostEditorView: View {
         return InstallmentSchedule(plan, transactions: transactions)
     }
 
+    /// The plan is worked out once for the section, not once per use.
+    private var installmentSection: some View {
+        let plan = enteredPlan
+        return InstallmentEditorSection(
+            form: $installment,
+            total: amount,
+            offersCount: fixedCost == nil,
+            preview: installmentPreview(of: plan),
+            notice: installmentNotice(of: plan),
+            state: fixedCost == nil ? nil : plan
+        )
+    }
+
     /// "9 Raten, die letzte am …" for what is entered.
-    private var installmentPreview: String? {
-        guard let result = enteredPlan else { return nil }
+    private func installmentPreview(of plan: InstallmentSchedule?) -> String? {
+        guard let result = plan else { return nil }
         if result.overpaid > 0 {
             return String(localized: "Damit ist alles bezahlt, \(result.overpaid.formatted(.currency(code: areaCurrencyCode))) zu viel.")
         }
@@ -327,8 +333,8 @@ struct FixedCostEditorView: View {
             : String(localized: "Noch \(result.upcoming.count) Raten, die letzte über \(amount) am \(date).")
     }
 
-    private var installmentNotice: String? {
-        enteredPlan.flatMap {
+    private func installmentNotice(of plan: InstallmentSchedule?) -> String? {
+        plan.flatMap {
             InstallmentText.dueNotice($0, automatic: automaticBooking, isNew: fixedCost == nil, currencyCode: areaCurrencyCode)
         }
     }
