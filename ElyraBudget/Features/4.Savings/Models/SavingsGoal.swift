@@ -115,39 +115,32 @@ final class SavingsGoal {
         return savedAmount >= targetAmount
     }
 
+    /// The dates of the plan from its anchor through `endDate`. Skipped and
+    /// booked ones are included; see `openOccurrenceDates`.
     func occurrenceDates(
         through endDate: Date,
         calendar: Calendar = .autoupdatingCurrent
     ) -> [Date] {
         let endOfDay = calendar.startOfDay(for: endDate)
-        var occurrences: [Date] = []
-        var occurrence = firstOccurrenceDate(calendar: calendar)
-        var guardCounter = 0
+        let start = OccurrenceDay.start(of: anchorDate, calendar: calendar)
+        return occurrences(calendar: calendar)
+            .prefix { $0 <= endOfDay }
+            .filter { $0 >= start }
+    }
 
-        while occurrence <= endOfDay && guardCounter < 5000 {
-            if occurrence >= OccurrenceDay.start(of: anchorDate, calendar: calendar) {
-                occurrences.append(occurrence)
-            }
-            guardCounter += 1
-            guard let next = nextOccurrence(after: occurrence, calendar: calendar) else { break }
-            occurrence = next
+    /// The dates through `endDate` that are neither skipped nor booked.
+    func openOccurrenceDates(
+        through endDate: Date,
+        calendar: Calendar = .autoupdatingCurrent,
+        isBooked: (Date) -> Bool
+    ) -> [Date] {
+        occurrenceDates(through: endDate, calendar: calendar).filter {
+            !isBooked($0) && !SkippedOccurrences.contains($0, in: skippedOccurrences, calendar: calendar)
         }
-
-        return occurrences
     }
 
-    private func nextOccurrence(after date: Date, calendar: Calendar) -> Date? {
-        RecurrenceCalendar.nextOccurrence(
-            after: date,
-            frequency: frequency,
-            schedule: schedule,
-            dayOfMonth: dayOfMonth,
-            calendar: calendar
-        )
-    }
-
-    private func firstOccurrenceDate(calendar: Calendar) -> Date {
-        RecurrenceCalendar.firstOccurrence(
+    func occurrences(calendar: Calendar) -> RecurrenceCalendar.Occurrences {
+        RecurrenceCalendar.Occurrences(
             anchorDate: anchorDate,
             frequency: frequency,
             schedule: schedule,

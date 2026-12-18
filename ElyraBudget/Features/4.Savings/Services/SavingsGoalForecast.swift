@@ -188,10 +188,8 @@ struct SavingsGoalForecast {
         guard let horizon = calendar.date(byAdding: .year, value: 30, to: today) else { return nil }
 
         var counted = 0
-        for occurrence in goal.occurrenceDates(through: horizon, calendar: calendar) where occurrence >= today {
-            guard !bookedDays.contains(occurrence),
-                  !SkippedOccurrences.contains(occurrence, in: goal.skippedOccurrences, calendar: calendar)
-            else { continue }
+        let open = goal.openOccurrenceDates(through: horizon, calendar: calendar) { bookedDays.contains($0) }
+        for occurrence in open where occurrence >= today {
             counted += 1
             if counted == installmentsNeeded { return occurrence }
         }
