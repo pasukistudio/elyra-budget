@@ -23,6 +23,9 @@ final class ElyraBudgetBudgetsUITests: XCTestCase {
         XCTAssertTrue(monthly.waitForExistence(timeout: 8))
         monthly.tap()
         XCTAssertTrue(app.navigationBars["Monatsbudget"].waitForExistence(timeout: 5))
+        // One editor for the budget of every month and for the one shown.
+        XCTAssertTrue(app.staticTexts["Jeden Monat"].exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Nur '")).firstMatch.exists)
         app.navigationBars["Monatsbudget"].buttons["Später"].tap()
 
         let order = app.buttons["Reihenfolge ändern"]

@@ -16,8 +16,7 @@ struct BudgetGroupEditorView: View {
     @State private var greenBudgetThreshold: Int
     @State private var orangeBudgetThreshold: Int
     private let selectedMonth: Date
-    @State private var hasMonthlyOverride: Bool
-    @State private var monthlyOverride: Decimal?
+    @State private var showingMonthlyBudget = false
     @State private var roundUpTransactionsEnabled: Bool
     @State private var currencyCode: String
     /// What the account says about this area, for the question who may choose its currency.
@@ -43,8 +42,6 @@ struct BudgetGroupEditorView: View {
         _orangeBudgetThreshold = State(initialValue: group?.orangeBudgetThreshold ?? 100)
         let month = Calendar.current.dateInterval(of: .month, for: selectedDate)?.start ?? selectedDate
         self.selectedMonth = month
-        _hasMonthlyOverride = State(initialValue: group?.monthlyAllocation(for: month) != nil)
-        _monthlyOverride = State(initialValue: group?.monthlyAllocation(for: month)?.amount)
         _roundUpTransactionsEnabled = State(initialValue: group?.roundUpTransactionsEnabled ?? false)
         _currencyCode = State(initialValue: group?.currencyRawValue ?? "")
     }
@@ -74,48 +71,7 @@ struct BudgetGroupEditorView: View {
 
                 currencySection
 
-                Section {
-                    HStack {
-                        Text("Jeden Monat")
-                        AmountEditorField(
-                            amount: $standardMonthlyBudget,
-                            label: "Jeden Monat",
-                            style: .row,
-                            placeholder: String(localized: "Kein Limit")
-                        )
-                        .environment(\.appCurrencyCode, chosenCurrency)
-                    }
-
-                } header: {
-                    Text("Monatsbudget")
-                } footer: {
-                    Text("Gilt für alle Monate ohne eigenen Betrag.")
-                }
-
-                Section {
-                    HStack {
-                        Text("Nur \(monthTitle)")
-                        // Empty means: the month takes the amount above.
-                        AmountEditorField(
-                            amount: monthlyOverrideBinding,
-                            label: LocalizedStringResource("Nur \(monthTitle)"),
-                            style: .row,
-                            placeholder: String(localized: "Standard")
-                        )
-                        .environment(\.appCurrencyCode, chosenCurrency)
-                    }
-
-                    if hasMonthlyOverride {
-                        Button("Monatsbudget verwenden") {
-                            hasMonthlyOverride = false
-                            monthlyOverride = nil
-                        }
-                    }
-                } header: {
-                    Text("Eigener Betrag je Monat")
-                } footer: {
-                    Text("Leer lassen, um im \(monthTitle) das Monatsbudget zu verwenden.")
-                }
+                monthlyBudgetSection
 
                 budgetStatusSection
 
@@ -167,12 +123,63 @@ struct BudgetGroupEditorView: View {
                 canConfirm: !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isNameTaken,
                 values: EditorValues([
                     name, selectedIcon, selectedColorHex, standardMonthlyBudget,
-                    greenBudgetThreshold, orangeBudgetThreshold, hasMonthlyOverride,
-                    monthlyOverride, roundUpTransactionsEnabled, currencyCode
+                    greenBudgetThreshold, orangeBudgetThreshold,
+                    roundUpTransactionsEnabled, currencyCode
                 ]),
                 onConfirm: save
             )
             .saveErrorAlert(message: $saveErrorMessage)
+        }
+    }
+
+    // MARK: - Monatsbudget
+
+    /// A new area takes its budget for every month here. An existing one
+    /// changes it in the monthly budget editor, so there is one place for it.
+    @ViewBuilder
+    private var monthlyBudgetSection: some View {
+        if let group {
+            Section {
+                Button {
+                    showingMonthlyBudget = true
+                } label: {
+                    LabeledContent("Monatsbudget") {
+                        HStack(spacing: 6) {
+                            let amount = group.monthlyBudget(for: selectedMonth)
+                            if amount > 0 {
+                                Text(amount, format: .currency(code: group.currencyRawValue))
+                            } else {
+                                Text("Kein Limit")
+                            }
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                }
+                .foregroundStyle(.primary)
+                .accessibilityIdentifier("area-monthly-budget")
+            }
+            .sheet(isPresented: $showingMonthlyBudget) {
+                MonthlyBudgetEditorView(selectedGroup: group, selectedDate: selectedMonth)
+            }
+        } else {
+            Section {
+                HStack {
+                    Text("Jeden Monat")
+                    AmountEditorField(
+                        amount: $standardMonthlyBudget,
+                        label: "Jeden Monat",
+                        style: .row,
+                        placeholder: String(localized: "Kein Limit")
+                    )
+                    .environment(\.appCurrencyCode, chosenCurrency)
+                }
+            } header: {
+                Text("Monatsbudget")
+            } footer: {
+                Text("Gilt für alle Monate ohne eigenen Betrag.")
+            }
         }
     }
 
@@ -289,13 +296,14 @@ struct BudgetGroupEditorView: View {
             name: cleanedName,
             iconName: selectedIcon,
             iconColorHex: selectedColorHex,
-            standardMonthlyBudget: normalizedStandardMonthlyBudget,
+            standardMonthlyBudget: group?.standardMonthlyBudget ?? normalizedStandardMonthlyBudget,
             greenBudgetThreshold: greenBudgetThreshold,
             orangeBudgetThreshold: orangeBudgetThreshold,
             monthStart: monthStart,
-            monthlyOverride: hasMonthlyOverride ? normalizedMonthlyOverride : nil,
+            monthlyOverride: nil,
             roundUpTransactionsEnabled: roundUpTransactionsEnabled,
-            currencyRawValue: savedCurrency
+            currencyRawValue: savedCurrency,
+            keepsMonthlyBudget: group != nil
         )
         let roundUp = RoundUpActivationContext(savingsGoals: savingsGoals)
 
@@ -315,23 +323,6 @@ struct BudgetGroupEditorView: View {
         Color(hexString: selectedColorHex)
     }
 
-    /// The month's name, with the year only for another year.
-    private var monthTitle: String {
-        Calendar.current.isDate(selectedMonth, equalTo: .now, toGranularity: .year)
-            ? selectedMonth.formatted(.dateTime.month(.wide))
-            : selectedMonth.formatted(.dateTime.month(.wide).year())
-    }
-
-    private var monthlyOverrideBinding: Binding<Decimal?> {
-        Binding(
-            get: { hasMonthlyOverride ? monthlyOverride : nil },
-            set: { newValue in
-                monthlyOverride = newValue
-                hasMonthlyOverride = newValue != nil
-            }
-        )
-    }
-
     /// Nil leaves the area's currency as it is. A locked area keeps its own.
     private var savedCurrency: String? {
         guard currencyLockReason == nil else { return nil }
@@ -341,11 +332,6 @@ struct BudgetGroupEditorView: View {
     private var normalizedStandardMonthlyBudget: Decimal {
         guard let standardMonthlyBudget, standardMonthlyBudget > 0 else { return 0 }
         return standardMonthlyBudget
-    }
-
-    private var normalizedMonthlyOverride: Decimal {
-        guard let monthlyOverride, monthlyOverride >= 0 else { return 0 }
-        return monthlyOverride
     }
 
 }

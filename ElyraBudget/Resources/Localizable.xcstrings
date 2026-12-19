@@ -2746,22 +2746,6 @@
         }
       }
     },
-    "Das Monatsbudget gilt für alle Monate, für die du keinen eigenen Betrag festlegst." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Monatsbudget gilt für alle Monate, für die du keinen eigenen Betrag festlegst."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The monthly budget applies to every month you don’t set a separate amount for."
-          }
-        }
-      }
-    },
     "Dein Monatsbudget" : {
       "localizations" : {
         "de" : {
@@ -2951,22 +2935,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add the “Add expense” action from Elyra Budget. It reads “Add expense of Amount at Merchant”."
-          }
-        }
-      }
-    },
-    "Für %@ kannst du das Monatsbudget einmalig überschreiben." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Für %@ kannst du das Monatsbudget einmalig überschreiben."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can override the monthly budget once for %@."
           }
         }
       }
@@ -3376,22 +3344,6 @@
         }
       }
     },
-    "Nur für diesen Monat" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nur für diesen Monat"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This Month Only"
-          }
-        }
-      }
-    },
     "Original %@ · %@ gespart" : {
       "localizations" : {
         "de" : {
@@ -3507,7 +3459,6 @@
       }
     },
     "Verwerfen" : {
-      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -7407,22 +7358,6 @@
         }
       }
     },
-    "Der Wert gilt für diesen Monat. Andere Monate verwenden weiterhin ihren Standardwert." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Wert gilt für diesen Monat. Andere Monate verwenden weiterhin ihren Standardwert."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This amount applies to this month. Other months keep using their default."
-          }
-        }
-      }
-    },
     "Der aktuelle Sparbetrag reicht voraussichtlich nicht bis zum Zieldatum." : {
       "localizations" : {
         "de" : {
@@ -8590,7 +8525,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Own amount per month"
+            "value" : "Own Amount per Month"
           }
         }
       }
@@ -10345,6 +10280,28 @@
         }
       }
     },
+    "Gilt für alle Monate ohne eigenen Betrag, auch für vergangene." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applies to all months without their own amount, including past ones."
+          }
+        }
+      }
+    },
+    "„Jeden Monat“ gilt für alle Monate ohne eigenen Betrag, auch für vergangene." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Every Month” applies to all months without their own amount, including past ones."
+          }
+        }
+      }
+    },
     "Gleicher Tag, gleicher Titel und gleicher Betrag wie eine vorhandene Buchung." : {
       "localizations" : {
         "de" : {
@@ -11136,7 +11093,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Every month"
+            "value" : "Every Month"
           }
         }
       }
@@ -12361,22 +12318,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Set Monthly Budget"
-          }
-        }
-      }
-    },
-    "Monatsbudgets für %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Monatsbudgets für %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Monthly Budgets for %@"
           }
         }
       }
@@ -17771,22 +17712,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Discard Changes?"
-          }
-        }
-      }
-    },
-    "Verwerfen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verwerfen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Discard"
           }
         }
       }

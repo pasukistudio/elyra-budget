@@ -24,7 +24,7 @@ struct OverviewView: View {
     @State var bookingProblem: String?
     @State var showingProUpgrade = false
     @AppStorage("elyraBudget.proReviewDismissedMonth") private var dismissedReviewMonth = ""
-    @State var showingSelectedGroupEditor = false
+    @State var showingMonthlyBudgetEditor = false
     @State var editingTransaction: Transaction?
     /// The date of a booking added from the day view.
     @State var addingOnDay: Date?
@@ -190,9 +190,9 @@ struct OverviewView: View {
         .sheet(isPresented: $addingBudget) {
             BudgetEditorView(group: selectedGroup)
         }
-        .sheet(isPresented: $showingSelectedGroupEditor) {
+        .sheet(isPresented: $showingMonthlyBudgetEditor) {
             if let selectedGroup {
-                BudgetGroupEditorView(group: selectedGroup, selectedDate: selectedDate)
+                MonthlyBudgetEditorView(selectedGroup: selectedGroup, selectedDate: selectedDate)
             }
         }
         .saveErrorAlert(message: $bookingProblem)

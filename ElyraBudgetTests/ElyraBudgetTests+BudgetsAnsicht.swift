@@ -38,7 +38,7 @@ extension ElyraBudgetTests {
         #expect(BudgetPlanFigures.monthlyBudget(of: group, budgets: [food, other], month: day(12, 5)) == 300)
 
         try SwiftDataBudgetGroupRepository(modelContext: context)
-            .setMonthlyBudgets([(group: group, amount: 1200)], month: day(12, 5))
+            .saveMonthlyBudgets([(group: group, change: .month(1200, standard: group.standardMonthlyBudget))], month: day(12, 5))
         #expect(BudgetPlanFigures.monthlyBudget(of: group, budgets: [food, other], month: day(12, 5)) == 1200)
     }
 

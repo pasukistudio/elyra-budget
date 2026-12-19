@@ -15,7 +15,7 @@ struct MonthlyBudgetEditorView: View {
     )
     private var budgetGroups: [BudgetGroup]
 
-    @State private var draftAmounts: [UUID: Decimal] = [:]
+    @State private var drafts: [UUID: MonthlyBudgetDraft] = [:]
     @State private var saveErrorMessage: String?
 
     init(
@@ -39,6 +39,13 @@ struct MonthlyBudgetEditorView: View {
         selectedDate.formatted(.dateTime.month(.wide).year())
     }
 
+    /// The month's name, with the year only for another year.
+    private var monthName: String {
+        Calendar.current.isDate(selectedDate, equalTo: .now, toGranularity: .year)
+            ? selectedDate.formatted(.dateTime.month(.wide))
+            : monthTitle
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -52,29 +59,38 @@ struct MonthlyBudgetEditorView: View {
                     }
                 } else if let selectedGroup {
                     Section {
-                        standardAmountRow(for: selectedGroup)
-                    } header: {
-                        Text("Monatsbudget")
-                    } footer: {
-                        Text("Das Monatsbudget gilt für alle Monate, für die du keinen eigenen Betrag festlegst.")
+                        groupLabel(selectedGroup)
                     }
 
                     Section {
-                        amountRow(for: selectedGroup)
+                        standardRow(for: selectedGroup)
                     } header: {
-                        Text("Nur für diesen Monat")
+                        Text("Monatsbudget")
                     } footer: {
-                        Text("Für \(monthTitle) kannst du das Monatsbudget einmalig überschreiben.")
+                        Text("Gilt für alle Monate ohne eigenen Betrag, auch für vergangene.")
+                    }
+
+                    Section {
+                        monthRow(for: selectedGroup)
+                        useStandardButton(for: selectedGroup)
+                    } header: {
+                        Text("Eigener Betrag je Monat")
+                    } footer: {
+                        Text("Leer lassen, um im \(monthName) das Monatsbudget zu verwenden.")
                     }
                 } else {
-                    Section {
-                        ForEach(editableGroups) { group in
-                            amountRow(for: group)
+                    ForEach(editableGroups) { group in
+                        Section {
+                            standardRow(for: group)
+                            monthRow(for: group)
+                            useStandardButton(for: group)
+                        } header: {
+                            groupLabel(group)
+                        } footer: {
+                            if group.id == editableGroups.last?.id {
+                                Text("„Jeden Monat“ gilt für alle Monate ohne eigenen Betrag, auch für vergangene.")
+                            }
                         }
-                    } header: {
-                        Text("Monatsbudgets für \(monthTitle)")
-                    } footer: {
-                        Text("Der Wert gilt für diesen Monat. Andere Monate verwenden weiterhin ihren Standardwert.")
                     }
                 }
             }
@@ -99,83 +115,90 @@ struct MonthlyBudgetEditorView: View {
             .sheetToolbar(
                 canConfirm: !editableGroups.isEmpty,
                 cancelTitle: "Später",
-                values: EditorValues(editableGroups.map { amountBinding(for: $0).wrappedValue }),
+                values: EditorValues(editableGroups.flatMap { draft(for: $0).editorFields }),
                 onConfirm: save
             )
             .task {
-                loadDraftAmounts()
+                loadDrafts()
             }
             .saveErrorAlert(message: $saveErrorMessage)
         }
     }
 
-    private func standardAmountRow(for group: BudgetGroup) -> some View {
-        HStack {
-            Label {
-                Text(group.name)
-            } icon: {
-                Image(systemName: group.iconName)
-                    .foregroundStyle(Color(hexString: group.iconColorHex))
-            }
-
-            Spacer()
-
-            Text(group.standardMonthlyBudget, format: .currency(code: group.currencyRawValue))
-                .foregroundStyle(.secondary)
+    private func groupLabel(_ group: BudgetGroup) -> some View {
+        Label {
+            Text(group.name)
+        } icon: {
+            Image(systemName: group.iconName)
+                .foregroundStyle(Color(hexString: group.iconColorHex))
         }
     }
 
-    private func amountRow(for group: BudgetGroup) -> some View {
+    private func standardRow(for group: BudgetGroup) -> some View {
         HStack {
-            Label {
-                Text(group.name)
-            } icon: {
-                Image(systemName: group.iconName)
-                    .foregroundStyle(Color(hexString: group.iconColorHex))
-            }
-
+            Text("Jeden Monat")
             AmountEditorField(
-                amount: optionalAmountBinding(for: group),
-                label: LocalizedStringResource(stringLiteral: group.name),
-                style: .row
+                amount: binding(for: group, \.standard),
+                label: "Jeden Monat",
+                style: .row,
+                placeholder: String(localized: "Kein Limit")
             )
             .environment(\.appCurrencyCode, group.currencyRawValue)
         }
     }
 
-    /// The field leaves an emptied amount as zero.
-    private func optionalAmountBinding(for group: BudgetGroup) -> Binding<Decimal?> {
-        let binding = amountBinding(for: group)
-        return Binding(
-            get: { binding.wrappedValue },
-            set: { binding.wrappedValue = $0 ?? 0 }
-        )
-    }
-
-    private func amountBinding(for group: BudgetGroup) -> Binding<Decimal> {
-        Binding(
-            get: {
-                draftAmounts[group.id] ?? group.monthlyBudget(for: selectedDate)
-            },
-            set: { draftAmounts[group.id] = $0 }
-        )
-    }
-
-    private func loadDraftAmounts() {
-        var amounts: [UUID: Decimal] = [:]
-        for group in editableGroups {
-            amounts[group.id] = group.monthlyBudget(for: selectedDate)
+    private func monthRow(for group: BudgetGroup) -> some View {
+        HStack {
+            Text("Nur \(monthName)")
+            // Empty means: the month takes the standard budget.
+            AmountEditorField(
+                amount: binding(for: group, \.monthValue),
+                label: LocalizedStringResource("Nur \(monthName)"),
+                style: .row,
+                placeholder: String(localized: "Standard")
+            )
+            .environment(\.appCurrencyCode, group.currencyRawValue)
         }
-        draftAmounts = amounts
+    }
+
+    @ViewBuilder
+    private func useStandardButton(for group: BudgetGroup) -> some View {
+        if draft(for: group).monthValue != nil {
+            Button("Monatsbudget verwenden") {
+                drafts[group.id]?.monthValue = nil
+            }
+        }
+    }
+
+    private func draft(for group: BudgetGroup) -> MonthlyBudgetDraft {
+        drafts[group.id] ?? MonthlyBudgetDraft(group: group, month: selectedDate)
+    }
+
+    private func binding(
+        for group: BudgetGroup,
+        _ field: WritableKeyPath<MonthlyBudgetDraft, Decimal?>
+    ) -> Binding<Decimal?> {
+        Binding(
+            get: { draft(for: group)[keyPath: field] },
+            set: {
+                var value = draft(for: group)
+                value[keyPath: field] = $0
+                drafts[group.id] = value
+            }
+        )
+    }
+
+    private func loadDrafts() {
+        drafts = Dictionary(
+            uniqueKeysWithValues: editableGroups.map { ($0.id, MonthlyBudgetDraft(group: $0, month: selectedDate)) }
+        )
     }
 
     private func save() {
-        let amounts = editableGroups.map { group in
-            (group: group, amount: max(.zero, draftAmounts[group.id] ?? .zero))
-        }
+        let changes = editableGroups.map { (group: $0, change: draft(for: $0).change) }
         do {
             try SwiftDataBudgetGroupRepository(modelContext: modelContext)
-                .setMonthlyBudgets(amounts, month: selectedDate)
+                .saveMonthlyBudgets(changes, month: selectedDate)
             dismiss()
         } catch {
             saveErrorMessage = String(localized: "Das Monatsbudget konnte nicht gespeichert werden.")
