@@ -25,11 +25,11 @@ enum SavingsGoalScheduler {
                 remaining = target - goal.savedAmount
             }
 
-            for occurrenceDate in goal.occurrenceDates(through: date, calendar: calendar) {
+            let open = goal.openOccurrenceDates(through: date, calendar: calendar) {
+                existing.contains(marker(for: goal.id, date: $0, calendar: calendar))
+            }
+            for occurrenceDate in open {
                 let marker = marker(for: goal.id, date: occurrenceDate, calendar: calendar)
-                guard !existing.contains(marker),
-                      !SkippedOccurrences.contains(occurrenceDate, in: goal.skippedOccurrences, calendar: calendar)
-                else { continue }
 
                 var amount = goal.contributionAmount
                 if let left = remaining {

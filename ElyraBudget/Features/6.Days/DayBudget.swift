@@ -115,29 +115,18 @@ struct DayBudget {
         savingsGoals: [SavingsGoal],
         calendar: Calendar
     ) -> Decimal {
-        let bookings = Dictionary(
-            grouping: transactions.filter { $0.fixedCostID != nil },
-            by: { $0.fixedCostID ?? UUID() }
-        )
+        let bookings = FixedCostBookings(transactions, calendar: calendar)
         var total = Decimal.zero
         for cost in fixedCosts {
             guard cost.budget?.includesFixedCosts ?? true else { continue }
-            let own = bookings[cost.id] ?? []
-            let booked = Set(own.compactMap { booking in
-                booking.fixedCostOccurrenceDate.map {
-                    FixedCostScheduler.marker(for: cost.id, date: $0, calendar: calendar)
-                }
-            })
             let goal = savingsGoals.first { !$0.isArchived && $0.type == .goal && $0.fixedCost === cost }
             var used = Decimal.zero
-            let payments = cost.plannedPayments(
+            let payments = cost.openPayments(
                 from: interval.start,
                 through: interval.end.addingTimeInterval(-1),
-                transactions: own,
-                calendar: calendar
+                bookings: bookings
             )
-            for payment in payments
-            where !booked.contains(FixedCostScheduler.marker(for: cost.id, date: payment.date, calendar: calendar)) {
+            for payment in payments {
                 let saved = (goal?.savedAmount(asOf: payment.date) ?? 0) - used
                 let covered = min(max(saved, 0), payment.amount)
                 used += covered

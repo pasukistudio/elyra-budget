@@ -106,52 +106,36 @@ final class FixedCost {
         isPaused && !isActive(on: date, calendar: calendar)
     }
 
+    /// The dates the fixed cost falls on from `startDate` through `endDate`,
+    /// booked ones included; not those before the anchor or the start of the
+    /// configuration, in a pause, or skipped.
     func occurrenceDates(
         from startDate: Date? = nil,
         through endDate: Date,
         calendar: Calendar = .autoupdatingCurrent
     ) -> [Date] {
         let endOfDay = calendar.startOfDay(for: endDate)
-        let configuredStart = configurationEffectiveDate ?? anchorDate
-        let lowerBound = [anchorDate, configuredStart, startDate]
-            .compactMap { $0 }
-            .map { OccurrenceDay.start(of: $0, calendar: calendar) }
-            .max() ?? OccurrenceDay.start(of: anchorDate, calendar: calendar)
         var occurrences: [Date] = []
-        var occurrence = firstOccurrenceDate(calendar: calendar)
-        var guardCounter = 0
-
-        while occurrence <= endOfDay && guardCounter < 5000 {
-            if occurrence >= lowerBound,
-               isActive(on: occurrence, calendar: calendar),
-               !SkippedOccurrences.contains(occurrence, in: skippedOccurrences, calendar: calendar) {
-                occurrences.append(occurrence)
-            }
-            guardCounter += 1
-            guard let next = nextOccurrence(after: occurrence, calendar: calendar) else { break }
-            occurrence = next
+        forEachScheduledOccurrence(from: startDate, through: endOfDay, calendar: calendar) { date in
+            occurrences.append(date)
+            return true
         }
-
         return occurrences
     }
 
+    /// The first date on or after `date` that is due: not before the start of
+    /// the configuration, not paused and not skipped. Booked ones count.
     func nextDueDate(
         after date: Date = .now,
         calendar: Calendar = .autoupdatingCurrent
     ) -> Date? {
         let target = calendar.startOfDay(for: date)
-        var occurrence = firstOccurrenceDate(calendar: calendar)
-        var guardCounter = 0
-
-        while guardCounter < 5000 {
-            if occurrence >= target && isActive(on: occurrence, calendar: calendar) {
-                return occurrence
-            }
-            guard let next = nextOccurrence(after: occurrence, calendar: calendar) else { return nil }
-            occurrence = next
-            guardCounter += 1
+        var next: Date?
+        forEachScheduledOccurrence(from: target, calendar: calendar) { date in
+            next = date
+            return false
         }
-        return nil
+        return next
     }
 
     /// The earliest occurrence that is neither booked nor skipped. It lies in
@@ -161,18 +145,17 @@ final class FixedCost {
         through horizon: Date? = nil,
         calendar: Calendar = .autoupdatingCurrent
     ) -> Date? {
-        if let plan = InstallmentSchedule(self, transactions: transactions, calendar: calendar) {
+        nextOpenDueDate(
+            bookings: FixedCostBookings(transactions.filter { $0.fixedCostID == id }, calendar: calendar)
+        )
+    }
+
+    func nextOpenDueDate(bookings: FixedCostBookings) -> Date? {
+        if let plan = InstallmentSchedule(self, bookings: bookings) {
             return plan.upcoming.first?.date
         }
-        let booked = Set(
-            transactions.compactMap { transaction -> String? in
-                guard transaction.fixedCostID == id,
-                      let date = transaction.fixedCostOccurrenceDate else { return nil }
-                return FixedCostScheduler.marker(for: id, date: date, calendar: calendar)
-            }
-        )
         var first: Date?
-        forEachOpenOccurrence(booked: booked, calendar: calendar) { date in
+        forEachOpenOccurrence(booked: bookings.bookedMarkers(of: id), calendar: bookings.calendar) { date in
             first = date
             return false
         }
@@ -186,41 +169,41 @@ final class FixedCost {
         calendar: Calendar,
         _ body: (Date) -> Bool
     ) {
-        // Paused without an end: there is no next date.
-        guard !isPaused || pauseUntil != nil else { return }
-        let lowerBound = OccurrenceDay.start(
-            of: max(anchorDate, configurationEffectiveDate ?? anchorDate),
-            calendar: calendar
-        )
-        var occurrence = firstOccurrenceDate(calendar: calendar)
-        var guardCounter = 0
-
-        while guardCounter < 5000 {
-            if occurrence >= lowerBound,
-               isActive(on: occurrence, calendar: calendar),
-               !SkippedOccurrences.contains(occurrence, in: skippedOccurrences, calendar: calendar),
-               !booked.contains(FixedCostScheduler.marker(for: id, date: occurrence, calendar: calendar)),
-               !body(occurrence) {
-                return
+        forEachScheduledOccurrence(calendar: calendar) { date in
+            guard !booked.contains(OccurrenceDay.marker(id: id, date: date, calendar: calendar)) else {
+                return true
             }
-            guardCounter += 1
-            guard let next = nextOccurrence(after: occurrence, calendar: calendar) else { return }
-            occurrence = next
+            return body(date)
         }
     }
 
-    private func nextOccurrence(after date: Date, calendar: Calendar) -> Date? {
-        RecurrenceCalendar.nextOccurrence(
-            after: date,
-            frequency: frequency,
-            schedule: schedule,
-            dayOfMonth: dayOfMonth,
-            calendar: calendar
-        )
+    /// Walks the dates the fixed cost falls on, soonest first, until `body`
+    /// returns false. Booked dates are included; see `occurrenceDates`.
+    private func forEachScheduledOccurrence(
+        from startDate: Date? = nil,
+        through endOfDay: Date? = nil,
+        calendar: Calendar,
+        _ body: (Date) -> Bool
+    ) {
+        // Paused without an end: there is no next date.
+        guard !isPaused || pauseUntil != nil else { return }
+        let configuredStart = configurationEffectiveDate ?? anchorDate
+        let lowerBound = [anchorDate, configuredStart, startDate]
+            .compactMap { $0 }
+            .map { OccurrenceDay.start(of: $0, calendar: calendar) }
+            .max() ?? OccurrenceDay.start(of: anchorDate, calendar: calendar)
+        for occurrence in occurrences(calendar: calendar) {
+            if let endOfDay, occurrence > endOfDay { return }
+            guard occurrence >= lowerBound,
+                  isActive(on: occurrence, calendar: calendar),
+                  !SkippedOccurrences.contains(occurrence, in: skippedOccurrences, calendar: calendar)
+            else { continue }
+            if !body(occurrence) { return }
+        }
     }
 
-    private func firstOccurrenceDate(calendar: Calendar) -> Date {
-        RecurrenceCalendar.firstOccurrence(
+    private func occurrences(calendar: Calendar) -> RecurrenceCalendar.Occurrences {
+        RecurrenceCalendar.Occurrences(
             anchorDate: anchorDate,
             frequency: frequency,
             schedule: schedule,

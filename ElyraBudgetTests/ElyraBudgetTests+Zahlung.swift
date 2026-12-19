@@ -95,6 +95,11 @@ extension ElyraBudgetTests {
     /// The action only hands over, and the editor opens on top, also a second
     /// one over the first. Nothing is saved.
     @Test func paymentFromTheShortcutOpensAnEditorAndSavesNothing() async throws {
+        // Its editor takes the keyboard: not while a focus test watches it.
+        try await WindowGate.shared.run { try await checkPaymentFromTheShortcut() }
+    }
+
+    private func checkPaymentFromTheShortcut() async throws {
         let container = try ModelContainer(
             for: UserSettings.self, BudgetGroup.self, Budget.self, ElyraBudget.Transaction.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)

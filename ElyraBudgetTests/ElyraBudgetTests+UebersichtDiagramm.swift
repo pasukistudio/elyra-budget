@@ -13,6 +13,11 @@ extension ElyraBudgetTests {
     /// ends the test run, so getting through is the check.
     @Test(.timeLimit(.minutes(3)))
     func overviewSurvivesBudgetsComingAndGoingBehindASheet() async throws {
+        // Its window becomes the key window: not while a focus test watches.
+        try await WindowGate.shared.run { try await checkOverviewSurvivesBudgetsComingAndGoing() }
+    }
+
+    private func checkOverviewSurvivesBudgetsComingAndGoing() async throws {
         let container = try ModelContainer(
             for: Schema([
                 UserSettings.self, BudgetGroup.self, BudgetGroupMonthlyAllocation.self,
