@@ -11,12 +11,28 @@ enum InitialFocus {
     /// Checks in a row that must find the field focused.
     static let settled = 3
 
-    /// The person went to another field: the request is over. `initial` had the
-    /// focus before and does not count.
-    @MainActor
-    static func isTakenByAnother(initial: UIResponder?, focused: Bool) -> Bool {
-        guard !focused, let current = UIResponder.focusedTextInput else { return false }
-        return current !== initial
+    enum Step: Equatable {
+        /// The field has the focus: count it and look again.
+        case hold
+        /// Nothing to decide now: look again.
+        case wait
+        /// Ask for the focus.
+        case ask
+        /// The person went to another field: the request is over.
+        case stop
+    }
+
+    /// What a field that wants the focus does next. `current` is the text input
+    /// that has the keyboard in the key window, `initial` the one that had it
+    /// when the field came on screen and does not count.
+    static func step(focused: Bool, inKeyWindow: Bool, current: AnyObject?, initial: AnyObject?) -> Step {
+        if focused { return .hold }
+        // The first responder found is the key window's. While another window
+        // is key it says nothing about this one, and asking would take the
+        // focus from a field the person chose here.
+        guard inKeyWindow else { return .wait }
+        if let current, current !== initial { return .stop }
+        return .ask
     }
 }
 
@@ -52,10 +68,21 @@ final class FocusingTextField: UITextField {
         guard attemptsLeft > 0, held < InitialFocus.settled else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + InitialFocus.interval) { [weak self] in
             guard let self else { return }
-            let focused = isFirstResponder
-            guard !InitialFocus.isTakenByAnother(initial: initial, focused: focused) else { return }
-            if !focused, window != nil { becomeFirstResponder() }
-            takeFocus(attemptsLeft: attemptsLeft - 1, held: focused ? held + 1 : 0, initial: initial)
+            // Off screen for a moment: nothing to ask for until it is back.
+            let step = window.map {
+                InitialFocus.step(
+                    focused: self.isFirstResponder,
+                    inKeyWindow: $0.isKeyWindow,
+                    current: UIResponder.focusedTextInput,
+                    initial: initial
+                )
+            } ?? .wait
+            switch step {
+            case .stop: return
+            case .ask: becomeFirstResponder()
+            case .hold, .wait: break
+            }
+            takeFocus(attemptsLeft: attemptsLeft - 1, held: step == .hold ? held + 1 : 0, initial: initial)
         }
     }
 }
