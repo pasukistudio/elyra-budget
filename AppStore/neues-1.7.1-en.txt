@@ -1,0 +1,10 @@
+What's New in 1.7.1:
+• Bring back a deleted transaction right away with “Undo”; when you close a sheet with unsaved entries, the app asks first
+• Budgets are archived instead of ended; earlier months stay unchanged
+• One editor for the monthly budget: default and monthly value in one place, an empty month uses the default
+• Easier to use: sort budgets with the iPhone's own list, VoiceOver and large text work better in the editors, the terms are the same on iPhone and Apple Watch
+• When a due date is skipped, the next date and the suggested savings rate are right again
+• Apple Watch: “Undo” tells you when it does not work; waiting expenses can be retried or discarded; clearer messages
+• Syncing between devices is easier on the battery, receipts that are no longer needed are tidied up
+• Monthly budgets and the calendar follow the device's time zone without a restart
+• More bug fixes

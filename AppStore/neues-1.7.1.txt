@@ -1,0 +1,10 @@
+Neu in 1.7.1:
+• Gelöschte Buchungen holst du direkt danach mit „Rückgängig“ zurück; beim Schließen eines Blatts mit ungespeicherten Eingaben fragt die App nach
+• Budgets werden archiviert statt beendet; frühere Monate bleiben unverändert
+• Ein Editor für das Monatsbudget: Standard und Monatswert an einer Stelle, ein leerer Monat nutzt den Standard
+• Bessere Bedienung: Budgets sortierst du mit der Liste des iPhones, VoiceOver und große Schrift funktionieren in den Editoren besser, die Begriffe sind auf iPhone und Apple Watch gleich
+• Bei einem übersprungenen Termin stimmen der nächste Termin und die empfohlene Sparrate wieder
+• Apple Watch: „Rückgängig“ meldet, wenn es nicht klappt; wartende Ausgaben lassen sich wiederholen oder verwerfen; klarere Hinweise
+• Der Abgleich zwischen Geräten schont den Akku, nicht mehr benötigte Belege werden aufgeräumt
+• Monatsbudgets und Kalender folgen der Zeitzone des Geräts auch ohne Neustart
+• Weitere Fehlerbehebungen
