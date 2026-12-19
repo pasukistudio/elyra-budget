@@ -64,7 +64,7 @@ struct BedienungTests {
     /// the responder chain are its own.
     private func readyWindow(_ controller: UIViewController) async throws -> UIWindow {
         let window = try window(controller)
-        try #require(await wait { window.isKeyWindow })
+        try #require(await wait { window.isKeyWindow }, "key window: \(String(describing: window.windowScene?.keyWindow))")
         return window
     }
 
@@ -90,16 +90,24 @@ struct BedienungTests {
         let other = UITextField(frame: CGRect(x: 0, y: 100, width: 100, height: 40))
         view.addSubview(other)
         let field = FocusingTextField(frame: CGRect(x: 0, y: 40, width: 100, height: 40))
+        let trace = FocusTrace(window: window, names: [("field", field), ("other", other)])
+        trace.note("ready")
+        trace.startSampling()
+        defer { trace.stop() }
         field.focusesOnAppear = true
         view.addSubview(field)
+        trace.note("field added")
 
         // The person taps before the field has taken the focus.
-        try #require(await focus(other))
+        let tapped = await focus(other)
+        trace.note("other focused=\(tapped)")
+        try #require(tapped, "\(trace.report)")
 
         // Time to watch: the field asks about every tenth of a second.
         try await Task.sleep(for: .seconds(1))
-        #expect(!field.isFirstResponder)
-        #expect(other.isFirstResponder)
+        trace.stop()
+        #expect(!field.isFirstResponder, "\(trace.report)")
+        #expect(other.isFirstResponder, "\(trace.report)")
     }
 
     private struct TwoFields: View {
@@ -132,13 +140,20 @@ struct BedienungTests {
             return fields.count == 2 && fields[0].isFirstResponder
         })
         let fields = textFields(in: window)
+        let trace = FocusTrace(window: window, names: [("first", fields[0]), ("second", fields[1])])
+        trace.note("ready")
+        trace.startSampling()
+        defer { trace.stop() }
 
         // Right after the focus arrived, while it is still being watched.
-        try #require(await focus(fields[1]))
+        let tapped = await focus(fields[1])
+        trace.note("second focused=\(tapped)")
+        try #require(tapped, "\(trace.report)")
         try await Task.sleep(for: .seconds(1))
+        trace.stop()
 
-        #expect(fields[1].isFirstResponder)
-        #expect(!fields[0].isFirstResponder)
+        #expect(fields[1].isFirstResponder, "\(trace.report)")
+        #expect(!fields[0].isFirstResponder, "\(trace.report)")
     }
 
     @Test func overviewOffersTheNextStepOnlyWithoutABooking() {

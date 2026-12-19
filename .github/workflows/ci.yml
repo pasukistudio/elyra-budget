@@ -80,7 +80,22 @@ jobs:
             -only-testing:ElyraBudgetTests \
             -testLanguage de \
             -testRegion DE \
+            -resultBundlePath TestResults.xcresult \
             CODE_SIGNING_ALLOWED=NO
+      # xcodebuild nennt bei Swift-Testing-Fehlern nur den Testnamen. Die
+      # Meldungen selbst stehen im Ergebnisbündel und werden hier ausgegeben.
+      - name: Fehlermeldungen der Tests
+        if: failure()
+        run: |
+          [ -d TestResults.xcresult ] || exit 0
+          xcrun xcresulttool get test-results summary --path TestResults.xcresult \
+            | python3 -c '
+          import json, sys
+          for failure in json.load(sys.stdin).get("testFailures", []):
+              print("::group::" + failure.get("testIdentifierString", failure.get("testName", "?")))
+              print(failure.get("failureText") or json.dumps(failure))
+              print("::endgroup::")
+          '
       # Der Test baut nur Debug; so fällt ein Fehler im Release-Build nicht
       # erst beim Archivieren auf.
       - name: Release-Build
