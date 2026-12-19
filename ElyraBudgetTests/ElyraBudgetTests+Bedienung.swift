@@ -64,7 +64,7 @@ struct BedienungTests {
     /// the responder chain are its own.
     private func readyWindow(_ controller: UIViewController) async throws -> UIWindow {
         let window = try window(controller)
-        try #require(await wait { window.isKeyWindow })
+        try #require(await wait { window.isKeyWindow }, "key window: \(String(describing: window.windowScene?.keyWindow))")
         return window
     }
 
@@ -90,16 +90,78 @@ struct BedienungTests {
         let other = UITextField(frame: CGRect(x: 0, y: 100, width: 100, height: 40))
         view.addSubview(other)
         let field = FocusingTextField(frame: CGRect(x: 0, y: 40, width: 100, height: 40))
+        let trace = FocusTrace(window: window, names: [("field", field), ("other", other)])
+        trace.note("ready")
+        trace.startSampling()
+        defer { trace.stop() }
         field.focusesOnAppear = true
         view.addSubview(field)
+        trace.note("field added")
 
         // The person taps before the field has taken the focus.
-        try #require(await focus(other))
+        let tapped = await focus(other)
+        trace.note("other focused=\(tapped)")
+        try #require(tapped, "\(trace.report)")
 
         // Time to watch: the field asks about every tenth of a second.
         try await Task.sleep(for: .seconds(1))
+        trace.stop()
+        Attachment.record(trace.report, named: "focus-trace-uikit.txt")
+        #expect(!field.isFirstResponder, "\(trace.report)")
+        #expect(other.isFirstResponder, "\(trace.report)")
+    }
+
+    @Test func fieldWaitsWhileAnotherWindowIsKey() async throws {
+        try await WindowGate.shared.run {
+            try await checkFieldWaitsWhileAnotherWindowIsKey()
+        }
+    }
+
+    /// The first responder found is the key window's. With another window key
+    /// none was found, and the field took the focus from the one chosen in its
+    /// own window.
+    private func checkFieldWaitsWhileAnotherWindowIsKey() async throws {
+        let window = try await readyWindow(UIViewController())
+        defer { window.isHidden = true }
+        let view = try #require(window.rootViewController?.view)
+        let other = UITextField(frame: CGRect(x: 0, y: 100, width: 100, height: 40))
+        view.addSubview(other)
+        try #require(await focus(other))
+
+        let front = try self.window(UIViewController())
+        defer { front.isHidden = true }
+        try #require(await wait { front.isKeyWindow })
+
+        let field = FocusingTextField(frame: CGRect(x: 0, y: 40, width: 100, height: 40))
+        field.focusesOnAppear = true
+        view.addSubview(field)
+        try await Task.sleep(for: .seconds(1))
         #expect(!field.isFirstResponder)
         #expect(other.isFirstResponder)
+
+        // Back in front: the person's choice still stands.
+        front.isHidden = true
+        try #require(await wait { window.isKeyWindow })
+        try await Task.sleep(for: .seconds(1))
+        #expect(!field.isFirstResponder)
+        #expect(other.isFirstResponder)
+    }
+
+    @Test func initialFocusSteps() {
+        let mine = UITextField()
+        let chosen = UITextField()
+        // Has it: holds.
+        #expect(InitialFocus.step(focused: true, inKeyWindow: true, current: nil, initial: nil) == .hold)
+        #expect(InitialFocus.step(focused: true, inKeyWindow: false, current: chosen, initial: nil) == .hold)
+        // Nobody has it, or only the one from before: asks.
+        #expect(InitialFocus.step(focused: false, inKeyWindow: true, current: nil, initial: nil) == .ask)
+        #expect(InitialFocus.step(focused: false, inKeyWindow: true, current: mine, initial: mine) == .ask)
+        // Another field was chosen meanwhile: stops.
+        #expect(InitialFocus.step(focused: false, inKeyWindow: true, current: chosen, initial: nil) == .stop)
+        #expect(InitialFocus.step(focused: false, inKeyWindow: true, current: chosen, initial: mine) == .stop)
+        // Another window is key: what was found there says nothing, so waits.
+        #expect(InitialFocus.step(focused: false, inKeyWindow: false, current: nil, initial: nil) == .wait)
+        #expect(InitialFocus.step(focused: false, inKeyWindow: false, current: chosen, initial: nil) == .wait)
     }
 
     private struct TwoFields: View {
@@ -132,13 +194,21 @@ struct BedienungTests {
             return fields.count == 2 && fields[0].isFirstResponder
         })
         let fields = textFields(in: window)
+        let trace = FocusTrace(window: window, names: [("first", fields[0]), ("second", fields[1])])
+        trace.note("ready")
+        trace.startSampling()
+        defer { trace.stop() }
 
         // Right after the focus arrived, while it is still being watched.
-        try #require(await focus(fields[1]))
+        let tapped = await focus(fields[1])
+        trace.note("second focused=\(tapped)")
+        try #require(tapped, "\(trace.report)")
         try await Task.sleep(for: .seconds(1))
+        trace.stop()
+        Attachment.record(trace.report, named: "focus-trace-swiftui.txt")
 
-        #expect(fields[1].isFirstResponder)
-        #expect(!fields[0].isFirstResponder)
+        #expect(fields[1].isFirstResponder, "\(trace.report)")
+        #expect(!fields[0].isFirstResponder, "\(trace.report)")
     }
 
     @Test func overviewOffersTheNextStepOnlyWithoutABooking() {
