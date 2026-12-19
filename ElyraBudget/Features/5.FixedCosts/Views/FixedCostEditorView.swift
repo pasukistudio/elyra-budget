@@ -160,7 +160,7 @@ struct FixedCostEditorView: View {
                             BudgetGroupContextRow(group: effectiveGroup)
                         }
                     } header: {
-                        Text("Zuordnung")
+                        Text("Bereich")
                     } footer: {
                         if fixedCost != nil, areaChoices.count > 1 {
                             Text("Der Bereich lässt sich nur beim Anlegen wählen.")
@@ -356,7 +356,7 @@ struct FixedCostEditorView: View {
     private func save() {
         guard let amount else { return }
         guard BudgetGroupRelationshipValidator.isValid(budget: selectedBudget, in: effectiveGroup) else {
-            saveErrorMessage = String(localized: "Das ausgewählte Budget gehört zu einem anderen Budgetbereich.")
+            saveErrorMessage = String(localized: "Das gewählte Budget gehört zu einem anderen Bereich.")
             return
         }
         let draft = draft(amount: amount)

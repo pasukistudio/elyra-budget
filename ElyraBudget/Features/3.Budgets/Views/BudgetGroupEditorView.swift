@@ -56,7 +56,7 @@ struct BudgetGroupEditorView: View {
                         .disabled(keepsName)
                         .foregroundStyle(keepsName ? .secondary : .primary)
                 } header: {
-                    Text("Budgetbereich")
+                    Text("Bereich")
                 } footer: {
                     if keepsName {
                         Text("„Persönlich“ behält seinen Namen.")
@@ -315,7 +315,7 @@ struct BudgetGroupEditorView: View {
             }
             dismiss()
         } catch {
-            saveErrorMessage = String(localized: "Der Budgetbereich konnte nicht gespeichert werden.")
+            saveErrorMessage = String(localized: "Der Bereich konnte nicht gespeichert werden.")
         }
     }
 

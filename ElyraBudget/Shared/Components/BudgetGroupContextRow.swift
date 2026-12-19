@@ -20,7 +20,7 @@ struct BudgetGroupContextRow: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
-            group.map { String(localized: "Budgetbereich \($0.name)") } ?? String(localized: "Kein Budgetbereich")
+            group.map { String(localized: "Bereich \($0.name)") } ?? String(localized: "Kein Bereich")
         )
     }
 }
@@ -54,5 +54,6 @@ struct BudgetGroupPickerRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("area-picker")
     }
 }

@@ -212,26 +212,14 @@ struct SwiftDataSavingsRepository: SavingsRepository {
     /// changed plan continues from the next due date without backdating.
     private func nextAnchor(for goal: SavingsGoal, from anchor: Date) -> Date {
         let lowerBound = max(calendar.startOfDay(for: anchor), calendar.startOfDay(for: .now))
-        var date = RecurrenceCalendar.firstOccurrence(
+        let dates = RecurrenceCalendar.Occurrences(
             anchorDate: anchor,
             frequency: goal.frequency,
             schedule: goal.schedule,
             dayOfMonth: goal.dayOfMonth,
             calendar: calendar
         )
-        var guardCounter = 0
-        while date < lowerBound && guardCounter < 5000 {
-            guardCounter += 1
-            guard let next = RecurrenceCalendar.nextOccurrence(
-                after: date,
-                frequency: goal.frequency,
-                schedule: goal.schedule,
-                dayOfMonth: goal.dayOfMonth,
-                calendar: calendar
-            ) else { return lowerBound }
-            date = next
-        }
-        return max(date, lowerBound)
+        return dates.first { $0 >= lowerBound } ?? lowerBound
     }
 
 }

@@ -16,7 +16,7 @@ struct MonthPickerSheet: View {
 
     // MARK: - Hilfswerte
 
-    private let calendar = Calendar.current
+    private let calendar = Calendar.autoupdatingCurrent
 
     init(
         selectedDate: Binding<Date>

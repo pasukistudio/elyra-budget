@@ -45,16 +45,29 @@ struct InstallmentSchedule {
         additionalPayment: Decimal = 0,
         calendar: Calendar = .autoupdatingCurrent
     ) {
+        guard fixedCost.installmentTotal != nil else { return nil }
+        self.init(
+            fixedCost,
+            bookings: FixedCostBookings(
+                transactions.filter { $0.fixedCostID == fixedCost.id },
+                calendar: calendar
+            ),
+            additionalPayment: additionalPayment
+        )
+    }
+
+    init?(
+        _ fixedCost: FixedCost,
+        bookings allBookings: FixedCostBookings,
+        additionalPayment: Decimal = 0
+    ) {
         guard let total = fixedCost.installmentTotal else { return nil }
-        let bookings = transactions.filter { $0.fixedCostID == fixedCost.id }
+        let calendar = allBookings.calendar
+        let bookings = allBookings.transactions(of: fixedCost.id)
         let paid = bookings
             .filter { $0.type == .expense }
             .reduce(fixedCost.installmentPaidBeforeAmount + additionalPayment) { $0 + abs($1.amount) }
-        let booked = Set(bookings.compactMap { booking -> String? in
-            booking.fixedCostOccurrenceDate.map {
-                FixedCostScheduler.marker(for: fixedCost.id, date: $0, calendar: calendar)
-            }
-        })
+        let booked = allBookings.bookedMarkers(of: fixedCost.id)
 
         var upcoming: [PlannedPayment] = []
         var remaining = max(total - paid, 0)
@@ -104,7 +117,27 @@ extension FixedCost {
         transactions: [Transaction],
         calendar: Calendar = .autoupdatingCurrent
     ) -> [PlannedPayment] {
-        guard let plan = InstallmentSchedule(self, transactions: transactions, calendar: calendar) else {
+        guard isInstallment else {
+            return occurrenceDates(from: startDate, through: endDate, calendar: calendar)
+                .map { PlannedPayment(date: $0, amount: amount) }
+        }
+        return plannedPayments(
+            from: startDate,
+            through: endDate,
+            bookings: FixedCostBookings(
+                transactions.filter { $0.fixedCostID == id },
+                calendar: calendar
+            )
+        )
+    }
+
+    func plannedPayments(
+        from startDate: Date? = nil,
+        through endDate: Date,
+        bookings: FixedCostBookings
+    ) -> [PlannedPayment] {
+        let calendar = bookings.calendar
+        guard let plan = InstallmentSchedule(self, bookings: bookings) else {
             return occurrenceDates(from: startDate, through: endDate, calendar: calendar)
                 .map { PlannedPayment(date: $0, amount: amount) }
         }
@@ -113,6 +146,17 @@ extension FixedCost {
         return plan.upcoming.filter { payment in
             payment.date <= last && first.map { payment.date >= $0 } ?? true
         }
+    }
+
+    /// `plannedPayments` without the booked ones: what is still to be booked.
+    /// Skipped dates are never planned.
+    func openPayments(
+        from startDate: Date? = nil,
+        through endDate: Date,
+        bookings: FixedCostBookings
+    ) -> [PlannedPayment] {
+        plannedPayments(from: startDate, through: endDate, bookings: bookings)
+            .filter { !bookings.isBooked(id, on: $0.date) }
     }
 
     /// `monthlyEquivalent`, but nothing for a paid off installment plan and

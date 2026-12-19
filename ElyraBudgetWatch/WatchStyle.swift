@@ -26,7 +26,7 @@ extension WatchSnapshot.Status {
     /// Wie die Statuszeile der Übersicht am iPhone.
     var title: String {
         switch self {
-        case .noLimit: String(localized: "Kein Monatslimit")
+        case .noLimit: String(localized: "Kein Monatsbudget")
         case .green: String(localized: "Im grünen Bereich")
         case .orange, .warning: String(localized: "Achte auf dein Budget")
         case .exhausted: String(localized: "Budget ausgeschöpft")

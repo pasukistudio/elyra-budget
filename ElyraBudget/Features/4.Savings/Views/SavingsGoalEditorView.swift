@@ -104,7 +104,7 @@ struct SavingsGoalEditorView: View {
                 targetSection
                 goalSection
                 previewSection
-                Section("Budgetbereich") {
+                Section("Bereich") {
                     BudgetGroupContextRow(group: effectiveGroup)
                 }
                 appearanceSection
@@ -182,7 +182,7 @@ struct SavingsGoalEditorView: View {
 
     private var goalSection: some View {
         Section {
-            TextField("Bezeichnung", text: $name)
+            TextField("Name", text: $name)
                 .autocorrectionDisabled()
                 #if os(iOS)
                 .textInputAutocapitalization(.words)
@@ -242,7 +242,7 @@ struct SavingsGoalEditorView: View {
         } header: {
             Text("Zuordnung")
         } footer: {
-            Text("Automatische Sparbuchungen werden als Ausgabe vom ausgewählten Budget erfasst.")
+            Text("Automatische Sparbuchungen werden als Ausgabe vom gewählten Budget erfasst.")
         }
     }
 
@@ -350,7 +350,7 @@ struct SavingsGoalEditorView: View {
         guard BudgetGroupRelationshipValidator.isValid(budget: selectedBudget, in: effectiveGroup),
               BudgetGroupRelationshipValidator.isValid(fixedCost: selectedFixedCost, in: effectiveGroup)
         else {
-            saveErrorMessage = String(localized: "Die Zuordnung gehört zu einem anderen Budgetbereich.")
+            saveErrorMessage = String(localized: "Die Zuordnung gehört zu einem anderen Bereich.")
             return
         }
 

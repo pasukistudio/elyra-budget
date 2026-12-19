@@ -91,8 +91,8 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         tap(app.captureTab, app, "Erfassen")
         tap(app.captureTile("savingsGoal"), app, "Sparziel")
 
-        let name = app.textFields["Bezeichnung"]
-        tap(name, app, "Bezeichnung")
+        let name = app.textFields["Name"]
+        tap(name, app, "Name")
         name.typeText("Testziel")
         let amount = app.textFields["Zielbetrag"]
         tap(amount, app, "Zielbetrag")
@@ -172,8 +172,8 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         app.openPlan("Sparen")
         tap(app.captureTab, app, "Erfassen")
         tap(app.captureTile("savingsGoal"), app, "Sparziel")
-        let name = app.textFields["Bezeichnung"]
-        tap(name, app, "Bezeichnung")
+        let name = app.textFields["Name"]
+        tap(name, app, "Name")
         name.typeText("Linkziel")
         let target = app.textFields["Zielbetrag"]
         tap(target, app, "Zielbetrag")
@@ -305,8 +305,8 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         app.openPlan("Sparen")
         tap(app.captureTab, app, "Erfassen")
         tap(app.captureTile("savingsGoal"), app, "Sparziel")
-        let name = app.textFields["Bezeichnung"]
-        tap(name, app, "Bezeichnung")
+        let name = app.textFields["Name"]
+        tap(name, app, "Name")
         name.typeText("Vorschau")
         let amount = app.textFields["Zielbetrag"]
         tap(amount, app, "Zielbetrag")
@@ -317,7 +317,7 @@ final class ElyraBudgetFlowUITests: XCTestCase {
         attach(app, "pro-teaser")
 
         app.buttons["Mit Pro ansehen"].tap()
-        require(text(app, containing: "Haushalt teilen"), app, "Vergleich Frei und Pro")
+        require(text(app, containing: "Bereich teilen"), app, "Vergleich Frei und Pro")
         attach(app, "pro-paywall")
     }
 }

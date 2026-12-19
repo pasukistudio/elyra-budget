@@ -72,14 +72,11 @@ enum FixedCostScheduler {
 
             for payment in fixedCost.plannedPayments(
                 through: date,
-                transactions: try bookings(of: fixedCost, in: modelContext),
-                calendar: calendar
+                bookings: FixedCostBookings(try bookings(of: fixedCost, in: modelContext), calendar: calendar)
             ) {
                 let dueDate = payment.date
                 let marker = marker(for: fixedCost.id, date: dueDate, calendar: calendar)
-                guard !existing.contains(marker),
-                      !SkippedOccurrences.contains(dueDate, in: fixedCost.skippedOccurrences, calendar: calendar)
-                else { continue }
+                guard !existing.contains(marker) else { continue }
 
                 _ = createBooking(
                     for: fixedCost,
@@ -207,20 +204,12 @@ enum FixedCostScheduler {
         through date: Date = .now,
         calendar: Calendar = .autoupdatingCurrent
     ) -> [FixedCostDueItem] {
-        let existing = Set(
-            transactions.compactMap { transactionMarker(for: $0, calendar: calendar) }
-        )
+        let bookings = FixedCostBookings(transactions, calendar: calendar)
 
         return fixedCosts
             .filter { !$0.automaticBooking }
             .flatMap { fixedCost in
-                fixedCost.plannedPayments(through: date, transactions: transactions, calendar: calendar)
-                    .filter {
-                        !existing.contains(
-                            marker(for: fixedCost.id, date: $0.date, calendar: calendar)
-                        )
-                            && !SkippedOccurrences.contains($0.date, in: fixedCost.skippedOccurrences, calendar: calendar)
-                    }
+                fixedCost.openPayments(through: date, bookings: bookings)
                     .map { FixedCostDueItem(fixedCost: fixedCost, dueDate: $0.date, amount: $0.amount) }
             }
             .sorted { $0.dueDate < $1.dueDate }
@@ -232,8 +221,12 @@ enum FixedCostScheduler {
         through date: Date = .now,
         calendar: Calendar = .autoupdatingCurrent
     ) -> [FixedCostOccurrence] {
-        let linkedTransactions = transactions
-            .filter { $0.fixedCostID == fixedCost.id && $0.fixedCostOccurrenceDate != nil }
+        let bookings = FixedCostBookings(
+            transactions.filter { $0.fixedCostID == fixedCost.id },
+            calendar: calendar
+        )
+        let linkedTransactions = bookings.transactions(of: fixedCost.id)
+            .filter { $0.fixedCostOccurrenceDate != nil }
             .sorted { ($0.fixedCostOccurrenceDate ?? .distantPast) < ($1.fixedCostOccurrenceDate ?? .distantPast) }
 
         var transactionByDate: [String: Transaction] = [:]
@@ -246,15 +239,14 @@ enum FixedCostScheduler {
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: currentDay) ?? currentDay
         // Past dates and the next one. An installment plan has none after its
         // last rate.
-        let nextDate: Date? = if let plan = InstallmentSchedule(fixedCost, transactions: transactions, calendar: calendar) {
+        let nextDate: Date? = if let plan = InstallmentSchedule(fixedCost, bookings: bookings) {
             plan.upcoming.first { $0.date >= tomorrow }?.date
         } else {
             fixedCost.nextDueDate(after: tomorrow, calendar: calendar)
         }
         let scheduled = fixedCost.plannedPayments(
             through: nextDate ?? currentDay,
-            transactions: transactions,
-            calendar: calendar
+            bookings: bookings
         )
         let scheduledDates = scheduled.map(\.date)
         let allKeys = Set(transactionByDate.keys).union(

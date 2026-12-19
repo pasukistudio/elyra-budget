@@ -72,7 +72,7 @@ struct BudgetEditorView: View {
                 limitSection
                 nameSection
                 previewSection
-                Section("Budgetbereich") {
+                Section("Bereich") {
                     BudgetGroupContextRow(group: group)
                 }
                 appearanceSection

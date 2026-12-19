@@ -54,7 +54,7 @@ struct MonthlyBudgetEditorView: View {
                         ContentUnavailableView(
                             "Keine Bereiche vorhanden",
                             systemImage: "square.grid.2x2",
-                            description: Text("Lege zuerst einen Budgetbereich an.")
+                            description: Text("Lege zuerst einen Bereich an.")
                         )
                     }
                 } else if let selectedGroup {
