@@ -106,6 +106,7 @@ struct BedienungTests {
         // Time to watch: the field asks about every tenth of a second.
         try await Task.sleep(for: .seconds(1))
         trace.stop()
+        Attachment.record(trace.report, named: "focus-trace-uikit.txt")
         #expect(!field.isFirstResponder, "\(trace.report)")
         #expect(other.isFirstResponder, "\(trace.report)")
     }
@@ -151,6 +152,7 @@ struct BedienungTests {
         try #require(tapped, "\(trace.report)")
         try await Task.sleep(for: .seconds(1))
         trace.stop()
+        Attachment.record(trace.report, named: "focus-trace-swiftui.txt")
 
         #expect(fields[1].isFirstResponder, "\(trace.report)")
         #expect(!fields[0].isFirstResponder, "\(trace.report)")

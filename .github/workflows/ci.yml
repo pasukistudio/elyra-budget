@@ -96,6 +96,21 @@ jobs:
               print(failure.get("failureText") or json.dumps(failure))
               print("::endgroup::")
           '
+      # Vorübergehend: der Verlauf der Fokus-Tests, auch bei Erfolg.
+      - name: Verlauf der Fokus-Tests
+        if: always()
+        run: |
+          [ -d TestResults.xcresult ] || exit 0
+          xcrun xcresulttool export attachments --path TestResults.xcresult --output-path attachments || exit 0
+          python3 -c '
+          import json, pathlib
+          base = pathlib.Path("attachments")
+          for test in json.loads((base / "manifest.json").read_text()):
+              for item in test.get("attachments", []):
+                  if "focus-trace" in item.get("suggestedHumanReadableName", ""):
+                      print("== " + test.get("testIdentifier", "?") + " " + item["suggestedHumanReadableName"])
+                      print((base / item["exportedFileName"]).read_text())
+          '
       # Der Test baut nur Debug; so fällt ein Fehler im Release-Build nicht
       # erst beim Archivieren auf.
       - name: Release-Build
