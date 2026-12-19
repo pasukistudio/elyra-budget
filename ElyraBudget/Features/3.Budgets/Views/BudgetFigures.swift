@@ -61,7 +61,7 @@ struct BudgetMonthAmount: Identifiable, Equatable {
         transactions: [Transaction],
         endingAt month: Date,
         count: Int = 4,
-        calendar: Calendar = .current
+        calendar: Calendar = .autoupdatingCurrent
     ) -> [BudgetMonthAmount] {
         let last = MonthStripWindow.start(of: month, calendar: calendar)
         let months = (0..<count).reversed().map {

@@ -152,7 +152,7 @@ final class BudgetGroup {
         return !personalAreas(in: all.filter { $0 !== group }).isEmpty
     }
 
-    func monthlyBudget(for month: Date, calendar: Calendar = .current) -> Decimal {
+    func monthlyBudget(for month: Date, calendar: Calendar = .autoupdatingCurrent) -> Decimal {
         let monthStart = calendar.dateInterval(of: .month, for: month)?.start ?? month
         if let override = (monthlyAllocations ?? []).first(where: {
             calendar.isDate($0.monthStart, equalTo: monthStart, toGranularity: .month)
@@ -162,7 +162,7 @@ final class BudgetGroup {
         return standardMonthlyBudget
     }
 
-    func monthlyAllocation(for month: Date, calendar: Calendar = .current) -> BudgetGroupMonthlyAllocation? {
+    func monthlyAllocation(for month: Date, calendar: Calendar = .autoupdatingCurrent) -> BudgetGroupMonthlyAllocation? {
         let monthStart = calendar.dateInterval(of: .month, for: month)?.start ?? month
         return (monthlyAllocations ?? []).first {
             calendar.isDate($0.monthStart, equalTo: monthStart, toGranularity: .month)
@@ -185,7 +185,7 @@ final class BudgetGroupMonthlyAllocation {
     /// `SwiftDataBudgetGroupRepository.storedMonthStart(for:)`.
     init(monthStart: Date, amount: Decimal, group: BudgetGroup? = nil) {
         self.monthStart = AllocationMonthKey.canonicalMonthStart(
-            for: AllocationMonthKey.monthKey(for: monthStart)
+            for: AllocationMonthKey.monthKey(for: monthStart, calendar: .autoupdatingCurrent)
         ) ?? monthStart
         self.amount = amount
         self.group = group

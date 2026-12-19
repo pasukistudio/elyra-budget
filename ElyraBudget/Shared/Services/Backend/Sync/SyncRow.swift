@@ -107,7 +107,7 @@ nonisolated enum SyncFormat {
 
     /// A calendar day, not an instant. A date stored in another zone keeps its
     /// day (see `OccurrenceDay`), so a trip does not move it by one day.
-    static func day(_ date: Date?, calendar: Calendar = .current) -> SyncValue {
+    static func day(_ date: Date?, calendar: Calendar = .autoupdatingCurrent) -> SyncValue {
         guard let date else { return .null }
         let parts = OccurrenceDay.components(for: date, calendar: calendar)
         return .string(String(format: "%04d-%02d-%02d", parts.year, parts.month, parts.day))
@@ -118,12 +118,12 @@ nonisolated enum SyncFormat {
     /// reads as the afternoon, which `day` takes for the following midnight and
     /// moves to the second. The server only accepts the first, so the month is
     /// read from the calendar month instead.
-    static func monthStart(_ date: Date, calendar: Calendar = .current) -> SyncValue {
+    static func monthStart(_ date: Date, calendar: Calendar = .autoupdatingCurrent) -> SyncValue {
         let parts = calendar.dateComponents([.year, .month], from: date)
         return .string(String(format: "%04d-%02d-01", parts.year ?? 0, parts.month ?? 0))
     }
 
-    static func date(fromDay text: String?, calendar: Calendar = .current) -> Date? {
+    static func date(fromDay text: String?, calendar: Calendar = .autoupdatingCurrent) -> Date? {
         let parts = (text ?? "").split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
         return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
