@@ -4,7 +4,7 @@ import SwiftUI
 enum WhatsNew {
     /// The version the list below describes. Change both together; builds
     /// without anything new to tell keep it, so the page does not come back.
-    static let version = "1.7.0"
+    static let version = "1.7.1"
     static let seenKey = "elyraBudget.whatsNew.seenVersion"
 
     struct Item: Identifiable {
@@ -17,49 +17,39 @@ enum WhatsNew {
 
     static let items = [
         Item(
-            systemImage: "paintbrush.fill",
-            title: String(localized: "Neues Design"),
-            text: String(localized: "Neue Karten, große Titel und bei jedem Budget eine Farbe, die den Stand zeigt. Deine Daten bleiben, wie sie sind.")
-        ),
-        Item(
-            systemImage: "plus.circle.fill",
-            title: String(localized: "Planen und Plus"),
-            text: String(localized: "Sparen und Fixkosten findest du jetzt unter „Planen“. Neues legst du über das Plus an, die Einstellungen öffnest du oben rechts.")
-        ),
-        Item(
-            systemImage: "calendar",
-            title: String(localized: "Tag und Kalender"),
-            text: String(localized: "Über das Kalendersymbol wählst du einen Tag und siehst seine Buchungen. Mit Monatsbudget auch, was dir an dem Tag noch bleibt.")
-        ),
-        Item(
-            systemImage: "magnifyingglass",
-            title: String(localized: "Suche über alle Monate"),
-            text: String(localized: "Die Suche in den Buchungen findet jetzt auch ältere und künftige Einträge.")
-        ),
-        Item(
             systemImage: "arrow.uturn.backward",
-            title: String(localized: "Buchen rückgängig machen"),
-            text: String(localized: "Fixkosten aus Versehen gebucht? Direkt danach nimmst du das mit „Rückgängig“ zurück.")
-        ),
-        Item(
-            systemImage: "applewatch",
-            title: String(localized: "Neue Apple Watch App"),
-            text: String(localized: "Neues Design und die Komplikation „Ausgabe“ zum schnellen Erfassen. Mit Monatsbudget siehst du auch, was dir je Resttag bleibt.")
-        ),
-        Item(
-            systemImage: "creditcard.fill",
-            title: String(localized: "Apple-Pay-Zahlungen"),
-            text: String(localized: "Mit einer Automation in „Kurzbefehle“ öffnet sich nach dem Bezahlen die ausgefüllte Buchung. Die Anleitung steht in den Einstellungen.")
-        ),
-        Item(
-            systemImage: "square.and.arrow.up",
-            title: String(localized: "Belege teilen"),
-            text: String(localized: "Teile ein PDF oder Foto an Elyra Budget und öffne die App: Erkannte Werte stehen schon in der Buchung. Mit Pro hängt auch der Beleg daran.")
+            title: String(localized: "Löschen und Verwerfen"),
+            text: String(localized: "Eine gelöschte Buchung holst du direkt danach mit „Rückgängig“ zurück. Schließt du einen Editor für Buchungen, Budgets, Fixkosten oder Sparziele mit ungespeicherten Änderungen, fragt die App vorher nach.")
         ),
         Item(
             systemImage: "archivebox.fill",
-            title: String(localized: "Budgets archivieren"),
-            text: String(localized: "Halte ein Budget gedrückt, um es zu archivieren oder zu löschen. Frühere Monate bleiben, wie sie waren.")
+            title: String(localized: "Archivieren statt Beenden"),
+            text: String(localized: "Budgets werden jetzt archiviert. Frühere Monate bleiben, wie sie waren; archivierte Budgets findest du im Menü oben im Budgets-Tab.")
+        ),
+        Item(
+            systemImage: "calendar.badge.clock",
+            title: String(localized: "Ein Editor für das Monatsbudget"),
+            text: String(localized: "Standard und Monatswert stellst du an einer Stelle ein. Bleibt ein Monat leer, gilt der Standard.")
+        ),
+        Item(
+            systemImage: "hand.draw.fill",
+            title: String(localized: "Bedienung"),
+            text: String(localized: "Budgets sortierst du mit der Liste des iPhones. VoiceOver und große Schrift funktionieren in den Editoren besser, und die Begriffe sind auf iPhone und Uhr gleich.")
+        ),
+        Item(
+            systemImage: "repeat",
+            title: String(localized: "Fixkosten und Raten"),
+            text: String(localized: "Wird ein Termin übersprungen, stimmen der nächste Termin und die empfohlene Sparrate wieder.")
+        ),
+        Item(
+            systemImage: "applewatch",
+            title: String(localized: "Apple Watch"),
+            text: String(localized: "„Rückgängig“ meldet jetzt, wenn es nicht klappt. Wartende Ausgaben kannst du wiederholen oder verwerfen, und die Hinweise sind klarer.")
+        ),
+        Item(
+            systemImage: "battery.100percent",
+            title: String(localized: "Sparsamer im Hintergrund"),
+            text: String(localized: "Der Abgleich zwischen Geräten rechnet im Leerlauf weniger, und die App räumt Belegdateien besser auf.")
         )
     ]
 

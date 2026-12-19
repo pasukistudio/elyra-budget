@@ -1,4 +1,4 @@
-Review notes for Elyra Budget 1.7.0:
+Review notes for Elyra Budget 1.7.1:
 
 No account or login is required. The app is in German and English and follows the device language (English for any language other than German). German labels are quoted below; English: Weiter = Continue, Los geht's = Let's Go, Fixkosten = Fixed Costs, Ratenzahlung = Installment Plan, Verlauf anzeigen = Show History, Sonderzahlung = Special Payment, Konto = Account, Konto löschen = Delete Account, Pro entdecken = Discover Pro, Bereiche verwalten = Manage Areas, Foto oder PDF hinzufügen = Add Photo or PDF, Kamera = Camera, Persönlich = Personal, Planen = Plan. A short setup appears on first launch; everything in it is optional. Tap "Weiter", then "Los geht's".
 
@@ -6,7 +6,7 @@ Four tabs ("Übersicht", "Buchungen", "Budgets", "Planen"); the plus next to the
 
 Installment plans (free): plus, "Fixkosten / Rate", "Ratenzahlung", enter name, total and rate, save. In tab "Planen" under "Fixkosten"; touch and hold the entry, "Verlauf anzeigen", for paid and open amounts and an extra payment.
 
-End a budget: in tab "Budgets", touch and hold a budget, "Beenden" (End) or "Löschen" (Delete). Earlier months stay unchanged. Ended budgets can be restored under "Archivierte Budgets" (Archived Budgets) in the settings.
+Archive a budget: in tab "Budgets", touch and hold a budget, "Archivieren" (Archive) or "Löschen" (Delete). Earlier months stay unchanged. Archived budgets can be restored under "Archivierte Budgets" (Archived Budgets) in the settings.
 
 Apple Pay shortcut: the app has no Apple Pay or Wallet access. It offers the Shortcuts action "Ausgabe erfassen" (Add expense), which only opens a pre-filled booking that the user saves or cancels. Users may trigger it with their own Wallet "Transaction" automation; instructions in the settings, "Apple-Pay-Zahlungen erfassen" (Add Apple Pay Payments). To test without a payment, run the action in the Shortcuts app.
 

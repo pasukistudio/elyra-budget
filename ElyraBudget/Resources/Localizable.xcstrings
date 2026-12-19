@@ -2730,18 +2730,226 @@
         }
       }
     },
-    "Budgets archivieren" : {
+    "Löschen und Verwerfen" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Budgets archivieren"
+            "value" : "Löschen und Verwerfen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Archive Budgets"
+            "value" : "Delete and Discard"
+          }
+        }
+      }
+    },
+    "Eine gelöschte Buchung holst du direkt danach mit „Rückgängig“ zurück. Schließt du einen Editor für Buchungen, Budgets, Fixkosten oder Sparziele mit ungespeicherten Änderungen, fragt die App vorher nach." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine gelöschte Buchung holst du direkt danach mit „Rückgängig“ zurück. Schließt du einen Editor für Buchungen, Budgets, Fixkosten oder Sparziele mit ungespeicherten Änderungen, fragt die App vorher nach."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring back a deleted transaction right away with “Undo”. If you close an editor for transactions, budgets, fixed costs or savings goals with unsaved changes, the app asks first."
+          }
+        }
+      }
+    },
+    "Archivieren statt Beenden" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivieren statt Beenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive instead of End"
+          }
+        }
+      }
+    },
+    "Budgets werden jetzt archiviert. Frühere Monate bleiben, wie sie waren; archivierte Budgets findest du im Menü oben im Budgets-Tab." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgets werden jetzt archiviert. Frühere Monate bleiben, wie sie waren; archivierte Budgets findest du im Menü oben im Budgets-Tab."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgets are now archived. Earlier months stay as they were; you find archived budgets in the menu at the top of the Budgets tab."
+          }
+        }
+      }
+    },
+    "Ein Editor für das Monatsbudget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Editor für das Monatsbudget"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One editor for the monthly budget"
+          }
+        }
+      }
+    },
+    "Standard und Monatswert stellst du an einer Stelle ein. Bleibt ein Monat leer, gilt der Standard." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard und Monatswert stellst du an einer Stelle ein. Bleibt ein Monat leer, gilt der Standard."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You set the default and a month’s value in one place. If a month is left empty, the default applies."
+          }
+        }
+      }
+    },
+    "Bedienung" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedienung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Easier to use"
+          }
+        }
+      }
+    },
+    "Budgets sortierst du mit der Liste des iPhones. VoiceOver und große Schrift funktionieren in den Editoren besser, und die Begriffe sind auf iPhone und Uhr gleich." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgets sortierst du mit der Liste des iPhones. VoiceOver und große Schrift funktionieren in den Editoren besser, und die Begriffe sind auf iPhone und Uhr gleich."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You sort budgets with the iPhone’s own list. VoiceOver and large text work better in the editors, and the terms are the same on iPhone and Watch."
+          }
+        }
+      }
+    },
+    "Fixkosten und Raten" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixkosten und Raten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixed costs and installments"
+          }
+        }
+      }
+    },
+    "Wird ein Termin übersprungen, stimmen der nächste Termin und die empfohlene Sparrate wieder." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird ein Termin übersprungen, stimmen der nächste Termin und die empfohlene Sparrate wieder."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When a due date is skipped, the next date and the suggested savings rate are right again."
+          }
+        }
+      }
+    },
+    "Apple Watch" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch"
+          }
+        }
+      }
+    },
+    "„Rückgängig“ meldet jetzt, wenn es nicht klappt. Wartende Ausgaben kannst du wiederholen oder verwerfen, und die Hinweise sind klarer." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Rückgängig“ meldet jetzt, wenn es nicht klappt. Wartende Ausgaben kannst du wiederholen oder verwerfen, und die Hinweise sind klarer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Undo” now tells you when it does not work. You can retry or discard waiting expenses, and the messages are clearer."
+          }
+        }
+      }
+    },
+    "Sparsamer im Hintergrund" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sparsamer im Hintergrund"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lighter in the background"
+          }
+        }
+      }
+    },
+    "Der Abgleich zwischen Geräten rechnet im Leerlauf weniger, und die App räumt Belegdateien besser auf." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Abgleich zwischen Geräten rechnet im Leerlauf weniger, und die App räumt Belegdateien besser auf."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syncing between devices does less work while idle, and the app tidies up receipt files better."
           }
         }
       }
@@ -2988,22 +3196,6 @@
         }
       }
     },
-    "Halte ein Budget gedrückt, um es zu archivieren oder zu löschen. Frühere Monate bleiben, wie sie waren." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Halte ein Budget gedrückt, um es zu archivieren oder zu löschen. Frühere Monate bleiben, wie sie waren."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touch and hold a budget to archive or delete it. Earlier months stay as they were."
-          }
-        }
-      }
-    },
     "Hinweise" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3230,22 +3422,6 @@
         }
       }
     },
-    "Neue Apple Watch App" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neue Apple Watch App"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A new Apple Watch app"
-          }
-        }
-      }
-    },
     "Neuen Kurzbefehl anlegen" : {
       "localizations" : {
         "de" : {
@@ -3290,22 +3466,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New Month – Open iPhone"
-          }
-        }
-      }
-    },
-    "Neues Design und die Komplikation „Ausgabe“ zum schnellen Erfassen. Mit Monatsbudget siehst du auch, was dir je Resttag bleibt." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neues Design und die Komplikation „Ausgabe“ zum schnellen Erfassen. Mit Monatsbudget siehst du auch, was dir je Resttag bleibt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A fresh design and the “Expense” complication for quick entry. With a monthly budget you also see what you have per day left."
           }
         }
       }
@@ -5228,22 +5388,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Book"
-          }
-        }
-      }
-    },
-    "Buchen rückgängig machen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buchen rückgängig machen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Undo a Booking"
           }
         }
       }
@@ -7966,22 +8110,6 @@
         }
       }
     },
-    "Die Suche in den Buchungen findet jetzt auch ältere und künftige Einträge." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Suche in den Buchungen findet jetzt auch ältere und künftige Einträge."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Searching your transactions now finds older and future entries too."
-          }
-        }
-      }
-    },
     "Die Währung lässt sich nicht mehr ändern, weil der Bereich schon Buchungen, Fixkosten oder Sparziele enthält. Lege für eine andere Währung einen neuen Bereich an." : {
       "localizations" : {
         "de" : {
@@ -9544,22 +9672,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Count Fixed Costs"
-          }
-        }
-      }
-    },
-    "Fixkosten aus Versehen gebucht? Direkt danach nimmst du das mit „Rückgängig“ zurück." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fixkosten aus Versehen gebucht? Direkt danach nimmst du das mit „Rückgängig“ zurück."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Booked a fixed cost by mistake? Take it back right away with “Undo”."
           }
         }
       }
@@ -12460,54 +12572,6 @@
         }
       }
     },
-    "Mit einer Automation in „Kurzbefehle“ öffnet sich nach dem Bezahlen die ausgefüllte Buchung. Die Anleitung steht in den Einstellungen." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit einer Automation in „Kurzbefehle“ öffnet sich nach dem Bezahlen die ausgefüllte Buchung. Die Anleitung steht in den Einstellungen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "With an automation in Shortcuts, a filled-in transaction opens after you pay. Settings shows how to set it up."
-          }
-        }
-      }
-    },
-    "Belege teilen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Belege teilen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Share Receipts"
-          }
-        }
-      }
-    },
-    "Teile ein PDF oder Foto an Elyra Budget und öffne die App: Erkannte Werte stehen schon in der Buchung. Mit Pro hängt auch der Beleg daran." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Teile ein PDF oder Foto an Elyra Budget und öffne die App: Erkannte Werte stehen schon in der Buchung. Mit Pro hängt auch der Beleg daran."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Share a PDF or photo to Elyra Budget and open the app: recognized details are already filled in. With Pro, the receipt is attached too."
-          }
-        }
-      }
-    },
     "Neu in Elyra Budget" : {
       "localizations" : {
         "de" : {
@@ -12568,22 +12632,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New transaction, budget, fixed cost, or savings goal."
-          }
-        }
-      }
-    },
-    "Neue Karten, große Titel und bei jedem Budget eine Farbe, die den Stand zeigt. Deine Daten bleiben, wie sie sind." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neue Karten, große Titel und bei jedem Budget eine Farbe, die den Stand zeigt. Deine Daten bleiben, wie sie sind."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New cards, large titles and a color on every budget that shows where it stands. Your data stays as it is."
           }
         }
       }
@@ -12664,22 +12712,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New Budget"
-          }
-        }
-      }
-    },
-    "Neues Design" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neues Design"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New Design"
           }
         }
       }
@@ -13574,22 +13606,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plan"
-          }
-        }
-      }
-    },
-    "Planen und Plus" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planen und Plus"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plan and Plus"
           }
         }
       }
@@ -14572,22 +14588,6 @@
         }
       }
     },
-    "Sparen und Fixkosten findest du jetzt unter „Planen“. Neues legst du über das Plus an, die Einstellungen öffnest du oben rechts." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sparen und Fixkosten findest du jetzt unter „Planen“. Neues legst du über das Plus an, die Einstellungen öffnest du oben rechts."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Savings and fixed costs are now under “Plan”. Use the plus to add something new, and open settings at the top right."
-          }
-        }
-      }
-    },
     "Sparprognosen und Hinweise dazu" : {
       "localizations" : {
         "de" : {
@@ -14972,22 +14972,6 @@
         }
       }
     },
-    "Suche über alle Monate" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suche über alle Monate"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search Across All Months"
-          }
-        }
-      }
-    },
     "Supermarkt" : {
       "localizations" : {
         "de" : {
@@ -15032,22 +15016,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "System"
-          }
-        }
-      }
-    },
-    "Tag und Kalender" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tag und Kalender"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Day and Calendar"
           }
         }
       }
@@ -16918,22 +16886,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opens a prefilled booking. Nothing is saved until you save it."
-          }
-        }
-      }
-    },
-    "Über das Kalendersymbol wählst du einen Tag und siehst seine Buchungen. Mit Monatsbudget auch, was dir an dem Tag noch bleibt." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Über das Kalendersymbol wählst du einen Tag und siehst seine Buchungen. Mit Monatsbudget auch, was dir an dem Tag noch bleibt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap the calendar symbol to pick a day and see its transactions. With a monthly budget you also see what is left for that day."
           }
         }
       }
