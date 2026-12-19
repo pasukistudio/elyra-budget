@@ -140,7 +140,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add expense"
+            "value" : "Add Expense"
           }
         }
       }
@@ -188,7 +188,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New month"
+            "value" : "New Month"
           }
         }
       }
@@ -204,7 +204,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New month – open iPhone"
+            "value" : "New Month – Open iPhone"
           }
         }
       }
@@ -332,7 +332,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open iPhone app"
+            "value" : "Open iPhone App"
           }
         }
       }

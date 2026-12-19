@@ -84,7 +84,7 @@ struct InstallmentEditorSection: View {
                 LabeledContent("Noch offen") { Text(state.open, format: .currency(code: currencyCode)) }
             }
         } header: {
-            Text("Ratenplan")
+            Text("Ratenzahlung")
         } footer: {
             if let problem = entered.problem {
                 Text(problem).foregroundStyle(.red)

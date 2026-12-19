@@ -4,7 +4,7 @@ import SwiftUI
 /// Texts around sharing an area through the account.
 enum AccountSharingText {
     static func invitation(area: String, code: String) -> String {
-        String(localized: "Ich lade dich in Elyra Budget zum Bereich „\(area)“ ein. Öffne in der App die Budgetbereiche, tippe auf „Bereich beitreten“ und gib diesen Code ein: \(code) (sieben Tage gültig).")
+        String(localized: "Ich lade dich in Elyra Budget zum Bereich „\(area)“ ein. Öffne in der App die Bereiche, tippe auf „Bereich beitreten“ und gib diesen Code ein: \(code) (sieben Tage gültig).")
     }
 
     /// In a pause a member's latest changes cannot be sent before leaving.
@@ -118,7 +118,7 @@ struct AccountSharingView: View {
                 Text(AccountSharingText.leaving(group.name, status: sharing.statuses[group.id]))
             }
             .sheet(isPresented: $showingUpgrade) {
-                ProUpgradeView(feature: String(localized: "Geteilte Budgetbereiche"))
+                ProUpgradeView(feature: String(localized: "Geteilte Bereiche"))
             }
             .task { await account.observeSession() }
             .task(id: account.isSignedIn) { await load() }

@@ -135,7 +135,7 @@ final class ElyraBudgetAreaUITests: XCTestCase {
         tap(app.navigationBars["Beleg"].buttons["Fertig"], app, "Beleg schließen")
 
         app.swipeDown()
-        tap(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Budgetbereich'")).firstMatch, app, "Bereich")
+        tap(app.buttons["area-picker"], app, "Bereich")
         tap(app.buttons["Ferien"], app, "Ferien")
         tap(app.navigationBars.buttons["Speichern"], app, "Speichern")
         let confirm = app.alerts.buttons["Verschieben"]
