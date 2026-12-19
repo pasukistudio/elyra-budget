@@ -2730,34 +2730,34 @@
         }
       }
     },
-    "Löschen mit Rückgängig" : {
+    "Löschen und Verwerfen" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Löschen mit Rückgängig"
+            "value" : "Löschen und Verwerfen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete with Undo"
+            "value" : "Delete and Discard"
           }
         }
       }
     },
-    "Eine gelöschte Buchung holst du direkt danach mit „Rückgängig“ zurück. Schließt du ein Blatt mit ungespeicherten Eingaben, fragt die App vorher nach." : {
+    "Eine gelöschte Buchung holst du direkt danach mit „Rückgängig“ zurück. Schließt du einen Editor für Buchungen, Budgets, Fixkosten oder Sparziele mit ungespeicherten Änderungen, fragt die App vorher nach." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eine gelöschte Buchung holst du direkt danach mit „Rückgängig“ zurück. Schließt du ein Blatt mit ungespeicherten Eingaben, fragt die App vorher nach."
+            "value" : "Eine gelöschte Buchung holst du direkt danach mit „Rückgängig“ zurück. Schließt du einen Editor für Buchungen, Budgets, Fixkosten oder Sparziele mit ungespeicherten Änderungen, fragt die App vorher nach."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bring back a deleted transaction right away with “Undo”. If you close a sheet with unsaved entries, the app asks first."
+            "value" : "Bring back a deleted transaction right away with “Undo”. If you close an editor for transactions, budgets, fixed costs or savings goals with unsaved changes, the app asks first."
           }
         }
       }
@@ -2778,18 +2778,18 @@
         }
       }
     },
-    "Budgets werden jetzt archiviert. Frühere Monate bleiben, wie sie waren; archivierte Budgets findest du in den Einstellungen." : {
+    "Budgets werden jetzt archiviert. Frühere Monate bleiben, wie sie waren; archivierte Budgets findest du im Menü oben im Budgets-Tab." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Budgets werden jetzt archiviert. Frühere Monate bleiben, wie sie waren; archivierte Budgets findest du in den Einstellungen."
+            "value" : "Budgets werden jetzt archiviert. Frühere Monate bleiben, wie sie waren; archivierte Budgets findest du im Menü oben im Budgets-Tab."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Budgets are now archived. Earlier months stay as they were; you find archived budgets in the settings."
+            "value" : "Budgets are now archived. Earlier months stay as they were; you find archived budgets in the menu at the top of the Budgets tab."
           }
         }
       }
@@ -2922,34 +2922,34 @@
         }
       }
     },
-    "Schneller und sparsamer" : {
+    "Sparsamer im Hintergrund" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schneller und sparsamer"
+            "value" : "Sparsamer im Hintergrund"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faster and lighter"
+            "value" : "Lighter in the background"
           }
         }
       }
     },
-    "Der Abgleich zwischen Geräten schont den Akku. Belege, die nicht mehr gebraucht werden, räumt die App auf." : {
+    "Der Abgleich zwischen Geräten rechnet im Leerlauf weniger, und die App räumt Belegdateien besser auf." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Abgleich zwischen Geräten schont den Akku. Belege, die nicht mehr gebraucht werden, räumt die App auf."
+            "value" : "Der Abgleich zwischen Geräten rechnet im Leerlauf weniger, und die App räumt Belegdateien besser auf."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Syncing between devices is easier on the battery. The app tidies up receipts it no longer needs."
+            "value" : "Syncing between devices does less work while idle, and the app tidies up receipt files better."
           }
         }
       }

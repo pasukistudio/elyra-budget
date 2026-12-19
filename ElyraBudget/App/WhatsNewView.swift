@@ -18,13 +18,13 @@ enum WhatsNew {
     static let items = [
         Item(
             systemImage: "arrow.uturn.backward",
-            title: String(localized: "Löschen mit Rückgängig"),
-            text: String(localized: "Eine gelöschte Buchung holst du direkt danach mit „Rückgängig“ zurück. Schließt du ein Blatt mit ungespeicherten Eingaben, fragt die App vorher nach.")
+            title: String(localized: "Löschen und Verwerfen"),
+            text: String(localized: "Eine gelöschte Buchung holst du direkt danach mit „Rückgängig“ zurück. Schließt du einen Editor für Buchungen, Budgets, Fixkosten oder Sparziele mit ungespeicherten Änderungen, fragt die App vorher nach.")
         ),
         Item(
             systemImage: "archivebox.fill",
             title: String(localized: "Archivieren statt Beenden"),
-            text: String(localized: "Budgets werden jetzt archiviert. Frühere Monate bleiben, wie sie waren; archivierte Budgets findest du in den Einstellungen.")
+            text: String(localized: "Budgets werden jetzt archiviert. Frühere Monate bleiben, wie sie waren; archivierte Budgets findest du im Menü oben im Budgets-Tab.")
         ),
         Item(
             systemImage: "calendar.badge.clock",
@@ -48,8 +48,8 @@ enum WhatsNew {
         ),
         Item(
             systemImage: "battery.100percent",
-            title: String(localized: "Schneller und sparsamer"),
-            text: String(localized: "Der Abgleich zwischen Geräten schont den Akku. Belege, die nicht mehr gebraucht werden, räumt die App auf.")
+            title: String(localized: "Sparsamer im Hintergrund"),
+            text: String(localized: "Der Abgleich zwischen Geräten rechnet im Leerlauf weniger, und die App räumt Belegdateien besser auf.")
         )
     ]
 
