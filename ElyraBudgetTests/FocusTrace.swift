@@ -12,9 +12,27 @@ final class FocusTrace {
     private(set) var lines: [String] = []
     private var sampler: Task<Void, Never>?
 
+    private var observers: [NSObjectProtocol] = []
+
     init(window: UIWindow, names: [(String, UIResponder)]) {
         self.window = window
         self.names = names
+        // Begin and end of editing are noted even when the main thread was
+        // too busy for the sampler to see the change.
+        for (event, notification) in [
+            ("began", UITextField.textDidBeginEditingNotification),
+            ("ended", UITextField.textDidEndEditingNotification),
+        ] {
+            observers.append(NotificationCenter.default.addObserver(
+                forName: notification, object: nil, queue: nil
+            ) { [weak self] note in
+                let object = note.object as AnyObject?
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.note("\(self.name(object as? UIResponder)) \(event)")
+                }
+            })
+        }
     }
 
     /// Notes the state now, if it differs from the last one noted.
@@ -39,6 +57,8 @@ final class FocusTrace {
 
     func stop() {
         sampler?.cancel()
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
         note("end")
     }
 

@@ -81,6 +81,7 @@ jobs:
             -testLanguage de \
             -testRegion DE \
             -resultBundlePath TestResults.xcresult \
+            -test-iterations 3 \
             CODE_SIGNING_ALLOWED=NO
       # xcodebuild nennt bei Swift-Testing-Fehlern nur den Testnamen. Die
       # Meldungen selbst stehen im Ergebnisbündel und werden hier ausgegeben.
