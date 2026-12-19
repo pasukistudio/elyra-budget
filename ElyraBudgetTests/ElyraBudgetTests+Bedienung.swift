@@ -111,6 +111,59 @@ struct BedienungTests {
         #expect(other.isFirstResponder, "\(trace.report)")
     }
 
+    @Test func fieldWaitsWhileAnotherWindowIsKey() async throws {
+        try await WindowGate.shared.run {
+            try await checkFieldWaitsWhileAnotherWindowIsKey()
+        }
+    }
+
+    /// The first responder found is the key window's. With another window key
+    /// none was found, and the field took the focus from the one chosen in its
+    /// own window.
+    private func checkFieldWaitsWhileAnotherWindowIsKey() async throws {
+        let window = try await readyWindow(UIViewController())
+        defer { window.isHidden = true }
+        let view = try #require(window.rootViewController?.view)
+        let other = UITextField(frame: CGRect(x: 0, y: 100, width: 100, height: 40))
+        view.addSubview(other)
+        try #require(await focus(other))
+
+        let front = try self.window(UIViewController())
+        defer { front.isHidden = true }
+        try #require(await wait { front.isKeyWindow })
+
+        let field = FocusingTextField(frame: CGRect(x: 0, y: 40, width: 100, height: 40))
+        field.focusesOnAppear = true
+        view.addSubview(field)
+        try await Task.sleep(for: .seconds(1))
+        #expect(!field.isFirstResponder)
+        #expect(other.isFirstResponder)
+
+        // Back in front: the person's choice still stands.
+        front.isHidden = true
+        try #require(await wait { window.isKeyWindow })
+        try await Task.sleep(for: .seconds(1))
+        #expect(!field.isFirstResponder)
+        #expect(other.isFirstResponder)
+    }
+
+    @Test func initialFocusSteps() {
+        let mine = UITextField()
+        let chosen = UITextField()
+        // Has it: holds.
+        #expect(InitialFocus.step(focused: true, inKeyWindow: true, current: nil, initial: nil) == .hold)
+        #expect(InitialFocus.step(focused: true, inKeyWindow: false, current: chosen, initial: nil) == .hold)
+        // Nobody has it, or only the one from before: asks.
+        #expect(InitialFocus.step(focused: false, inKeyWindow: true, current: nil, initial: nil) == .ask)
+        #expect(InitialFocus.step(focused: false, inKeyWindow: true, current: mine, initial: mine) == .ask)
+        // Another field was chosen meanwhile: stops.
+        #expect(InitialFocus.step(focused: false, inKeyWindow: true, current: chosen, initial: nil) == .stop)
+        #expect(InitialFocus.step(focused: false, inKeyWindow: true, current: chosen, initial: mine) == .stop)
+        // Another window is key: what was found there says nothing, so waits.
+        #expect(InitialFocus.step(focused: false, inKeyWindow: false, current: nil, initial: nil) == .wait)
+        #expect(InitialFocus.step(focused: false, inKeyWindow: false, current: chosen, initial: nil) == .wait)
+    }
+
     private struct TwoFields: View {
         @State private var first = ""
         @State private var second = ""
