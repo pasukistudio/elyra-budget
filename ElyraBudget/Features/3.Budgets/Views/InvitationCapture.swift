@@ -36,18 +36,19 @@ final class InvitationInbox {
 extension View {
     /// Takes in invitation links and shows the join page on top of whatever is
     /// open. Tests hand in their own inbox and window.
+    @MainActor
     func invitationCapture(
         ready: Bool,
         accent: Color,
         colorScheme: ColorScheme?,
-        inbox: InvitationInbox = .shared,
+        inbox: InvitationInbox? = nil,
         presenter: (@MainActor () -> UIViewController?)? = nil
     ) -> some View {
         modifier(InvitationCaptureModifier(
             ready: ready,
             accent: accent,
             colorScheme: colorScheme,
-            inbox: inbox,
+            inbox: inbox ?? .shared,
             presenter: presenter
         ))
     }
