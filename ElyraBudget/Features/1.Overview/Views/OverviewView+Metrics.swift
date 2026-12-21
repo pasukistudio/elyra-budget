@@ -32,6 +32,18 @@ extension OverviewView {
 
     var currentMonth: Date { selectedDate }
 
+    /// The day figures of a month in the shown area.
+    func dayBudget(month: Date) -> DayBudget {
+        DayBudget(
+            month: month,
+            limit: monthlyLimit,
+            transactions: transactions,
+            fixedCosts: fixedCosts,
+            savingsGoals: savingsGoals,
+            inArea: { AreaScope.contains($0, selected: selectedGroup, currencyCode: currencyCode) }
+        )
+    }
+
     var monthlyLimit: Decimal {
         BudgetPlanFigures.monthlyLimit(
             selected: selectedGroup,

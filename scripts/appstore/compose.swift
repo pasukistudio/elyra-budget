@@ -7,7 +7,6 @@ typealias Caption = (raw: String, title: String, subtitle: String)
 let german: [Caption] = [
     ("1-overview", "Dein Geld\nim Blick", "Sieh sofort, was diesen Monat noch bleibt."),
     ("3-budgets", "Budgets,\ndie helfen", "Für Wohnen, Lebensmittel, Freizeit und mehr."),
-    ("7-day", "Jeder Tag\nzählt", "Kalender und Tagesbudget."),
     ("5-fixedcosts", "Fixkosten\nim Griff", "Monatlich und jährlich, mit nächstem Termin."),
     ("4-savings", "Sparziele\nerreichen", "Urlaub, Fahrrad, Notgroschen."),
     ("2-transactions", "Ausgaben\nschnell erfasst", "Übersichtlich nach Tag und Budget."),
@@ -16,7 +15,6 @@ let german: [Caption] = [
 let english: [Caption] = [
     ("1-overview", "Your money\nat a glance", "See right away what is left this month."),
     ("3-budgets", "Budgets\nthat help", "For housing, groceries, leisure and more."),
-    ("7-day", "Every day\ncounts", "Calendar and daily budget."),
     ("5-fixedcosts", "Fixed costs\nunder control", "Monthly and yearly, with the next date."),
     ("4-savings", "Reach your\nsavings goals", "Vacation, bike, rainy-day fund."),
     ("2-transactions", "Expenses\nadded fast", "Sorted by day and budget."),

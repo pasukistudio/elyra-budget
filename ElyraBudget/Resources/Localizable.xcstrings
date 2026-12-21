@@ -2378,6 +2378,22 @@
         }
       }
     },
+    "Aktueller Monat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktueller Monat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current Month"
+          }
+        }
+      }
+    },
     "Akzentfarbe" : {
       "localizations" : {
         "de" : {
@@ -2746,22 +2762,6 @@
         }
       }
     },
-    "Gilt für die Monatsansicht, die Tagesansicht bleibt gleich. Solange in einem Bereich noch nichts angelegt ist, fehlen die leeren Karten." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gilt für die Monatsansicht, die Tagesansicht bleibt gleich. Solange in einem Bereich noch nichts angelegt ist, fehlen die leeren Karten."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Applies to the month view; the day view stays the same. While nothing has been added to an area yet, empty cards are left out."
-          }
-        }
-      }
-    },
     "Karten anpassen" : {
       "localizations" : {
         "de" : {
@@ -2858,6 +2858,38 @@
         }
       }
     },
+    "Nächstes Jahr" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächstes Jahr"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Year"
+          }
+        }
+      }
+    },
+    "Solange in einem Bereich noch nichts angelegt ist, fehlen die leeren Karten." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solange in einem Bereich noch nichts angelegt ist, fehlen die leeren Karten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While nothing has been added to an area yet, empty cards are left out."
+          }
+        }
+      }
+    },
     "Standard und Monatswert stellst du an einer Stelle ein. Bleibt ein Monat leer, gilt der Standard." : {
       "localizations" : {
         "de" : {
@@ -2934,6 +2966,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restore Default"
+          }
+        }
+      }
+    },
+    "Vorheriges Jahr" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorheriges Jahr"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous Year"
           }
         }
       }

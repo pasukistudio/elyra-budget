@@ -20,7 +20,7 @@ extension ContentView {
                 currencyCode: appCurrencyCode,
                 accent: effectiveAccentColor,
                 // Only where the chosen day is visible.
-                day: selectedSection == .overview || selectedSection == .transactions ? selectedDay : nil
+                day: selectedSection == .transactions ? selectedDay : nil
             )
         }
         .sheet(isPresented: $showingCalendar) {
@@ -31,7 +31,7 @@ extension ContentView {
                 accent: effectiveAccentColor
             )
         }
-        // Choosing another month leaves the day view.
+        // Choosing another month drops the chosen day.
         .onChange(of: selectedDate) { _, date in
             if let day = selectedDay, !day.isInSameMonth(as: date) {
                 selectedDay = nil
@@ -59,9 +59,6 @@ extension ContentView {
             Button("Später", role: .cancel) {}
         } message: {
             Text("Möchtest du die Einführung von Elyra Budget noch einmal ansehen?")
-        }
-        .sheet(isPresented: $showingMonthPicker) {
-            MonthPickerSheet(selectedDate: $selectedDate)
         }
         .sheet(isPresented: $showingBudgetEditor) {
             BudgetEditorView(group: selectedBudgetGroup)
@@ -130,34 +127,6 @@ extension ContentView {
         )
     }
 
-    /// The month strip, or the week of the chosen day.
-    @ViewBuilder
-    private var periodStrip: some View {
-        if let selectedDay {
-            DayStrip(
-                selectedDay: daySelection,
-                day: selectedDay,
-                markedDays: markedDays,
-                accent: effectiveAccentColor,
-                openCalendar: { showingCalendar = true }
-            )
-        } else {
-            monthStrip
-        }
-    }
-
-    /// Days of the shown area with a booking.
-    private var markedDays: Set<Date> {
-        let calendar = Calendar.autoupdatingCurrent
-        return Set(
-            transactions
-                .filter {
-                    AreaScope.contains($0.effectiveGroup, selected: selectedBudgetGroup, currencyCode: appCurrencyCode)
-                }
-                .map { calendar.startOfDay(for: $0.date) }
-        )
-    }
-
     private func rootScreen<Content: View, Actions: ToolbarContent>(
         _ section: AppSection,
         @ToolbarContentBuilder actions: () -> Actions,
@@ -167,21 +136,12 @@ extension ContentView {
             title: section.title,
             areaMenu: areaMenu,
             openSettings: { showingSettings = true },
-            openCalendar: section == .overview || section == .transactions
-                ? { showingCalendar = true }
-                : nil,
+            month: section == .plan ? nil : $selectedDate,
+            accent: effectiveAccentColor,
             // Calendar, export menu and profile.
             crowded: section == .transactions,
             actions: actions,
             content: { content().bookingUndoBar(bookingUndo) }
-        )
-    }
-
-    private var monthStrip: some View {
-        MonthStrip(
-            selectedDate: $selectedDate,
-            accent: effectiveAccentColor,
-            pickMonth: { showingMonthPicker = true }
         )
     }
 
@@ -193,10 +153,9 @@ extension ContentView {
             OverviewView(
                 selectedGroup: $selectedBudgetGroup,
                 selectedDate: $selectedDate,
-                selectedDay: daySelection,
                 open: show
             )
-            .rootHeader { periodStrip }
+            .modifier(MonthHeadLine(month: selectedDate))
         }
     }
 
@@ -227,7 +186,7 @@ extension ContentView {
                 openCalendar: { showingCalendar = true },
                 onNewTransaction: { showingTransactionEditor = true }
             )
-            .rootHeader { periodStrip }
+            .modifier(MonthHeadLine(month: selectedDate))
         }
     }
 
@@ -238,10 +197,9 @@ extension ContentView {
             BudgetsView(
                 showingBudgetEditor: $showingBudgetEditor,
                 selectedDate: $selectedDate,
-                selectedGroup: $selectedBudgetGroup,
-                selectedDay: selectedDay
+                selectedGroup: $selectedBudgetGroup
             )
-            .rootHeader { monthStrip }
+            .modifier(MonthHeadLine(month: selectedDate))
         }
     }
 

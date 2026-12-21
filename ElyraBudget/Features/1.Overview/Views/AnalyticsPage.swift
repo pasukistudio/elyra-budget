@@ -6,7 +6,6 @@ import SwiftUI
 struct AnalyticsPage: View {
     @Binding var selectedDate: Date
     let selectedGroup: BudgetGroup?
-    var selectedDay: Date? = nil
     let accent: Color
 
     @Environment(ProAccessManager.self) private var proAccess
@@ -91,10 +90,6 @@ struct AnalyticsPage: View {
                     accent: accent,
                     pickMonth: { showingMonthPicker = true }
                 )
-
-                if let selectedDay {
-                    WholeMonthHint(subject: .statistics, day: selectedDay)
-                }
 
                 figures(summary, count: month.count, roundedUp: roundedUp)
 

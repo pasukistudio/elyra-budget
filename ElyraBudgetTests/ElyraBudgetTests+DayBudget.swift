@@ -152,18 +152,6 @@ extension ElyraBudgetTests {
             == DateComponents(year: 2026, month: 11, day: 3, hour: 17, minute: 45))
     }
 
-    @Test func dayStripShowsTheWeekFromTheFirstWeekdayOfTheDevice() {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
-        let day = calendar.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 12))!
-        calendar.firstWeekday = 2
-        #expect(DayText.week(of: day, calendar: calendar).map { calendar.component(.day, from: $0) }
-            == [30, 1, 2, 3, 4, 5, 6])
-        calendar.firstWeekday = 1
-        #expect(DayText.week(of: day, calendar: calendar).map { calendar.component(.day, from: $0) }
-            == [29, 30, 1, 2, 3, 4, 5])
-    }
-
     @Test func dayFiguresOnlyCountTheShownArea() throws {
         let container = try sharedContainer()
         let context = container.mainContext
