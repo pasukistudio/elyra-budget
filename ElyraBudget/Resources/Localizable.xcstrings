@@ -2474,6 +2474,22 @@
         }
       }
     },
+    "Alle Karten sind ausgeblendet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Karten sind ausgeblendet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All cards are hidden."
+          }
+        }
+      }
+    },
     "Alle Monate durchsuchen" : {
       "localizations" : {
         "de" : {
@@ -2730,6 +2746,38 @@
         }
       }
     },
+    "Gilt für die Monatsansicht, die Tagesansicht bleibt gleich. Solange in einem Bereich noch nichts angelegt ist, fehlen die leeren Karten." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gilt für die Monatsansicht, die Tagesansicht bleibt gleich. Solange in einem Bereich noch nichts angelegt ist, fehlen die leeren Karten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applies to the month view; the day view stays the same. While nothing has been added to an area yet, empty cards are left out."
+          }
+        }
+      }
+    },
+    "Karten anpassen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karten anpassen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Customize Cards"
+          }
+        }
+      }
+    },
     "Löschen und Verwerfen" : {
       "localizations" : {
         "de" : {
@@ -2874,6 +2922,22 @@
         }
       }
     },
+    "Standard wiederherstellen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard wiederherstellen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Default"
+          }
+        }
+      }
+    },
     "Wird ein Termin übersprungen, stimmen der nächste Termin und die empfohlene Sparrate wieder." : {
       "localizations" : {
         "de" : {
@@ -2902,6 +2966,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple Watch"
+          }
+        }
+      }
+    },
+    "Ziehen zum Sortieren" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziehen zum Sortieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag to reorder"
           }
         }
       }

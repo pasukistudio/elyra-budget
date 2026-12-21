@@ -29,6 +29,8 @@ struct OverviewView: View {
     /// The date of a booking added from the day view.
     @State var addingOnDay: Date?
     @State var addingBudget = false
+    @State private var customizingCards = false
+    @AppStorage(OverviewCardLayout.storageKey) private var cardLayoutData = Data()
 
     @Query(
         filter: #Predicate<Budget> { !$0.isArchived },
@@ -143,15 +145,7 @@ struct OverviewView: View {
                         )
                     }
                     monthReviewHint
-                    statusCard(summary)
-                    if start?.hidesEmptyCards != true {
-                        fixedCostsCard
-                        budgetsCard(usage: usage)
-                        distributionCard(usage: usage)
-                        recentCard(monthTransactions)
-                        savingsCard
-                        statisticsCard
-                    }
+                    monthCards(start: start, summary: summary, usage: usage, monthTransactions: monthTransactions)
                 }
             }
             .designContentWidth()
@@ -175,6 +169,9 @@ struct OverviewView: View {
                 accent: accentColor
             )
         }
+        .sheet(isPresented: $customizingCards) {
+            OverviewCardsSheet(accent: accentColor)
+        }
         .sheet(isPresented: $showingProUpgrade) {
             ProUpgradeView(feature: String(localized: "Statistiken und Monatsberichte"))
         }
@@ -196,6 +193,49 @@ struct OverviewView: View {
             }
         }
         .saveErrorAlert(message: $bookingProblem)
+    }
+
+    // MARK: - Cards
+
+    @ViewBuilder
+    private func monthCards(
+        start: OverviewStart?,
+        summary: AnalyticsSummary,
+        usage: [UUID: Decimal],
+        monthTransactions: [Transaction]
+    ) -> some View {
+        let layout = OverviewCardLayout(data: cardLayoutData)
+        // In an empty area only the budget status has something to say.
+        let onlyStatus = start?.hidesEmptyCards == true
+        let cards = layout.visibleCards.filter { !onlyStatus || $0 == .status }
+
+        ForEach(cards) { card in
+            switch card {
+            case .status: statusCard(summary)
+            case .fixedCosts: fixedCostsCard
+            case .budgets: budgetsCard(usage: usage)
+            case .distribution: distributionCard(usage: usage)
+            case .recent: recentCard(monthTransactions)
+            case .savings: savingsCard
+            case .statistics: statisticsCard
+            }
+        }
+
+        if layout.visibleCards.isEmpty {
+            Text("Alle Karten sind ausgeblendet.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 24)
+        }
+        if !onlyStatus || layout != .standard {
+            Button("Karten anpassen", systemImage: "rectangle.3.group") {
+                customizingCards = true
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .accessibilityIdentifier("overview-customize-cards")
+        }
     }
 
     #if os(iOS)
