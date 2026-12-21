@@ -104,13 +104,15 @@ final class PaymentInbox {
 
 extension View {
     /// Opens a booking editor for each payment from a shortcut. Tests hand in
-    /// their own inbox and window.
+    /// their own inbox and window; without one it is the shared inbox, taken
+    /// here on the main actor, because a default value could not reach it.
+    @MainActor
     func paymentCapture(
         ready: Bool,
         selectedGroup: BudgetGroup?,
         accent: Color,
         colorScheme: ColorScheme?,
-        inbox: PaymentInbox = .shared,
+        inbox: PaymentInbox? = nil,
         presenter: (@MainActor () -> UIViewController?)? = nil
     ) -> some View {
         modifier(PaymentCaptureModifier(
@@ -118,7 +120,7 @@ extension View {
             selectedGroup: selectedGroup,
             accent: accent,
             colorScheme: colorScheme,
-            inbox: inbox,
+            inbox: inbox ?? .shared,
             presenter: presenter
         ))
     }
