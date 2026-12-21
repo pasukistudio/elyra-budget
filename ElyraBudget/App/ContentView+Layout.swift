@@ -14,6 +14,7 @@ extension ContentView {
             Tab(value: AppSection.plan) { planTab } label: { tabLabel(.plan) }
             Tab(value: AppSection.capture, role: .designPlus) { Color.clear } label: { tabLabel(.capture) }
         }
+        .background(PlusTabInterceptor(title: String(localized: AppSection.capture.title)) { showingCapture = true })
         .sheet(isPresented: $showingCapture) {
             CaptureSheet(
                 group: selectedBudgetGroup,
