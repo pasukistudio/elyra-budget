@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// A card of the month view of the overview. Hints above the cards and the day
-/// view are not among them. The order of the cases is the standard order.
+/// A card of the overview. Hints above the cards are not among them. The order of the cases is the standard order.
 enum OverviewCard: String, CaseIterable, Identifiable {
     case status
     case fixedCosts

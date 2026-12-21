@@ -6,8 +6,10 @@ struct RootScreen<Content: View, Actions: ToolbarContent>: View {
     let title: LocalizedStringResource
     let areaMenu: BudgetGroupMenu
     let openSettings: () -> Void
-    /// Without it the view has no calendar button.
-    var openCalendar: (() -> Void)? = nil
+    /// The chosen month under the title and the button that changes it. Without
+    /// it the view has neither.
+    var month: Binding<Date>? = nil
+    var accent: Color = .accentColor
     /// With three buttons there is no room for the small title at very large
     /// type; it would be cut off.
     var crowded = false
@@ -16,6 +18,7 @@ struct RootScreen<Content: View, Actions: ToolbarContent>: View {
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var choosingMonth = false
 
     var body: some View {
         NavigationStack {
@@ -24,6 +27,7 @@ struct RootScreen<Content: View, Actions: ToolbarContent>: View {
                 .background(DesignColor.page.ignoresSafeArea())
                 .navigationTitle(Text(title))
                 .navigationBarTitleDisplayMode(.large)
+                .modifier(MonthSubtitle(month: month?.wrappedValue, accent: accent))
                 .toolbar {
                     if crowded, typeSize.isAccessibilitySize {
                         ToolbarItem(placement: .principal) {
@@ -39,9 +43,9 @@ struct RootScreen<Content: View, Actions: ToolbarContent>: View {
                         areaMenu.showingName(horizontalSizeClass == .compact && !typeSize.isAccessibilitySize)
                             .tint(.primary)
                     }
-                    if let openCalendar {
+                    if let month {
                         KeptToolbarItem(placement: .topBarTrailing) {
-                            Button("Datum wählen", systemImage: "calendar", action: openCalendar)
+                            monthButton(month)
                         }
                         DesignToolbarSpacer()
                     }
@@ -51,6 +55,57 @@ struct RootScreen<Content: View, Actions: ToolbarContent>: View {
                         Button("Profil und Einstellungen", systemImage: "person.crop.circle", action: openSettings)
                     }
                 }
+        }
+    }
+
+    private func monthButton(_ month: Binding<Date>) -> some View {
+        let isCurrent = month.wrappedValue.isInSameMonth(as: .now)
+        return Button {
+            choosingMonth = true
+        } label: {
+            // The dot says that another month than the current one is shown.
+            Image(systemName: "calendar")
+                .overlay(alignment: .topTrailing) {
+                    if !isCurrent {
+                        Circle()
+                            .fill(accent)
+                            .frame(width: 8, height: 8)
+                            .offset(x: 4, y: -3)
+                    }
+                }
+        }
+        .accessibilityLabel("Monat wählen")
+        .accessibilityValue(month.wrappedValue.formatted(.dateTime.month(.wide).year()))
+        .accessibilityIdentifier("month-button")
+        // A sheet on the iPhone, a popover on the iPad.
+        .popover(isPresented: $choosingMonth) {
+            MonthGridPicker(selectedDate: month, accent: accent)
+        }
+    }
+}
+
+private struct MonthSubtitle: ViewModifier {
+    let month: Date?
+    let accent: Color
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), let month {
+            let name = Text(month, format: .dateTime.month(.wide).year())
+            let color = month.isInSameMonth(as: .now) ? Color.secondary : accent.readable
+            content
+                // For the small title; it takes no font.
+                .navigationSubtitle(name)
+                .toolbar {
+                    // Under the large title the month is bigger than a subtitle.
+                    ToolbarItem(placement: .largeSubtitle) {
+                        name
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(color)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+        } else {
+            content
         }
     }
 }

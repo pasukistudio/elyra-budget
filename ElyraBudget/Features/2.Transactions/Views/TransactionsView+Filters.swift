@@ -26,6 +26,11 @@ extension TransactionsView {
     var filterChips: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
+                // In front: the only way to a single day.
+                if !listFilter.isSearching {
+                    dayChip
+                }
+
                 chipButton(action: resetFilters) {
                     FilterChip(label: Text("Alle"), isSelected: !hasActiveFilters, accent: accentColor)
                 }
@@ -43,10 +48,6 @@ extension TransactionsView {
                 }
 
                 budgetChip
-
-                if !listFilter.isSearching {
-                    dayChip
-                }
             }
         }
         .scrollIndicators(.hidden)

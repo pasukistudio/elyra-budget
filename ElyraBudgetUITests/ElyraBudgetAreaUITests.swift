@@ -403,17 +403,14 @@ final class ElyraBudgetAreaUITests: XCTestCase {
     func testShellKeepsMenusMonthsAndSheetsReachable() throws {
         let app = launch()
 
-        // Months: a cell of the strip, then any month through the picker.
-        let previous = Calendar.current.date(byAdding: .month, value: -1, to: .now)!
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
-        formatter.dateFormat = "LLLL yyyy"
-        let cell = app.buttons[formatter.string(from: previous)]
-        tap(cell, app, "Vormonat")
-        XCTAssertTrue(cell.isSelected)
-        tap(app.buttons["Monat wählen"], app, "Monat wählen")
-        XCTAssertTrue(app.navigationBars["Monat wählen"].waitForExistence(timeout: 5))
-        tap(app.navigationBars.buttons["Fertig"], app, "Fertig")
+        // Months: any month through the grid behind the button.
+        let button = app.navigationBars.buttons["month-button"]
+        tap(button, app, "Monat wählen")
+        tap(app.buttons["Vorheriges Jahr"], app, "Vorheriges Jahr")
+        tap(app.buttons.matching(identifier: "month-grid-cell").firstMatch, app, "Januar")
+        XCTAssertTrue(button.waitForExistence(timeout: 8))
+        tap(button, app, "Monat wählen")
+        tap(app.buttons["month-grid-current"], app, "Aktueller Monat")
 
         tap(app.tabBars.buttons["Buchungen"], app, "Buchungen")
         tap(app.buttons["Buchungsaktionen"], app, "Buchungsaktionen")

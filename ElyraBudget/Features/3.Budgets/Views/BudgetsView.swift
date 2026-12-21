@@ -6,8 +6,6 @@ struct BudgetsView: View {
     @Binding var showingBudgetEditor: Bool
     @Binding var selectedDate: Date
     @Binding var selectedGroup: BudgetGroup?
-    /// The day chosen in overview and transactions.
-    var selectedDay: Date?
     @Environment(\.appCurrencyCode) private var currencyCode
 
     @Environment(\.modelContext)
@@ -31,13 +29,11 @@ struct BudgetsView: View {
     init(
         showingBudgetEditor: Binding<Bool> = .constant(false),
         selectedDate: Binding<Date> = .constant(.now),
-        selectedGroup: Binding<BudgetGroup?> = .constant(nil),
-        selectedDay: Date? = nil
+        selectedGroup: Binding<BudgetGroup?> = .constant(nil)
     ) {
         _showingBudgetEditor = showingBudgetEditor
         _selectedDate = selectedDate
         _selectedGroup = selectedGroup
-        self.selectedDay = selectedDay
     }
 
     /// What counts in the chosen month: ended and deleted budgets stay in the
@@ -101,10 +97,6 @@ struct BudgetsView: View {
         return ScrollView {
             LazyVStack(spacing: 14) {
                 RootHeader()
-
-                if let selectedDay {
-                    WholeMonthHint(subject: .budgets, day: selectedDay)
-                }
 
                 planCard(visibleBudgets, spent: spent)
 

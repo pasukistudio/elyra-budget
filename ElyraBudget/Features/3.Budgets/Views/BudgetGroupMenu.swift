@@ -3,7 +3,7 @@ import SwiftUI
 struct BudgetGroupMenu: View {
     @Binding var selection: BudgetGroup?
     let groups: [BudgetGroup]
-    /// The currency shown for the area on screen.
+    /// The currency of the area on screen, read out by VoiceOver.
     let currencyCode: String
     let add: () -> Void
     let manage: () -> Void
@@ -61,7 +61,7 @@ struct BudgetGroupMenu: View {
         }
     }
 
-    /// Name and currency; with large type or little room only the symbol.
+    /// The name; with large type or little room only the symbol.
     private var label: some View {
         HStack(spacing: 5) {
             Image(systemName: symbol)
@@ -75,10 +75,6 @@ struct BudgetGroupMenu: View {
                     .lineLimit(1)
                     // Narrow enough to leave room for the title of the tab.
                     .frame(maxWidth: 96)
-                    .fixedSize()
-                Text(currencyCode)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
                     .fixedSize()
             } else if selection == nil, showsName, !typeSize.isAccessibilitySize {
                 Text("Bereich wählen")

@@ -31,7 +31,7 @@ struct OverviewCardsSheet: View {
                 } header: {
                     Text("Ziehen zum Sortieren")
                 } footer: {
-                    Text("Gilt für die Monatsansicht, die Tagesansicht bleibt gleich. Solange in einem Bereich noch nichts angelegt ist, fehlen die leeren Karten.")
+                    Text("Solange in einem Bereich noch nichts angelegt ist, fehlen die leeren Karten.")
                 }
 
                 Section {

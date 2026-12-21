@@ -66,7 +66,6 @@ struct ContentView: View {
     @State var showingCalendar = false
 
     @State var bookingUndo = BookingUndo()
-    @State var showingMonthPicker = false
     @State var showingBudgetEditor = false
     @State var showingBudgetManagement = false
     @State var showingArchivedBudgets = false

@@ -9,8 +9,6 @@ enum OverviewTarget {
 struct OverviewView: View {
     @Binding var selectedGroup: BudgetGroup?
     @Binding var selectedDate: Date
-    /// Set while the day view is shown.
-    @Binding var selectedDay: Date?
     let open: (OverviewTarget) -> Void
 
     @Environment(\.appCurrencyCode) var currencyCode
@@ -65,12 +63,10 @@ struct OverviewView: View {
     init(
         selectedGroup: Binding<BudgetGroup?> = .constant(nil),
         selectedDate: Binding<Date> = .constant(.now),
-        selectedDay: Binding<Date?> = .constant(nil),
         open: @escaping (OverviewTarget) -> Void = { _ in }
     ) {
         _selectedGroup = selectedGroup
         _selectedDate = selectedDate
-        _selectedDay = selectedDay
         self.open = open
     }
 
@@ -131,22 +127,18 @@ struct OverviewView: View {
             VStack(alignment: .leading, spacing: 16) {
                 RootHeader()
                 SharingOverviewHints(areas: budgetGroups)
-                if let selectedDay {
-                    dayCards(selectedDay, monthTransactions: monthTransactions, summary: summary)
-                } else {
-                    let start = overviewStart
-                    if let start {
-                        OverviewStartCard(
-                            start: start,
-                            addExpense: {
-                                addingOnDay = selectedDate.isInSameMonth(as: .now) ? .now : selectedDate
-                            },
-                            addBudget: { addingBudget = true }
-                        )
-                    }
-                    monthReviewHint
-                    monthCards(start: start, summary: summary, usage: usage, monthTransactions: monthTransactions)
+                let start = overviewStart
+                if let start {
+                    OverviewStartCard(
+                        start: start,
+                        addExpense: {
+                            addingOnDay = selectedDate.isInSameMonth(as: .now) ? .now : selectedDate
+                        },
+                        addBudget: { addingBudget = true }
+                    )
                 }
+                monthReviewHint
+                monthCards(start: start, summary: summary, usage: usage, monthTransactions: monthTransactions)
             }
             .designContentWidth()
             .padding(16)
@@ -154,8 +146,6 @@ struct OverviewView: View {
             .simultaneousGesture(
                 DragGesture(minimumDistance: 40)
                     .onEnded { value in
-                        // The day view swipes its week strip instead.
-                        guard selectedDay == nil else { return }
                         handleMonthSwipe(value)
                     }
             )
@@ -165,7 +155,6 @@ struct OverviewView: View {
             AnalyticsPage(
                 selectedDate: $selectedDate,
                 selectedGroup: selectedGroup,
-                selectedDay: selectedDay,
                 accent: accentColor
             )
         }
