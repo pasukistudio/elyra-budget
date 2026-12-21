@@ -16,7 +16,7 @@ extension ElyraBudgetTests {
         return try #require(root["strings"] as? [String: [String: Any]])
     }
 
-    private static let catalogPaths = [
+    nonisolated private static let catalogPaths = [
         "ElyraBudget/Resources/Localizable.xcstrings",
         "ElyraBudgetWatch/Localizable.xcstrings",
         "ElyraBudgetWatchWidgets/Localizable.xcstrings"

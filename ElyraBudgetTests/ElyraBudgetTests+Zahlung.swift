@@ -224,7 +224,7 @@ extension ElyraBudgetTests {
         defer { window.isHidden = true }
 
         for merchant in ["Bäcker", "Kiosk"] {
-            var intent = LogExpenseIntent()
+            let intent = LogExpenseIntent()
             intent.amount = "3,20 €"
             intent.merchant = merchant
             _ = try await PaymentInbox.$override.withValue(inbox) { try await intent.perform() }

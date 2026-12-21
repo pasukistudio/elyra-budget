@@ -5,7 +5,9 @@ import UIKit
 /// automation. It only notes the payment, also while the iPhone is locked; the
 /// app then shows a filled-in booking and never saves it by itself.
 /// All values are optional: Wallet does not always deliver each of them.
-nonisolated struct LogExpenseIntent: AppIntent {
+/// Nonisolated without saying so: AppIntent is Sendable, so the compiler infers
+/// it, and an explicit `nonisolated` would also cover the parameter storage.
+struct LogExpenseIntent: AppIntent {
     static let title: LocalizedStringResource = "Ausgabe erfassen"
     static let description = IntentDescription(
         "Merkt die Zahlung vor. Beim nächsten Öffnen der App speicherst du sie selbst."

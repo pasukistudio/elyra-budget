@@ -17,7 +17,7 @@ extension ElyraBudgetTests {
         var inB: [SyncTable: [String: SyncRow]]
     }
 
-    private static let day = Date(timeIntervalSince1970: 1_796_000_000)
+    nonisolated private static let day = Date(timeIntervalSince1970: 1_796_000_000)
 
     private func scratch() -> CopyOrigins {
         CopyOrigins(url: URL.temporaryDirectory.appending(path: "copies-\(UUID().uuidString).json"))
