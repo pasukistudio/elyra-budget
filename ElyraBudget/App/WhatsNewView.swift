@@ -29,7 +29,7 @@ enum WhatsNew {
         Item(
             systemImage: "creditcard.fill",
             title: String(localized: "Apple-Pay-Zahlungen"),
-            text: String(localized: "Der Kurzbefehl merkt Zahlungen auch bei gesperrtem iPhone vor. Erlaubst du Mitteilungen, sagt die App Bescheid; speichern tust du selbst.")
+            text: String(localized: "Der Kurzbefehl merkt Zahlungen auch bei gesperrtem iPhone vor. Erlaubst du Mitteilungen, sagt die App Bescheid; speichern tust du selbst. Das Vormerken klappt auch, wenn du mit der Apple Watch bezahlst.")
         ),
         Item(
             systemImage: "arrow.uturn.backward",
