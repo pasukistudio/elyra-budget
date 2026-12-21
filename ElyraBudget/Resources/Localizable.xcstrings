@@ -2890,6 +2890,22 @@
         }
       }
     },
+    "Melde dich an, um die Einladung anzunehmen. Der Code bleibt eingetragen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich an, um die Einladung anzunehmen. Der Code bleibt eingetragen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to accept the invitation. The code stays filled in."
+          }
+        }
+      }
+    },
     "Nächstes Jahr" : {
       "localizations" : {
         "de" : {

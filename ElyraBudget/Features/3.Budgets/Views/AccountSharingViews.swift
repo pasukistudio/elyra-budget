@@ -287,6 +287,11 @@ struct AccountJoinView: View {
         NavigationStack {
             Form {
                 if !account.isSignedIn {
+                    if fromLink {
+                        Section {
+                            Text("Melde dich an, um die Einladung anzunehmen. Der Code bleibt eingetragen.")
+                        }
+                    }
                     SignInSections(account: account)
                 } else {
                     Section {
