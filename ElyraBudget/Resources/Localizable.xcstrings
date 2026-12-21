@@ -17811,6 +17811,102 @@
           }
         }
       }
+    },
+    "%@ bei %@ vorgemerkt" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ bei %2$@ vorgemerkt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ at %2$@ noted"
+          }
+        }
+      }
+    },
+    "%@ vorgemerkt" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vorgemerkt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ noted"
+          }
+        }
+      }
+    },
+    "Zahlung bei %@ vorgemerkt" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahlung bei %@ vorgemerkt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment at %@ noted"
+          }
+        }
+      }
+    },
+    "Zahlung vorgemerkt" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahlung vorgemerkt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment noted"
+          }
+        }
+      }
+    },
+    "Tippen, um die Buchung zu prüfen und zu speichern." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippen, um die Buchung zu prüfen und zu speichern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to check and save the booking."
+          }
+        }
+      }
+    },
+    "Mit Benachrichtigungen meldet sich Elyra Budget, sobald eine Zahlung vorgemerkt ist. Ohne sie wird trotzdem vorgemerkt." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Benachrichtigungen meldet sich Elyra Budget, sobald eine Zahlung vorgemerkt ist. Ohne sie wird trotzdem vorgemerkt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With notifications, Elyra Budget tells you when a payment is noted. Without them it is still noted."
+          }
+        }
+      }
     }
   },
   "version" : "1.2"

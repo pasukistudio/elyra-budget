@@ -45,14 +45,16 @@ final class PaymentInbox {
     }
 
     /// Keeps a payment from the shortcut. Throws if it could not be stored, so
-    /// the shortcut reports it instead of losing it.
-    func record(_ entry: PaymentQueue.Entry) throws {
+    /// the shortcut reports it instead of losing it. False for a repeat.
+    @discardableResult
+    func record(_ entry: PaymentQueue.Entry) throws -> Bool {
         guard let queue else {
             add(PaymentPrefill(entry: entry))
-            return
+            return true
         }
-        try queue.append(entry)
+        let added = try queue.append(entry)
         loadQueued()
+        return added
     }
 
     /// Takes over what waits in the queue, also from an earlier run of the app.
@@ -69,6 +71,8 @@ final class PaymentInbox {
 
     /// Its editor was closed, saved or not.
     func finished(_ id: UUID) {
+        UNUserNotificationCenter.current()
+            .removeDeliveredNotifications(withIdentifiers: [PaymentNotification.identifier(for: id)])
         do {
             try queue?.remove(id)
         } catch {

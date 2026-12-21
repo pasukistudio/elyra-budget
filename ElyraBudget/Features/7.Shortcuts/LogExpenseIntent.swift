@@ -1,5 +1,5 @@
 import AppIntents
-import Foundation
+import UIKit
 
 /// "Log expense" for the Shortcuts app, made for the Wallet transaction
 /// automation. It only notes the payment, also while the iPhone is locked; the
@@ -35,9 +35,10 @@ nonisolated struct LogExpenseIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        try (PaymentInbox.override ?? .shared).record(
-            PaymentQueue.Entry(amountText: amount, merchant: merchant, cardName: card, date: date)
-        )
+        let entry = PaymentQueue.Entry(amountText: amount, merchant: merchant, cardName: card, date: date)
+        if try (PaymentInbox.override ?? .shared).record(entry) {
+            await PaymentNotification.post(entry, appIsActive: UIApplication.shared.applicationState == .active)
+        }
         return .result(dialog: "Zahlung vorgemerkt. Öffne Elyra Budget, um sie zu speichern.")
     }
 }

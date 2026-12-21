@@ -3,6 +3,7 @@ import SwiftData
 import SwiftUI
 import Testing
 import UIKit
+import UserNotifications
 @testable import ElyraBudget
 
 @MainActor
@@ -127,7 +128,7 @@ extension ElyraBudgetTests {
         let inbox = PaymentInbox(queue: queue)
         let paid = Date(timeIntervalSinceReferenceDate: 90)
         try inbox.record(entry("5 €", at: 100, date: paid))
-        try inbox.record(entry("5 €", at: 102, date: paid))
+        #expect(try inbox.record(entry("5 €", at: 102, date: paid)) == false)
         #expect(inbox.pending.count == 1)
         // Another amount, and without any amount nothing is taken for a repeat.
         try inbox.record(entry("6 €", at: 103))
@@ -142,6 +143,36 @@ extension ElyraBudgetTests {
         try Data("kaputt".utf8).write(to: queue.file)
         #expect(throws: (any Error).self) { try PaymentInbox(queue: queue).record(entry("5 €", at: 1)) }
         #expect(try String(contentsOf: queue.file, encoding: .utf8) == "kaputt")
+    }
+
+    @Test func paymentNotificationNamesWhatIsKnown() {
+        func title(_ amount: String?, _ merchant: String?) -> String {
+            PaymentNotification.request(for: PaymentQueue.Entry(
+                amountText: amount, merchant: merchant, cardName: nil, date: nil
+            )).content.title
+        }
+        #expect(title("12,50 €", "Kiosk").contains("12,50 €"))
+        #expect(title("12,50 €", "Kiosk").contains("Kiosk"))
+        #expect(title("12,50 €", nil).contains("12,50 €"))
+        #expect(title(nil, "Kiosk").contains("Kiosk"))
+        // Text without an amount stays out.
+        #expect(!title("Betrag", "Kiosk").contains("Betrag"))
+        #expect(!title(nil, nil).isEmpty)
+    }
+
+    @Test(arguments: [
+        (UNAuthorizationStatus.authorized, false, 1),
+        (.provisional, false, 1),
+        (.denied, false, 0),
+        (.notDetermined, false, 0),
+        // The editor opens at once.
+        (.authorized, true, 0)
+    ])
+    func paymentNotificationIsOnlySentWhenItHelps(status: UNAuthorizationStatus, active: Bool, count: Int) async {
+        let payment = entry("5 €", at: 1)
+        var sent: [String] = []
+        await PaymentNotification.post(payment, appIsActive: active, status: { status }, add: { sent.append($0.identifier) })
+        #expect(sent == Array(repeating: PaymentNotification.identifier(for: payment.id), count: count))
     }
 
     /// A locked iPhone: iOS cannot bring the app to the front.

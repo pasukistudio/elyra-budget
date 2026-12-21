@@ -46,11 +46,14 @@ struct PaymentQueue {
         return try JSONDecoder().decode([Entry].self, from: Data(contentsOf: file))
     }
 
-    func append(_ entry: Entry) throws {
+    /// False for a repeat, which is not stored.
+    @discardableResult
+    func append(_ entry: Entry) throws -> Bool {
         var all = try entries()
-        guard !all.contains(where: entry.repeats) else { return }
+        guard !all.contains(where: entry.repeats) else { return false }
         all.append(entry)
         try write(all)
+        return true
     }
 
     func remove(_ id: UUID) throws {
