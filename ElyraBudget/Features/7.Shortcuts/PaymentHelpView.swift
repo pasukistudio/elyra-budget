@@ -6,7 +6,7 @@ struct PaymentHelpView: View {
     var body: some View {
         Form {
             Section {
-                Text("Nach dem Bezahlen mit Apple Pay kann Elyra Budget die Buchung ausgefüllt öffnen. Du wählst Budget und Bereich und speicherst sie selbst.")
+                Text("Nach dem Bezahlen mit Apple Pay merkt sich Elyra Budget die Zahlung, auch bei gesperrtem iPhone. Beim nächsten Öffnen der App ist die Buchung ausgefüllt. Du wählst Budget und Bereich und speicherst sie selbst.")
             }
 
             Section {

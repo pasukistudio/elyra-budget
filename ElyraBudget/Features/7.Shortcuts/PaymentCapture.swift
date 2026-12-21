@@ -1,15 +1,17 @@
 import Observation
+import os
 import SwiftData
 import SwiftUI
 import UIKit
 import UserNotifications
 
-/// Payments handed over by a shortcut, until the app can show them. In memory
-/// only: the shortcut runs in the app's own process.
+/// Payments and receipts until the app can show them. Payments from the shortcut
+/// are also kept in the queue until their editor is closed, so they survive the
+/// app being ended in between.
 @MainActor
 @Observable
 final class PaymentInbox {
-    static let shared = PaymentInbox()
+    static let shared = PaymentInbox(queue: .standard)
     /// Set by tests, so the running app does not take their payments.
     @TaskLocal nonisolated static var override: PaymentInbox?
 
@@ -19,6 +21,14 @@ final class PaymentInbox {
     /// Receipts already taken from the inbox in this run of the app.
     @ObservationIgnored var takenReceipts: Set<String> = []
     @ObservationIgnored private let editors = NSHashTable<UIViewController>.weakObjects()
+    @ObservationIgnored private let queue: PaymentQueue?
+    /// Queued payments already taken in this run of the app.
+    @ObservationIgnored private var takenPayments: Set<UUID> = []
+
+    init(queue: PaymentQueue? = nil) {
+        self.queue = queue
+        loadQueued()
+    }
 
     /// While a payment waits or its editor is open. SwiftUI cannot open a sheet
     /// of its own then, so automatic ones have to wait.
@@ -32,6 +42,38 @@ final class PaymentInbox {
 
     func add(_ payment: PaymentPrefill) {
         pending.append(payment)
+    }
+
+    /// Keeps a payment from the shortcut. Throws if it could not be stored, so
+    /// the shortcut reports it instead of losing it.
+    func record(_ entry: PaymentQueue.Entry) throws {
+        guard let queue else {
+            add(PaymentPrefill(entry: entry))
+            return
+        }
+        try queue.append(entry)
+        loadQueued()
+    }
+
+    /// Takes over what waits in the queue, also from an earlier run of the app.
+    func loadQueued() {
+        guard let queue else { return }
+        do {
+            for entry in try queue.entries() where takenPayments.insert(entry.id).inserted {
+                add(PaymentPrefill(entry: entry))
+            }
+        } catch {
+            AppLogger.persistence.error("Vorgemerkte Zahlungen nicht lesbar: \(error)")
+        }
+    }
+
+    /// Its editor was closed, saved or not.
+    func finished(_ id: UUID) {
+        do {
+            try queue?.remove(id)
+        } catch {
+            AppLogger.persistence.error("Vorgemerkte Zahlung nicht entfernt: \(error)")
+        }
     }
 
     /// Reads new receipts from the share extension. Each stays in the inbox
@@ -90,15 +132,13 @@ final class SharedReceiptCopy {
     }
 }
 
-/// Drops the shared file once its editor is closed, saved or not.
+/// Reports once its editor is closed, saved or not.
 private final class PaymentHost: UIHostingController<AnyView> {
-    var receipt: URL?
     var closed: (() -> Void)?
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        guard isBeingDismissed, let receipt else { return }
-        SharedReceiptInbox()?.remove(receipt)
+        guard isBeingDismissed else { return }
         closed?()
     }
 }
@@ -128,7 +168,9 @@ private struct PaymentCaptureModifier: ViewModifier {
         content
         // On its own task: reading must not be cut off by the next change.
         .onChange(of: ready && scenePhase == .active, initial: true) { _, collect in
-            if collect { Task { await inbox.collectReceipts() } }
+            guard collect else { return }
+            inbox.loadQueued()
+            Task { await inbox.collectReceipts() }
         }
         .task(id: Trigger(
             ready: ready,
@@ -170,9 +212,16 @@ private struct PaymentCaptureModifier: ViewModifier {
         .tint(accent)
 
         let host = PaymentHost(rootView: AnyView(editor))
-        host.receipt = payment.receipt
         let context = modelContext.container.mainContext
-        host.closed = { copy.removeIfUnused(in: context) }
+        host.closed = { [inbox] in
+            if let receipt = payment.receipt {
+                SharedReceiptInbox()?.remove(receipt)
+                copy.removeIfUnused(in: context)
+            }
+            if let id = payment.queueID {
+                inbox.finished(id)
+            }
+        }
         host.overrideUserInterfaceStyle = switch colorScheme {
         case .dark: .dark
         case .light: .light

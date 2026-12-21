@@ -2,14 +2,16 @@ import AppIntents
 import Foundation
 
 /// "Log expense" for the Shortcuts app, made for the Wallet transaction
-/// automation. It only opens a filled-in booking and never saves by itself.
+/// automation. It only notes the payment, also while the iPhone is locked; the
+/// app then shows a filled-in booking and never saves it by itself.
 /// All values are optional: Wallet does not always deliver each of them.
 nonisolated struct LogExpenseIntent: AppIntent {
     static let title: LocalizedStringResource = "Ausgabe erfassen"
     static let description = IntentDescription(
-        "Öffnet eine vorausgefüllte Buchung. Gespeichert wird erst, wenn du sie selbst speicherst."
+        "Merkt die Zahlung vor. Beim nächsten Öffnen der App speicherst du sie selbst."
     )
-    static let openAppWhenRun = true
+    /// iOS cannot open the app from an automation on a locked iPhone.
+    static let openAppWhenRun = false
 
     /// Text, so that "12,50 €" arrives with its currency.
     @Parameter(title: "Betrag")
@@ -32,11 +34,11 @@ nonisolated struct LogExpenseIntent: AppIntent {
     }
 
     @MainActor
-    func perform() async throws -> some IntentResult {
-        (PaymentInbox.override ?? .shared).add(
-            PaymentPrefill(amountText: amount, merchant: merchant, cardName: card, date: date)
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        try (PaymentInbox.override ?? .shared).record(
+            PaymentQueue.Entry(amountText: amount, merchant: merchant, cardName: card, date: date)
         )
-        return .result()
+        return .result(dialog: "Zahlung vorgemerkt. Öffne Elyra Budget, um sie zu speichern.")
     }
 }
 

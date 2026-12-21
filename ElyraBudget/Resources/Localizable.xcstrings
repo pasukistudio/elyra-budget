@@ -3406,18 +3406,18 @@
         }
       }
     },
-    "Nach dem Bezahlen mit Apple Pay kann Elyra Budget die Buchung ausgefüllt öffnen. Du wählst Budget und Bereich und speicherst sie selbst." : {
+    "Nach dem Bezahlen mit Apple Pay merkt sich Elyra Budget die Zahlung, auch bei gesperrtem iPhone. Beim nächsten Öffnen der App ist die Buchung ausgefüllt. Du wählst Budget und Bereich und speicherst sie selbst." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nach dem Bezahlen mit Apple Pay kann Elyra Budget die Buchung ausgefüllt öffnen. Du wählst Budget und Bereich und speicherst sie selbst."
+            "value" : "Nach dem Bezahlen mit Apple Pay merkt sich Elyra Budget die Zahlung, auch bei gesperrtem iPhone. Beim nächsten Öffnen der App ist die Buchung ausgefüllt. Du wählst Budget und Bereich und speicherst sie selbst."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After paying with Apple Pay, Elyra Budget can open the booking already filled in. You choose the budget and area and save it yourself."
+            "value" : "After paying with Apple Pay, Elyra Budget notes the payment, even while your iPhone is locked. The next time you open the app, the booking is filled in. You choose the budget and area and save it yourself."
           }
         }
       }
@@ -16874,18 +16874,18 @@
         }
       }
     },
-    "Öffnet eine vorausgefüllte Buchung. Gespeichert wird erst, wenn du sie selbst speicherst." : {
+    "Merkt die Zahlung vor. Beim nächsten Öffnen der App speicherst du sie selbst." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffnet eine vorausgefüllte Buchung. Gespeichert wird erst, wenn du sie selbst speicherst."
+            "value" : "Merkt die Zahlung vor. Beim nächsten Öffnen der App speicherst du sie selbst."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opens a prefilled booking. Nothing is saved until you save it."
+            "value" : "Notes the payment. You save it yourself the next time you open the app."
           }
         }
       }
@@ -17792,6 +17792,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create Budget"
+          }
+        }
+      }
+    },
+    "Zahlung vorgemerkt. Öffne Elyra Budget, um sie zu speichern." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahlung vorgemerkt. Öffne Elyra Budget, um sie zu speichern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment noted. Open Elyra Budget to save it."
           }
         }
       }
