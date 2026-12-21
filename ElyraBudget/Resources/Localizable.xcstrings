@@ -2762,6 +2762,38 @@
         }
       }
     },
+    "Der Kurzbefehl merkt Zahlungen auch bei gesperrtem iPhone vor. Erlaubst du Mitteilungen, sagt die App Bescheid; speichern tust du selbst. Das Vormerken klappt auch, wenn du mit der Apple Watch bezahlst." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kurzbefehl merkt Zahlungen auch bei gesperrtem iPhone vor. Erlaubst du Mitteilungen, sagt die App Bescheid; speichern tust du selbst. Das Vormerken klappt auch, wenn du mit der Apple Watch bezahlst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shortcut notes payments even while your iPhone is locked. With notifications allowed, the app lets you know; you save them yourself. Noting also works when you pay with your Apple Watch."
+          }
+        }
+      }
+    },
+    "Der Monat steht jetzt unter dem Titel; der Kalender-Knopf oben öffnet alle Monate. Die Wochenleiste ist entfallen, einzelne Tage findest du in den Buchungen unter „Tage“." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Monat steht jetzt unter dem Titel; der Kalender-Knopf oben öffnet alle Monate. Die Wochenleiste ist entfallen, einzelne Tage findest du in den Buchungen unter „Tage“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The month now sits below the title; the calendar button at the top opens all months. The week strip is gone, single days are under “Days” in Transactions."
+          }
+        }
+      }
+    },
     "Karten anpassen" : {
       "localizations" : {
         "de" : {
@@ -2970,6 +3002,22 @@
         }
       }
     },
+    "Unten auf der Übersicht sortierst du die Karten und blendest aus, was du nicht brauchst." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unten auf der Übersicht sortierst du die Karten und blendest aus, was du nicht brauchst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At the bottom of the overview you can reorder the cards and hide the ones you don’t need."
+          }
+        }
+      }
+    },
     "Vorheriges Jahr" : {
       "localizations" : {
         "de" : {
@@ -3030,6 +3078,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Drag to reorder"
+          }
+        }
+      }
+    },
+    "Übersicht anpassen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übersicht anpassen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Customize the overview"
           }
         }
       }

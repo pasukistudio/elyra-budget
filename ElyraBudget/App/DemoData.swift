@@ -131,11 +131,17 @@ enum DemoData {
                 dayOfMonth: day, automaticBooking: false, budget: budget, group: home
             ))
         }
+        // The store pictures show something coming up, whatever day they are
+        // taken on (up to the 28th).
+        func upcoming(_ day: Int, in days: Int) -> Int {
+            store ? min(max(day, passed + days), 28) : day
+        }
+
         fixed("Miete", "890.00", 1, living)
         fixed("Strom", "78.00", 3, living)
         fixed("Internet", "39.99", 10, living)
-        fixed("Handyvertrag", "19.99", 15, living)
-        fixed("Streaming", "12.99", 18, leisure)
+        fixed("Handyvertrag", "19.99", upcoming(15, in: 3), living)
+        fixed("Streaming", "12.99", upcoming(18, in: 6), leisure)
         fixed("Haftpflicht", "68.00", 12, living, .yearly)
 
         func goal(_ name: String, _ target: Decimal, _ monthly: Decimal, _ saved: [Decimal]) {

@@ -1,0 +1,14 @@
+Neu in 1.7.2:
+• Neue Monatsanzeige: Der Monat steht unter dem Titel, der Kalender-Knopf öffnet alle Monate. Die Wochenleiste entfällt, einzelne Tage findest du in den Buchungen
+• Übersicht anpassen: Karten sortieren und ausblenden
+• Apple-Pay-Zahlungen per Kurzbefehl werden auch bei gesperrtem iPhone vorgemerkt, auf Wunsch mit Mitteilung. Vorgemerkt wird auch, wenn du mit der Apple Watch bezahlst
+• Der Plus-Knopf öffnet das Erfassen ohne Flackern
+• Gelöschte Buchungen holst du direkt danach mit „Rückgängig“ zurück; beim Schließen von Editoren für Buchungen, Budgets, Fixkosten und Sparziele mit ungespeicherten Änderungen fragt die App nach
+• Budgets werden archiviert statt beendet (archivierte Budgets im Menü oben im Budgets-Tab); frühere Monate bleiben unverändert
+• Ein Editor für das Monatsbudget: Standard und Monatswert an einer Stelle, ein leerer Monat nutzt den Standard
+• Bessere Bedienung: Budgets sortierst du mit der Liste des iPhones, VoiceOver und große Schrift funktionieren in den Editoren besser, die Begriffe sind auf iPhone und Apple Watch gleich
+• Bei einem übersprungenen Termin stimmen der nächste Termin und die empfohlene Sparrate wieder
+• Apple Watch: „Rückgängig“ meldet, wenn es nicht klappt; wartende Ausgaben lassen sich wiederholen oder verwerfen; klarere Hinweise
+• Der Abgleich zwischen Geräten rechnet im Leerlauf weniger, Belegdateien werden besser aufgeräumt
+• Monatsbudgets und Kalender folgen der Zeitzone des Geräts auch ohne Neustart
+• Weitere Fehlerbehebungen

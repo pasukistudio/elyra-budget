@@ -4,7 +4,7 @@ import SwiftUI
 enum WhatsNew {
     /// The version the list below describes. Change both together; builds
     /// without anything new to tell keep it, so the page does not come back.
-    static let version = "1.7.1"
+    static let version = "1.7.2"
     static let seenKey = "elyraBudget.whatsNew.seenVersion"
 
     struct Item: Identifiable {
@@ -16,6 +16,21 @@ enum WhatsNew {
     }
 
     static let items = [
+        Item(
+            systemImage: "calendar",
+            title: String(localized: "Monat wählen"),
+            text: String(localized: "Der Monat steht jetzt unter dem Titel; der Kalender-Knopf oben öffnet alle Monate. Die Wochenleiste ist entfallen, einzelne Tage findest du in den Buchungen unter „Tage“.")
+        ),
+        Item(
+            systemImage: "rectangle.3.group",
+            title: String(localized: "Übersicht anpassen"),
+            text: String(localized: "Unten auf der Übersicht sortierst du die Karten und blendest aus, was du nicht brauchst.")
+        ),
+        Item(
+            systemImage: "creditcard.fill",
+            title: String(localized: "Apple-Pay-Zahlungen"),
+            text: String(localized: "Der Kurzbefehl merkt Zahlungen auch bei gesperrtem iPhone vor. Erlaubst du Mitteilungen, sagt die App Bescheid; speichern tust du selbst. Das Vormerken klappt auch, wenn du mit der Apple Watch bezahlst.")
+        ),
         Item(
             systemImage: "arrow.uturn.backward",
             title: String(localized: "Löschen und Verwerfen"),
