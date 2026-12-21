@@ -3,6 +3,7 @@ import SwiftData
 import SwiftUI
 import Testing
 import UIKit
+import UserNotifications
 @testable import ElyraBudget
 
 @MainActor
@@ -92,8 +93,96 @@ extension ElyraBudgetTests {
         #expect(payment.budget(in: group, from: []) == nil)
     }
 
+    private func temporaryQueue() -> PaymentQueue {
+        PaymentQueue(file: .temporaryDirectory.appending(path: "queue-\(UUID().uuidString).json"))
+    }
+
+    private func entry(_ amount: String?, at seconds: TimeInterval, date: Date? = nil) -> PaymentQueue.Entry {
+        PaymentQueue.Entry(
+            amountText: amount, merchant: "Kiosk", cardName: nil, date: date,
+            now: Date(timeIntervalSinceReferenceDate: seconds)
+        )
+    }
+
+    @Test func queuedPaymentsComeBackWithTheTimeOfThePayment() throws {
+        let queue = temporaryQueue()
+        defer { try? FileManager.default.removeItem(at: queue.file) }
+        let locked = PaymentInbox(queue: queue)
+        try locked.record(entry("3,20 €", at: 100))
+        try locked.record(entry("3,20 €", at: 160))
+        // The app was ended in between: a new inbox finds both.
+        let later = PaymentInbox(queue: queue)
+        #expect(later.pending.map(\.date) == [100, 160].map(Date.init(timeIntervalSinceReferenceDate:)))
+        later.loadQueued()
+        #expect(later.pending.count == 2)
+        let first = try #require(later.takeNext()?.queueID)
+        // Still kept while its editor is open.
+        #expect(try queue.entries().count == 2)
+        later.finished(first)
+        #expect(PaymentInbox(queue: queue).pending.count == 1)
+    }
+
+    @Test func automationFiringTwiceKeepsOnePayment() throws {
+        let queue = temporaryQueue()
+        defer { try? FileManager.default.removeItem(at: queue.file) }
+        let inbox = PaymentInbox(queue: queue)
+        let paid = Date(timeIntervalSinceReferenceDate: 90)
+        try inbox.record(entry("5 €", at: 100, date: paid))
+        #expect(try inbox.record(entry("5 €", at: 102, date: paid)) == false)
+        #expect(inbox.pending.count == 1)
+        // Another amount, and without any amount nothing is taken for a repeat.
+        try inbox.record(entry("6 €", at: 103))
+        try inbox.record(entry(nil, at: 104))
+        try inbox.record(entry(nil, at: 104))
+        #expect(inbox.pending.count == 4)
+    }
+
+    @Test func unreadableQueueIsNotWrittenOver() throws {
+        let queue = temporaryQueue()
+        defer { try? FileManager.default.removeItem(at: queue.file) }
+        try Data("kaputt".utf8).write(to: queue.file)
+        #expect(throws: (any Error).self) { try PaymentInbox(queue: queue).record(entry("5 €", at: 1)) }
+        #expect(try String(contentsOf: queue.file, encoding: .utf8) == "kaputt")
+    }
+
+    @Test func paymentNotificationNamesWhatIsKnown() {
+        func title(_ amount: String?, _ merchant: String?) -> String {
+            PaymentNotification.request(for: PaymentQueue.Entry(
+                amountText: amount, merchant: merchant, cardName: nil, date: nil
+            )).content.title
+        }
+        #expect(title("12,50 €", "Kiosk").contains("12,50 €"))
+        #expect(title("12,50 €", "Kiosk").contains("Kiosk"))
+        #expect(title("12,50 €", nil).contains("12,50 €"))
+        #expect(title(nil, "Kiosk").contains("Kiosk"))
+        // Text without an amount stays out.
+        #expect(!title("Betrag", "Kiosk").contains("Betrag"))
+        #expect(!title(nil, nil).isEmpty)
+    }
+
+    @Test(arguments: [
+        (UNAuthorizationStatus.authorized, false, 1),
+        (.provisional, false, 1),
+        (.denied, false, 0),
+        (.notDetermined, false, 0),
+        // The editor opens at once.
+        (.authorized, true, 0)
+    ])
+    func paymentNotificationIsOnlySentWhenItHelps(status: UNAuthorizationStatus, active: Bool, count: Int) async {
+        let payment = entry("5 €", at: 1)
+        var sent: [String] = []
+        await PaymentNotification.post(payment, appIsActive: active, status: { status }, add: { sent.append($0.identifier) })
+        #expect(sent == Array(repeating: PaymentNotification.identifier(for: payment.id), count: count))
+    }
+
+    /// A locked iPhone: iOS cannot bring the app to the front.
+    @Test func theShortcutDoesNotOpenTheApp() {
+        #expect(LogExpenseIntent.openAppWhenRun == false)
+    }
+
     /// The action only hands over, and the editor opens on top, also a second
-    /// one over the first. Nothing is saved.
+    /// one over the first. Nothing is saved, and closing an editor takes its
+    /// payment out of the queue.
     @Test func paymentFromTheShortcutOpensAnEditorAndSavesNothing() async throws {
         // Its editor takes the keyboard: not while a focus test watches it.
         try await WindowGate.shared.run { try await checkPaymentFromTheShortcut() }
@@ -111,7 +200,9 @@ extension ElyraBudgetTests {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         // Own inbox and window: the running app and other tests that open a
         // window at the same time must not take over the payments.
-        let inbox = PaymentInbox()
+        let queue = temporaryQueue()
+        defer { try? FileManager.default.removeItem(at: queue.file) }
+        let inbox = PaymentInbox(queue: queue)
         let window = UIWindow(windowScene: scene)
         window.rootViewController = UIHostingController(
             rootView: Color.clear
@@ -155,5 +246,16 @@ extension ElyraBudgetTests {
         #expect(inbox.pending.isEmpty)
         try await Task.sleep(for: .seconds(1))
         #expect(try container.mainContext.fetchCount(FetchDescriptor<ElyraBudget.Transaction>()) == 0)
+        #expect(try queue.entries().count == 2)
+
+        var top = window.rootViewController
+        while let presented = top?.presentedViewController {
+            top = presented
+        }
+        top?.dismiss(animated: false)
+        for _ in 0..<50 where try queue.entries().count == 2 {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        #expect(try queue.entries().map(\.merchant) == ["Bäcker"])
     }
 }

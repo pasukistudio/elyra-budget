@@ -1,12 +1,17 @@
 import SwiftUI
+import UserNotifications
 
 /// How to set up the Wallet automation in the Shortcuts app. No app can create
 /// it or choose the trigger and card, so the button only gets the person there.
 struct PaymentHelpView: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
+    @State private var permission: NotificationPermission = .unknown
+
     var body: some View {
         Form {
             Section {
-                Text("Nach dem Bezahlen mit Apple Pay kann Elyra Budget die Buchung ausgefüllt öffnen. Du wählst Budget und Bereich und speicherst sie selbst.")
+                Text("Nach dem Bezahlen mit Apple Pay merkt sich Elyra Budget die Zahlung, auch bei gesperrtem iPhone. Beim nächsten Öffnen der App ist die Buchung ausgefüllt. Du wählst Budget und Bereich und speicherst sie selbst.")
             }
 
             Section {
@@ -14,6 +19,8 @@ struct PaymentHelpView: View {
             } footer: {
                 Text("Eine App darf die Automation nicht selbst anlegen. Trigger, Karte und Werte wählst du in „Kurzbefehle“.")
             }
+
+            notificationSection
 
             Section("Einrichten") {
                 step(1, "Lege in „Kurzbefehle“ eine Automation mit dem Wallet-Trigger „Transaktion“ an und wähle deine Karte. Er heißt dann „Wenn … angetippt wird“.")
@@ -34,6 +41,37 @@ struct PaymentHelpView: View {
         }
         .navigationTitle("Apple-Pay-Zahlungen")
         .navigationBarTitleDisplayMode(.inline)
+        .task { await refreshPermission() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await refreshPermission() } }
+        }
+    }
+
+    /// The only place that asks for this: the action itself cannot.
+    @ViewBuilder
+    private var notificationSection: some View {
+        if permission == .notAsked || permission == .denied {
+            Section {
+                if permission == .notAsked {
+                    Button("Benachrichtigungen erlauben") {
+                        Task {
+                            _ = await FixedCostNotificationScheduler.requestAuthorizationIfNeeded()
+                            await refreshPermission()
+                        }
+                    }
+                } else if let url = NotificationPermission.settingsURL {
+                    Button("Einstellungen öffnen") { openURL(url) }
+                }
+            } footer: {
+                Text("Mit Benachrichtigungen meldet sich Elyra Budget, sobald eine Zahlung vorgemerkt ist. Ohne sie wird trotzdem vorgemerkt.")
+            }
+        }
+    }
+
+    private func refreshPermission() async {
+        permission = NotificationPermission(
+            await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        )
     }
 
     /// Since iOS 27 the trigger sits in the shortcut itself, so a new one is

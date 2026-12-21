@@ -81,6 +81,8 @@ struct PaymentPrefill: Equatable {
     var receipt: URL?
     /// False if a receipt named no date; today stands in then.
     var dateRecognized = true
+    /// The entry in the queue, removed once the editor is closed.
+    var queueID: UUID?
 
     init(amountText: String?, merchant: String?, cardName: String?, date: Date?, now: Date = .now) {
         let text = amountText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -90,6 +92,11 @@ struct PaymentPrefill: Equatable {
         let card = cardName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         note = card.isEmpty ? "" : String(localized: "Karte: \(card)")
         self.date = date ?? now
+    }
+
+    init(entry: PaymentQueue.Entry) {
+        self.init(amountText: entry.amountText, merchant: entry.merchant, cardName: entry.cardName, date: entry.date)
+        queueID = entry.id
     }
 
     init(receipt: URL, facts: ReceiptFacts, now: Date = .now) {
