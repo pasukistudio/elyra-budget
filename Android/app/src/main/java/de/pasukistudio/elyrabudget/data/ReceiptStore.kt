@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
-import de.pasukistudio.elyrabudget.sync.ReceiptFiles
 import de.pasukistudio.elyrabudget.sync.ReceiptPath
 import java.io.ByteArrayOutputStream
 import java.io.File

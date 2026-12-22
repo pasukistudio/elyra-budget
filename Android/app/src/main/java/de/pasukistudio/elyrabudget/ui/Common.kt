@@ -12,7 +12,6 @@ import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,15 +33,10 @@ import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +44,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -59,10 +52,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.pasukistudio.elyrabudget.data.Currencies
 import java.math.BigDecimal
-import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneOffset
 
 // MARK: - Formate
 
@@ -314,61 +305,6 @@ fun IconBadge(icon: String, colorHex: String, size: Int = 40) {
 // MARK: - Bausteine
 
 @Composable
-fun Section(title: String, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
-    Column(modifier.fillMaxWidth().padding(top = 12.dp, start = 16.dp, end = 16.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            trailing()
-        }
-        Card(padding = 0.dp) { content() }
-    }
-}
-
-@Composable
-fun ListRow(
-    icon: String,
-    colorHex: String,
-    title: String,
-    subtitle: String? = null,
-    trailing: String? = null,
-    trailingColor: Color = Color.Unspecified,
-    onLongClick: (() -> Unit)? = null,
-    onClick: (() -> Unit)? = null,
-) {
-    Row(
-        Modifier.fillMaxWidth().let {
-            if (onClick != null) it.combinedClickable(onLongClick = onLongClick, onClick = onClick) else it
-        }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        IconBadge(icon, colorHex)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-            if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            }
-        }
-        if (trailing != null) Text(trailing, style = MaterialTheme.typography.bodyLarge, color = trailingColor)
-    }
-}
-
-@Composable
-fun StatusBar(progress: Double, orangeFrom: Double, redFrom: Double, modifier: Modifier = Modifier) {
-    val color = when {
-        progress >= redFrom -> Ios.red()
-        progress >= orangeFrom -> Ios.orange()
-        else -> Ios.green()
-    }
-    Bar(progress, color, modifier)
-}
-
-@Composable
 fun AmountField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
     OutlinedTextField(
         value = value,
@@ -379,37 +315,6 @@ fun AmountField(label: String, value: String, onChange: (String) -> Unit, modifi
         suffix = { Text(Currencies.symbol(LocalCurrency.current)) },
         modifier = modifier.fillMaxWidth(),
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun DateField(label: String, date: LocalDate, onChange: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
-    var open by remember { mutableStateOf(false) }
-    Box(modifier.fillMaxWidth()) {
-        OutlinedTextField(
-            value = day(date),
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(label) },
-            trailingIcon = { Icon(Icons.Outlined.CalendarMonth, contentDescription = null) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        // Das Textfeld nimmt keine Klicks an; die Fläche darüber öffnet den Dialog.
-        Box(Modifier.matchParentSize().clickable { open = true })
-    }
-    if (open) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = date.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
-        DatePickerDialog(
-            onDismissRequest = { open = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let { onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
-                    open = false
-                }) { Text(stringResource(R.string.shell_ok)) }
-            },
-            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.shell_cancel)) } },
-        ) { DatePicker(state = state) }
-    }
 }
 
 /** Das Blatt „Icon auswählen“ mit Suche, wie iOS `IconPickerView`: Ein Tipp wählt und schließt. */
@@ -507,15 +412,4 @@ fun EditorColorPicker(selected: String, onSelect: (String) -> Unit) {
 }
 
 @Composable
-fun EmptyHint(text: String) {
-    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
 fun Gap(height: Int = 8) = Spacer(Modifier.height(height.dp))
-
-@androidx.compose.runtime.Composable
-private fun Modifier.androidxVerticalScroll(): Modifier =
-    this.then(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()))

@@ -952,8 +952,6 @@ class Repository(
     /** Eine Auszahlung darf den Sparstand nicht unter null bringen. */
     fun withdrawalAllowed(goal: Goal, amount: BigDecimal): Boolean = goal.saved - amount.abs() >= BigDecimal.ZERO
 
-    fun deleteContribution(id: String) = store.delete(Table.CONTRIBUTIONS, id)
-
     // MARK: - Automatische Buchungen
 
     /**

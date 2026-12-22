@@ -213,12 +213,6 @@ class AreaCurrencyUiTest {
 
     @Test
     fun theTextsOfTheSettingsSayThatExistingAreasStay() {
-        assertEquals("Standardwährung für neue Bereiche", Texts.s(R.string.currencyui_default_for_new))
-        assertTrue(Texts.s(R.string.currencyui_default_footer).contains("bestehende Beträge ändern sich nicht"))
-        english {
-            assertEquals("Default Currency for New Areas", Texts.s(R.string.currencyui_default_for_new))
-            assertTrue(Texts.s(R.string.currencyui_default_footer).contains("existing amounts don’t change"))
-        }
         // Die eigene Auswahl bleibt ohne offenen Schalter bei den vier früheren Währungen und der aktuellen.
         assertEquals(listOf("EUR", "USD", "GBP", "CHF"), CurrencyFeature.choicesForOwn("EUR", open = false))
         assertEquals(listOf("EUR", "USD", "GBP", "CHF", "PLN"), CurrencyFeature.choicesForOwn("PLN", open = false))

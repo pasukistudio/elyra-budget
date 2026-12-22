@@ -147,7 +147,6 @@
     <string name="system_feature_pdf_export">PDF Export</string>
     <string name="system_feature_csv_import">CSV Import</string>
     <string name="system_feature_recurring">Recurring Transactions</string>
-    <string name="system_menu_new_transaction">New Transaction</string>
     <string name="system_menu_export_csv">Export CSV</string>
     <string name="system_menu_export_pdf">Export PDF</string>
     <string name="system_menu_import_csv">Import CSV</string>

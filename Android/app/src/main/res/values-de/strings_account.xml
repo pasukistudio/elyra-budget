@@ -2,7 +2,6 @@
 <resources>
     <!-- Einstellungen -->
     <string name="account_settings">Einstellungen</string>
-    <string name="account_back">Zurück</string>
     <string name="account_your_name">Dein Name</string>
     <string name="account_account">Konto</string>
     <string name="account_signed_in">Angemeldet</string>
@@ -12,11 +11,6 @@
     <string name="account_appearance_light">Hell</string>
     <string name="account_appearance_dark">Dunkel</string>
     <string name="account_currency">Währung</string>
-    <string name="account_main_currency">Hauptwährung</string>
-    <string name="account_currency_eur">Euro (€)</string>
-    <string name="account_currency_usd">US-Dollar ($)</string>
-    <string name="account_currency_gbp">Britisches Pfund (£)</string>
-    <string name="account_currency_chf">Schweizer Franken (CHF)</string>
     <string name="account_notifications">Benachrichtigungen</string>
     <string name="account_accent_color">Akzentfarbe</string>
     <string name="account_accent_footer">Eigene Farben sind Bestandteil von Elyra Budget Pro.</string>

@@ -372,10 +372,6 @@ fun ProgressRing(progress: Double, color: Color, modifier: Modifier = Modifier, 
     }
 }
 
-/** Runde Anzeige mit Prozent im Kopf der Übersicht. */
-@Composable
-fun Gauge(progress: Double, color: Color, size: Dp = 78.dp, label: String) = LabelledRing(progress, color, size, 7.dp, label, 15)
-
 /** Kleiner Ring für Sparziele. */
 @Composable
 fun Ring(progress: Double, color: Color, size: Dp = 42.dp, label: String? = null) = LabelledRing(progress, color, size, 4.dp, label, 10)
@@ -494,20 +490,6 @@ fun MoneyRow(
     }
 }
 
-/** Karte mit Zeilen und Trennern dazwischen. Mit `onClick` reagiert die ganze Zeile samt Rand. */
-@Composable
-fun <T> RowCard(items: List<T>, modifier: Modifier = Modifier, onClick: ((T) -> Unit)? = null, row: @Composable (T) -> Unit) {
-    DesignCard(modifier, padding = 0.dp) {
-        items.forEachIndexed { index, item ->
-            if (index > 0) HorizontalDivider(Modifier.padding(start = 60.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-            Box(
-                Modifier.fillMaxWidth().let { if (onClick != null) it.clickable { onClick(item) } else it }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-            ) { row(item) }
-        }
-    }
-}
-
 /** Filter als Kapsel: gewählt in der Akzentfarbe, sonst wie eine Karte. */
 @Composable
 fun FilterChip(
@@ -619,8 +601,5 @@ fun OverviewCard(title: String, icon: ImageVector, onOpen: (() -> Unit)? = null,
         if (content != null) Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
     }
 }
-
-@Composable
-fun OverviewEmpty(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 fun shortDay(date: java.time.LocalDate): String = Texts.formatter(R.string.shell_fmt_day_month_short).format(date)

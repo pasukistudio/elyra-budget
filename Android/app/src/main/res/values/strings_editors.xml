@@ -170,11 +170,6 @@
     <string name="editors_preview_overpaid">This pays everything off, with %1$s overpaid.</string>
     <string name="editors_preview_one">One more installment of %1$s on %2$s.</string>
     <string name="editors_preview_many">%1$d more installments, the last one of %2$s on %3$s.</string>
-    <string name="editors_greeting_morning">Good morning</string>
-    <string name="editors_greeting_noon">Good afternoon</string>
-    <string name="editors_greeting_afternoon">Good afternoon</string>
-    <string name="editors_greeting_evening">Good evening</string>
-    <string name="editors_greeting_night">Hello</string>
     <string name="editors_goal_deletion_reserve">“%1$s” and its deposits will be permanently deleted.</string>
     <string name="editors_goal_deletion_goal">“%1$s” and its deposits will be permanently deleted.</string>
     <string name="editors_first_deposit_reserve">Add the first deposit for this reserve.</string>
@@ -190,7 +185,6 @@
     <string name="editors_receipt_remove_title">Remove Receipt?</string>
     <string name="editors_receipt_remove_message">The receipt will be detached from the transaction when you save.</string>
     <string name="editors_receipt_add">Add Photo or PDF</string>
-    <string name="editors_receipt_add_pro">Add Photo or PDF · PRO</string>
     <string name="editors_teaser_title">Your Month in Numbers</string>
     <string name="editors_teaser_message">Where your money goes, what’s left, and how budgets develop.</string>
     <string name="editors_teaser_feature">Statistics and Monthly Reports</string>
@@ -204,19 +198,9 @@
     <string name="editors_report_error">The report couldn’t be created.</string>
     <string name="editors_fixed_deletion">“%1$s” will be permanently deleted. Occurrences that were already booked will stay in your transactions.</string>
     <string name="editors_overdue_line">%1$s · overdue</string>
-    <string name="editors_sign_out_title">Sign out?</string>
-    <string name="editors_sign_out_confirm">Sign Out</string>
-    <string name="editors_sign_out_message">Your data stays on this device. Nothing is synced until you sign in again.</string>
-    <string name="editors_signed_out_intro">Your data is only on this device. With an account, it’s backed up, synced across your devices, and you can share areas with others.</string>
-    <string name="editors_delete_account_title">Really delete account?</string>
-    <string name="editors_delete_account_confirm">Delete Account</string>
-    <string name="editors_delete_account_message">Your account and your data on the server will be deleted, including receipts. This can’t be undone.</string>
-    <string name="editors_delete_account_footer">Shared areas are passed to another member. The data on this device stays.</string>
     <string name="editors_onboarding_placeholder">For example, %1$s</string>
     <string name="editors_round_up_footnote">New expenses are rounded up to whole amounts, for example 4.30 to 5.00. The difference is saved automatically as a free reserve. Applies to expenses you enter yourself. Fixed costs, savings, and import stay unchanged, as do existing transactions, even when you turn this off.</string>
     <string name="editors_budget_status_footnote">The budget card is green up to %1$d%% of the budget, orange up to %2$d%%, and red above that.</string>
-    <string name="editors_export_error_title">Export Unavailable</string>
-    <string name="editors_import_error_title">CSV Import Unavailable</string>
     <string name="editors_goal_footnote_goal">A savings goal needs a target amount.</string>
     <string name="editors_goal_footnote_reserve">A free reserve has no fixed target amount.</string>
     <string name="editors_overview_expenses">Expenses</string>
@@ -229,9 +213,5 @@
     <plurals name="editors_rates">
         <item quantity="one">%1$d installment</item>
         <item quantity="other">%1$d installments</item>
-    </plurals>
-    <plurals name="editors_import_summary">
-        <item quantity="one">%1$d transaction will be imported. Existing transactions stay unchanged.</item>
-        <item quantity="other">%1$d transactions will be imported. Existing transactions stay unchanged.</item>
     </plurals>
 </resources>

@@ -1,6 +1,5 @@
 package de.pasukistudio.elyrabudget.data
 
-import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
 import java.math.BigDecimal
 import java.text.NumberFormat

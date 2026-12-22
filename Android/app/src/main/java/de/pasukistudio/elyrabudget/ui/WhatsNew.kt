@@ -34,6 +34,8 @@ object WhatsNew {
         Item("square.grid.2x2.fill", R.string.settings_new_layout_title, R.string.settings_new_layout_text),
         Item("calendar", R.string.settings_new_month_title, R.string.settings_new_month_text),
         Item("rectangle.3.group", R.string.settings_new_overview_title, R.string.settings_new_overview_text),
+        Item("arrow.uturn.backward", R.string.settings_new_undo_title, R.string.settings_new_undo_text),
+        Item("calendar.badge.clock", R.string.settings_new_monthly_title, R.string.settings_new_monthly_text),
         Item("archivebox.fill", R.string.settings_new_archive_title, R.string.settings_new_archive_text),
         Item("banknote", R.string.settings_new_currency_title, R.string.settings_new_currency_text),
         Item("repeat", R.string.settings_new_installments_title, R.string.settings_new_installments_text),

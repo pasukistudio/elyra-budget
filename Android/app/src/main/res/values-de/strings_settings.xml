@@ -67,6 +67,10 @@
     <string name="settings_new_month_text">Der Monat steht unter dem Titel; der Kalender-Knopf oben öffnet alle Monate. Einzelne Tage findest du in den Buchungen.</string>
     <string name="settings_new_overview_title">Übersicht anpassen</string>
     <string name="settings_new_overview_text">Unten auf der Übersicht sortierst du die Karten und blendest aus, was du nicht brauchst.</string>
+    <string name="settings_new_undo_title">Löschen und Verwerfen</string>
+    <string name="settings_new_undo_text">Eine gelöschte Buchung holst du direkt danach mit „Rückgängig“ zurück, eben gebuchte Fixkosten nimmst du damit zurück. Schließt du einen Editor mit ungespeicherten Änderungen, fragt die App vorher nach.</string>
+    <string name="settings_new_monthly_title">Ein Editor für das Monatsbudget</string>
+    <string name="settings_new_monthly_text">Standard und Monatswert stellst du an einer Stelle ein. Bleibt ein Monat leer, gilt der Standard.</string>
     <string name="settings_new_archive_title">Budgets archivieren</string>
     <string name="settings_new_archive_text">Archivierst du ein Budget, bleiben frühere Monate, wie sie waren. Das Archiv findest du im Menü oben bei den Budgets und in den Einstellungen.</string>
     <string name="settings_new_currency_title">Währung je Bereich</string>

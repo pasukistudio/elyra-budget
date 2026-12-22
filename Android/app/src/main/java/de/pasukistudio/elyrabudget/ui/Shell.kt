@@ -29,8 +29,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -102,10 +100,6 @@ fun RoundBarButton(description: String, onClick: () -> Unit, modifier: Modifier 
         modifier = modifier.size(44.dp).semantics { contentDescription = description; if (state != null) stateDescription = state },
     ) { Box(contentAlignment = Alignment.Center) { content() } }
 }
-
-/** Das Plus oben rechts. */
-@Composable
-fun PlusIcon() = Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary)
 
 // MARK: - Kopf einer Hauptseite
 

@@ -83,11 +83,15 @@ einen Eintrag in `Table.columns` und im Modell.
 
 Geht: Ohne Konto benutzen; Anmeldung per E-Mail-Code; Abgleich mit dem Konto
 (auch mit iOS), Teilen per Einladungscode, Konto löschen, Name/Darstellung/Farbe folgen dem Konto;
-Einführung und "Neu in Elyra Budget"; Einstellungen in der Reihenfolge der iOS-App mit der Seite "Geteilte Bereiche"; Übersicht mit Begrüßung, Budgetstatus, Ausgabenverteilung und dem
+Einführung und "Neu in Elyra Budget"; Einstellungen in der Reihenfolge der iOS-App mit der Seite "Geteilte Bereiche";
+Übersicht mit Budgetstatus, fälligen Fixkosten, Ausgabenverteilung, Karten zum Sortieren und Ausblenden und dem
 Hinweis auf die Monatsauswertung; Buchungen mit Suche, Filter, Tagesgruppen, Wischen zum Löschen und
-Belegen (Kamera oder Datei); Budgets und Monatsbudgets mit Sortieren, Detailseite und Archiv;
-Fixkosten mit automatischer Buchung, Pause, Verlauf und "Sparziel anlegen"; Sparziele und Rücklagen
-mit Detailseite, Prognose und Rundungs-Sparen; Statistiken; Sicherung als iOS-kompatible Datei, CSV-Import und
+Belegen (Kamera oder Datei); "Rückgängig" nach dem Löschen einer Buchung und nach dem Buchen von Fixkosten, Rückfrage vor
+dem Verwerfen von Änderungen; Budgets mit Sortieren, Detailseite und Archiv, ein Editor für Standard und Monatswert des
+Monatsbudgets; Fixkosten und Raten mit automatischer Buchung, Pause, Verlauf und "Sparziel anlegen"; Sparziele und Rücklagen
+mit Detailseite, Prognose und Rundungs-Sparen (Termine, die bei vollem Ziel ausfielen, bucht der Plan nicht nach);
+"Erfassen" mit schnellen Beträgen und "Beleg scannen"; Schnell erfassen von außen (siehe oben) und Einladung per Link;
+Statistiken; Sicherung als iOS-kompatible Datei (das Einspielen holt auch Gelöschtes zurück), CSV-Import und
 -Export, PDF-Auswertung; lokale Benachrichtigungen; Währung und eigene Akzentfarbe; Bewertungsabfrage über
 Google Play (nach 5 Tagen, 5 Starts und 8 Buchungen, höchstens alle 120 Tage);
 Pro über Google Play (Monat, Jahr mit 14 Tagen Testphase, Für immer); Teilen und Mitglieder (einladen, übergeben,
@@ -95,6 +99,7 @@ entfernen, verlassen, Bereich für alle löschen) und der Umgang mit Bereichen, 
 Hinweise zu Frist und Pause geteilter Bereiche (`sync/SharingStatus.kt`), sobald der Server Pro prüft.
 
 Fehlt noch:
+- Seite und `assetlinks.json` für den Einladungslink auf der Website (siehe "Schnell erfassen"); bis dahin hilft nur der Code.
 - Käufe aus Google Play dem Konto melden. Der Server kennt sie nicht; prüft er Pro, zählt ein Kauf auf Android dort nicht.
 - App-Sperre. Die iOS-App speichert dafür nur einen Schalter, eine Sperre gibt es dort noch nicht.
 - Apple-Widerruf beim Konto-Löschen (die iOS-App ruft dafür `revoke-apple` mit einem frischen Apple-Code auf).

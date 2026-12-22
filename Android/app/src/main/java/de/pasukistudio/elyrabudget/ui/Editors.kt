@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -91,14 +90,6 @@ sealed interface Editor {
     data class Area(val existing: Household?, val month: java.time.YearMonth? = null) : Editor
     data class Contribution(val goal: Goal, val withdrawal: Boolean = false) : Editor
     data class MonthlyBudget(val household: Household, val month: java.time.YearMonth, val isPrompt: Boolean = false) : Editor
-}
-
-@Composable
-fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
-    }
 }
 
 internal fun activeHouseholds(snapshot: Snapshot) = snapshot.households.filter { !it.isArchived }
@@ -195,7 +186,6 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
         )
     }
 }
-
 
 // MARK: - Fixkosten
 

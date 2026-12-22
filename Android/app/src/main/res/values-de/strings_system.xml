@@ -147,7 +147,6 @@
     <string name="system_feature_pdf_export">PDF-Export</string>
     <string name="system_feature_csv_import">CSV-Import</string>
     <string name="system_feature_recurring">Wiederkehrende Buchungen</string>
-    <string name="system_menu_new_transaction">Neue Buchung</string>
     <string name="system_menu_export_csv">CSV exportieren</string>
     <string name="system_menu_export_pdf">PDF exportieren</string>
     <string name="system_menu_import_csv">CSV importieren</string>

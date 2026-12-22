@@ -170,11 +170,6 @@
     <string name="editors_preview_overpaid">Damit ist alles bezahlt, %1$s zu viel.</string>
     <string name="editors_preview_one">Noch eine Rate über %1$s am %2$s.</string>
     <string name="editors_preview_many">Noch %1$d Raten, die letzte über %2$s am %3$s.</string>
-    <string name="editors_greeting_morning">Guten Morgen</string>
-    <string name="editors_greeting_noon">Guten Mittag</string>
-    <string name="editors_greeting_afternoon">Guten Nachmittag</string>
-    <string name="editors_greeting_evening">Guten Abend</string>
-    <string name="editors_greeting_night">Hallo</string>
     <string name="editors_goal_deletion_reserve">„%1$s“ und ihre Einzahlungen werden dauerhaft gelöscht.</string>
     <string name="editors_goal_deletion_goal">„%1$s“ und seine Einzahlungen werden dauerhaft gelöscht.</string>
     <string name="editors_first_deposit_reserve">Füge die erste Einzahlung für diese Rücklage hinzu.</string>
@@ -190,7 +185,6 @@
     <string name="editors_receipt_remove_title">Beleg entfernen?</string>
     <string name="editors_receipt_remove_message">Der Beleg wird beim Speichern von der Buchung gelöst.</string>
     <string name="editors_receipt_add">Foto oder PDF hinzufügen</string>
-    <string name="editors_receipt_add_pro">Foto oder PDF hinzufügen · PRO</string>
     <string name="editors_teaser_title">Dein Monat in Zahlen</string>
     <string name="editors_teaser_message">Wohin dein Geld geht, was übrig bleibt und wie sich Budgets entwickeln.</string>
     <string name="editors_teaser_feature">Statistiken und Monatsberichte</string>
@@ -204,19 +198,9 @@
     <string name="editors_report_error">Der Bericht konnte nicht erstellt werden.</string>
     <string name="editors_fixed_deletion">„%1$s“ wird dauerhaft gelöscht. Bereits gebuchte Termine bleiben in den Buchungen.</string>
     <string name="editors_overdue_line">%1$s · überfällig</string>
-    <string name="editors_sign_out_title">Abmelden?</string>
-    <string name="editors_sign_out_confirm">Abmelden</string>
-    <string name="editors_sign_out_message">Deine Daten bleiben auf diesem Gerät. Bis du dich wieder anmeldest, wird nichts abgeglichen.</string>
-    <string name="editors_signed_out_intro">Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert, auf deinen Geräten abgeglichen, und du kannst Budgetbereiche mit anderen teilen.</string>
-    <string name="editors_delete_account_title">Konto wirklich löschen?</string>
-    <string name="editors_delete_account_confirm">Konto löschen</string>
-    <string name="editors_delete_account_message">Dein Konto und deine Daten auf dem Server werden gelöscht, auch die Belege. Das lässt sich nicht rückgängig machen.</string>
-    <string name="editors_delete_account_footer">Geteilte Bereiche gehen an ein anderes Mitglied. Die Daten auf diesem Gerät bleiben.</string>
     <string name="editors_onboarding_placeholder">Zum Beispiel %1$s</string>
     <string name="editors_round_up_footnote">Neue Ausgaben werden auf ganze Beträge aufgerundet, zum Beispiel 4,30 auf 5,00. Die Differenz wird automatisch als freie Rücklage gespeichert. Gilt für Ausgaben, die du selbst einträgst. Fixkosten, Sparen und Import bleiben unverändert, ebenso bestehende Buchungen, auch beim Ausschalten.</string>
     <string name="editors_budget_status_footnote">Die Budgetkarte ist bis %1$d %% des Budgets grün, bis %2$d %% orange und darüber rot.</string>
-    <string name="editors_export_error_title">Export nicht möglich</string>
-    <string name="editors_import_error_title">CSV-Import nicht möglich</string>
     <string name="editors_goal_footnote_goal">Ein Sparziel benötigt einen Zielbetrag.</string>
     <string name="editors_goal_footnote_reserve">Eine freie Rücklage hat keinen festen Zielbetrag.</string>
     <string name="editors_overview_expenses">Ausgaben</string>
@@ -229,9 +213,5 @@
     <plurals name="editors_rates">
         <item quantity="one">%1$d Rate</item>
         <item quantity="other">%1$d Raten</item>
-    </plurals>
-    <plurals name="editors_import_summary">
-        <item quantity="one">%1$d Buchung wird importiert. Bestehende Buchungen bleiben unverändert.</item>
-        <item quantity="other">%1$d Buchungen werden importiert. Bestehende Buchungen bleiben unverändert.</item>
     </plurals>
 </resources>

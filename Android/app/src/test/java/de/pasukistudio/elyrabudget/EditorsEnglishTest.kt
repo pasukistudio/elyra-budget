@@ -4,14 +4,10 @@ import de.pasukistudio.elyrabudget.data.Frequency
 import de.pasukistudio.elyrabudget.data.InstallmentForm
 import de.pasukistudio.elyrabudget.data.InstallmentText
 import de.pasukistudio.elyrabudget.data.Schedule
-import de.pasukistudio.elyrabudget.ui.AccountDialogs
-import de.pasukistudio.elyrabudget.ui.ReceiptTexts
 import de.pasukistudio.elyrabudget.ui.dueDateText
 import de.pasukistudio.elyrabudget.ui.dueLine
 import de.pasukistudio.elyrabudget.ui.firstContributionText
 import de.pasukistudio.elyrabudget.ui.goalDeletionText
-import de.pasukistudio.elyrabudget.ui.greetingPeriod
-import de.pasukistudio.elyrabudget.ui.importSummary
 import de.pasukistudio.elyrabudget.ui.transactionDeletionText
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -28,8 +24,6 @@ class EditorsEnglishTest {
 
     @Test
     fun pluralsFollowTheCount() {
-        assertEquals("1 transaction will be imported. Existing transactions stay unchanged.", importSummary(1))
-        assertEquals("3 transactions will be imported. Existing transactions stay unchanged.", importSummary(3))
         assertEquals("1 installment", InstallmentText.rates(1))
         assertEquals("4 installments", InstallmentText.rates(4))
         TestTextSource.language = "de"
@@ -45,12 +39,10 @@ class EditorsEnglishTest {
     }
 
     @Test
-    fun enumsAndGreetingsAreEnglish() {
+    fun enumsAreEnglish() {
         assertEquals("Monthly", Frequency.MONTHLY.title)
         assertEquals("Last Day of the Month", Schedule.LAST.title)
         assertEquals("Installment", InstallmentForm.Mode.RATE.title)
-        assertEquals("Good morning", greetingPeriod(7))
-        assertEquals("Hello", greetingPeriod(2))
     }
 
     @Test
@@ -59,8 +51,6 @@ class EditorsEnglishTest {
             "The transaction “Rent” will be permanently deleted. The receipt will be deleted as well.",
             transactionDeletionText("Rent", hasReceipt = true, hasLinkedContribution = false),
         )
-        assertEquals("Add Photo or PDF · PRO", ReceiptTexts.buttonTitle(hasReceipt = false, pro = false))
-        assertEquals("Delete Account", AccountDialogs.DELETE_CONFIRM)
     }
 
     @Test

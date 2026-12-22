@@ -67,6 +67,10 @@
     <string name="settings_new_month_text">The month is below the title; the calendar button at the top opens all months. Single days are in your transactions.</string>
     <string name="settings_new_overview_title">Customize the Overview</string>
     <string name="settings_new_overview_text">At the bottom of the overview, arrange the cards and hide what you don’t need.</string>
+    <string name="settings_new_undo_title">Delete and Discard</string>
+    <string name="settings_new_undo_text">Bring back a deleted transaction right away with “Undo”, or take back a fixed cost you just booked. If you close an editor with unsaved changes, the app asks first.</string>
+    <string name="settings_new_monthly_title">One Editor for the Monthly Budget</string>
+    <string name="settings_new_monthly_text">You set the default and a month’s value in one place. If a month is left empty, the default applies.</string>
     <string name="settings_new_archive_title">Archive Budgets</string>
     <string name="settings_new_archive_text">When you archive a budget, earlier months stay as they were. Find the archive in the menu at the top of your budgets and in Settings.</string>
     <string name="settings_new_currency_title">A Currency for Each Area</string>

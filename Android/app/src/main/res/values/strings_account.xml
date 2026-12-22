@@ -2,7 +2,6 @@
 <resources>
     <!-- Settings page -->
     <string name="account_settings">Settings</string>
-    <string name="account_back">Back</string>
     <string name="account_your_name">Your Name</string>
     <string name="account_account">Account</string>
     <string name="account_signed_in">Signed In</string>
@@ -12,11 +11,6 @@
     <string name="account_appearance_light">Light</string>
     <string name="account_appearance_dark">Dark</string>
     <string name="account_currency">Currency</string>
-    <string name="account_main_currency">Main Currency</string>
-    <string name="account_currency_eur">Euro (€)</string>
-    <string name="account_currency_usd">US Dollar ($)</string>
-    <string name="account_currency_gbp">British Pound (£)</string>
-    <string name="account_currency_chf">Swiss Franc (CHF)</string>
     <string name="account_notifications">Notifications</string>
     <string name="account_accent_color">Accent Color</string>
     <string name="account_accent_footer">Custom colors are part of Elyra Budget Pro.</string>
