@@ -202,3 +202,13 @@ Plus-Menü der Übersicht, "Persönlich" nicht teilbar und Name gesperrt,
 "Teilen & Mitglieder", Ausgabenverteilung, "Nächste Fixkosten", Einführung auf
 vier Seiten, neues Icon und Store-Bilder, Grün der Website als Standardfarbe,
 Bereichsmenü mit Haken.
+
+## Abgleich nach 1.7.3 (Restpunkte)
+
+- [ ] Wer mit einer älteren Version „neu angefangen“, sich danach bewusst
+      angemeldet und nie „Jetzt abgleichen“ getippt hat, bleibt ohne
+      automatischen Abgleich (nicht von einer übrig gebliebenen Anmeldung zu
+      unterscheiden). Besser: einmal nachfragen.
+- [ ] Backup-Import: Wurde eine Buchung nach der Sicherung in einen später
+      angelegten Bereich verschoben, steht sie danach auf anderen Geräten in
+      beiden Bereichen.
