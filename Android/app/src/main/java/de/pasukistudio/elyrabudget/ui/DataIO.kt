@@ -117,7 +117,8 @@ private fun MessageDialog(title: String, text: String, onClose: () -> Unit) {
 // MARK: - Menü der Buchungen
 
 /**
- * Das Menü „…“ der Buchungen: Import und Export (CSV, PDF). Exportiert wird, was die Liste gerade zeigt: Bereich und Monat.
+ * Das Menü „…“ der Buchungen: Import und Export (CSV, PDF). Exportiert wird immer der ganze Monat des Bereichs,
+ * unabhängig von Tag, Suche und Filtern der Liste.
  */
 @Composable
 fun TransactionsMenu(vm: AppViewModel, trigger: @Composable (open: () -> Unit) -> Unit) {
@@ -237,11 +238,10 @@ private fun CsvImportPreview(
         }
         androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    BarPill(stringResource(R.string.system_cancel), true, onCancel, Modifier.align(Alignment.CenterStart))
-                    Text(stringResource(R.string.system_import_title), style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                    BarPill(stringResource(R.string.system_import), importCount > 0, { onImport(skipDuplicates) }, Modifier.align(Alignment.CenterEnd))
-                }
+                SheetHeader(
+                    stringResource(R.string.system_import_title), onCancel, closeTitle = stringResource(R.string.system_cancel),
+                    onConfirm = { onImport(skipDuplicates) }, confirmTitle = stringResource(R.string.system_import), confirmEnabled = importCount > 0,
+                )
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
                     verticalArrangement = Arrangement.spacedBy(26.dp),
@@ -266,16 +266,10 @@ private fun CsvImportPreview(
                                 )
                             }
                             if (otherCurrency.isNotEmpty()) {
-                                Text(
-                                    pluralStringResource(R.plurals.currencysum_import_other_currency, otherCurrency.size, otherCurrency.size),
-                                    style = MaterialTheme.typography.bodySmall, color = Ios.orange(),
-                                )
+                                ImportWarning(pluralStringResource(R.plurals.currencysum_import_other_currency, otherCurrency.size, otherCurrency.size))
                             }
                             if (skippedCount > 0) {
-                                Text(
-                                    pluralStringResource(R.plurals.system_import_skipped_rows, skippedCount, skippedCount),
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
-                                )
+                                ImportWarning(pluralStringResource(R.plurals.system_import_skipped_rows, skippedCount, skippedCount))
                             }
                         }
                     }
@@ -291,7 +285,10 @@ private fun CsvImportPreview(
                                     Text(day(row.date(zone)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 if (index in duplicates) {
-                                    Text(stringResource(R.string.system_import_duplicate_flag), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(end = 8.dp))
+                                    Icon(
+                                        Icons2.of("doc.on.doc"), stringResource(R.string.transactions_possible_duplicate),
+                                        Modifier.padding(end = 8.dp).size(18.dp), tint = DesignColor.warn,
+                                    )
                                 }
                                 Text(
                                     CurrencyTotals.format(row.amount, row.currencyCode ?: fallbackCurrency),
@@ -304,6 +301,16 @@ private fun CsvImportPreview(
                 }
             }
         }
+    }
+}
+
+/** Zeilen, die nicht mitkommen: orange mit Warnzeichen. */
+@Composable
+private fun ImportWarning(text: String) {
+    val tint = DesignColor.warn.readable()
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(Icons2.of("exclamationmark.triangle"), null, Modifier.size(18.dp), tint = tint)
+        Text(text, style = DesignType.footnote, color = tint)
     }
 }
 

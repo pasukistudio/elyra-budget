@@ -456,7 +456,7 @@ fun StatValue(
     }
 }
 
-/** Symbol, Titel mit Untertitel, rechts der Betrag; bei sehr großer Schrift steht er darunter. */
+/** Symbol, Titel mit Untertitel, rechts der Betrag, darunter `note` oder ein Zeichen; bei sehr großer Schrift steht er darunter. */
 @Composable
 fun MoneyRow(
     symbol: String,
@@ -467,6 +467,7 @@ fun MoneyRow(
     modifier: Modifier = Modifier,
     amountColor: Color = Color.Unspecified,
     note: String? = null,
+    mark: (@Composable () -> Unit)? = null,
 ) {
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     val texts: @Composable () -> Unit = {
@@ -476,6 +477,7 @@ fun MoneyRow(
     val amounts: @Composable () -> Unit = {
         ShrinkingText(amount, DesignType.body.weight(FontWeight.SemiBold).mono, color = amountColor.readable())
         if (note != null) ShrinkingText(note, DesignType.caption, color = grey)
+        mark?.invoke()
     }
     Row(
         modifier.fillMaxWidth().padding(vertical = 2.dp).semantics(mergeDescendants = true) {},
