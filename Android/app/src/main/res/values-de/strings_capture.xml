@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capture_expense">Ausgabe erfassen</string>
+    <string name="capture_scan">Beleg scannen</string>
+    <string name="capture_notice_currency">Bezahlt wurde „%1$s“. Dieser Bereich wird in %2$s geführt, umgerechnet wird nicht. Trage den Betrag in %2$s ein.</string>
+    <string name="capture_notice_unreadable">Aus „%1$s“ ließ sich kein Betrag lesen. Trage ihn selbst ein.</string>
+    <string name="capture_notice_receipt_amount">Auf dem Beleg wurde kein Betrag erkannt. Trage ihn selbst ein.</string>
+    <string name="capture_notice_receipt_date">Auf dem Beleg wurde kein Datum erkannt. Eingetragen ist heute.</string>
+    <string name="capture_notice_receipt_pro">Der geteilte Beleg wird nur mit Pro angehängt.</string>
+    <string name="capture_notice_no_currency">Der Betrag kam ohne Währung und steht hier als %1$s. Bitte prüfe ihn.</string>
+    <string name="capture_note_card">Karte: %1$s</string>
+    <string name="capture_noted_both">%1$s bei %2$s vorgemerkt</string>
+    <string name="capture_noted_amount">%1$s vorgemerkt</string>
+    <string name="capture_noted_merchant">Zahlung bei %1$s vorgemerkt</string>
+    <string name="capture_noted">Zahlung vorgemerkt</string>
+    <string name="capture_noted_body">Tippen, um die Buchung zu prüfen und zu speichern.</string>
+    <string name="capture_matches_title">Schon gebucht?</string>
+    <string name="capture_matches_has_receipt">Hat schon einen Beleg.</string>
+    <string name="capture_matches_attach">Beleg dort anhängen</string>
+    <string name="capture_attach_elsewhere_title">Beleg in anderem Bereich anhängen?</string>
+    <string name="capture_attach_elsewhere_message">Wer „%1$s“ mit dir teilt, sieht dann auch den Beleg.</string>
+    <string name="capture_attach">Anhängen</string>
+    <string name="capture_attach_failed">Der Beleg konnte nicht gespeichert werden.</string>
+    <string name="capture_reading">Beleg wird gelesen …</string>
+    <string name="capture_refused_title">Beleg nicht übernommen</string>
+    <string name="capture_refused_message">Teile ein PDF oder ein Bild.</string>
+    <string name="capture_invitation">Ich lade dich in Elyra Budget zum Bereich „%1$s“ ein: %2$s\nOder tippe in der App unter den Bereichen auf „Bereich beitreten“ und gib diesen Code ein: %3$s (sieben Tage gültig).</string>
+    <string name="capture_invitation_question">Einladung in einen Bereich annehmen?</string>
+    <string name="capture_invitation_sign_in">Melde dich an, um die Einladung anzunehmen. Der Code bleibt eingetragen.</string>
+    <string name="capture_invitation_open_settings">Zu den Einstellungen</string>
+    <string name="capture_settings">Schnell erfassen</string>
+    <string name="capture_settings_shortcut">Symbol der App</string>
+    <string name="capture_settings_shortcut_text">Halte das Symbol von Elyra Budget gedrückt: „Ausgabe erfassen“ öffnet eine neue Buchung, „Beleg scannen“ die Kamera.</string>
+    <string name="capture_settings_tile">Schnelleinstellungen</string>
+    <string name="capture_settings_tile_add">Kachel hinzufügen</string>
+    <string name="capture_settings_tile_manual">Ziehe die Schnelleinstellungen auf, tippe auf Bearbeiten und füge die Kachel „Ausgabe erfassen“ hinzu.</string>
+    <string name="capture_settings_tile_footer">Die Kachel „Ausgabe erfassen“ öffnet eine neue Buchung. Ist das Gerät gesperrt, entsperrst du es zuerst.</string>
+    <string name="capture_settings_share">Belege teilen</string>
+    <string name="capture_settings_share_text">Teile ein Foto oder PDF aus einer anderen App mit Elyra Budget. Betrag, Datum und Händler werden auf dem Gerät gelesen. Du prüfst die Buchung und speicherst sie selbst.</string>
+    <string name="capture_settings_automation">Automationen</string>
+    <string name="capture_settings_automation_switch">Zahlungen vormerken lassen</string>
+    <string name="capture_settings_automation_footer">Für Automations-Apps wie Tasker oder MacroDroid. Ist der Schalter an, kann jede App auf diesem Gerät Zahlungen vormerken. Gespeichert wird nie von selbst: Beim nächsten Öffnen prüfst du jede Buchung.</string>
+    <string name="capture_settings_automation_setup">Sende in der Automations-App einen Broadcast mit diesen Angaben. Betrag oder Händler reicht, Karte und Datum dürfen fehlen.</string>
+</resources>

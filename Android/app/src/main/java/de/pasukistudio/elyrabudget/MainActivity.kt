@@ -14,6 +14,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.Surface
+import de.pasukistudio.elyrabudget.capture.CaptureInbox
+import de.pasukistudio.elyrabudget.capture.CaptureIntents
 import de.pasukistudio.elyrabudget.ui.ElyraApp
 import de.pasukistudio.elyrabudget.ui.ElyraTheme
 import de.pasukistudio.elyrabudget.ui.LocalDark
@@ -49,6 +51,8 @@ class MainActivity : ComponentActivity() {
             if (vm.settings.reviewFirstSeen == 0L) vm.settings.reviewFirstSeen = System.currentTimeMillis()
         }
         handle(intent)
+        // Beim Drehen kommt dieselbe Absicht noch einmal.
+        if (savedInstanceState == null) intent?.let { CaptureIntents.handle(this, it) }
         setContent {
             val values by vm.settings.values.collectAsState()
             val snapshot by vm.snapshot.collectAsState()
@@ -71,16 +75,20 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)
+        CaptureIntents.handle(this, intent)
     }
 
     override fun onStart() {
         super.onStart()
         // Beim Zurückkehren in die App gleich abgleichen.
         vm.syncOnForeground()
+        CaptureInbox.get(this).visible = true
+        CaptureInbox.load(this)
     }
 
     override fun onStop() {
         super.onStop()
+        CaptureInbox.get(this).visible = false
         // Beim Drehen bleibt die App zu sehen.
         if (!isChangingConfigurations) vm.syncOnBackground()
     }

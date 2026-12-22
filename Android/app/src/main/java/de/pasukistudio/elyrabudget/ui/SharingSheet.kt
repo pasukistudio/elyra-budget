@@ -324,9 +324,10 @@ private fun MemberRow(member: AreaMember, isOwner: Boolean, onHandOver: () -> Un
 
 /** „Bereich beitreten“ (`AccountJoinView`); Beitreten ist frei. */
 @Composable
-fun JoinSheet(vm: AppViewModel, onClose: () -> Unit) {
+fun JoinSheet(vm: AppViewModel, linkCode: String? = null, onSignIn: () -> Unit = {}, onClose: () -> Unit) {
     val session by vm.session.collectAsState()
-    var code by remember { mutableStateOf("") }
+    // Der Code eines Einladungslinks steht schon da; beigetreten wird trotzdem erst per Knopf.
+    var code by remember(linkCode) { mutableStateOf(linkCode.orEmpty()) }
     var working by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     // Name und Währung des Bereichs, sobald der Code vollständig ist; ohne Antwort bleibt es leer.
@@ -339,8 +340,13 @@ fun JoinSheet(vm: AppViewModel, onClose: () -> Unit) {
 
     FullScreenSheet(stringResource(R.string.sharing_join_title), stringResource(R.string.account_cancel), closeIsAction = false, onClose = onClose) {
         if (session == null) {
-            Text(stringResource(R.string.sharing_sign_in_to_join), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(if (linkCode == null) R.string.sharing_sign_in_to_join else R.string.capture_invitation_sign_in),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (linkCode != null) Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.capture_invitation_open_settings)) }
         } else {
+            if (linkCode != null) Text(stringResource(R.string.capture_invitation_question), style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 code, { code = it }, label = { Text(stringResource(R.string.sharing_invitation_code)) }, singleLine = true, enabled = !working,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
