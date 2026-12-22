@@ -82,6 +82,10 @@ struct SyncState: Codable, Equatable {
         /// with the next upload.
         var imported: Set<String>?
         var importedAt: Date?
+        /// The area was taken off this device by a switch to another account
+        /// ("Gerät zurücksetzen", "Daten übernehmen"), not by the person
+        /// removing it: it is fetched again.
+        var removedHere: Bool?
     }
 
     var households: [String: Household] = [:]
@@ -277,6 +281,13 @@ struct SyncEngine {
                 parked = state.households[key]
                 // Back in the account: start over, taking its rows first.
                 state.households[key] = nil
+            }
+            if state.households[key]?.removedHere == true {
+                if isLocal {
+                    state.households[key]?.removedHere = nil
+                } else if remote.contains(id) {
+                    state.households[key] = nil
+                }
             }
             // Changes made since a switch back are told apart from the copy's.
             var restarting: SyncState.Household?
