@@ -2,6 +2,11 @@ package de.pasukistudio.elyrabudget.ui
 
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
+import de.pasukistudio.elyrabudget.data.Budget
+import de.pasukistudio.elyrabudget.data.MonthlyBudgetStatus
+import de.pasukistudio.elyrabudget.data.Snapshot
+import de.pasukistudio.elyrabudget.sync.AccountAreaStatus
+import java.time.YearMonth
 
 /** Texte, die von Zahl oder Art abhängen; sie stehen hier, damit sie sich testen lassen. */
 
@@ -35,9 +40,47 @@ internal fun transactionDeletionText(title: String, hasReceipt: Boolean, hasLink
     return text
 }
 
-/** Löschhinweis für ein Budget (iOS `DeletionMessage.budget`). */
-internal fun budgetDeletionText(name: String): String =
-    Texts.s(R.string.editors_budget_deletion, name)
+/**
+ * Löschhinweis für ein Budget (iOS `DeletionMessage.budget` und `deleteUsedBudget`): Nur ein nie benutztes geht ganz,
+ * ein benutztes bleibt in früheren Monaten.
+ */
+internal fun budgetDeletionText(name: String, used: Boolean, bookedThisMonth: Boolean): String = Texts.s(
+    when {
+        !used -> R.string.budgets_delete_unused
+        bookedThisMonth -> R.string.budgets_delete_used_booked
+        else -> R.string.budgets_delete_used
+    },
+    name,
+)
+
+internal fun budgetDeletionText(snapshot: Snapshot, budget: Budget): String =
+    budgetDeletionText(budget.name, snapshot.isBudgetUsed(budget.id), snapshot.hasBookings(budget.id, YearMonth.now()))
+
+/** Hinweis vor dem Archivieren (iOS `DeletionMessage.endBudget`): ab wann das Budget fehlt. */
+internal fun budgetArchiveText(name: String, bookedThisMonth: Boolean): String =
+    Texts.s(if (bookedThisMonth) R.string.budgets_end_booked else R.string.budgets_end, name)
+
+internal fun budgetArchiveText(snapshot: Snapshot, budget: Budget): String =
+    budgetArchiveText(budget.name, snapshot.hasBookings(budget.id, YearMonth.now()))
+
+/** Was die Farbe eines Budgets in Worten sagt (iOS `budgetTitle`). */
+internal fun budgetStateText(status: MonthlyBudgetStatus): String = Texts.s(
+    when (status) {
+        MonthlyBudgetStatus.NO_LIMIT -> R.string.budgets_no_limit
+        MonthlyBudgetStatus.GREEN -> R.string.shell_status_green
+        MonthlyBudgetStatus.ORANGE, MonthlyBudgetStatus.WARNING -> R.string.shell_status_warning
+        MonthlyBudgetStatus.EXHAUSTED -> R.string.shell_status_exhausted
+        MonthlyBudgetStatus.EXCEEDED -> R.string.shell_status_exceeded
+    },
+)
+
+/** Wer einen Bereich sieht (iOS `AreaSharingSubtitle`); null, solange das Konto es nicht sagen kann. */
+internal fun areaSharingText(status: AccountAreaStatus): String? = when (status) {
+    is AccountAreaStatus.Owner -> if (status.others > 0) Texts.s(R.string.budgets_shared_with, status.others) else Texts.s(R.string.budgets_only_you)
+    AccountAreaStatus.SignedOut, AccountAreaStatus.NotInAccount -> Texts.s(R.string.budgets_only_you)
+    AccountAreaStatus.Member -> Texts.s(R.string.budgets_shared)
+    AccountAreaStatus.Checking, AccountAreaStatus.Unknown -> null
+}
 
 /** Zeile unter einer aufgerundeten Buchung: „Original 12,30 € · 0,70 € gespart“. */
 internal fun roundUpLine(original: java.math.BigDecimal, amount: java.math.BigDecimal, format: (java.math.BigDecimal) -> String): String =
