@@ -1,5 +1,11 @@
 package de.pasukistudio.elyrabudget.ui
 
+import java.math.BigDecimal
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.res.stringResource
 import de.pasukistudio.elyrabudget.R
 import androidx.compose.ui.focus.focusRequester
@@ -64,9 +70,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-// MARK: - Editor-Bausteine wie in der iOS-App (Karten mit Radius 27, Kopfzeile mit Abbrechen und Speichern)
+// MARK: - Editor-Bausteine wie in der iOS-App (Karten mit Radius 27, Kopfzeile mit X und Haken)
 
-/** Die Seite eines Editors: Abbrechen links, Titel in der Mitte, Speichern rechts, darunter die Karten. */
+/** Die Seite eines Editors: oben der Blattkopf, darunter die Karten. */
 @Composable
 fun EditorPage(
     title: String,
@@ -83,9 +89,15 @@ fun EditorPage(
     /** Eine Meldung, wenn Speichern nicht geht (etwa ein anderer Währungsbereich); der Editor bleibt offen. */
     problem: String? = null,
     onProblemDismissed: () -> Unit = {},
+    /** Die Felder des Editors. Weichen sie von denen beim Öffnen ab, fragt Schließen erst nach (X und Zurück). */
+    values: EditorValues? = null,
     content: @Composable () -> Unit,
 ) {
     var confirm by remember { mutableStateOf(false) }
+    val opened = remember { values }
+    var discarding by remember { mutableStateOf(false) }
+    // Während gespeichert wird, schließt der Editor sich selbst.
+    val close = { if (!busy) { if (opened != values) discarding = true else onClose() } }
     if (problem != null) {
         AlertDialog(
             onDismissRequest = onProblemDismissed,
@@ -94,7 +106,7 @@ fun EditorPage(
             confirmButton = { TextButton(onClick = onProblemDismissed) { Text(stringResource(R.string.editors_ok)) } },
         )
     }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
         val dark = LocalDark.current
         androidx.compose.runtime.SideEffect {
@@ -102,11 +114,7 @@ fun EditorPage(
         }
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    BarPill(stringResource(R.string.editors_cancel), true, onClose, Modifier.align(Alignment.CenterStart))
-                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    BarPill(if (busy) stringResource(R.string.editors_saving) else saveTitle, saveEnabled && !busy, onSave, Modifier.align(Alignment.CenterEnd))
-                }
+                SheetHeader(title, close, onConfirm = onSave, confirmTitle = saveTitle, confirmEnabled = saveEnabled, busy = busy)
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
                     verticalArrangement = Arrangement.spacedBy(26.dp),
@@ -121,6 +129,7 @@ fun EditorPage(
             }
         }
     }
+    if (discarding) DiscardDialog(onDiscard = { discarding = false; onClose() }, onKeep = { discarding = false })
     if (confirm && onDelete != null) {
         AlertDialog(
             onDismissRequest = { confirm = false },
@@ -129,6 +138,94 @@ fun EditorPage(
             confirmButton = { TextButton(onClick = { confirm = false; onDelete() }) { Text(stringResource(R.string.editors_delete), color = Ios.red()) } },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.editors_cancel)) } },
         )
+    }
+}
+
+/**
+ * Kopf eines Blatts: X links, Titel in der Mitte, Haken rechts. Die Zeichen tragen ihre Wörter für die
+ * Sprachausgabe; ohne `onConfirm` gibt es keinen Haken.
+ */
+@Composable
+fun SheetHeader(
+    title: String,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    closeTitle: String = stringResource(R.string.editors_cancel),
+    onConfirm: (() -> Unit)? = null,
+    confirmTitle: String = stringResource(R.string.editors_save),
+    confirmEnabled: Boolean = true,
+    busy: Boolean = false,
+    horizontal: Dp = 16.dp,
+) {
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = horizontal, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        HeaderButton("xmark", closeTitle, enabled = !busy, onClick = onClose)
+        ShrinkingText(
+            title, DesignType.headline, Modifier.weight(1f).semantics { heading() }, textAlign = TextAlign.Center,
+        )
+        when {
+            onConfirm == null -> Spacer(Modifier.size(48.dp))
+            busy -> {
+                val saving = stringResource(R.string.editors_saving)
+                Box(Modifier.size(48.dp).semantics { contentDescription = saving }, contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
+                }
+            }
+            else -> HeaderButton("checkmark", confirmTitle, enabled = confirmEnabled, prominent = true, onClick = onConfirm)
+        }
+    }
+}
+
+@Composable
+private fun HeaderButton(symbol: String, title: String, enabled: Boolean, prominent: Boolean = false, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val filled = prominent && enabled
+    Surface(
+        onClick = onClick, enabled = enabled, shape = CircleShape, color = if (filled) scheme.primary else scheme.surfaceContainer,
+        shadowElevation = if (enabled) 2.dp else 0.dp, modifier = Modifier.size(48.dp).padding(2.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                Icons2.of(symbol), title, modifier = Modifier.size(22.dp),
+                tint = if (filled) scheme.onPrimary else scheme.onSurface.copy(alpha = if (enabled) 1f else 0.35f),
+            )
+        }
+    }
+}
+
+/** Die Frage vor dem Schließen eines Editors mit Änderungen. */
+@Composable
+fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onKeep,
+        title = { Text(stringResource(R.string.design_discard_title)) },
+        confirmButton = { TextButton(onClick = onDiscard) { Text(stringResource(R.string.design_discard), color = DesignColor.over.readable()) } },
+        dismissButton = { TextButton(onClick = onKeep) { Text(stringResource(R.string.design_keep_editing)) } },
+    )
+}
+
+/**
+ * Die Felder eines Editors in einem Moment. Leerzeichen um einen Text werden nicht gespeichert, und ein leerer
+ * Betrag ist so gut wie 0: Beides gilt nicht als Änderung.
+ */
+class EditorValues(vararg fields: Any?) {
+    private val fields: List<Any> = fields.map { field ->
+        when (field) {
+            null -> ""
+            is String -> field.trim()
+            is BigDecimal -> if (field.signum() == 0) "" else field.stripTrailingZeros()
+            else -> field
+        }
+    }
+
+    override fun equals(other: Any?) = other is EditorValues && other.fields == fields
+    override fun hashCode() = fields.hashCode()
+
+    companion object {
+        /** Ein getippter Betrag: als Zahl, wenn er lesbar ist, sonst so, wie er dasteht. */
+        fun amount(text: String, value: BigDecimal? = parseAmount(text)): Any = value ?: text
     }
 }
 
