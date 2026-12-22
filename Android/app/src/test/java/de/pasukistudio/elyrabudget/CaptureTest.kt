@@ -195,6 +195,7 @@ class CaptureTest {
     fun aReceiptGivesTotalDateAndMerchant() {
         assertEquals(ReceiptFacts("Globus", BigDecimal("10.02"), "EUR", LocalDate.of(2026, 12, 12)), ReceiptParser.parse(supermarket, today))
         assertEquals(ReceiptFacts(), ReceiptParser.parse(listOf("12345", "4,99", "gültig bis 01.01.2026"), today))
+        assertEquals(LocalDate.of(2026, 12, 5), ReceiptParser.parse(listOf("Datum: 05.12. 2026 18:03 Uhr"), today).date)
         assertEquals("CHF", ReceiptParser.parse(listOf("Total CHF 23.45", "EUR 24.10"), today).currency)
     }
 

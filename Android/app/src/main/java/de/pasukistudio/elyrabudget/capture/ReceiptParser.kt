@@ -103,7 +103,8 @@ object ReceiptParser {
 
     /** Daten von Aktionen und Haltbarkeit sind nicht der Tag des Kaufs. */
     private val otherDates = listOf("gültig", "gueltig", "mindestens haltbar", "mhd", "einlös", "valid", "ab dem", "bis zum")
-    private val datePattern = Regex("""(?<![\d.])(?:\d{1,2}\.\d{1,2}\.(?:20\d{2}|\d{2})|20\d{2}-\d{2}-\d{2})(?!\d)""")
+    // Die Texterkennung setzt nach einem Punkt manchmal ein Leerzeichen.
+    private val datePattern = Regex("""(?<![\d.])(?:\d{1,2}\. ?\d{1,2}\. ?(?:20\d{2}|\d{2})|20\d{2}-\d{2}-\d{2})(?!\d)""")
 
     private fun date(lines: List<String>, today: LocalDate): LocalDate? {
         // Eine Zeile mit „Datum“ geht vor.
@@ -113,7 +114,7 @@ object ReceiptParser {
             if (otherDates.any { it in lower }) continue
             for (match in datePattern.findAll(line)) {
                 val iso = '-' in match.value
-                val parts = match.value.split('.', '-').mapNotNull { it.toIntOrNull() }
+                val parts = match.value.split('.', '-').mapNotNull { it.trim().toIntOrNull() }
                 if (parts.size != 3) continue
                 val year = (if (iso) parts[0] else parts[2]).let { if (it < 100) it + 2000 else it }
                 val date = runCatching { LocalDate.of(year, parts[1], if (iso) parts[2] else parts[0]) }.getOrNull() ?: continue
