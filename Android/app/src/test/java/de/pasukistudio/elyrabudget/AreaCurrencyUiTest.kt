@@ -205,8 +205,8 @@ class AreaCurrencyUiTest {
         english { assertTrue(AreaMoveError().message!!.startsWith("The other area uses a different currency.")) }
         assertEquals(euro, repo.snapshot().transactions.single().householdId)
         // Auch die Fußnote der gesperrten Auswahl gibt es in beiden Sprachen.
-        assertEquals("Bereiche mit einer anderen Währung stehen nicht zur Auswahl. Beträge werden nie umgerechnet.", Texts.s(R.string.currencyui_blocked_areas))
-        english { assertEquals("Areas with a different currency can’t be selected. Amounts are never converted.", Texts.s(R.string.currencyui_blocked_areas)) }
+        assertEquals("Bereiche mit einer anderen Währung lassen sich nicht wählen. Beträge werden nie umgerechnet.", Texts.s(R.string.currencyui_blocked_areas))
+        english { assertEquals("Areas with a different currency can’t be chosen. Amounts are never converted.", Texts.s(R.string.currencyui_blocked_areas)) }
     }
 
     // MARK: - Einstellungen

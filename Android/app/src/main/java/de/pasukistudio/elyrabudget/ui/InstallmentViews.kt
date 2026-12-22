@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -38,15 +39,12 @@ import de.pasukistudio.elyrabudget.data.Snapshot
 import de.pasukistudio.elyrabudget.data.parseTypedAmount
 import java.time.LocalDate
 
-/** Was in ein Betragsfeld der Ratenzahlung darf; was es bedeutet, sagt `parseTypedAmount`. */
-private fun isTypedAmount(text: String) = text.length <= 15 && text.all { it.isDigit() || it == '.' || it == ',' || it == ' ' }
-
 /** Beschriftung links, Eingabe rechts. */
 @Composable
 private fun InputRow(label: String, value: String, placeholder: String, keyboard: KeyboardType, onChange: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f).padding(start = 17.dp))
-        Box(Modifier.width(130.dp)) { FormTextField(value, onChange, placeholder, keyboardType = keyboard) }
+        Text(label, Modifier.weight(1f).padding(start = 16.dp).clearAndSetSemantics {}, style = DesignType.body)
+        Box(Modifier.width(130.dp)) { FormTextField(value, onChange, placeholder, keyboardType = keyboard, label = label, atEnd = true) }
     }
 }
 
@@ -73,13 +71,13 @@ fun InstallmentSection(
     onPaid: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FormSection(stringResource(R.string.editors_installment_plan_title)) {
+        FormSection(stringResource(R.string.editors_installment_plan)) {
             if (offersCount) {
                 Segmented(InstallmentForm.Mode.entries.map { it to it.title }, form.mode, onMode, Modifier.padding(horizontal = 13.dp, vertical = 12.dp))
                 FormDivider()
             }
             if (form.mode == InstallmentForm.Mode.RATE) {
-                InputRow(stringResource(R.string.editors_mode_rate), rateText, stringResource(R.string.editors_enter), KeyboardType.Decimal) { if (isTypedAmount(it)) onRate(it) }
+                AmountFormRow(stringResource(R.string.editors_mode_rate), rateText, onRate, keepSeparators = true)
             } else {
                 InputRow(stringResource(R.string.editors_installment_count), countText, stringResource(R.string.editors_enter), KeyboardType.Number) { if (it.length <= 4 && it.all(Char::isDigit)) onCount(it) }
                 form.rate?.let { FormDivider(); ValueRow(stringResource(R.string.editors_mode_rate), areaMoney(it)) }
@@ -97,8 +95,8 @@ fun InstallmentSection(
                 ValueRow(stringResource(R.string.editors_remaining), areaMoney(state.open))
             }
         }
-        val footer = Modifier.padding(horizontal = 17.dp)
-        val style = MaterialTheme.typography.bodySmall
+        val footer = Modifier.padding(horizontal = 16.dp)
+        val style = DesignType.footnote
         if (form.problem != null) {
             Text(form.problem!!, footer, style = style, color = Ios.red())
         } else {
@@ -182,9 +180,11 @@ fun SpecialPaymentEditor(cost: FixedCost, snapshot: Snapshot, repo: Repository, 
         else -> InstallmentSchedule.of(cost, snapshot.transactions, amount)?.endDate?.let { stringResource(R.string.editors_special_new_last, day(it)) }
     }
     var saved by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
     EditorPage(
         title = stringResource(R.string.editors_special_payment),
         currency = snapshot.household(cost.householdId)?.currency,
+        problem = problem, onProblemDismissed = { problem = null },
         values = EditorValues(EditorValues.amount(text, amount), date),
         onClose = onClose,
         saveEnabled = valid && !saved,
@@ -192,10 +192,13 @@ fun SpecialPaymentEditor(cost: FixedCost, snapshot: Snapshot, repo: Repository, 
         onSave = {
             saved = true
             // Der Stand kann sich seit dem Öffnen geändert haben; dann bleibt die Seite offen.
-            if (runCatching { repo.addSpecialPayment(cost.id, amount!!, date) }.isSuccess) onClose() else saved = false
+            runCatching { repo.addSpecialPayment(cost.id, amount!!, date) }.onSuccess { onClose() }.onFailure {
+                saved = false
+                problem = it.message ?: Texts.s(R.string.sheets_change_save_failed)
+            }
         },
     ) {
-        FormSection(null, footer = hint) { BigAmount(text, autoFocus = true, keepSeparators = true) { if (isTypedAmount(it)) text = it } }
+        FormSection(null, footer = hint) { Box(Modifier.padding(horizontal = 16.dp)) { BigAmount(text, autoFocus = true, keepSeparators = true) { text = it } } }
         FormSection(null) { FormRow(stringResource(R.string.editors_date)) { DatePill(date, latest = LocalDate.now()) { date = it } } }
     }
 }

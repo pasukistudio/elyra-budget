@@ -173,7 +173,10 @@ fun NotificationSettingsSection(vm: AppViewModel) {
 private const val PERMISSION_PREFS = "notify_permission"
 private const val KEY_ASKED = "asked"
 
-private fun markAsked(context: Context) {
+internal fun wasAsked(context: Context) =
+    context.getSharedPreferences(PERMISSION_PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ASKED, false)
+
+internal fun markAsked(context: Context) {
     context.getSharedPreferences(PERMISSION_PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ASKED, true).apply()
 }
 
@@ -186,11 +189,11 @@ private fun Context.findActivity(): Activity? {
     return null
 }
 
-private fun readPermission(context: Context): NotificationPermission {
+internal fun readPermission(context: Context): NotificationPermission {
     val sdk = Build.VERSION.SDK_INT
     val granted = sdk < 33 ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-    val asked = context.getSharedPreferences(PERMISSION_PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ASKED, false)
+    val asked = wasAsked(context)
     val rationale = sdk >= 33 && context.findActivity()?.let {
         ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.POST_NOTIFICATIONS)
     } == true

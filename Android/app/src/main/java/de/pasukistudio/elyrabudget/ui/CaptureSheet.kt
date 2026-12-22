@@ -162,7 +162,7 @@ fun CaptureSheet(vm: AppViewModel, area: Household?, day: LocalDate?, onOpen: (E
     }
 }
 
-private fun hasCamera(context: Context) =
+internal fun hasCamera(context: Context) =
     context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)
 
 private fun newPhotoFile(context: Context): File =
