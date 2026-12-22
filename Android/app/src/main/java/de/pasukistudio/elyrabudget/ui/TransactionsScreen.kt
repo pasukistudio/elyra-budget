@@ -2,6 +2,7 @@ package de.pasukistudio.elyrabudget.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -42,8 +42,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,8 +56,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
@@ -70,6 +78,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
@@ -167,8 +176,7 @@ private fun typeIcon(type: TransactionType) = when (type) {
 
 // MARK: - Buchungen
 
-/** Alle Buchungen des Bereichs, je Tag eine Karte. Suchfeld und Chips rollen mit. */
-@OptIn(ExperimentalFoundationApi::class)
+/** Alle Buchungen des Bereichs, je Tag eine Karte. Die Chips rollen mit, das Suchfeld liegt darüber. */
 @Composable
 fun TransactionsScreen(
     snapshot: Snapshot, selected: String?, month: YearMonth, selectedDay: LocalDate?,
@@ -181,10 +189,14 @@ fun TransactionsScreen(
     var deleting by remember { mutableStateOf<Tx?>(null) }
     /** Die Zeile, deren Knöpfe gerade offen liegen; höchstens eine. */
     var opened by remember { mutableStateOf<String?>(null) }
-    // Zeile 0 ist das Suchfeld: Es erscheint beim Herunterziehen.
-    val list = rememberLazyListState(initialFirstVisibleItemIndex = 1)
+    val list = rememberLazyListState()
+    val search = rememberSearchReveal()
     val focus = LocalFocusManager.current
-    fun endSearch() { query = ""; focus.clearFocus() }
+    fun endSearch() {
+        if (query.isNotEmpty()) list.requestScrollToItem(0)
+        query = ""
+        focus.clearFocus()
+    }
 
     // Ein anderer Monat oder Tag beendet die Suche, ein anderer Bereich hebt das Budget auf, auch wenn die Wahl
     // in einem anderen Tab fiel.
@@ -194,7 +206,7 @@ fun TransactionsScreen(
         val now = "$month/$selectedDay"
         if (area != selected) budgetFilter = null
         if (period != now) endSearch()
-        if (period != now || area != selected) list.scrollToItem(1)
+        if (period != now || area != selected) { search.hide(); list.scrollToItem(0) }
         period = now
         area = selected
     }
@@ -221,75 +233,75 @@ fun TransactionsScreen(
     BackHandler(enabled = query.isNotEmpty()) { endSearch() }
     LaunchedEffect(list) {
         snapshotFlow { list.isScrollInProgress }.drop(1).collect { moving ->
-            if (moving) { opened = null; focus.clearFocus() } else if (query.isEmpty()) list.settleSearchField()
+            if (moving) { opened = null; focus.clearFocus() }
         }
     }
 
     val side = Modifier.padding(horizontal = 16.dp).designContentWidth()
-    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = barSpace)) {
-        val field: @Composable () -> Unit = {
-            Box(Modifier.background(MaterialTheme.colorScheme.background)) { SearchField(query, { query = it }, ::endSearch, side.padding(vertical = 6.dp)) }
-        }
-        // Bei einer Suche bleibt das Feld oben stehen.
-        if (filter.isSearching) stickyHeader(key = "search") { field() } else item(key = "search") { field() }
-        if (filter.isSearching) item(key = "results") {
-            SectionTitle(
-                stringResource(R.string.transactions_results), side.padding(top = 8.dp, bottom = 4.dp),
-                trailing = NumberFormat.getIntegerInstance(Texts.locale).format(shown.size),
-            )
-        }
-        item(key = "chips") {
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (!filter.isSearching) FilterChip(
-                    selectedDay?.let(::shortDay) ?: stringResource(R.string.shell_days), selectedDay != null, { choosingDay = true }, symbol = "calendar",
+    Column(Modifier.fillMaxSize().nestedScroll(search.connection)) {
+        // Das Feld steht über der Liste und bleibt bei einer Suche stehen.
+        search.pinned = query.isNotEmpty()
+        Box(search.modifier) { SearchField(query, { query = it; list.requestScrollToItem(0) }, ::endSearch, side.padding(vertical = 6.dp)) }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, contentPadding = PaddingValues(bottom = barSpace)) {
+            if (filter.isSearching) item(key = "results") {
+                SectionTitle(
+                    stringResource(R.string.transactions_results), side.padding(top = 8.dp, bottom = 4.dp),
+                    trailing = NumberFormat.getIntegerInstance(Texts.locale).format(shown.size),
                 )
-                FilterChip(stringResource(R.string.transactions_all), !filtered, resetFilters)
-                for (type in TransactionType.entries) FilterChip(type.title, typeFilter == type, { typeFilter = type.takeIf { it != typeFilter } })
-                BudgetChip(budgets, budgetFilter) { budgetFilter = it }
             }
-        }
-        if (shown.isEmpty()) item(key = "empty") {
-            Box(Modifier.fillParentMaxHeight(0.6f).fillMaxWidth().padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
-                when {
-                    filter.isSearching || filtered -> EmptyState(
-                        "magnifyingglass", stringResource(R.string.shell_no_matching_transactions), stringResource(R.string.shell_change_search),
-                    ) { if (filtered) DesignButton(stringResource(R.string.shell_reset_filters), resetFilters) }
-                    day != null -> EmptyState(
-                        "calendar", stringResource(R.string.transactions_nothing_booked),
-                        stringResource(R.string.transactions_nothing_booked_text, Texts.formatter(R.string.transactions_fmt_day_long).format(day)),
-                    ) { DesignButton(stringResource(R.string.shell_add_transaction), addOnDay, symbol = "plus", prominent = true) }
-                    else -> EmptyState(
-                        "list.bullet.rectangle", stringResource(R.string.shell_no_transactions_yet), stringResource(R.string.shell_transactions_appear_here),
+            item(key = "chips") {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (!filter.isSearching) FilterChip(
+                        selectedDay?.let(::shortDay) ?: stringResource(R.string.shell_days), selectedDay != null, { choosingDay = true }, symbol = "calendar",
                     )
+                    FilterChip(stringResource(R.string.transactions_all), !filtered, resetFilters)
+                    for (type in TransactionType.entries) FilterChip(type.title, typeFilter == type, { typeFilter = type.takeIf { it != typeFilter } })
+                    BudgetChip(budgets, budgetFilter) { budgetFilter = it }
                 }
             }
-        }
-        items(groups, key = { "day-${it.date}" }) { group ->
-            Column(side.padding(top = 12.dp)) {
-                SectionTitle(
-                    // Der gewählte Tag steht schon im Chip: Dafür die Zahl der Buchungen.
-                    if (day == null) TransactionTexts.dayTitle(group.date)
-                    else pluralStringResource(R.plurals.system_bookings_count, group.transactions.size, group.transactions.size),
-                    Modifier.padding(bottom = 6.dp), trailing = TransactionTexts.signed(group.total),
-                )
-                DesignCard(padding = 0.dp) {
-                    group.transactions.forEachIndexed { index, t ->
-                        key(t.id) {
-                            if (index > 0) HorizontalDivider(Modifier.padding(start = 66.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                            TransactionRow(
-                                t, snapshot.budget(t.budgetId), opened == t.id, { opened = if (it) t.id else opened.takeIf { id -> id != t.id } },
-                                onEdit = { opened = null; onEdit(Editor.Transaction(t, null)) }, onDelete = { opened = null; deleting = t },
-                            )
+            if (shown.isEmpty()) item(key = "empty") {
+                Box(Modifier.fillParentMaxHeight(0.6f).fillMaxWidth().padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
+                    when {
+                        filter.isSearching || filtered -> EmptyState(
+                            "magnifyingglass", stringResource(R.string.shell_no_matching_transactions), stringResource(R.string.shell_change_search),
+                        ) { if (filtered) DesignButton(stringResource(R.string.shell_reset_filters), resetFilters) }
+                        day != null -> EmptyState(
+                            "calendar", stringResource(R.string.transactions_nothing_booked),
+                            stringResource(R.string.transactions_nothing_booked_text, Texts.formatter(R.string.transactions_fmt_day_long).format(day)),
+                        ) { DesignButton(stringResource(R.string.shell_add_transaction), addOnDay, symbol = "plus", prominent = true) }
+                        else -> EmptyState(
+                            "list.bullet.rectangle", stringResource(R.string.shell_no_transactions_yet), stringResource(R.string.shell_transactions_appear_here),
+                        )
+                    }
+                }
+            }
+            items(groups, key = { "day-${it.date}" }) { group ->
+                Column(side.padding(top = 12.dp)) {
+                    SectionTitle(
+                        // Der gewählte Tag steht schon im Chip: Dafür die Zahl der Buchungen.
+                        if (day == null) TransactionTexts.dayTitle(group.date)
+                        else pluralStringResource(R.plurals.system_bookings_count, group.transactions.size, group.transactions.size),
+                        Modifier.padding(bottom = 6.dp), trailing = TransactionTexts.signed(group.total),
+                    )
+                    DesignCard(padding = 0.dp) {
+                        group.transactions.forEachIndexed { index, t ->
+                            key(t.id) {
+                                if (index > 0) HorizontalDivider(Modifier.padding(start = 66.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                                TransactionRow(
+                                    t, snapshot.budget(t.budgetId), opened == t.id, { opened = if (it) t.id else opened.takeIf { id -> id != t.id } },
+                                    onEdit = { opened = null; onEdit(Editor.Transaction(t, null)) }, onDelete = { opened = null; deleting = t },
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
-        if (day != null && dayHasBookings) item(key = "add") {
-            DesignButton(stringResource(R.string.transactions_add_on, shortDay(day)), addOnDay, side.padding(top = 16.dp), symbol = "plus")
+            if (day != null && dayHasBookings) item(key = "add") {
+                DesignButton(stringResource(R.string.transactions_add_on, shortDay(day)), addOnDay, side.padding(top = 16.dp), symbol = "plus")
+            }
         }
     }
 
@@ -307,14 +319,59 @@ fun TransactionsScreen(
     }
 }
 
-/** Kein halbes Suchfeld nach dem Loslassen. */
-private suspend fun LazyListState.settleSearchField() {
-    if (firstVisibleItemIndex != 0 || firstVisibleItemScrollOffset == 0) return
-    val height = layoutInfo.visibleItemsInfo.firstOrNull()?.size ?: return
-    animateScrollToItem(if (firstVisibleItemScrollOffset > height / 2) 1 else 0)
+// MARK: - Suche und Filter
+
+/**
+ * Das Suchfeld erscheint, wenn man die Liste an ihrem Anfang herunterzieht, und verschwindet beim Rollen nach unten.
+ * Solange [pinned] gilt oder TalkBack läuft (dort lässt sich nicht ziehen), ist es immer zu sehen.
+ */
+private class SearchReveal(private val shown: MutableFloatState, private val always: Boolean) {
+    private var height = 0f
+    var pinned by mutableStateOf(false)
+    private val fixed get() = pinned || always
+    private val visible get() = if (fixed) height else shown.floatValue.coerceIn(0f, height)
+
+    fun hide() { shown.floatValue = 0f }
+
+    private fun move(by: Float): Offset {
+        val before = visible
+        shown.floatValue = (before + by).coerceIn(0f, height)
+        return Offset(0f, shown.floatValue - before)
+    }
+
+    val connection = object : NestedScrollConnection {
+        override fun onPreScroll(available: Offset, source: NestedScrollSource) =
+            if (available.y < 0 && !fixed) move(available.y) else Offset.Zero
+
+        // Nur gezogen, nicht mit Schwung vom Ende der Liste.
+        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) =
+            if (available.y > 0 && !fixed && source == NestedScrollSource.UserInput) move(available.y) else Offset.Zero
+
+        // Kein halbes Feld nach dem Loslassen.
+        override suspend fun onPreFling(available: Velocity): Velocity {
+            val from = visible
+            if (!fixed && from > 0f && from < height) animate(from, if (from < height / 2) 0f else height) { value, _ -> shown.floatValue = value }
+            return Velocity.Zero
+        }
+    }
+
+    val modifier = Modifier.clipToBounds().layout { measurable, constraints ->
+        val field = measurable.measure(constraints)
+        height = field.height.toFloat()
+        val part = (if (fixed) height else shown.floatValue.coerceIn(0f, height)).roundToInt()
+        layout(field.width, part) { if (part > 0) field.place(0, part - field.height) }
+    }
 }
 
-// MARK: - Suche und Filter
+@Composable
+private fun rememberSearchReveal(): SearchReveal {
+    val shown = rememberSaveable { mutableFloatStateOf(0f) }
+    val context = LocalContext.current
+    return remember {
+        val manager = context.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+        SearchReveal(shown, manager?.isTouchExplorationEnabled == true)
+    }
+}
 
 @Composable
 private fun SearchField(query: String, onChange: (String) -> Unit, onClear: () -> Unit, modifier: Modifier) {

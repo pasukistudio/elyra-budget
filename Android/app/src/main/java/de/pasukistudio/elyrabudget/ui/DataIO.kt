@@ -238,11 +238,10 @@ private fun CsvImportPreview(
         }
         androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    BarPill(stringResource(R.string.system_cancel), true, onCancel, Modifier.align(Alignment.CenterStart))
-                    Text(stringResource(R.string.system_import_title), style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                    BarPill(stringResource(R.string.system_import), importCount > 0, { onImport(skipDuplicates) }, Modifier.align(Alignment.CenterEnd))
-                }
+                SheetHeader(
+                    stringResource(R.string.system_import_title), onCancel, closeTitle = stringResource(R.string.system_cancel),
+                    onConfirm = { onImport(skipDuplicates) }, confirmTitle = stringResource(R.string.system_import), confirmEnabled = importCount > 0,
+                )
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
                     verticalArrangement = Arrangement.spacedBy(26.dp),
