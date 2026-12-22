@@ -192,7 +192,6 @@
         <item quantity="other">%1$d rows were skipped because their date, title, or amount wasn’t recognized.</item>
     </plurals>
     <string name="system_import_preview">Preview</string>
-    <string name="system_import_duplicate_flag">Duplicate?</string>
     <string name="system_recurring_title">Recurring Transactions</string>
     <string name="system_recurring_none">No Patterns Found</string>
     <string name="system_recurring_none_text">Once an expense recurs regularly, it will be suggested here.</string>
