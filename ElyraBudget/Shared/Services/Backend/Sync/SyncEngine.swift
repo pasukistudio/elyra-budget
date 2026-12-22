@@ -403,6 +403,11 @@ struct SyncEngine {
         // From the start, so the rows synced long ago are downloaded too.
         known.cursor = 0
         known.allowedDeletions = nil
+        // The account's state is wanted: an import noted before no longer
+        // brings anything back, or a deleted entry could return next to the
+        // one that replaced it.
+        known.imported = nil
+        known.importedAt = nil
         state.households[key] = known
         try saveState(state)
     }

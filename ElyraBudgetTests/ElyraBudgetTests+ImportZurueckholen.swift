@@ -81,15 +81,47 @@ extension ElyraBudgetTests {
         #expect(server.tables[.transactions]?.values.allSatisfy(\.isDeleted) == true)
     }
 
-    /// What others deleted in a shared area is not brought back for everyone.
-    @Test func anImportDoesNotReviveInASharedArea() async throws {
+    /// "Aus dem Konto zurückholen" for held deletions ends the import's note:
+    /// otherwise a later upload could bring back an entry next to the one that
+    /// replaced it.
+    @Test func restoringFromTheAccountForgetsTheImport() async throws {
         let (server, device, data, id) = try await deletedAfterBackup()
-        let group = try #require(device.all(BudgetGroup.self).first)
-        server.members[SyncFormat.key(group.id)] = ["a", "b"]
         try restore(data, on: device)
+        let group = try #require(device.all(BudgetGroup.self).first)
+        try device.engine.restoreMissing(in: group.id)
+        let known = device.state.households[SyncFormat.key(group.id)]
+        #expect(known?.imported == nil && known?.importedAt == nil)
         try await device.sync()
-
         #expect(server.tables[.transactions]?[SyncFormat.key(id)]?.isDeleted == true)
         #expect(try device.all(Transaction.self).isEmpty)
+    }
+
+    /// A backup is a backup: also what another member of a shared area deleted
+    /// is there again for everyone.
+    @Test func anImportBringsBackWhatAnotherMemberDeleted() async throws {
+        let server = FakeSyncServer()
+        let device = try FakeDevice(server: server)
+        try device.fill()
+        try await device.sync()
+        let other = try FakeDevice(server: server)
+        try await other.sync()
+        let group = try #require(device.all(BudgetGroup.self).first)
+        server.members[SyncFormat.key(group.id)] = ["a", "b"]
+        let data = try ElyraBudgetBackupService.exportData(from: device.context)
+
+        server.account = "b"
+        other.context.delete(try #require(other.all(Transaction.self).first))
+        try await other.sync()
+        server.account = "a"
+        try await device.sync()
+        #expect(try device.all(Transaction.self).isEmpty)
+
+        try restore(data, on: device)
+        let report = try await device.sync()
+        #expect(report.problems.isEmpty)
+        #expect(try device.all(Transaction.self).map(\.title) == ["Einkauf"])
+        server.account = "b"
+        try await other.sync()
+        #expect(try other.all(Transaction.self).map(\.title) == ["Einkauf"])
     }
 }

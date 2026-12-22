@@ -744,5 +744,5 @@ struct SettingsChevron: View {
 
 /// What the person is told before a backup replaces the local data.
 enum BackupImportNote {
-    static let text = String(localized: "Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Dein Konto wird beim nächsten Abgleich an diesen Stand angeglichen, das kann auch Einträge im Konto ändern oder entfernen. Wiederhergestellte geteilte Bereiche müssen anschließend bewusst neu geteilt werden.")
+    static let text = String(localized: "Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Dein Konto wird beim nächsten Abgleich an diesen Stand angeglichen, das kann auch Einträge im Konto ändern, entfernen oder gelöschte zurückholen. In geteilten Bereichen gilt das für alle Mitglieder: Sie sehen wiederhergestellte Einträge wieder.")
 }

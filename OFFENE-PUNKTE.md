@@ -124,9 +124,12 @@ bleiben iCloud-Fähigkeit und Container bewusst eingeschaltet (Rückweg).
 - [ ] Ob ein Bereich über das Konto geteilt ist, weiß die App nicht; nach der
       Umstellung fragt sie deshalb bei jedem Verschieben nach.
 - [ ] Dass "Persönlich" privat bleibt, prüft nur die App, nicht der Server.
-- [ ] Ein eingespieltes Backup holt in geteilten Bereichen gelöschte Einträge
-      nicht zurück (ohne Hinweis); ebenso nicht bei der ersten Anmeldung eines
-      Geräts in einem Konto. Android holt sie auch sonst nicht zurück.
+- [ ] Ein eingespieltes Backup holt Gelöschtes auch in geteilten Bereichen für
+      alle zurück (Entscheidung 22.12.2026). Nicht aber bei der ersten
+      Anmeldung eines Geräts in einem Konto. Android holt es nicht zurück.
+- [ ] Wer vor 1.7.3 nach einem leeren zweiten Konto schon "Gerät zurücksetzen"
+      gewählt hat, bekommt die Bereiche des ersten Kontos erst nach einer
+      Neuinstallation wieder.
 - [ ] Ein Gerät ohne
       Gedächtnis des Abgleichs (etwa nach dem Einspielen eines Backups) legt
       einen gelöschten Bereich im Konto neu an.

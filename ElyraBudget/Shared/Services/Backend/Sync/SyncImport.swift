@@ -42,14 +42,12 @@ extension SyncEngine {
     }
 
     /// The imported rows of this area that the account deleted before the
-    /// import. They count as new to the server again. Not in a shared area:
-    /// there a deletion may be another person's, and an old backup on one
-    /// device does not take it back for everyone.
+    /// import. They count as new to the server again. Also in a shared area,
+    /// whoever deleted them: a backup is a backup.
     func reviveImported(in household: UUID, state: inout SyncState) async throws -> Set<String> {
         let key = SyncFormat.key(household)
         guard var known = state.households[key], let imported = known.imported,
               let importedAt = known.importedAt else { return [] }
-        if try await backend.sharedHouseholdIDs().contains(household) { return [] }
         guard let group = try SyncMapping(context: context).groups().first(where: { $0.id == household }) else { return [] }
         let current = SyncMapping(context: context).rows(for: group)
         let upTo = try await backend.sequence(of: household)
