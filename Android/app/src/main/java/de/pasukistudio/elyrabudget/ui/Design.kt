@@ -383,7 +383,9 @@ fun Ring(progress: Double, color: Color, size: Dp = 42.dp, label: String? = null
 private fun LabelledRing(progress: Double, color: Color, size: Dp, lineWidth: Dp, label: String?, fontSize: Int) {
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         ProgressRing(progress, color, Modifier.fillMaxSize(), lineWidth)
-        if (label != null) Text(label, fontSize = fontSize.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+        if (label != null) {
+            ShrinkingText(label, TextStyle(fontSize = fontSize.sp, fontWeight = FontWeight.SemiBold), Modifier.padding(horizontal = lineWidth + 1.dp))
+        }
     }
 }
 
