@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Einstellungen -->
+    <string name="settings_manage_areas">Manage Areas</string>
+    <string name="settings_shared_areas">Shared Areas</string>
+    <string name="settings_shared_none">None</string>
+    <plurals name="settings_shared_count">
+        <item quantity="one">%1$d shared</item>
+        <item quantity="other">%1$d shared</item>
+    </plurals>
+    <string name="settings_pro_active">Active</string>
+    <string name="settings_pro_discover">Discover</string>
+    <string name="settings_signed_out_no_sync">Signed out – not syncing</string>
+    <string name="settings_local_only_hint">Your data is only on this device. With an account, it’s backed up.</string>
+    <string name="settings_for_new_areas">For new areas</string>
+    <string name="settings_currency_footer">Each area has its own currency. Amounts are never converted.</string>
+    <string name="settings_data">Data</string>
+    <string name="settings_archived_goals">Archived Savings Goals</string>
+    <string name="settings_help_and_legal">Help and Legal</string>
+
+    <!-- Konto -->
+    <string name="settings_signed_out_again">You’re signed out. Your data stays on this device, but nothing is synced.</string>
+    <string name="settings_resend_code">Resend Code</string>
+    <string name="settings_just_now">Just now</string>
+
+    <!-- Teilen -->
+    <string name="settings_sharing_title">Share</string>
+    <string name="settings_join_with_code">With an invitation code from someone else.</string>
+    <string name="settings_purchase_not_in_account">Your purchase hasn’t reached your account yet. Please try again later.</string>
+    <string name="settings_leave_while_paused">Sharing is paused: changes you’ve made since the pause won’t reach the others.</string>
+
+    <!-- Hinweise zu Pro und Pause -->
+    <string name="settings_grace_expired_tomorrow">Pro has expired. Sharing will pause tomorrow at the latest.</string>
+    <string name="settings_grace_nobody_tomorrow">Nobody in the area has Pro. Sharing will pause tomorrow at the latest.</string>
+    <plurals name="settings_grace_expired_days">
+        <item quantity="one">Pro has expired. Sharing will pause in %1$d day.</item>
+        <item quantity="other">Pro has expired. Sharing will pause in %1$d days.</item>
+    </plurals>
+    <plurals name="settings_grace_nobody_days">
+        <item quantity="one">Nobody in the area has Pro. Sharing will pause in %1$d day.</item>
+        <item quantity="other">Nobody in the area has Pro. Sharing will pause in %1$d days.</item>
+    </plurals>
+    <string name="settings_grace_detail">With Pro for one person in the area, sharing continues for everyone.</string>
+    <string name="settings_sharing_paused">Sharing paused. Your data is safe.</string>
+    <string name="settings_paused_owner_detail">Your devices keep syncing. Syncing with the others resumes once someone in the area has Pro.</string>
+    <string name="settings_paused_member_detail">Your changes stay on this device and are sent once someone in the area has Pro.</string>
+    <string name="settings_sharing_resumed">Sharing is running again.</string>
+    <string name="settings_view_pro">View Pro</string>
+    <string name="settings_hide_hint">Hide Hint</string>
+
+    <!-- Einführung -->
+    <string name="settings_onboarding_welcome">Welcome to Elyra Budget</string>
+    <string name="settings_onboarding_step">Step %1$d of %2$d</string>
+    <string name="settings_onboarding_name_hint">In shared areas, the other members can see it.</string>
+    <string name="settings_onboarding_budget_title">Your Monthly Budget</string>
+    <string name="settings_onboarding_budget_text">Your monthly budget is the amount you plan to spend each month. Budgets show you what you spend it on.</string>
+    <string name="settings_onboarding_monthly_budget">Monthly Budget</string>
+    <string name="settings_onboarding_plus">The Plus</string>
+    <string name="settings_onboarding_top">At the Top</string>
+    <string name="settings_onboarding_top_text">Choose the area on the left, open settings on the right.</string>
+    <string name="settings_onboarding_failed">The data couldn’t be saved. Please try again.</string>
+
+    <!-- Neu in Elyra Budget -->
+    <string name="settings_new_layout_title">New Layout</string>
+    <string name="settings_new_layout_text">Overview, transactions, budgets and planning are at the bottom. Use the plus next to them to add anything new. Savings goals and fixed costs are under “Plan”.</string>
+    <string name="settings_new_month_title">Choose a Month</string>
+    <string name="settings_new_month_text">The month is below the title; the calendar button at the top opens all months. Single days are in your transactions.</string>
+    <string name="settings_new_overview_title">Customize the Overview</string>
+    <string name="settings_new_overview_text">At the bottom of the overview, arrange the cards and hide what you don’t need.</string>
+    <string name="settings_new_archive_title">Archive Budgets</string>
+    <string name="settings_new_archive_text">When you archive a budget, earlier months stay as they were. Find the archive in the menu at the top of your budgets and in Settings.</string>
+    <string name="settings_new_currency_title">A Currency for Each Area</string>
+    <string name="settings_new_currency_text">Each area has its own currency, for example for a trip. Amounts are never converted.</string>
+    <string name="settings_new_installments_title">Fixed Costs and Installments</string>
+    <string name="settings_new_installments_text">Add installment plans and see how much is left to pay. If a date is skipped, the next one is still right.</string>
+    <string name="settings_new_settings_title">Settings and Sharing</string>
+    <string name="settings_new_settings_text">Account, areas and archive are now in one place. “Shared Areas” shows what you use with others.</string>
+</resources>

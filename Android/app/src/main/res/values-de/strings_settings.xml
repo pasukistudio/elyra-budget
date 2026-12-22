@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Einstellungen -->
+    <string name="settings_manage_areas">Bereiche verwalten</string>
+    <string name="settings_shared_areas">Geteilte Bereiche</string>
+    <string name="settings_shared_none">Keine</string>
+    <plurals name="settings_shared_count">
+        <item quantity="one">%1$d geteilt</item>
+        <item quantity="other">%1$d geteilt</item>
+    </plurals>
+    <string name="settings_pro_active">Aktiv</string>
+    <string name="settings_pro_discover">Entdecken</string>
+    <string name="settings_signed_out_no_sync">Abgemeldet – kein Abgleich</string>
+    <string name="settings_local_only_hint">Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert.</string>
+    <string name="settings_for_new_areas">Für neue Bereiche</string>
+    <string name="settings_currency_footer">Jeder Bereich hat seine eigene Währung. Beträge werden nie umgerechnet.</string>
+    <string name="settings_data">Daten</string>
+    <string name="settings_archived_goals">Archivierte Sparziele</string>
+    <string name="settings_help_and_legal">Hilfe und Rechtliches</string>
+
+    <!-- Konto -->
+    <string name="settings_signed_out_again">Du bist abgemeldet. Deine Daten bleiben auf diesem Gerät, es wird aber nichts abgeglichen.</string>
+    <string name="settings_resend_code">Code erneut senden</string>
+    <string name="settings_just_now">Gerade eben</string>
+
+    <!-- Teilen -->
+    <string name="settings_sharing_title">Teilen</string>
+    <string name="settings_join_with_code">Mit einem Einladungscode von jemand anderem.</string>
+    <string name="settings_purchase_not_in_account">Dein Kauf ist noch nicht in deinem Konto angekommen. Bitte versuche es später noch einmal.</string>
+    <string name="settings_leave_while_paused">Das Teilen pausiert: Was du seit der Pause geändert hast, kommt bei den anderen nicht mehr an.</string>
+
+    <!-- Hinweise zu Pro und Pause -->
+    <string name="settings_grace_expired_tomorrow">Pro ist abgelaufen, das Teilen pausiert spätestens morgen.</string>
+    <string name="settings_grace_nobody_tomorrow">Niemand im Bereich hat Pro, das Teilen pausiert spätestens morgen.</string>
+    <plurals name="settings_grace_expired_days">
+        <item quantity="one">Pro ist abgelaufen, das Teilen pausiert in %1$d Tag.</item>
+        <item quantity="other">Pro ist abgelaufen, das Teilen pausiert in %1$d Tagen.</item>
+    </plurals>
+    <plurals name="settings_grace_nobody_days">
+        <item quantity="one">Niemand im Bereich hat Pro, das Teilen pausiert in %1$d Tag.</item>
+        <item quantity="other">Niemand im Bereich hat Pro, das Teilen pausiert in %1$d Tagen.</item>
+    </plurals>
+    <string name="settings_grace_detail">Mit Pro bei einer Person im Bereich läuft es für alle weiter.</string>
+    <string name="settings_sharing_paused">Teilen pausiert. Deine Daten sind sicher.</string>
+    <string name="settings_paused_owner_detail">Deine Geräte gleichen weiter ab. Mit den anderen geht es weiter, sobald eine Person im Bereich Pro hat.</string>
+    <string name="settings_paused_member_detail">Deine Änderungen bleiben auf diesem Gerät und werden nachgeholt, sobald eine Person im Bereich Pro hat.</string>
+    <string name="settings_sharing_resumed">Das Teilen läuft wieder.</string>
+    <string name="settings_view_pro">Pro ansehen</string>
+    <string name="settings_hide_hint">Hinweis ausblenden</string>
+
+    <!-- Einführung -->
+    <string name="settings_onboarding_welcome">Willkommen bei Elyra Budget</string>
+    <string name="settings_onboarding_step">Schritt %1$d von %2$d</string>
+    <string name="settings_onboarding_name_hint">In geteilten Bereichen sehen ihn die anderen Mitglieder.</string>
+    <string name="settings_onboarding_budget_title">Dein Monatsbudget</string>
+    <string name="settings_onboarding_budget_text">Dein Monatsbudget ist der Betrag, den du im Monat ausgeben willst. Budgets zeigen dir, wofür du ihn ausgibst.</string>
+    <string name="settings_onboarding_monthly_budget">Monatsbudget</string>
+    <string name="settings_onboarding_plus">Das Plus</string>
+    <string name="settings_onboarding_top">Ganz oben</string>
+    <string name="settings_onboarding_top_text">Links wählst du den Bereich, rechts öffnest du die Einstellungen.</string>
+    <string name="settings_onboarding_failed">Die Daten konnten nicht gespeichert werden. Bitte versuche es noch einmal.</string>
+
+    <!-- Neu in Elyra Budget -->
+    <string name="settings_new_layout_title">Neuer Aufbau</string>
+    <string name="settings_new_layout_text">Übersicht, Buchungen, Budgets und Planen stehen unten. Mit dem Plus daneben erfasst du alles Neue. Sparziele und Fixkosten findest du unter „Planen“.</string>
+    <string name="settings_new_month_title">Monat wählen</string>
+    <string name="settings_new_month_text">Der Monat steht unter dem Titel; der Kalender-Knopf oben öffnet alle Monate. Einzelne Tage findest du in den Buchungen.</string>
+    <string name="settings_new_overview_title">Übersicht anpassen</string>
+    <string name="settings_new_overview_text">Unten auf der Übersicht sortierst du die Karten und blendest aus, was du nicht brauchst.</string>
+    <string name="settings_new_archive_title">Budgets archivieren</string>
+    <string name="settings_new_archive_text">Archivierst du ein Budget, bleiben frühere Monate, wie sie waren. Das Archiv findest du im Menü oben bei den Budgets und in den Einstellungen.</string>
+    <string name="settings_new_currency_title">Währung je Bereich</string>
+    <string name="settings_new_currency_text">Jeder Bereich hat seine eigene Währung, etwa für eine Reise. Beträge werden nie umgerechnet.</string>
+    <string name="settings_new_installments_title">Fixkosten und Raten</string>
+    <string name="settings_new_installments_text">Lege Ratenzahlungen an und sieh, wie viel noch offen ist. Wird ein Termin übersprungen, stimmt der nächste wieder.</string>
+    <string name="settings_new_settings_title">Einstellungen und Teilen</string>
+    <string name="settings_new_settings_text">Konto, Bereiche und Archiv stehen jetzt an einer Stelle. „Geteilte Bereiche“ zeigt, was du mit anderen nutzt.</string>
+</resources>

@@ -930,6 +930,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
                 FormRow(stringResource(R.string.editors_share_members), onClick = { sharing = true }) {
                     Icon(Icons.Filled.Group, null, tint = MaterialTheme.colorScheme.primary)
                 }
+                AreaSharingNotice(vm, existing.id, Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp))
             }
         }
         FormSection(

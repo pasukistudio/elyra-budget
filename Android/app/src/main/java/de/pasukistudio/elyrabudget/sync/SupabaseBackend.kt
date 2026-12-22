@@ -390,6 +390,13 @@ class SupabaseBackend(private val auth: AuthService) : SyncBackend {
     // MARK: - Teilen
 
     /** Tritt mit einem Einladungscode einem Haushalt bei; gibt dessen ID zurück. */
+    override suspend fun sharingStatus(household: String): SharingStatus? = parseRows(
+        call {
+            Request.Builder().url(url("/rest/v1/rpc/sharing_status"))
+                .post(body(buildJsonObject { put("household", JsonPrimitive(household.lowercase())) })).build()
+        },
+    ).firstOrNull()?.let(SharingStatus::of)
+
     suspend fun acceptInvitation(code: String): String {
         val text = call {
             Request.Builder().url(url("/rest/v1/rpc/accept_invitation"))

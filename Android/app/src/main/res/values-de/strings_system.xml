@@ -119,10 +119,6 @@
     <string name="system_onboarding_welcome_title">Deine Finanzen, einfach im Blick</string>
     <string name="system_onboarding_welcome_text">Budgets, Buchungen, Fixkosten und Sparziele an einem Ort.</string>
     <string name="system_onboarding_name">Dein Name (freiwillig)</string>
-    <string name="system_onboarding_name_hint">Er erscheint in der Begrüßung.</string>
-    <string name="system_onboarding_frame_title">Dein Monatsrahmen</string>
-    <string name="system_onboarding_frame_text">Das Gesamtbudget ist dein monatlicher Rahmen. Budgets zeigen dir, wofür du ihn ausgibst.</string>
-    <string name="system_onboarding_total_budget">Gesamtbudget pro Monat</string>
     <string name="system_onboarding_amount_example">Zum Beispiel %1$s</string>
     <string name="system_onboarding_amount_hint">Du kannst den Betrag später für jeden Monat anpassen.</string>
     <string name="system_onboarding_starter_budgets">Budgets zum Start (freiwillig)</string>
@@ -136,10 +132,7 @@
     <string name="system_onboarding_fixed_hint">Was jeden Monat wiederkehrt.</string>
     <string name="system_onboarding_ready_title">Alles bereit</string>
     <string name="system_onboarding_ready_text">Drei Dinge, die dir den Start leichter machen.\n\nMehrere Geräte? Mit einem Konto (Einstellungen › Konto) gleichen sie sich ab, auch mit der iPhone-App. Ohne Konto bleibt alles auf diesem Gerät.</string>
-    <string name="system_onboarding_top_right">Oben rechts</string>
     <string name="system_onboarding_top_right_text">Neue Buchung, Budget, Fixkosten oder Sparziel.</string>
-    <string name="system_onboarding_top_left">Oben links</string>
-    <string name="system_onboarding_top_left_text">Budgetbereiche und Einstellungen.</string>
     <string name="system_onboarding_hold">Gedrückt halten</string>
     <string name="system_onboarding_hold_text">Einträge bearbeiten, archivieren oder löschen.</string>
     <string name="system_back">Zurück</string>
@@ -148,12 +141,6 @@
 
     <!-- Was ist neu -->
     <string name="system_whatsnew_title">Neu in Elyra Budget</string>
-    <string name="system_whatsnew_android_title">Elyra Budget für Android</string>
-    <string name="system_whatsnew_android_text">Mit einem Konto gleichen sich Android und iPhone ab. Ohne Konto bleibt alles auf diesem Gerät.</string>
-    <string name="system_whatsnew_sharing_title">Bereiche gemeinsam nutzen</string>
-    <string name="system_whatsnew_sharing_text">Lade andere mit einem Code in einen Bereich ein und verwalte die Mitglieder.</string>
-    <string name="system_whatsnew_reminders_title">Erinnerungen</string>
-    <string name="system_whatsnew_reminders_text">Budgetwarnungen, fällige Fixkosten und Sparbeiträge melden sich rechtzeitig.</string>
 
     <!-- Export und Import -->
     <string name="system_feature_csv_export">CSV-Export</string>

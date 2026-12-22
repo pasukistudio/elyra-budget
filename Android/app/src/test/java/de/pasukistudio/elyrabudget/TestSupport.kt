@@ -188,10 +188,10 @@ class Device(val server: FakeServer, val user: String) {
     var state = SyncState()
     /** Die Uhr dieses Geräts; wann eine lokale Änderung entstand. */
     var clock: java.time.Instant = java.time.Instant.parse("2026-12-01T08:00:00Z")
-    private fun engine() = SyncEngine(store, server.backend(user), settings, fileSource, state, { clock }) { state = it }
+    private fun engine(backend: SyncBackend = server.backend(user)) = SyncEngine(store, backend, settings, fileSource, state, { clock }) { state = it }
     /** Datiert Änderungen ohne Abgleich, wie bei ausgeschaltetem „Automatisch abgleichen“. */
     fun noteChanges() = engine().let { it.noteChanges(); state = it.currentState }
-    suspend fun sync() = engine().let { engine ->
+    suspend fun sync(backend: SyncBackend = server.backend(user)) = engine(backend).let { engine ->
         engine.sync().also { state = engine.currentState }
     }
 }
