@@ -163,7 +163,7 @@ extension SwiftDataTransactionRepository {
         if try modelContext.fetchCount(FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == id })) > 0 {
             return true
         }
-        guard let costID: UUID? = deleted.fixedCostID, let costID,
+        guard let costID = deleted.fixedCostID,
               let occurrence = deleted.fixedCostOccurrenceDate else { return false }
         let day = SkippedOccurrences.key(for: occurrence)
         return try modelContext.fetch(
