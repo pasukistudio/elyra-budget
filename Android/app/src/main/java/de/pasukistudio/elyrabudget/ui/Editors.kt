@@ -81,6 +81,7 @@ import de.pasukistudio.elyrabudget.data.Goal
 import de.pasukistudio.elyrabudget.data.Household
 import de.pasukistudio.elyrabudget.data.Repository
 import de.pasukistudio.elyrabudget.data.saveAreaOptions
+import de.pasukistudio.elyrabudget.data.SavingsPlan
 import de.pasukistudio.elyrabudget.data.Schedule
 import de.pasukistudio.elyrabudget.data.Snapshot
 import de.pasukistudio.elyrabudget.data.Tx
@@ -746,7 +747,12 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
         }
         AppearanceSection(icon, color, { icon = it }, { color = it })
         FormSection(stringResource(R.string.editors_schedule)) {
-            FormRow(stringResource(R.string.editors_save_automatically)) { Switch(checked = automatic, onCheckedChange = { automatic = it }) }
+            FormRow(stringResource(R.string.editors_save_automatically)) {
+                Switch(checked = automatic, onCheckedChange = {
+                    automatic = it
+                    if (it) anchor = SavingsPlan.startWhenSwitchedOn(existing, anchor, frequency, schedule, LocalDate.now())
+                })
+            }
             if (automatic) {
                 FormDivider()
                 AmountFormRow(stringResource(R.string.editors_savings_amount), contribution, { contribution = it })
