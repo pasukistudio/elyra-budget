@@ -120,6 +120,8 @@ data class SyncState(
         var switchedReceipts: MutableMap<String, String>? = null,
         /** Die Archivdaten der Budgets sind einmal von vorn geholt; vorher stand der Zähler schon dahinter. */
         var hasArchiveDates: Boolean = false,
+        /** `paused_periods` und `is_hidden` der Budgets sind da; vorher fehlen sie an Zeilen hinter dem Zähler. */
+        var hasBudgetEnds: Boolean = false,
         /** Ebenso die Ratenzahlungen. */
         var hasPlans: Boolean = false,
         /** Die Person hat bestätigt, dass bis zu so viele Löschungen auf einmal zum Server dürfen; der nächste Upload verbraucht es. */

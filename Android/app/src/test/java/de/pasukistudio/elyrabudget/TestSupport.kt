@@ -53,6 +53,8 @@ class FakeServer {
         val found = invitations[code] ?: return "[]"
         return """[{"name":"${found.first}","currency":"${found.second}"}]"""
     }
+    /** Falsch: ein Server ohne `budgets.paused_periods` und `is_hidden`. */
+    var supportsBudgetEnds = true
     var storageFull = false
     /** Die Uhr des Servers; `updated_at` jeder geschriebenen Zeile. */
     var clock: java.time.Instant = java.time.Instant.parse("2026-12-01T08:00:00Z")
@@ -67,6 +69,14 @@ class FakeServer {
         val isNew = merged.isEmpty()
         val dateBefore = merged["archived_at"]
         merged.putAll(row)
+        if (table == Table.BUDGETS) {
+            for ((column, default) in mapOf("paused_periods" to JsonPrimitive(""), "is_hidden" to JsonPrimitive(false))) {
+                // Der echte Zugriff lässt sie ohne die Spalten weg (`SupabaseBackend.upsert`).
+                if (!supportsBudgetEnds) { merged.remove(column); continue }
+                check(row[column] !is JsonNull) { "null value in column $column violates not-null constraint" }
+                if (merged[column] == null) merged[column] = default
+            }
+        }
         // Wie der Trigger `stamp_budget_archive` aus budget-archived-at.sql.
         if (table == Table.BUDGETS) {
             if (merged["is_archived"] != JsonPrimitive(true)) {

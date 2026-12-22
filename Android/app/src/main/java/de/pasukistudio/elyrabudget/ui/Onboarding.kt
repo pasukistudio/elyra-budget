@@ -92,7 +92,7 @@ fun OnboardingScreen(vm: AppViewModel, onDone: () -> Unit) {
             // Angelegte Namen bleiben in der Sprache, in der sie entstanden sind.
             val budgets = templates.filter { it.id in chosen }.associate { t ->
                 val budgetName = Texts.s(t.name)
-                repo.saveBudget(null, area.id, budgetName, t.icon, t.color, BigDecimal(t.limit), false)
+                repo.addTemplateBudget(area.id, budgetName, t.icon, t.color, BigDecimal(t.limit))
                 t.id to budgetName
             }
             if (exampleTx) {
