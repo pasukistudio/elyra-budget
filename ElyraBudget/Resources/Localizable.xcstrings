@@ -8488,18 +8488,18 @@
         }
       }
     },
-    "Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Dein Konto wird beim nächsten Abgleich an diesen Stand angeglichen, das kann auch Einträge im Konto ändern oder entfernen. Wiederhergestellte geteilte Bereiche müssen anschließend bewusst neu geteilt werden." : {
+    "Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Dein Konto wird beim nächsten Abgleich an diesen Stand angeglichen, das kann auch Einträge im Konto ändern, entfernen oder gelöschte zurückholen. In geteilten Bereichen gilt das für alle Mitglieder: Sie sehen wiederhergestellte Einträge wieder." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Dein Konto wird beim nächsten Abgleich an diesen Stand angeglichen, das kann auch Einträge im Konto ändern oder entfernen. Wiederhergestellte geteilte Bereiche müssen anschließend bewusst neu geteilt werden."
+            "value" : "Die lokalen Daten dieser App werden durch die Sicherung ersetzt. Dein Konto wird beim nächsten Abgleich an diesen Stand angeglichen, das kann auch Einträge im Konto ändern, entfernen oder gelöschte zurückholen. In geteilten Bereichen gilt das für alle Mitglieder: Sie sehen wiederhergestellte Einträge wieder."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This app’s local data will be replaced by the backup. At the next sync, your account will be brought in line with this state, which may also change or remove entries in the account. Restored shared areas must then be shared again deliberately."
+            "value" : "This app’s local data will be replaced by the backup. At the next sync, your account will be brought in line with this state, which may also change or remove entries in the account or bring deleted ones back. In shared areas this applies to all members: they will see restored entries again."
           }
         }
       }
