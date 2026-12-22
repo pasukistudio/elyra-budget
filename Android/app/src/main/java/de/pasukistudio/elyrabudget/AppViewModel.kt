@@ -20,6 +20,8 @@ import de.pasukistudio.elyrabudget.data.Snapshot
 import de.pasukistudio.elyrabudget.data.BackupService
 import de.pasukistudio.elyrabudget.sync.AccountSwitch
 import de.pasukistudio.elyrabudget.sync.AuthService
+import de.pasukistudio.elyrabudget.sync.SharingMemory
+import de.pasukistudio.elyrabudget.sync.SharingStatusStore
 import de.pasukistudio.elyrabudget.sync.SupabaseBackend
 import de.pasukistudio.elyrabudget.sync.SyncEngine
 import de.pasukistudio.elyrabudget.sync.SyncReport
@@ -78,6 +80,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val repo = Repository(store, newAreaCurrency = { settings.values.value.currency }, receipts = movedReceipts)
     val auth = AuthService(app)
     internal val backend = SupabaseBackend(auth)
+    /** Der Stand der geteilten Bereiche für die Hinweise zu Pro und Pause. */
+    internal val sharing = SharingStatusStore(
+        account = { auth.session?.userId }, sharedHouseholds = { backend.sharedHouseholds() },
+        status = { backend.sharingStatus(it) }, memory = SharingMemory(app),
+    )
     internal val syncLock = Mutex()
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -110,7 +117,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         month.value = period.month
     }
     val session = MutableStateFlow(auth.session)
-    val status = MutableStateFlow(SyncStatus())
+    val status = MutableStateFlow(SyncStatus(lastSuccess = settings.lastSync.takeIf { auth.session != null }))
     val message = MutableStateFlow<String?>(null)
 
     /**
@@ -288,6 +295,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     lostAreaList = report.lostAreas.toList(),
                     heldDeletions = report.heldDeletions.toList(),
                 )
+                settings.lastSync = status.value.lastSuccess
+                sharing.note(report.pausedAreas)
+                // Fragt selten, siehe dort. Der Abgleich wartet nicht darauf.
+                viewModelScope.launch { sharing.refresh() }
                 report
             } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
@@ -576,8 +587,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             auth.signOut()
             session.value = null
+            sharing.clear()
             switchQuestion.value = null
             status.value = SyncStatus()
+            settings.lastSync = null
         }
     }
 
@@ -611,7 +624,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     forgetDataOwner = { settings.dataOwner = null },
                 )
                 session.value = null
+                sharing.clear()
                 status.value = SyncStatus()
+            settings.lastSync = null
             }.mapFailure()
             done(result)
         }

@@ -42,7 +42,7 @@ den App-Schlüssel, dieser Keystore ist nur der Upload-Schlüssel.
 Die Release-Variante läuft mit R8 (Code und Ressourcen verkleinert, Regeln in `app/proguard-rules.pro`).
 **Nach jedem Upload die `app/build/outputs/mapping/release/mapping.txt` in der Play Console hochladen**
 (App-Bundle-Explorer > Version > Downloads > Dateien zur Entschlüsselung), sonst sind Absturzberichte unlesbar.
-`versionCode` muss bei jedem Upload zu Google Play steigen (1.6.2 = 2); `versionName` folgt der iOS-App.
+`versionCode` muss bei jedem Upload zu Google Play steigen (1.6.2 = 2, 1.7.2 = 3); `versionName` folgt der iOS-App.
 
 ## Aufbau
 
@@ -60,7 +60,7 @@ einen Eintrag in `Table.columns` und im Modell.
 
 Geht: Ohne Konto benutzen; Anmeldung per E-Mail-Code; Abgleich mit dem Konto
 (auch mit iOS), Teilen per Einladungscode, Konto löschen, Name/Darstellung/Farbe folgen dem Konto;
-Einführung und "Was ist neu"; Übersicht mit Begrüßung, Budgetstatus, Ausgabenverteilung und dem
+Einführung und "Neu in Elyra Budget"; Einstellungen in der Reihenfolge der iOS-App mit der Seite "Geteilte Bereiche"; Übersicht mit Begrüßung, Budgetstatus, Ausgabenverteilung und dem
 Hinweis auf die Monatsauswertung; Buchungen mit Suche, Filter, Tagesgruppen, Wischen zum Löschen und
 Belegen (Kamera oder Datei); Budgets und Monatsbudgets mit Sortieren, Detailseite und Archiv;
 Fixkosten mit automatischer Buchung, Pause, Verlauf und "Sparziel anlegen"; Sparziele und Rücklagen
@@ -68,9 +68,11 @@ mit Detailseite, Prognose und Rundungs-Sparen; Statistiken; Sicherung als iOS-ko
 -Export, PDF-Auswertung; lokale Benachrichtigungen; Währung und eigene Akzentfarbe; Bewertungsabfrage über
 Google Play (nach 5 Tagen, 5 Starts und 8 Buchungen, höchstens alle 120 Tage);
 Pro über Google Play (Monat, Jahr mit 14 Tagen Testphase, Für immer); Teilen und Mitglieder (einladen, übergeben,
-entfernen, verlassen, Bereich für alle löschen) und der Umgang mit Bereichen, die das Konto nicht mehr hat.
+entfernen, verlassen, Bereich für alle löschen) und der Umgang mit Bereichen, die das Konto nicht mehr hat;
+Hinweise zu Frist und Pause geteilter Bereiche (`sync/SharingStatus.kt`), sobald der Server Pro prüft.
 
 Fehlt noch:
+- Käufe aus Google Play dem Konto melden. Der Server kennt sie nicht; prüft er Pro, zählt ein Kauf auf Android dort nicht.
 - App-Sperre. Die iOS-App speichert dafür nur einen Schalter, eine Sperre gibt es dort noch nicht.
 - Apple-Widerruf beim Konto-Löschen (die iOS-App ruft dafür `revoke-apple` mit einem frischen Apple-Code auf).
 
@@ -110,4 +112,4 @@ Nach dem Einspielen einer Sicherung kann die Schutzgrenze gegen Massenlöschunge
    Angebot "14 Tage kostenlos") sowie das einmalige Produkt `de.pasukistudio.elyrabudget.pro.lifetime.v1` anlegen und
    aktivieren; die App über einen Test-Track hochladen und Lizenztester eintragen, sonst liefert Google Play keine
    Produkte. Pro prüft heute nur die App, der Server kennt die Käufe nicht.
-5. **Pro im Debug-Build testen:** Konto und Einstellungen > Entwicklung > "Pro zum Testen" (nur Debug-Builds).
+5. **Pro im Debug-Build testen:** Einstellungen > Entwicklung > "Pro zum Testen" (nur Debug-Builds).

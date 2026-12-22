@@ -3,7 +3,6 @@
     <!-- Settings page -->
     <string name="account_settings">Settings</string>
     <string name="account_back">Back</string>
-    <string name="account_profile">Profile</string>
     <string name="account_your_name">Your Name</string>
     <string name="account_account">Account</string>
     <string name="account_signed_in">Signed In</string>
@@ -22,15 +21,11 @@
     <string name="account_accent_color">Accent Color</string>
     <string name="account_accent_footer">Custom colors are part of Elyra Budget Pro.</string>
     <string name="account_custom_color">Custom Color</string>
-    <string name="account_pro_badge">PRO</string>
     <string name="account_apply">Apply</string>
     <string name="account_cancel">Cancel</string>
     <string name="account_ok">OK</string>
-    <string name="account_help_support">Help &amp; Support</string>
     <string name="account_support_email">Email Support</string>
-    <string name="account_transfer_data">Transfer Data</string>
     <string name="account_transfer_data_footer">Move your data locally between app versions. Receipts are included in the backup.</string>
-    <string name="account_legal">Legal</string>
     <string name="account_privacy">Privacy Policy</string>
     <string name="account_terms">Terms of Use</string>
     <string name="account_about">About Elyra Budget</string>
@@ -47,7 +42,6 @@
     <string name="account_send_code">Send Code</string>
     <string name="account_code_from_email">Code from the Email</string>
     <string name="account_sign_in">Sign In</string>
-    <string name="account_other_address">Different Address</string>
     <string name="account_signed_in_as">Signed In As</string>
     <string name="account_sync">Sync</string>
     <string name="account_sync_footer_manual">Changes are only sent when you tap “Sync Now”.</string>
@@ -57,11 +51,7 @@
     <string name="account_sync_automatically">Sync Automatically</string>
     <string name="account_sharing">Sharing</string>
     <string name="account_sharing_footer">To invite someone, open the area and tap “Share &amp; Members”.</string>
-    <string name="account_share_members_named">Share &amp; Members: “%1$s”</string>
     <string name="account_join_area">Join Area</string>
-    <string name="account_areas">Areas</string>
-    <string name="account_new">New</string>
-    <string name="account_archived">archived</string>
     <string name="account_sign_out">Sign Out</string>
     <string name="account_sign_out_title">Sign out?</string>
     <string name="account_sign_out_message">Your data stays on this device. Nothing is synced until you sign in again.</string>
@@ -119,7 +109,6 @@
     <!-- Sharing -->
     <string name="sharing_title">Share &amp; Members</string>
     <string name="sharing_done">Done</string>
-    <string name="sharing_sign_in_to_share">Sign in under “Account” to share areas.</string>
     <string name="sharing_just_for_you">Just for You</string>
     <string name="sharing_personal_footer">“Personal” can’t be shared. To share, create an area of your own.</string>
     <string name="sharing_members">Members</string>
@@ -129,7 +118,6 @@
     <string name="sharing_invite_explanation">Anyone who joins with your code sees everything in “%1$s” – transactions, notes, and receipts – and can change it. Everyone in the area sees your name from Settings.</string>
     <string name="sharing_creating">Creating…</string>
     <string name="sharing_create_code">Create Invitation Code</string>
-    <string name="sharing_feature">Share an area</string>
     <string name="sharing_leave_area">Leave Area</string>
     <string name="sharing_leave_footer">The area will disappear from this device. Everyone else keeps everything.</string>
     <string name="sharing_remove_title">Remove from Area?</string>
@@ -146,7 +134,6 @@
     <string name="sharing_member_since">Member since %1$s</string>
     <string name="sharing_manage_member">Manage %1$s</string>
     <string name="sharing_join_title">Join Area</string>
-    <string name="sharing_sign_in_to_join">Sign in under “Account” to join an area.</string>
     <string name="sharing_invitation_code">Invitation Code</string>
     <string name="sharing_joining">Joining…</string>
     <string name="sharing_join">Join</string>
@@ -180,10 +167,6 @@
     <string name="sharing_lost_delete_message">Removed from this device: %1$s. This can’t be undone.</string>
 
     <!-- Pro -->
-    <string name="pro_discover">Discover Pro</string>
-    <string name="pro_unlocked">Pro Is Unlocked</string>
-    <string name="pro_discover_detail">More control, deeper insights, and your own look.</string>
-    <string name="pro_unlocked_detail">All available Pro features are active.</string>
     <string name="pro_more_features">More features</string>
     <string name="pro_development">Development</string>
     <string name="pro_for_testing">Pro for Testing</string>

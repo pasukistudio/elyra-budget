@@ -198,10 +198,14 @@ fun OverviewScreen(
     // In einem leeren Bereich hat nur der Budgetstand etwas zu sagen.
     val onlyStatus = start?.hidesEmptyCards == true
 
+    // Frist oder „läuft wieder“ eines geteilten Bereichs steht über allen Karten.
+    val sharing by vm.sharing.known.collectAsState()
+    val hinted = snapshot.households.filter { !it.isArchived && sharing.overviewNotice(it.id) != null }
     LazyColumn(
         Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp + barSpace),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        if (hinted.isNotEmpty()) item(key = "sharing") { SharingOverviewHints(vm, hinted) }
         if (start != null) item(key = "start") {
             StartCard(
                 start,

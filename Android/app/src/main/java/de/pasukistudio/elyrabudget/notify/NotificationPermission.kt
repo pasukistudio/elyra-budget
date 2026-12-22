@@ -2,6 +2,7 @@ package de.pasukistudio.elyrabudget.notify
 
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
+import de.pasukistudio.elyrabudget.data.Budget
 
 /** Ob das System der App Mitteilungen erlaubt, wie `NotificationPermission` in der iOS-App. */
 enum class NotificationPermission {
@@ -30,6 +31,10 @@ enum class NotificationPermission {
          */
         fun asksAfterSavingBudget(budgetWarnings: Boolean, limit: java.math.BigDecimal, permission: NotificationPermission): Boolean =
             budgetWarnings && limit.signum() > 0 && permission == NOT_ASKED
+
+        /** Das höchste Limit der Budgets, die neu oder geändert sind; 0, wenn nichts gespeichert wurde. */
+        fun savedLimit(before: List<Budget>, after: List<Budget>): java.math.BigDecimal =
+            (after.filter { !it.isArchived } - before.toSet()).maxOfOrNull { it.limit } ?: java.math.BigDecimal.ZERO
 
         const val FIRST_RUNTIME_PERMISSION_SDK = 33
 

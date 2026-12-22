@@ -115,6 +115,11 @@ class SyncEngine(
                 report.problems += error.message ?: ""
             } catch (error: Exception) {
                 if (before != null && !fetched) keep(id, before)
+                val paused = pauseBehind(error, id)
+                if (paused != null) {
+                    report.pausedAreas[id] = paused
+                    continue
+                }
                 // Ein fehlschlagender Bereich hält die anderen nicht auf.
                 val name = store.get(Table.HOUSEHOLDS, id)?.str("name") ?: Texts.s(R.string.sync_unknown)
                 report.problems += Texts.s(R.string.sync_problem_area, name, error.message ?: error.javaClass.simpleName)
@@ -142,6 +147,21 @@ class SyncEngine(
             report.problems += Texts.s(R.string.sync_problem_settings, error.message ?: error.javaClass.simpleName)
         }
         return report
+    }
+
+    /**
+     * Der Stand des Bereichs, wenn dieser Fehler von seiner Pause kommt. Das weiß nur der Server: Eine
+     * Ablehnung, obwohl das Konto abgleichen darf, ist ein echter Fehler.
+     */
+    private suspend fun pauseBehind(error: Exception, household: String): SharingStatus? {
+        if (!error.isAccessRefusal) return null
+        return try {
+            backend.sharingStatus(household)?.takeIf { !it.canSync }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            null
+        }
     }
 
     private fun keep(household: String, before: SyncState.HouseholdState) {

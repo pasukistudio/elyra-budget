@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Autorenew
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
@@ -421,9 +419,9 @@ private fun addFixedCost(vm: AppViewModel, candidate: RecurringCandidate) {
 
 // MARK: - Daten übertragen (Einstellungen)
 
-/** Abschnitt „Daten übertragen“: Sicherung als JSON-Datei, kompatibel mit der iPhone-App. */
+/** Die Zeilen des Abschnitts „Daten“: Sicherung (JSON, kompatibel mit der iPhone-App), Archive und Wiederkehrendes. */
 @Composable
-fun DataTransferSection(vm: AppViewModel) {
+fun DataTransferSection(vm: AppViewModel, onArchive: (budgetsOnly: Boolean) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val service = remember { BackupService(vm.store, vm.receipts, vm.settings) }
@@ -458,17 +456,21 @@ fun DataTransferSection(vm: AppViewModel) {
     }
 
     Column {
-        SettingsAction(Icons.Filled.FileUpload, stringResource(R.string.system_backup_export)) { saver.launch(BackupCodec.DEFAULT_FILENAME) }
+        SettingsRow("square.and.arrow.up", stringResource(R.string.system_backup_export)) { saver.launch(BackupCodec.DEFAULT_FILENAME) }
         FormDivider()
-        SettingsAction(Icons.Filled.FileDownload, stringResource(R.string.system_backup_import)) { opener.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) }
+        SettingsRow("square.and.arrow.down", stringResource(R.string.system_backup_import)) { opener.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) }
         // Die Sicherung vor dem Zurücksetzen (Kontowechsel) bleibt auf dem Gerät und lässt sich hier noch einmal ablegen.
         val latest = remember { AccountSwitch.latestBackup(File(context.filesDir, "Sicherungen")) }
         if (latest != null) {
             FormDivider()
-            SettingsAction(Icons.Filled.FileUpload, stringResource(R.string.system_backup_share_latest)) { shareBackup(context, latest) }
+            SettingsRow("square.and.arrow.up", stringResource(R.string.system_backup_share_latest)) { shareBackup(context, latest) }
         }
         FormDivider()
-        SettingsAction(Icons.Filled.Autorenew, stringResource(R.string.system_menu_recurring)) {
+        SettingsRow("archivebox", stringResource(R.string.shell_archived_budgets)) { onArchive(true) }
+        FormDivider()
+        SettingsRow("archivebox", stringResource(R.string.settings_archived_goals)) { onArchive(false) }
+        FormDivider()
+        SettingsRow("arrow.triangle.2.circlepath", stringResource(R.string.system_menu_recurring)) {
             vm.requirePro(Texts.s(R.string.system_feature_recurring)) { showRecurring = true }
         }
     }
