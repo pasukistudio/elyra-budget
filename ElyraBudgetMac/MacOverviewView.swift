@@ -32,9 +32,11 @@ struct MacOverviewView: View {
                     MacCard(title: "Verlauf") {
                         MacHistoryChart(
                             totals: MacMonthTotal.history(
-                                allTransactions.filter { inArea($0.effectiveGroup, area) }, endingAt: model.month
+                                allTransactions.filter { inArea($0.effectiveGroup, area) },
+                                endingAt: MacMonthTotal.historyEnd(showing: model.month)
                             ),
                             currency: currency,
+                            selected: model.month,
                             select: { model.month = $0 }
                         )
                     }
@@ -96,6 +98,8 @@ struct MacOverviewView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                // Die Zeile je Resttag soll den freien Platz neben dem Ring nutzen.
+                .layoutPriority(1)
                 Spacer(minLength: 0)
                 if hasLimit {
                     MacRing(share: figures.share, color: status.color)

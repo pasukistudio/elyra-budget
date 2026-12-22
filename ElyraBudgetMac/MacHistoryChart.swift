@@ -7,6 +7,15 @@ struct MacMonthTotal: Identifiable {
     let spent: Decimal
     var id: Date { month }
 
+    /// Letzter Monat im Verlauf: Ein angeklickter Monat bleibt an seiner Stelle,
+    /// solange er zu den sechs Monaten bis heute gehört.
+    static func historyEnd(showing month: Date, today: Date = .now) -> Date {
+        let calendar = Calendar.current
+        let current = calendar.dateInterval(of: .month, for: today)?.start ?? today
+        let first = calendar.date(byAdding: .month, value: -5, to: current) ?? current
+        return month >= first && month < current ? current : month
+    }
+
     /// Einnahmen und Ausgaben der letzten sechs Monate bis `end`.
     static func history(_ transactions: [Transaction], endingAt end: Date) -> [MacMonthTotal] {
         let calendar = Calendar.current
@@ -28,6 +37,7 @@ struct MacMonthTotal: Identifiable {
 struct MacHistoryChart: View {
     let totals: [MacMonthTotal]
     let currency: String
+    let selected: Date
     let select: (Date) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -35,7 +45,12 @@ struct MacHistoryChart: View {
     @State private var grown = false
 
     private var shown: MacMonthTotal? {
-        totals.first { $0.month == hovered } ?? totals.last
+        totals.first { $0.month == focus } ?? totals.last
+    }
+
+    /// Hervorgehoben ist der Monat unter der Maus, sonst der gezeigte.
+    private var focus: Date? {
+        hovered ?? totals.first { $0.month.isInSameMonth(as: selected, calendar: .current) }?.month
     }
 
     private func number(_ value: Decimal) -> Double {
@@ -76,7 +91,7 @@ struct MacHistoryChart: View {
                     .foregroundStyle(by: .value("Art", kind))
                     .position(by: .value("Art", kind))
                     .cornerRadius(4)
-                    .opacity(hovered == nil || hovered == item.month ? 1 : 0.35)
+                    .opacity(focus == nil || focus == item.month ? 1 : 0.45)
                     .accessibilityValue(money(amount, currency))
                 }
             }
@@ -109,7 +124,7 @@ struct MacHistoryChart: View {
         }
         .macMotion(factor, .smooth(duration: 0.6))
         .macMotion(totals.map(\.month))
-        .macMotion(hovered, .easeOut(duration: 0.15))
+        .macMotion(focus, .easeOut(duration: 0.15))
         .onAppear { grown = true }
     }
 
