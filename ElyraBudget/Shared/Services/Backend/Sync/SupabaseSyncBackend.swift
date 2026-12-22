@@ -349,6 +349,18 @@ struct SyncStateStore {
             .appending(path: "sync-state-\(SyncFormat.key(user)).json")
     }
 
+    /// The memory of every account this device has synced with.
+    static func all() -> [SyncStateStore] {
+        let folder = URL.applicationSupportDirectory
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return files.compactMap { file in
+            guard file.hasPrefix("sync-state-"), file.hasSuffix(".json"),
+                  let user = UUID(uuidString: String(file.dropFirst("sync-state-".count).dropLast(".json".count)))
+            else { return nil }
+            return SyncStateStore(user: user)
+        }
+    }
+
     func load() -> SyncState {
         guard let data = try? Data(contentsOf: url),
               let state = try? JSONDecoder().decode(SyncState.self, from: data) else { return SyncState() }

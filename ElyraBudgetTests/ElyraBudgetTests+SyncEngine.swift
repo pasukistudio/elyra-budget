@@ -246,7 +246,7 @@ final class FakeSyncServer: SyncBackend {
         for id in ids {
             guard var row = tables[table]?[id],
                   !paused.contains(row.string(table.householdColumn) ?? "") else { continue }
-            row["deleted_at"] = .string("2026-11-30T12:00:00Z")
+            row["deleted_at"] = SyncFormat.timestamp(time)
             try store(row, in: table)
         }
     }
