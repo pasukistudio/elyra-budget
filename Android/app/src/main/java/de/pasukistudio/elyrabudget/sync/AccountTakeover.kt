@@ -126,7 +126,8 @@ object AccountTakeover {
         val originals = originals(target, accounts, accountAreas)
         val returning = plan.renew.mapNotNull { originals[it] }.toSet()
         val state = forgetting(target, localBefore + (returning - shared))
-        state.households.values.forEach { it.switched = null; it.switchedReceipts = null }
+        // Auch ein Import vor dem Wechsel zählt nicht mehr: Gelöschtes holt die Kopie nicht zurück.
+        state.households.values.forEach { it.switched = null; it.switchedReceipts = null; it.imported = null; it.importedAt = null }
         if (state.households.values.any { it.pullFirst }) save(state)
 
         val outcome = copy(store, files, user, plan, originals, anchored)

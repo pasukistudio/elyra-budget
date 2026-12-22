@@ -95,14 +95,29 @@ class SyncEngine(
                     // Erster Kontakt: erst die Zeilen des Servers holen, damit ein
                     // veralteter lokaler Stand sie nicht überschreibt.
                     if (id in remote) {
-                        restarting?.let { state.households[id] = it }
-                        pull(id, report, afterSwitch = restarting != null)
+                        // Ein Import vor diesem Holen gilt weiter, sonst nähme es Zurückgeholtes gleich wieder weg.
+                        val start = restarting ?: before?.imported?.let { SyncState.HouseholdState() }
+                        start?.let {
+                            it.imported = before?.imported
+                            it.importedAt = before?.importedAt
+                            state.households[id] = it
+                        }
+                        val revived = start?.let { reviveImported(id, it, rowsOf(id), backend) }.orEmpty()
+                        pull(id, report, afterSwitch = restarting != null, spared = revived)
                         fetched = true
+                        push(id, true, report, revived)
+                    } else {
+                        push(id, false, report)
                     }
-                    push(id, id in remote, report)
                 } else {
                     fetchBudgetEnds(id, known)
-                    push(id, true, report)
+                    push(id, true, report, reviveImported(id, known, rowsOf(id), backend))
+                }
+                // Gesendet; ab jetzt zählt eine Löschung wieder.
+                state.households[id]?.takeIf { it.imported != null }?.let {
+                    it.imported = null
+                    it.importedAt = null
+                    saveState(state)
                 }
                 pull(id, report)
                 // Wie in iOS kommen die Belege mit dem Abgleich aufs Gerät, nicht erst beim Öffnen.
@@ -258,7 +273,8 @@ class SyncEngine(
         saveState(state)
     }
 
-    private suspend fun push(household: String, existsRemotely: Boolean, report: SyncReport) {
+    /** [revived]: Zeilen ("tabelle/zeile"), die ein Backup-Import zurückholt, siehe [reviveImported]. */
+    private suspend fun push(household: String, existsRemotely: Boolean, report: SyncReport, revived: Set<String> = emptySet()) {
         val current = rowsOf(household)
         val known = state.households.getOrPut(household) { SyncState.HouseholdState() }
 
@@ -340,7 +356,7 @@ class SyncEngine(
             // macht, muss das sagen, sonst bleibt es auf dem Server gelöscht.
             for (rowKey in outgoing.keys.toList()) {
                 if (known.fingerprints["${table.raw}/$rowKey"] != null) continue
-                if (!isMadeByHand(rowKey, table, current)) continue
+                if ("${table.raw}/$rowKey" !in revived && !isMadeByHand(rowKey, table, current)) continue
                 outgoing.getValue(rowKey)["deleted_at"] = JsonNull
                 // Die alte Datei ging mit der Löschung.
                 if (table == Table.TRANSACTIONS && !outgoing.getValue(rowKey).containsKey(ReceiptPath.COLUMN)) {
@@ -456,7 +472,8 @@ class SyncEngine(
 
     // MARK: - Herunterladen
 
-    private suspend fun pull(household: String, report: SyncReport, afterSwitch: Boolean = false) {
+    /** [spared]: Zeilen, deren Löschung hier nicht mehr gilt, weil der folgende Upload sie zurückholt. */
+    private suspend fun pull(household: String, report: SyncReport, afterSwitch: Boolean = false, spared: Set<String> = emptySet()) {
         val known = state.households.getOrPut(household) { SyncState.HouseholdState() }
         val upTo = backend.sequence(household)
         val lacksArchiveDates = !known.hasArchiveDates
@@ -467,6 +484,7 @@ class SyncEngine(
         val incoming = Table.entries.associateWith {
             val fromStart = (it == Table.BUDGETS && lacksArchiveDates) || (it == Table.INSTALLMENT_PLANS && lacksPlans)
             backend.rows(it, household, if (fromStart) 0 else known.cursor, upTo)
+                .filterNot { row -> row.isDeleted() && "${it.raw}/${row.id()}" in spared }
         }
 
         // Lokal geänderte oder gelöschte Zeilen überschreibt der Abgleich nicht, der
@@ -807,6 +825,9 @@ class SyncEngine(
             // Von vorn, damit auch lange abgeglichene Zeilen wieder geladen werden.
             known.cursor = 0
             known.allowedDeletions = null
+            // Gewollt ist der Stand des Kontos: Ein früherer Import holt nichts mehr zurück.
+            known.imported = null
+            known.importedAt = null
         }
 
         const val ARCHIVE_DATE = "archived_at"
