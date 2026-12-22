@@ -204,6 +204,13 @@ struct ContentView: View {
             accent: effectiveAccentColor,
             colorScheme: preferredColorScheme
         )
+        .invitationCapture(
+            ready: hasCompletedInitialStartup
+                && !showingOnboarding
+                && !showingReturningUserOnboardingPrompt,
+            accent: effectiveAccentColor,
+            colorScheme: preferredColorScheme
+        )
         .backendSync()
         .proSharing()
         .accountTakeover()

@@ -2762,6 +2762,38 @@
         }
       }
     },
+    "Einladung in einen Bereich annehmen?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einladung in einen Bereich annehmen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept the invitation to an area?"
+          }
+        }
+      }
+    },
+    "Ich lade dich in Elyra Budget zum Bereich „%@“ ein: %@\nOder tippe in der App unter den Bereichen auf „Bereich beitreten“ und gib diesen Code ein: %@ (sieben Tage gültig)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ich lade dich in Elyra Budget zum Bereich „%1$@“ ein: %2$@\nOder tippe in der App unter den Bereichen auf „Bereich beitreten“ und gib diesen Code ein: %3$@ (sieben Tage gültig)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I’m inviting you to the area “%1$@” in Elyra Budget: %2$@\nOr tap “Join Area” under the areas in the app and enter this code: %3$@ (valid for seven days)."
+          }
+        }
+      }
+    },
     "Der Kurzbefehl merkt Zahlungen auch bei gesperrtem iPhone vor. Erlaubst du Mitteilungen, sagt die App Bescheid; speichern tust du selbst. Das Vormerken klappt auch, wenn du mit der Apple Watch bezahlst." : {
       "localizations" : {
         "de" : {
@@ -2886,6 +2918,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "One editor for the monthly budget"
+          }
+        }
+      }
+    },
+    "Melde dich an, um die Einladung anzunehmen. Der Code bleibt eingetragen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich an, um die Einladung anzunehmen. Der Code bleibt eingetragen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to accept the invitation. The code stays filled in."
           }
         }
       }
@@ -10890,22 +10938,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Up to %@; nothing more is outstanding."
-          }
-        }
-      }
-    },
-    "Ich lade dich in Elyra Budget zum Bereich „%@“ ein. Öffne in der App die Bereiche, tippe auf „Bereich beitreten“ und gib diesen Code ein: %@ (sieben Tage gültig)." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ich lade dich in Elyra Budget zum Bereich „%@“ ein. Öffne in der App die Bereiche, tippe auf „Bereich beitreten“ und gib diesen Code ein: %@ (sieben Tage gültig)."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I’m inviting you to the area “%@” in Elyra Budget. In the app, open Areas, tap “Join Area”, and enter this code: %@ (valid for seven days)."
           }
         }
       }

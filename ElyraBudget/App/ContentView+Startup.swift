@@ -68,6 +68,7 @@ extension ContentView {
               !showingReturningUserOnboardingPrompt,
               // It could not open over a payment's editor; asks next time.
               !PaymentInbox.shared.isBusy,
+              !InvitationInbox.shared.isBusy,
               let group = selectedBudgetGroup,
               !group.isArchived,
               // With a standard budget the month is already set.

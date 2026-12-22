@@ -162,7 +162,7 @@ struct WhatsNewModifier: ViewModifier {
                 // Let a sheet that is just closing finish first.
                 try? await Task.sleep(for: .milliseconds(600))
                 // Not behind a payment's editor.
-                while PaymentInbox.shared.isBusy, !Task.isCancelled {
+                while PaymentInbox.shared.isBusy || InvitationInbox.shared.isBusy, !Task.isCancelled {
                     try? await Task.sleep(for: .milliseconds(600))
                 }
                 if !Task.isCancelled { showing = true }

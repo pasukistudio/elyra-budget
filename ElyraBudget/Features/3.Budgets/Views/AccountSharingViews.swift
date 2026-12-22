@@ -4,7 +4,9 @@ import SwiftUI
 /// Texts around sharing an area through the account.
 enum AccountSharingText {
     static func invitation(area: String, code: String) -> String {
-        String(localized: "Ich lade dich in Elyra Budget zum Bereich „\(area)“ ein. Öffne in der App die Bereiche, tippe auf „Bereich beitreten“ und gib diesen Code ein: \(code) (sieben Tage gültig).")
+        let link = InvitationLink.url(code: code).absoluteString
+        // The code stays in the text: for Android, or if the link does not open.
+        return String(localized: "Ich lade dich in Elyra Budget zum Bereich „\(area)“ ein: \(link)\nOder tippe in der App unter den Bereichen auf „Bereich beitreten“ und gib diesen Code ein: \(code) (sieben Tage gültig).")
     }
 
     /// In a pause a member's latest changes cannot be sent before leaving.
@@ -270,17 +272,33 @@ struct AccountJoinView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @State private var account = AccountService()
-    @State private var code = ""
+    @State private var code: String
+    private let fromLink: Bool
     /// Name and currency of the area the code leads to, once it is complete.
     @State private var preview: InvitationPreview?
+
+    /// With the code of a link filled in; joining still needs the button.
+    init(linkCode: String? = nil) {
+        fromLink = linkCode != nil
+        _code = State(initialValue: linkCode ?? "")
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 if !account.isSignedIn {
+                    if fromLink {
+                        Section {
+                            Text("Melde dich an, um die Einladung anzunehmen. Der Code bleibt eingetragen.")
+                        }
+                    }
                     SignInSections(account: account)
                 } else {
                     Section {
+                        if fromLink {
+                            Text("Einladung in einen Bereich annehmen?")
+                                .font(.headline)
+                        }
                         TextField("Einladungscode", text: $code)
                             .autocorrectionDisabled()
                             #if os(iOS)
