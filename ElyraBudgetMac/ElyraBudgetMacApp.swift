@@ -1,3 +1,4 @@
+import AppKit
 import SwiftData
 import SwiftUI
 
@@ -5,11 +6,13 @@ import SwiftUI
 struct ElyraBudgetMacApp: App {
     @Environment(\.scenePhase) private var scenePhase
     private let container: ModelContainer
+    @State private var model = MacModel()
 
     init() {
         #if DEBUG
-        // Prüfbilder arbeiten nie auf dem gespeicherten Stand.
-        let inMemory = ProcessInfo.processInfo.environment["ELYRA_MAC_SNAPSHOT"] != nil
+        // Prüfbilder und Demo-Start arbeiten nie auf dem gespeicherten Stand.
+        let environment = ProcessInfo.processInfo.environment
+        let inMemory = environment["ELYRA_MAC_SNAPSHOT"] != nil || environment["ELYRA_MAC_DEMO"] != nil
         #else
         let inMemory = false
         #endif
@@ -20,20 +23,42 @@ struct ElyraBudgetMacApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("Elyra Budget") {
+        Window("Elyra Budget", id: "main") {
             MacRootView()
-                .frame(minWidth: 820, minHeight: 520)
-                .onAppear { MacMaintenance.processAutomaticBookings(container.mainContext) }
+                .frame(minWidth: 900, minHeight: 560)
+                .environment(model)
+                .modifier(MacAppearance())
+                .onAppear { MacMaintenance.run(container.mainContext) }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { MacMaintenance.processAutomaticBookings(container.mainContext) }
+                    if phase == .active { MacMaintenance.run(container.mainContext) }
                 }
         }
         .modelContainer(container)
-        .defaultSize(width: 1100, height: 720)
-        .commands {
-            SidebarCommands()
-            // Ohne „Neues Fenster“: ⌘N legt eine Buchung an.
-            CommandGroup(replacing: .newItem) {}
+        .defaultSize(width: 1180, height: 760)
+        .commands { MacCommands(model: model, context: container.mainContext) }
+
+        Settings {
+            MacSettingsView()
+                .environment(model)
+                .modifier(MacAppearance())
         }
+        .modelContainer(container)
+    }
+}
+
+/// Akzentfarbe und Hell/Dunkel aus den Einstellungen.
+struct MacAppearance: ViewModifier {
+    @Query private var settings: [UserSettings]
+
+    func body(content: Content) -> some View {
+        content
+            .tint(Color(hexString: MacAccent.hex(settings.first)))
+            .onChange(of: settings.first?.appearanceRawValue, initial: true) { _, value in
+                switch value.flatMap(AppAppearance.init(rawValue:)) {
+                case .light: NSApp.appearance = NSAppearance(named: .aqua)
+                case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
+                default: NSApp.appearance = nil
+                }
+            }
     }
 }

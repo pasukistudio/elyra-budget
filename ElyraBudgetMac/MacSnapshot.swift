@@ -5,17 +5,19 @@ import SwiftUI
 
 /// Nur für Prüfungen: zeichnet die Oberfläche in ein PNG, wenn
 /// `ELYRA_MAC_SNAPSHOT=<Pfad>` gesetzt ist, und beendet die App.
-/// Optional wählt `ELYRA_MAC_SECTION` (overview, transactions, budgets,
-/// savings, fixedCosts) den Bereich, `editor`, `savingsEditor`, `fixedCostEditor` die Masken.
+/// `ELYRA_MAC_SECTION` wählt den Bereich (overview, transactions, budgets,
+/// savings, fixedCosts) oder eine Maske (editor, savingsEditor,
+/// fixedCostEditor, areaEditor).
 enum MacSnapshot {
     @MainActor
     static func scheduleIfRequested(container: ModelContainer) {
         let environment = ProcessInfo.processInfo.environment
         guard let path = environment["ELYRA_MAC_SNAPSHOT"] else { return }
         let name = environment["ELYRA_MAC_SECTION"]
-        let section = name.flatMap(MacSection.init(rawValue:)) ?? .overview
+        let model = MacModel()
+        model.section = name.flatMap(MacSection.init(rawValue:)) ?? .overview
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-            let size = NSSize(width: 1100, height: 720)
+            let size = NSSize(width: 1180, height: 760)
             let host = NSHostingView(
                 rootView: Group {
                     if name == "editor" {
@@ -24,10 +26,13 @@ enum MacSnapshot {
                         MacSavingsEditor(goal: nil)
                     } else if name == "fixedCostEditor" {
                         MacFixedCostEditor(fixedCost: nil)
+                    } else if name == "areaEditor" {
+                        MacAreaEditor(area: nil)
                     } else {
-                        MacRootView(initialSection: section)
+                        MacRootView()
                     }
                 }
+                    .environment(model)
                     .modelContainer(container)
                     .frame(width: size.width, height: size.height)
                     .background(Color(nsColor: .windowBackgroundColor))

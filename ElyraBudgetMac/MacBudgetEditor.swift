@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Blatt zum Anlegen und Bearbeiten eines Budgets auf dem Mac.
 struct MacBudgetEditor: View {
+    @Environment(MacModel.self) private var model
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Budget.sortOrder) private var budgets: [Budget]
@@ -18,11 +19,6 @@ struct MacBudgetEditor: View {
     @State private var includesFixedCosts = true
     @State private var saveFailed = false
 
-    private static let icons = [
-        "cart.fill", "house.fill", "car.fill", "fork.knife", "gamecontroller.fill",
-        "tshirt.fill", "heart.fill", "pawprint.fill", "airplane", "gift.fill"
-    ]
-
     /// Leer = ohne Limit (`0`). `nil` = keine gültige Eingabe.
     private var limit: Decimal? {
         guard !limitText.trimmingCharacters(in: .whitespaces).isEmpty else { return 0 }
@@ -35,37 +31,16 @@ struct MacBudgetEditor: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                TextField("Name", text: $name)
-                TextField("Limit", text: $limitText, prompt: Text("Ohne Limit"))
-                Picker("Symbol", selection: $icon) {
-                    // Ein auf iOS gewähltes Symbol bleibt wählbar.
-                    ForEach(Self.icons.contains(icon) ? Self.icons : [icon] + Self.icons, id: \.self) {
-                        Image(systemName: $0).tag($0)
-                    }
-                }
-                Picker("Farbe", selection: $colorHex) {
-                    ForEach(ColorPreset.allCases) { Text($0.title).tag($0.hex) }
-                    if !ColorPreset.allCases.contains(where: { $0.hex == colorHex }) {
-                        Text("Eigene").tag(colorHex)
-                    }
-                }
-                Toggle("Fixkosten anrechnen", isOn: $includesFixedCosts)
-            }
-            .formStyle(.grouped)
-
-            HStack {
-                Spacer()
-                Button("Abbrechen", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                Button("Sichern", action: save)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!canSave)
-            }
-            .padding()
+        MacSheetFrame(
+            title: budget == nil ? "Neues Budget" : "Budget bearbeiten",
+            canSave: canSave, save: save
+        ) {
+            TextField("Name", text: $name)
+            TextField("Limit", text: $limitText, prompt: Text("Ohne Limit"))
+            MacIconPicker(selection: $icon, colorHex: colorHex)
+            MacColorPicker(selection: $colorHex)
+            Toggle("Fixkosten anrechnen", isOn: $includesFixedCosts)
         }
-        .frame(width: 440)
         .onAppear(perform: load)
         .alert("Speichern fehlgeschlagen", isPresented: $saveFailed) {}
     }
@@ -87,7 +62,7 @@ struct MacBudgetEditor: View {
             iconColorHex: colorHex,
             limit: limit,
             includesFixedCosts: includesFixedCosts,
-            group: budget?.group ?? groups.first { !$0.isArchived }
+            group: budget?.group ?? model.area(in: groups)
         )
         let repository = SwiftDataBudgetRepository(modelContext: context)
         // Vor dem Speichern merken: die Abfrage enthält das neue Budget sofort.

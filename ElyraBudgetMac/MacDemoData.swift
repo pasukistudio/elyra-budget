@@ -55,11 +55,23 @@ enum MacDemoData {
         }
 
         func fixed(_ title: String, _ amount: String, _ day: Int, _ budget: Budget) {
-            context.insert(FixedCost(
+            let cost = FixedCost(
                 title: title, amount: Decimal(string: amount)!, frequency: .monthly,
                 anchorDate: calendar.date(byAdding: .month, value: 1, to: date(day, back: 1))!,
                 dayOfMonth: day, automaticBooking: false, budget: budget, group: home
-            ))
+            )
+            context.insert(cost)
+            if title == "Miete" || title == "Strom" { link(cost) }
+        }
+        // Miete und Strom dieses Monats sind schon gebucht.
+        func link(_ cost: FixedCost) {
+            let title = cost.title
+            let booked = (try? context.fetch(FetchDescriptor<Transaction>(predicate: #Predicate { $0.title == title }))) ?? []
+            for transaction in booked where transaction.date.isInSameMonth(as: now, calendar: calendar) {
+                transaction.fixedCostID = cost.id
+                transaction.fixedCostOccurrenceDate = calendar.startOfDay(for: transaction.date)
+                transaction.fixedCostBookingAutomatic = false
+            }
         }
         fixed("Miete", "890.00", 1, living)
         fixed("Strom", "78.00", 3, living)

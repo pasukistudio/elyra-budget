@@ -1,11 +1,19 @@
 import Foundation
 import SwiftData
 
-/// Automatische Buchungen nachholen, wie iOS beim Start.
+/// Was iOS beim Start tut: der persönliche Bereich und fällige Buchungen.
 @MainActor
 enum MacMaintenance {
-    static func processAutomaticBookings(_ context: ModelContext) {
+    static func run(_ context: ModelContext) {
         do {
+            // Ein neuer Stand braucht einen Bereich und Einstellungen.
+            if try context.fetchCount(FetchDescriptor<BudgetGroup>()) == 0 {
+                context.insert(BudgetGroup.personal())
+            }
+            if try context.fetchCount(FetchDescriptor<UserSettings>()) == 0 {
+                context.insert(UserSettings())
+            }
+            try context.save()
             try FixedCostScheduler.processAutomaticBookings(
                 fixedCosts: context.fetch(FetchDescriptor<FixedCost>()),
                 savingsGoals: context.fetch(FetchDescriptor<SavingsGoal>()),
@@ -19,7 +27,7 @@ enum MacMaintenance {
             )
         } catch {
             context.rollback()
-            AppLogger.persistence.error("Automatische Buchungen fehlgeschlagen: \(error)")
+            AppLogger.persistence.error("Start-Aufgaben fehlgeschlagen: \(error)")
         }
     }
 }

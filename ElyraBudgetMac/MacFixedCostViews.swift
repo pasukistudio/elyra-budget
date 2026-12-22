@@ -2,83 +2,251 @@ import SwiftData
 import SwiftUI
 
 struct MacFixedCostsView: View {
+    @Environment(MacModel.self) private var model
     @Environment(\.modelContext) private var context
-    @Query private var fixedCosts: [FixedCost]
+    @Environment(\.areaCurrency) private var currency
+    @Environment(\.undoManager) private var undoManager
+    @Query private var allFixedCosts: [FixedCost]
+    @Query private var transactions: [Transaction]
+    @Query private var savingsGoals: [SavingsGoal]
     @State private var selection: UUID?
-    @State private var editing: FixedCost?
-    @State private var adding = false
     @State private var removing: FixedCost?
-    @State private var deleteFailed = false
+    @State private var failed = false
+
+    let area: BudgetGroup?
+
+    private var costs: [FixedCost] {
+        FixedCost.inDisplayOrder(allFixedCosts.filter { inArea($0.group, area) })
+    }
 
     var body: some View {
-        List(FixedCost.inDisplayOrder(fixedCosts), selection: $selection) { cost in
-            HStack {
-                VStack(alignment: .leading) {
-                    Text(cost.title)
-                    Text(subtitle(cost))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+        let costs = costs
+        let figures = FixedCostFigures(costs: costs, transactions: transactions)
+        let selected = costs.first { $0.id == selection }
+        HStack(spacing: 0) {
+            list(figures, isEmpty: costs.isEmpty)
+            Divider()
+            Group {
+                if let selected {
+                    detail(selected, figures: figures)
+                } else {
+                    summary(figures)
                 }
-                Spacer()
-                Text(money(cost.amount))
-                    .monospacedDigit()
             }
-            .padding(.vertical, 4)
+            .frame(width: 320)
         }
-        .contextMenu(forSelectionType: UUID.self) { ids in
-            if let cost = cost(ids.first) {
-                Button("Bearbeiten") { editing = cost }
-                Button("Löschen", role: .destructive) { removing = cost }
-            }
-        } primaryAction: { ids in
-            editing = cost(ids.first)
-        }
-        .onDeleteCommand { removing = cost(selection) }
-        .navigationTitle("Fixkosten")
-        .toolbar {
-            ToolbarItem {
-                Button("Neue Fixkosten", systemImage: "plus") { adding = true }
-                    .keyboardShortcut("n")
-            }
-        }
-        .sheet(isPresented: $adding) { MacFixedCostEditor(fixedCost: nil) }
-        .sheet(item: $editing) { MacFixedCostEditor(fixedCost: $0) }
         .confirmationDialog(
             "Fixkosten löschen?",
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
             presenting: removing
         ) { cost in
-            Button("Löschen", role: .destructive) { delete(cost) }
+            Button("Löschen", role: .destructive) { perform { try $0.delete(cost) } }
         } message: { _ in
             Text("Buchungen bleiben erhalten.")
         }
-        .alert("Speichern fehlgeschlagen", isPresented: $deleteFailed) {}
+        .alert("Speichern fehlgeschlagen", isPresented: $failed) {}
     }
 
-    private func subtitle(_ cost: FixedCost) -> String {
-        if cost.isCurrentlyPaused() { return String(localized: "Pausiert") }
-        guard let next = cost.nextDueDate() else { return cost.frequency.title }
-        return "\(cost.frequency.title) · \(next.formatted(date: .abbreviated, time: .omitted))"
+    private func list(_ figures: FixedCostFigures, isEmpty: Bool) -> some View {
+        List(selection: $selection) {
+            if !figures.due.isEmpty {
+                Section {
+                    ForEach(figures.due) { item in
+                        HStack(spacing: 10) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(item.fixedCost.title)
+                                Text(FixedCostFigures.dateText(item.dueDate))
+                                    .font(.caption)
+                                    .foregroundStyle(FixedCostFigures.isOverdue(item.dueDate) ? DesignColor.over : .secondary)
+                            }
+                            Spacer()
+                            Text(money(item.amount, currency)).monospacedDigit()
+                            Button("Buchen") { book([item]) }
+                        }
+                        .padding(.vertical, 3)
+                        .selectionDisabled()
+                    }
+                } header: {
+                    HStack {
+                        Text("Fällig")
+                        Spacer()
+                        if figures.due.count > 1 {
+                            Button("Alle buchen") { book(figures.due) }.buttonStyle(.link)
+                        }
+                    }
+                }
+            }
+            section("Ratenzahlungen", figures.plans, figures: figures)
+            section("Aktiv", figures.active, figures: figures)
+            section("Pausiert", figures.paused, figures: figures)
+            section("Abbezahlt", figures.paidOff, figures: figures)
+        }
+        .contextMenu(forSelectionType: UUID.self) { ids in
+            if let cost = cost(ids.first) {
+                Button("Bearbeiten …") { model.sheet = .fixedCost(cost) }
+                if cost.isInstallment, figures.schedule(of: cost)?.isPaidOff == false {
+                    Button("Sonderzahlung …") { model.sheet = .specialPayment(cost) }
+                }
+                Divider()
+                Button("Löschen", role: .destructive) { removing = cost }
+            }
+        } primaryAction: { ids in
+            if let cost = cost(ids.first) { model.sheet = .fixedCost(cost) }
+        }
+        .onDeleteCommand { removing = cost(selection) }
+        .overlay {
+            if isEmpty {
+                ContentUnavailableView(
+                    "Noch keine Fixkosten", systemImage: "calendar.badge.clock",
+                    description: Text("Miete, Abos und Raten werden hier geplant und gebucht.")
+                )
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func section(_ title: LocalizedStringKey, _ items: [FixedCost], figures: FixedCostFigures) -> some View {
+        if !items.isEmpty {
+            Section(title) {
+                ForEach(items) { cost in
+                    row(cost, figures: figures).tag(cost.id)
+                }
+            }
+        }
+    }
+
+    private func row(_ cost: FixedCost, figures: FixedCostFigures) -> some View {
+        HStack(spacing: 10) {
+            MacIcon(
+                symbol: cost.budget?.iconName ?? "calendar",
+                hex: cost.budget?.iconColorHex ?? "#8E8E93"
+            )
+            VStack(alignment: .leading, spacing: 1) {
+                Text(cost.title)
+                Text(subtitle(cost, figures: figures))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text(money(figures.amount(of: cost), currency)).monospacedDigit()
+        }
+        .padding(.vertical, 3)
+    }
+
+    private func subtitle(_ cost: FixedCost, figures: FixedCostFigures) -> String {
+        var parts = [cost.frequency.title]
+        if let next = figures.nextDate(of: cost) { parts.append(FixedCostFigures.dateText(next)) }
+        if cost.automaticBooking { parts.append(String(localized: "Automatisch")) }
+        return parts.joined(separator: " · ")
+    }
+
+    private func summary(_ figures: FixedCostFigures) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            fact("Im Monat", money(figures.monthly, currency))
+            fact("In den nächsten 12 Monaten", money(figures.yearly, currency))
+            if !figures.plans.isEmpty {
+                fact("Noch offen aus Raten", money(figures.openInPlans, currency))
+            }
+            Spacer()
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func fact(_ title: LocalizedStringKey, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.subheadline).foregroundStyle(.secondary)
+            Text(value)
+                .font(.system(.title, design: .rounded, weight: .semibold))
+                .monospacedDigit()
+        }
+    }
+
+    private func detail(_ cost: FixedCost, figures: FixedCostFigures) -> some View {
+        let bookings = transactions.filter { $0.fixedCostID == cost.id }.sorted { $0.date > $1.date }
+        let plan = figures.schedule(of: cost)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(cost.title).font(.title2.bold())
+                fact(plan == nil ? "Betrag" : "Nächste Rate", money(figures.amount(of: cost), currency))
+                if let plan {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ProgressView(value: min(max(NSDecimalNumber(decimal: plan.paid / plan.total).doubleValue, 0), 1))
+                        Text("\(money(plan.paid, currency)) von \(money(plan.total, currency)) bezahlt")
+                            .foregroundStyle(.secondary)
+                        if let end = plan.endDate {
+                            Text("Letzte Rate am \(end.formatted(date: .abbreviated, time: .omitted))")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                HStack {
+                    if let plan, !plan.isPaidOff {
+                        Button("Sonderzahlung …") { model.sheet = .specialPayment(cost) }
+                    }
+                    Spacer()
+                    Button("Bearbeiten …") { model.sheet = .fixedCost(cost) }
+                }
+                if !cost.note.isEmpty {
+                    Text(cost.note).foregroundStyle(.secondary)
+                }
+                Text("Verlauf").font(.headline)
+                if bookings.isEmpty {
+                    Text("Noch keine Buchungen").foregroundStyle(.secondary)
+                }
+                ForEach(bookings) { transaction in
+                    Button { model.sheet = .transaction(transaction) } label: {
+                        HStack {
+                            Text(transaction.date.formatted(date: .abbreviated, time: .omitted))
+                            Spacer()
+                            MacAmountText(transaction: transaction)
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(20)
+        }
     }
 
     private func cost(_ id: UUID?) -> FixedCost? {
-        fixedCosts.first { $0.id == id }
+        allFixedCosts.first { $0.id == id }
     }
 
-    private func delete(_ cost: FixedCost) {
+    /// Von Hand buchen; „Widerrufen“ (⌘Z) nimmt es zurück.
+    private func book(_ items: [FixedCostDueItem]) {
+        var ids: [UUID] = []
+        perform { repository in
+            for item in items {
+                if let id = try repository.book(item, savingsGoals: savingsGoals) { ids.append(id) }
+            }
+        }
+        guard !ids.isEmpty else { return }
+        let context = context
+        undoManager?.registerUndo(withTarget: model) { _ in
+            MainActor.assumeIsolated {
+                try? SwiftDataFixedCostRepository(modelContext: context).undoBookings(ids)
+            }
+        }
+        undoManager?.setActionName(String(localized: "Buchen"))
+    }
+
+    private func perform(_ action: (SwiftDataFixedCostRepository) throws -> Void) {
         do {
-            try SwiftDataFixedCostRepository(modelContext: context).delete(cost)
+            try action(SwiftDataFixedCostRepository(modelContext: context))
         } catch {
-            deleteFailed = true
+            failed = true
         }
     }
 }
 
-/// Blatt zum Anlegen und Bearbeiten von Fixkosten. Ratenzahlungen lassen sich
-/// bearbeiten, aber noch nicht neu anlegen.
+/// Blatt zum Anlegen und Bearbeiten von Fixkosten und Ratenzahlungen.
 struct MacFixedCostEditor: View {
+    @Environment(MacModel.self) private var model
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.areaCurrency) private var currency
     @Query(sort: \Budget.sortOrder) private var budgets: [Budget]
     @Query(sort: \BudgetGroup.sortOrder) private var groups: [BudgetGroup]
 
@@ -86,7 +254,12 @@ struct MacFixedCostEditor: View {
     let fixedCost: FixedCost?
 
     @State private var title = ""
+    /// Bei einer Ratenzahlung der Gesamtbetrag.
     @State private var amountText = ""
+    @State private var isInstallment = false
+    @State private var form = InstallmentForm()
+    @State private var rateText = ""
+    @State private var countText = ""
     @State private var frequency: FixedCostFrequency = .monthly
     @State private var schedule: FixedCostSchedule = .fixedDay
     @State private var anchorDate = Date()
@@ -102,57 +275,86 @@ struct MacFixedCostEditor: View {
         return value
     }
 
-    private var canSave: Bool {
-        !title.trimmingCharacters(in: .whitespaces).isEmpty && amount != nil
+    private var entered: InstallmentForm {
+        var value = form
+        value.total = amount
+        value.rateInput = MacAmount.value(rateText)
+        value.countInput = Int(countText)
+        return value
     }
 
-    /// Vorhandene Fixkosten bleiben in ihrem Bereich.
+    private var canSave: Bool {
+        !title.trimmingCharacters(in: .whitespaces).isEmpty && amount != nil
+            && (!isInstallment || entered.isComplete)
+    }
+
+    private var group: BudgetGroup? { fixedCost?.group ?? model.area(in: groups) }
+
     private var selectableBudgets: [Budget] {
-        budgets.filter { budget in
-            budget.id == fixedCost?.budget?.id
-                || (!budget.isArchived && (fixedCost?.group == nil || budget.group?.id == fixedCost?.group?.id))
-        }
+        budgets.filter { $0.id == fixedCost?.budget?.id || (!$0.isArchived && inArea($0.group, group)) }
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                TextField("Titel", text: $title)
-                TextField("Betrag", text: $amountText)
-                Picker("Rhythmus", selection: $frequency) {
-                    ForEach(FixedCostFrequency.allCases) { Text($0.title).tag($0) }
+        MacSheetFrame(
+            title: fixedCost == nil ? "Neue Fixkosten" : "Fixkosten bearbeiten",
+            height: 620, canSave: canSave, save: save
+        ) {
+            Section {
+                if fixedCost == nil {
+                    Toggle("Ratenzahlung", isOn: $isInstallment)
                 }
-                if frequency.months != nil {
+                TextField("Titel", text: $title)
+                TextField(isInstallment ? "Gesamtbetrag" : "Betrag", text: $amountText)
+            }
+            if isInstallment {
+                Section {
+                    Picker("Vorgabe", selection: $form.mode) {
+                        ForEach(InstallmentForm.Mode.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    if form.mode == .rate {
+                        TextField("Rate", text: $rateText)
+                    } else {
+                        TextField("Anzahl", text: $countText)
+                    }
+                    if fixedCost == nil {
+                        Stepper("Schon bezahlte Raten: \(form.paidBeforeCount)",
+                                value: $form.paidBeforeCount, in: 0...InstallmentForm.maximumRates)
+                    }
+                } footer: {
+                    if let problem = entered.problem {
+                        Text(problem).foregroundStyle(DesignColor.over)
+                    } else if form.mode == .count, let rate = entered.rate {
+                        Text("Rate: \(money(rate, currency))")
+                    }
+                }
+            }
+            Section {
+                if !isInstallment {
+                    Picker("Rhythmus", selection: $frequency) {
+                        ForEach(FixedCostFrequency.allCases) { Text($0.title).tag($0) }
+                    }
+                }
+                if isInstallment || frequency.months != nil {
                     Picker("Zeitpunkt", selection: $schedule) {
                         ForEach(FixedCostSchedule.allCases) { Text($0.title).tag($0) }
                     }
                 }
-                DatePicker("Start", selection: $anchorDate, displayedComponents: .date)
+                DatePicker(isInstallment ? "Erste Rate" : "Start", selection: $anchorDate, displayedComponents: .date)
                 Toggle("Automatisch buchen", isOn: $automaticBooking)
-                Toggle("Fixkosten pausieren", isOn: $isPaused)
+                Toggle("Pausieren", isOn: $isPaused)
                 if isPaused {
                     DatePicker("Pausiert bis", selection: $pauseUntil, displayedComponents: .date)
                 }
+            }
+            Section {
                 Picker("Budget", selection: $budgetID) {
                     Text("Kein Budget").tag(UUID?.none)
                     ForEach(selectableBudgets) { Text($0.name).tag(Optional($0.id)) }
                 }
-                TextField("Notiz", text: $note, axis: .vertical)
-                    .lineLimit(2...4)
+                TextField("Notiz", text: $note, axis: .vertical).lineLimit(2...4)
             }
-            .formStyle(.grouped)
-
-            HStack {
-                Spacer()
-                Button("Abbrechen", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                Button("Sichern", action: save)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!canSave)
-            }
-            .padding()
         }
-        .frame(width: 460, height: 540)
         .onAppear(perform: load)
         .alert("Speichern fehlgeschlagen", isPresented: $saveFailed) {}
     }
@@ -160,7 +362,6 @@ struct MacFixedCostEditor: View {
     private func load() {
         guard let fixedCost else { return }
         title = fixedCost.title
-        amountText = MacAmount.text(fixedCost.amount)
         frequency = fixedCost.frequency
         schedule = fixedCost.schedule
         anchorDate = OccurrenceDay.start(of: fixedCost.anchorDate, calendar: .autoupdatingCurrent)
@@ -169,15 +370,25 @@ struct MacFixedCostEditor: View {
         pauseUntil = fixedCost.pauseUntil.map { OccurrenceDay.start(of: $0, calendar: .autoupdatingCurrent) } ?? .now
         budgetID = fixedCost.budget?.id
         note = fixedCost.note
+        if let total = fixedCost.installmentTotal {
+            isInstallment = true
+            amountText = MacAmount.text(total)
+            rateText = MacAmount.text(fixedCost.amount)
+            form.paidBeforeCount = fixedCost.installmentPaidBeforeCount
+            form.storedPaidBefore = (fixedCost.installmentPaidBeforeCount, fixedCost.installmentPaidBeforeAmount)
+        } else {
+            amountText = MacAmount.text(fixedCost.amount)
+        }
     }
 
     private func save() {
         guard let amount else { return }
+        let installment = entered
         let budget = budgets.first { $0.id == budgetID }
         let draft = FixedCostDraft(
             title: title,
-            amount: amount,
-            frequency: frequency,
+            amount: isInstallment ? (installment.rate ?? 0) : amount,
+            frequency: isInstallment ? .monthly : frequency,
             schedule: schedule,
             anchorDate: anchorDate,
             automaticBooking: automaticBooking,
@@ -187,7 +398,11 @@ struct MacFixedCostEditor: View {
             pauseUntil: pauseUntil,
             note: note,
             budget: budget,
-            group: fixedCost?.group ?? budget?.group ?? groups.first { !$0.isArchived }
+            group: group,
+            installment: isInstallment
+                ? .init(total: amount, paidBeforeAmount: installment.paidBeforeAmount,
+                        paidBeforeCount: installment.paidBeforeCount)
+                : nil
         )
         let repository = SwiftDataFixedCostRepository(modelContext: context)
         let value: FixedCost
@@ -212,5 +427,42 @@ struct MacFixedCostEditor: View {
             }
         }
         dismiss()
+    }
+}
+
+struct MacSpecialPaymentEditor: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+
+    let fixedCost: FixedCost
+
+    @State private var amountText = ""
+    @State private var date = Date()
+    @State private var message: String?
+
+    private var amount: Decimal? {
+        guard let value = MacAmount.value(amountText), value > 0 else { return nil }
+        return value
+    }
+
+    var body: some View {
+        MacSheetFrame(title: "Sonderzahlung", confirm: "Zahlen", canSave: amount != nil, save: save) {
+            LabeledContent("Ratenzahlung", value: fixedCost.title)
+            TextField("Betrag", text: $amountText)
+            DatePicker("Datum", selection: $date, displayedComponents: .date)
+        }
+        .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {}
+    }
+
+    private func save() {
+        guard let amount else { return }
+        do {
+            try SwiftDataFixedCostRepository(modelContext: context)
+                .addSpecialPayment(amount, on: date, to: fixedCost)
+            dismiss()
+        } catch {
+            context.rollback()
+            message = error.localizedDescription
+        }
     }
 }

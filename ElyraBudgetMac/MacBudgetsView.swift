@@ -1,0 +1,224 @@
+import Charts
+import SwiftData
+import SwiftUI
+
+struct MacBudgetRow: View {
+    @Environment(\.areaCurrency) private var currency
+    @Query private var settings: [UserSettings]
+    let budget: Budget
+    let month: Date
+    let transactions: [Transaction]
+
+    private var spent: Decimal {
+        transactions.filter { $0.budget?.id == budget.id }.reduce(0) { $0 + budget.budgetImpact(for: $1) }
+    }
+
+    var body: some View {
+        let spent = spent
+        let status = MonthlyBudgetStatus.of(budget, spent: spent, settings: settings.first)
+        HStack(spacing: 10) {
+            MacIcon(symbol: budget.iconName, hex: budget.iconColorHex)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(budget.name)
+                    Spacer()
+                    Text(budget.limit > 0
+                         ? String(localized: "\(money(spent, currency)) von \(money(budget.limit, currency))")
+                         : money(spent, currency))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+                if budget.limit > 0 {
+                    ProgressView(value: min(max(NSDecimalNumber(decimal: spent / budget.limit).doubleValue, 0), 1))
+                        .tint(status.color)
+                        .accessibilityValue(status.budgetTitle)
+                }
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+struct MacBudgetsView: View {
+    @Environment(MacModel.self) private var model
+    @Environment(\.modelContext) private var context
+    @Environment(\.areaCurrency) private var currency
+    @Query(sort: \Budget.sortOrder) private var allBudgets: [Budget]
+    @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
+    @State private var selection: UUID?
+    @State private var removing: Budget?
+    @State private var showArchived = false
+    @State private var failed = false
+
+    let area: BudgetGroup?
+
+    private var budgets: [Budget] {
+        allBudgets.filter { inArea($0.group, area) && !$0.isHidden && $0.countsTowardsLimit(in: model.month) }
+    }
+    private var archived: [Budget] {
+        allBudgets.filter { inArea($0.group, area) && $0.isArchived && !$0.isHidden }
+    }
+    private var monthTransactions: [Transaction] {
+        transactions.filter { $0.date.isInSameMonth(as: model.month, calendar: .current) }
+    }
+    private var selected: Budget? { budgets.first { $0.id == selection } }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            list
+            Divider()
+            Group {
+                if let selected {
+                    detail(selected)
+                } else {
+                    ContentUnavailableView("Kein Budget ausgewählt", systemImage: "gauge.with.dots.needle.33percent")
+                }
+            }
+            .frame(width: 320)
+        }
+        .toolbar {
+            if !archived.isEmpty {
+                ToolbarItem {
+                    Button("Beendete Budgets", systemImage: "archivebox") { showArchived.toggle() }
+                        .help("Beendete Budgets")
+                        .popover(isPresented: $showArchived, arrowEdge: .bottom) { archiveList }
+                }
+            }
+        }
+        .confirmationDialog(
+            "Budget löschen?",
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+            presenting: removing
+        ) { budget in
+            Button("Löschen", role: .destructive) {
+                perform { try $0.remove(budget, remaining: budgets.filter { $0.id != budget.id }) }
+            }
+        } message: { _ in
+            Text("Buchungen bleiben erhalten.")
+        }
+        .alert("Speichern fehlgeschlagen", isPresented: $failed) {}
+    }
+
+    private var list: some View {
+        List(selection: $selection) {
+            ForEach(budgets) { budget in
+                MacBudgetRow(budget: budget, month: model.month, transactions: monthTransactions)
+                    .padding(.vertical, 4)
+                    .tag(budget.id)
+            }
+            .onMove { source, destination in
+                var moved = budgets
+                moved.move(fromOffsets: source, toOffset: destination)
+                perform { try $0.reorder(moved) }
+            }
+        }
+        .contextMenu(forSelectionType: UUID.self) { ids in
+            if let budget = budgets.first(where: { $0.id == ids.first }) {
+                Button("Bearbeiten …") { model.sheet = .budget(budget) }
+                if !budget.isArchived {
+                    Button("Beenden") { perform { try $0.archive(budget, remaining: budgets.filter { $0.id != budget.id }) } }
+                }
+                Divider()
+                Button("Löschen", role: .destructive) { removing = budget }
+            }
+        } primaryAction: { ids in
+            if let budget = budgets.first(where: { $0.id == ids.first }) { model.sheet = .budget(budget) }
+        }
+        .onDeleteCommand { removing = selected }
+        .overlay {
+            if budgets.isEmpty {
+                ContentUnavailableView(
+                    "Noch keine Budgets", systemImage: "gauge.with.dots.needle.33percent",
+                    description: Text("Ein Budget zeigt, wie viel in einem Monat noch bleibt.")
+                )
+            }
+        }
+    }
+
+    private func detail(_ budget: Budget) -> some View {
+        let own = monthTransactions.filter { $0.budget?.id == budget.id }
+        let history = BudgetMonthAmount.history(
+            budget: budget,
+            transactions: transactions.filter { $0.budget?.id == budget.id },
+            endingAt: model.month, count: 6
+        )
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    MacIcon(symbol: budget.iconName, hex: budget.iconColorHex, size: 34)
+                    Text(budget.name).font(.title2.bold())
+                    Spacer()
+                    Button("Bearbeiten …") { model.sheet = .budget(budget) }
+                }
+                Chart(history) { item in
+                    BarMark(x: .value("Monat", item.month, unit: .month),
+                            y: .value("Betrag", NSDecimalNumber(decimal: item.used).doubleValue))
+                        .foregroundStyle(Color(hexString: budget.iconColorHex))
+                        .cornerRadius(3)
+                    if budget.limit > 0 {
+                        RuleMark(y: .value("Limit", NSDecimalNumber(decimal: budget.limit).doubleValue))
+                            .foregroundStyle(.secondary)
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    }
+                }
+                .chartXAxis {
+                    AxisMarks(values: .stride(by: .month)) { _ in
+                        AxisValueLabel(format: .dateTime.month(.abbreviated), centered: true)
+                    }
+                }
+                .frame(height: 140)
+                Text("Buchungen").font(.headline)
+                if own.isEmpty {
+                    Text("Keine Buchungen in diesem Monat").foregroundStyle(.secondary)
+                }
+                ForEach(own) { transaction in
+                    Button { model.sheet = .transaction(transaction) } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(transaction.title)
+                                Text(transaction.date.formatted(date: .abbreviated, time: .omitted))
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            MacAmountText(transaction: transaction)
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(20)
+        }
+    }
+
+    private var archiveList: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Beendete Budgets").font(.headline)
+            ForEach(archived) { budget in
+                HStack {
+                    MacIcon(symbol: budget.iconName, hex: budget.iconColorHex, size: 22)
+                    Text(budget.name)
+                    Spacer()
+                    Button("Fortsetzen") {
+                        perform { try $0.restore(budget, sortOrder: budgets.count) }
+                    }
+                    Button("Löschen", systemImage: "trash", role: .destructive) {
+                        showArchived = false
+                        removing = budget
+                    }
+                    .labelStyle(.iconOnly)
+                }
+            }
+        }
+        .padding(16)
+        .frame(width: 340)
+    }
+
+    private func perform(_ action: (SwiftDataBudgetRepository) throws -> Void) {
+        do {
+            try action(SwiftDataBudgetRepository(modelContext: context))
+        } catch {
+            failed = true
+        }
+    }
+}

@@ -67,6 +67,17 @@
 		6D41C031000000000000000A /* FixedCostRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000000A /* FixedCostRepository.swift */; };
 		6D41C031000000000000000B /* FixedCostScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000000B /* FixedCostScheduler.swift */; };
 		6D41C031000000000000000C /* AppLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000000C /* AppLogger.swift */; };
+		6D41C031000000000000000D /* BudgetGroupRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000000D /* BudgetGroupRepository.swift */; };
+		6D41C031000000000000000E /* FixedCostFigures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000000E /* FixedCostFigures.swift */; };
+		6D41C031000000000000000F /* SavingsFigures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000000F /* SavingsFigures.swift */; };
+		6D41C0310000000000000010 /* BudgetFigures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000010 /* BudgetFigures.swift */; };
+		6D41C0310000000000000012 /* BudgetStatusColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000012 /* BudgetStatusColor.swift */; };
+		6D41C0310000000000000013 /* ElyraBudgetBackupService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000013 /* ElyraBudgetBackupService.swift */; };
+		6D41C0310000000000000014 /* TransactionImportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000014 /* TransactionImportService.swift */; };
+		6D41C0310000000000000015 /* TransactionExportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000015 /* TransactionExportService.swift */; };
+		6D41C0310000000000000016 /* CategoryIconLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000016 /* CategoryIconLibrary.swift */; };
+		6D41C0310000000000000017 /* CategoryIconOption.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000017 /* CategoryIconOption.swift */; };
+		6D41C0310000000000000018 /* BudgetRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000018 /* BudgetRules.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -187,7 +198,7 @@
 		6D41C0140000000000000044 /* Recurrence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Recurrence.swift; path = ElyraBudget/Shared/Recurrence/Recurrence.swift; sourceTree = SOURCE_ROOT; };
 		6D41C0140000000000000046 /* SkippedOccurrences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SkippedOccurrences.swift; path = ElyraBudget/Shared/Recurrence/SkippedOccurrences.swift; sourceTree = SOURCE_ROOT; };
 		6D41C0140000000000000048 /* AllocationMonthKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AllocationMonthKey.swift; path = ElyraBudget/Shared/Services/AllocationMonthKey.swift; sourceTree = SOURCE_ROOT; };
-		6D41C0080000000000000008 /* ElyraBudgetMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ElyraBudgetMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6D41C0080000000000000008 /* Elyra Budget.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Elyra Budget.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		6D41C0300000000000000000 /* BudgetRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BudgetRepository.swift; path = ElyraBudget/Features/3.Budgets/Services/BudgetRepository.swift; sourceTree = SOURCE_ROOT; };
 		6D41C0300000000000000001 /* ModelContext+SaveOrRollback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ModelContext+SaveOrRollback.swift"; path = "ElyraBudget/Shared/Services/ModelContext+SaveOrRollback.swift"; sourceTree = SOURCE_ROOT; };
 		6D41C0300000000000000002 /* TransactionRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TransactionRepository.swift; path = ElyraBudget/Features/2.Transactions/Services/TransactionRepository.swift; sourceTree = SOURCE_ROOT; };
@@ -201,6 +212,17 @@
 		6D41C030000000000000000A /* FixedCostRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FixedCostRepository.swift; path = ElyraBudget/Features/5.FixedCosts/Services/FixedCostRepository.swift; sourceTree = SOURCE_ROOT; };
 		6D41C030000000000000000B /* FixedCostScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FixedCostScheduler.swift; path = ElyraBudget/Features/5.FixedCosts/Services/FixedCostScheduler.swift; sourceTree = SOURCE_ROOT; };
 		6D41C030000000000000000C /* AppLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppLogger.swift; path = ElyraBudget/Shared/Services/AppLogger.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000000D /* BudgetGroupRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BudgetGroupRepository.swift; path = ElyraBudget/Features/3.Budgets/Services/BudgetGroupRepository.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000000E /* FixedCostFigures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FixedCostFigures.swift; path = ElyraBudget/Features/5.FixedCosts/Views/FixedCostFigures.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000000F /* SavingsFigures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SavingsFigures.swift; path = ElyraBudget/Features/4.Savings/Views/SavingsFigures.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000010 /* BudgetFigures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BudgetFigures.swift; path = ElyraBudget/Features/3.Budgets/Views/BudgetFigures.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000012 /* BudgetStatusColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BudgetStatusColor.swift; path = ElyraBudget/Shared/Design/BudgetStatusColor.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000013 /* ElyraBudgetBackupService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ElyraBudgetBackupService.swift; path = ElyraBudget/Shared/Services/ElyraBudgetBackupService.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000014 /* TransactionImportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TransactionImportService.swift; path = ElyraBudget/Features/2.Transactions/Services/TransactionImportService.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000015 /* TransactionExportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TransactionExportService.swift; path = ElyraBudget/Features/2.Transactions/Services/TransactionExportService.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000016 /* CategoryIconLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CategoryIconLibrary.swift; path = ElyraBudget/Shared/Icons/CategoryIconLibrary.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000017 /* CategoryIconOption.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CategoryIconOption.swift; path = ElyraBudget/Shared/Icons/CategoryIconOption.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000018 /* BudgetRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BudgetRules.swift; path = ElyraBudget/Shared/Watch/BudgetRules.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -362,7 +384,7 @@
 				2DA34846CF874A8EE8987798 /* ElyraBudgetWatch.app */,
 				5A4E00000000000000000002 /* ElyraBudgetShare.appex */,
 				2FC62A703887D6405D581FDB /* ElyraBudgetWatchWidgets.appex */,
-				6D41C0080000000000000008 /* ElyraBudgetMac.app */,
+				6D41C0080000000000000008 /* Elyra Budget.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -400,6 +422,17 @@
 				6D41C030000000000000000A /* FixedCostRepository.swift */,
 				6D41C030000000000000000B /* FixedCostScheduler.swift */,
 				6D41C030000000000000000C /* AppLogger.swift */,
+				6D41C030000000000000000D /* BudgetGroupRepository.swift */,
+				6D41C030000000000000000E /* FixedCostFigures.swift */,
+				6D41C030000000000000000F /* SavingsFigures.swift */,
+				6D41C0300000000000000010 /* BudgetFigures.swift */,
+				6D41C0300000000000000012 /* BudgetStatusColor.swift */,
+				6D41C0300000000000000013 /* ElyraBudgetBackupService.swift */,
+				6D41C0300000000000000014 /* TransactionImportService.swift */,
+				6D41C0300000000000000015 /* TransactionExportService.swift */,
+				6D41C0300000000000000016 /* CategoryIconLibrary.swift */,
+				6D41C0300000000000000017 /* CategoryIconOption.swift */,
+				6D41C0300000000000000018 /* BudgetRules.swift */,
 				6D41C0300000000000000000 /* BudgetRepository.swift */,
 				6D41C0140000000000000016 /* SharedBudgetAreaTombstoneRecord.swift */,
 				6D41C0140000000000000018 /* SavingsContribution.swift */,
@@ -588,7 +621,7 @@
 			);
 			name = ElyraBudgetMac;
 			productName = ElyraBudgetMac;
-			productReference = 6D41C0080000000000000008 /* ElyraBudgetMac.app */;
+			productReference = 6D41C0080000000000000008 /* Elyra Budget.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -771,6 +804,17 @@
 				6D41C031000000000000000A /* FixedCostRepository.swift in Sources */,
 				6D41C031000000000000000B /* FixedCostScheduler.swift in Sources */,
 				6D41C031000000000000000C /* AppLogger.swift in Sources */,
+				6D41C031000000000000000D /* BudgetGroupRepository.swift in Sources */,
+				6D41C031000000000000000E /* FixedCostFigures.swift in Sources */,
+				6D41C031000000000000000F /* SavingsFigures.swift in Sources */,
+				6D41C0310000000000000010 /* BudgetFigures.swift in Sources */,
+				6D41C0310000000000000012 /* BudgetStatusColor.swift in Sources */,
+				6D41C0310000000000000013 /* ElyraBudgetBackupService.swift in Sources */,
+				6D41C0310000000000000014 /* TransactionImportService.swift in Sources */,
+				6D41C0310000000000000015 /* TransactionExportService.swift in Sources */,
+				6D41C0310000000000000016 /* CategoryIconLibrary.swift in Sources */,
+				6D41C0310000000000000017 /* CategoryIconOption.swift in Sources */,
+				6D41C0310000000000000018 /* BudgetRules.swift in Sources */,
 				6D41C0310000000000000000 /* BudgetRepository.swift in Sources */,
 				6D41C0150000000000000017 /* SharedBudgetAreaTombstoneRecord.swift in Sources */,
 				6D41C0150000000000000019 /* SavingsContribution.swift in Sources */,
@@ -1548,12 +1592,14 @@
 		6D41C0090000000000000009 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
-				ENABLE_USER_SELECTED_FILES = readonly;
+				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Elyra Budget";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
@@ -1561,7 +1607,8 @@
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.7.2;
 				PRODUCT_BUNDLE_IDENTIFIER = de.pasukistudio.elyrabudget.mac;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = ElyraBudgetMac;
+				PRODUCT_NAME = "Elyra Budget";
 				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = macosx;
@@ -1575,12 +1622,14 @@
 		6D41C00A000000000000000A /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
-				ENABLE_USER_SELECTED_FILES = readonly;
+				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Elyra Budget";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
@@ -1588,7 +1637,8 @@
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.7.2;
 				PRODUCT_BUNDLE_IDENTIFIER = de.pasukistudio.elyrabudget.mac;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = ElyraBudgetMac;
+				PRODUCT_NAME = "Elyra Budget";
 				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = macosx;
@@ -1602,12 +1652,14 @@
 		6D41C00B000000000000000B /* TestFlight */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
-				ENABLE_USER_SELECTED_FILES = readonly;
+				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Elyra Budget";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
@@ -1615,7 +1667,8 @@
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.7.2;
 				PRODUCT_BUNDLE_IDENTIFIER = de.pasukistudio.elyrabudget.mac;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = ElyraBudgetMac;
+				PRODUCT_NAME = "Elyra Budget";
 				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = macosx;
