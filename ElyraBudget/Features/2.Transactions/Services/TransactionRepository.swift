@@ -85,6 +85,9 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         let receiptChanged = transaction.receiptFilename != draft.receiptFilename
             || transaction.receiptData != draft.receiptData
         let amountChanged = transaction.amount != draft.amount
+        // A withdrawal from a goal is booked as a refund: only a change of the
+        // type counts as converting it, not the type itself.
+        let typeChanged = transaction.type != draft.type
         let dateChanged = transaction.date != draft.date
         let previousOccurrences = Occurrences(transaction)
         let settled = try settledPlan(of: transaction)
@@ -102,10 +105,10 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         transaction.budget = draft.budget
         transaction.group = draft.group
 
-        // A savings contribution is represented by a linked expense.
-        // If that expense is converted to another transaction type, the
-        // contribution must not remain in the savings goal unnoticed.
-        if draft.type != .expense,
+        // A savings contribution is represented by a linked booking (an
+        // expense, or a refund for a withdrawal). If it is converted to another
+        // type, the contribution must not remain in the goal unnoticed.
+        if typeChanged,
            let contributionID = transaction.savingsContributionID {
             if let contribution = roundUp.contributions.first(where: { $0.id == contributionID }) {
                 modelContext.delete(contribution)

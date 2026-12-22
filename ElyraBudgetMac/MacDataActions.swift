@@ -14,11 +14,19 @@ enum MacDataActions {
         guard let url = openURL(.json),
               confirm(
                 String(localized: "Alle Daten ersetzen?"),
-                String(localized: "Die Sicherung ersetzt alles, was jetzt in der App ist."),
-                button: String(localized: "Ersetzen")
+                String(localized: "Die Sicherung ersetzt alles, was jetzt in der App ist. Vorher wird der jetzige Stand als „Vor der Wiederherstellung.json“ im Datenordner der App abgelegt."),
+                button: String(localized: "Ersetzen"),
+                destructive: true
               ) else { return }
         attempt {
-            try ElyraBudgetBackupService.importData(try Data(contentsOf: url), into: context)
+            let data = try Data(contentsOf: url)
+            let folder = URL.applicationSupportDirectory.appending(path: "ElyraBudgetMac")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try ElyraBudgetBackupService.exportData(from: context)
+                .write(to: folder.appending(path: "Vor der Wiederherstellung.json"), options: .atomic)
+            try ElyraBudgetBackupService.importData(data, into: context)
+            // Ältere Sicherungen brauchen dieselben Schritte wie beim Start.
+            MacMaintenance.run(context)
         }
     }
 
@@ -53,7 +61,32 @@ enum MacDataActions {
             let otherCurrency = TransactionImportService.rowsInOtherCurrency(result.rows) {
                 target($0)?.currencyRawValue ?? "EUR"
             }
-            let drafts = result.rows.filter { !otherCurrency.contains($0.id) }.map { row in
+            let usable = result.rows.filter { !otherCurrency.contains($0.id) }
+            // So fällt auf, wenn dieselbe Datei zweimal importiert wird.
+            let duplicates = TransactionImportService.likelyDuplicates(
+                usable, existing: try context.fetch(FetchDescriptor<Transaction>())
+            )
+            let skipped = result.skippedCount + otherCurrency.count
+            var notes: [String] = []
+            if skipped > 0 { notes.append(String(localized: "\(skipped) Zeilen werden übersprungen.")) }
+            guard !usable.isEmpty else {
+                inform(String(localized: "Nichts zu importieren"), notes.joined(separator: " "))
+                return
+            }
+            var skipsDuplicates = false
+            let checkbox = NSButton(
+                checkboxWithTitle: String(localized: "\(duplicates.count) mögliche Dubletten überspringen"),
+                target: nil, action: nil
+            )
+            checkbox.state = .on
+            guard confirm(
+                String(localized: "\(usable.count) Buchungen importieren?"),
+                notes.joined(separator: " "),
+                button: String(localized: "Importieren"),
+                accessory: duplicates.isEmpty ? nil : checkbox
+            ) else { return }
+            skipsDuplicates = !duplicates.isEmpty && checkbox.state == .on
+            let drafts = usable.filter { !skipsDuplicates || !duplicates.contains($0.id) }.map { row in
                 let group = target(row)
                 let budget = row.budgetName.flatMap { name in
                     budgets.first {
@@ -65,12 +98,6 @@ enum MacDataActions {
                     type: row.type, budget: budget, group: group
                 )
             }
-            let skipped = result.skippedCount + otherCurrency.count
-            guard confirm(
-                String(localized: "\(drafts.count) Buchungen importieren?"),
-                skipped == 0 ? "" : String(localized: "\(skipped) Zeilen werden übersprungen."),
-                button: String(localized: "Importieren")
-            ) else { return }
             try SwiftDataTransactionRepository(modelContext: context)
                 .importTransactions(drafts, roundUp: try context.roundUp())
         }
@@ -90,13 +117,31 @@ enum MacDataActions {
         return panel.runModal() == .OK ? panel.url : nil
     }
 
-    private static func confirm(_ title: String, _ text: String, button: String) -> Bool {
+    private static func confirm(
+        _ title: String, _ text: String, button: String,
+        destructive: Bool = false, accessory: NSView? = nil
+    ) -> Bool {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = text
-        alert.addButton(withTitle: button)
-        alert.addButton(withTitle: String(localized: "Abbrechen"))
+        alert.accessoryView = accessory
+        let confirm = alert.addButton(withTitle: button)
+        let cancel = alert.addButton(withTitle: String(localized: "Abbrechen"))
+        if destructive {
+            // Die Eingabetaste darf nichts Unumkehrbares auslösen.
+            alert.alertStyle = .critical
+            confirm.hasDestructiveAction = true
+            confirm.keyEquivalent = ""
+            cancel.keyEquivalent = "\r"
+        }
         return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    private static func inform(_ title: String, _ text: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = text
+        alert.runModal()
     }
 
     private static func attempt(_ action: () throws -> Void) {

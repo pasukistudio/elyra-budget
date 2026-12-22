@@ -38,7 +38,11 @@ struct MacTransactionEditor: View {
     var body: some View {
         MacSheetFrame(
             title: transaction == nil ? "Neue Buchung" : "Buchung bearbeiten",
-            canSave: canSave, save: save
+            canSave: canSave,
+            hint: MissingInput.hint(
+                title: title.trimmingCharacters(in: .whitespaces), amount: amount ?? 0
+            ),
+            save: save
         ) {
             Picker("Art", selection: $type) {
                 ForEach(TransactionType.allCases) { Text($0.title).tag($0) }
@@ -46,7 +50,7 @@ struct MacTransactionEditor: View {
             .pickerStyle(.segmented)
 
             TextField("Titel", text: $title)
-            TextField("Betrag", text: $amountText)
+            MacAmountField(title: "Betrag", text: $amountText)
             DatePicker("Datum", selection: $date, displayedComponents: .date)
 
             if type != .income {
@@ -63,10 +67,20 @@ struct MacTransactionEditor: View {
         .alert("Speichern fehlgeschlagen", isPresented: $saveFailed) {}
     }
 
+    /// Vorschlag wie auf iOS: das zuletzt benutzte Budget des Bereichs.
+    private var lastUsedBudgetID: UUID? {
+        var descriptor = FetchDescriptor<Transaction>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+        descriptor.fetchLimit = 50
+        let recent = (try? context.fetch(descriptor)) ?? []
+        return recent.first { $0.type == .expense && inArea($0.effectiveGroup, group) && $0.budget?.ifActive != nil }?
+            .budget?.id
+    }
+
     private func load() {
         guard let transaction else {
             // In einem anderen Monat beginnt die neue Buchung dort.
             if !model.isCurrentMonth { date = model.month }
+            budgetID = lastUsedBudgetID
             return
         }
         title = transaction.title

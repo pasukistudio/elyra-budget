@@ -52,7 +52,7 @@ struct MacAppearance: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .tint(Color(hexString: MacAccent.hex(settings.first)))
+            .tint(MacAccent.color(settings.first))
             .onChange(of: settings.first?.appearanceRawValue, initial: true) { _, value in
                 switch value.flatMap(AppAppearance.init(rawValue:)) {
                 case .light: NSApp.appearance = NSAppearance(named: .aqua)

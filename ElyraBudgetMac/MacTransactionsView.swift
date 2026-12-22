@@ -6,10 +6,8 @@ struct MacTransactionsView: View {
     @Environment(MacModel.self) private var model
     @Environment(\.modelContext) private var context
     @Query(sort: \Transaction.date, order: .reverse) private var allTransactions: [Transaction]
-    @State private var selection: Set<UUID> = []
-    @State private var search = ""
+    @Environment(\.undoManager) private var undoManager
     @State private var type: TransactionType?
-    @State private var allMonths = false
     @State private var sortOrder = [KeyPathComparator(\Transaction.date, order: .reverse)]
     @State private var removing: [Transaction] = []
     @State private var deleteFailed = false
@@ -18,7 +16,7 @@ struct MacTransactionsView: View {
 
     /// Eine Suche geht durch alle Monate.
     private var rows: [Transaction] {
-        let query = search.trimmingCharacters(in: .whitespaces)
+        let query = model.search.trimmingCharacters(in: .whitespaces)
         return allTransactions.filter { transaction in
             guard inArea(transaction.effectiveGroup, area),
                   type == nil || transaction.type == type else { return false }
@@ -27,14 +25,24 @@ struct MacTransactionsView: View {
                     || transaction.note.localizedStandardContains(query)
                     || (transaction.budget?.name.localizedStandardContains(query) ?? false)
             }
-            return allMonths || transaction.date.isInSameMonth(as: model.month, calendar: .current)
+            return model.allMonths || transaction.date.isInSameMonth(as: model.month, calendar: .current)
         }
         .sorted(using: sortOrder)
     }
 
+    private var deletionText: String {
+        guard removing.count > 1 else { return removing.first?.deletionMessage ?? "" }
+        var text = String(localized: "\(removing.count) Buchungen werden gelöscht.")
+        if removing.contains(where: { $0.savingsContributionID != nil || $0.roundUpSavingsContributionID != nil }) {
+            text += String(localized: " Die zugehörigen Einzahlungen in Sparziele werden entfernt.")
+        }
+        return text
+    }
+
     var body: some View {
+        @Bindable var model = model
         let rows = rows
-        Table(rows, selection: $selection, sortOrder: $sortOrder) {
+        Table(rows, selection: $model.transactionSelection, sortOrder: $sortOrder) {
             TableColumn("Datum", value: \.date) {
                 Text($0.date.formatted(date: .abbreviated, time: .omitted))
                     .foregroundStyle(.secondary)
@@ -48,12 +56,14 @@ struct MacTransactionsView: View {
                     }
                 }
             }
-            TableColumn("Budget") { transaction in
+            TableColumn("Budget", value: \.macBudgetName) { transaction in
                 if let budget = transaction.budget {
                     Label {
                         Text(budget.name)
                     } icon: {
-                        Image(systemName: budget.iconName).foregroundStyle(Color(hexString: budget.iconColorHex))
+                        Image(systemName: budget.iconName)
+                            .foregroundStyle(Color(hexString: budget.iconColorHex))
+                            .frame(width: 18)
                     }
                 }
             }
@@ -63,7 +73,9 @@ struct MacTransactionsView: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .width(min: 100, ideal: 120, max: 160)
+            .alignment(.trailing)
         }
+        .alternatingRowBackgrounds(rows.isEmpty ? .disabled : .enabled)
         .contextMenu(forSelectionType: UUID.self) { ids in
             if ids.count == 1, let transaction = transactions(ids).first {
                 Button("Bearbeiten …") { model.sheet = .transaction(transaction) }
@@ -71,25 +83,25 @@ struct MacTransactionsView: View {
                 Divider()
             }
             if !ids.isEmpty {
-                Button("Löschen", role: .destructive) { removing = transactions(ids) }
+                Button("Löschen …", role: .destructive) { removing = transactions(ids) }
             }
         } primaryAction: { ids in
             if let transaction = transactions(ids).first { model.sheet = .transaction(transaction) }
         }
-        .onDeleteCommand { removing = transactions(selection) }
+        .onDeleteCommand { removing = transactions(model.transactionSelection) }
         .overlay {
             if rows.isEmpty {
-                if search.isEmpty {
+                if model.search.isEmpty {
                     ContentUnavailableView(
                         "Keine Buchungen", systemImage: "list.bullet.rectangle",
                         description: Text("Lege mit ⌘N eine Buchung an.")
                     )
                 } else {
-                    ContentUnavailableView.search(text: search)
+                    ContentUnavailableView.search(text: model.search)
                 }
             }
         }
-        .searchable(text: $search, prompt: "Titel, Notiz oder Budget")
+        .searchable(text: $model.search, isPresented: $model.searchPresented, prompt: "Titel, Notiz oder Budget")
         .toolbar {
             ToolbarItem {
                 Menu {
@@ -98,9 +110,9 @@ struct MacTransactionsView: View {
                         ForEach(TransactionType.allCases) { Text($0.title).tag(Optional($0)) }
                     }
                     .pickerStyle(.inline)
-                    Toggle("Alle Monate", isOn: $allMonths)
+                    Toggle("Alle Monate", isOn: $model.allMonths)
                 } label: {
-                    Label("Filter", systemImage: type == nil && !allMonths
+                    Label("Filter", systemImage: type == nil && !model.allMonths
                           ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
                 }
                 .help("Filter")
@@ -112,7 +124,7 @@ struct MacTransactionsView: View {
         ) {
             Button("Löschen", role: .destructive) { delete(removing) }
         } message: {
-            Text(removing.count == 1 ? removing[0].title : String(localized: "\(removing.count) Buchungen"))
+            Text(deletionText)
         }
         .alert("Speichern fehlgeschlagen", isPresented: $deleteFailed) {}
     }
@@ -121,31 +133,46 @@ struct MacTransactionsView: View {
         allTransactions.filter { ids.contains($0.id) }
     }
 
-    /// Eine neue Buchung mit denselben Angaben, mit heutigem Datum.
     private func duplicate(_ transaction: Transaction) {
         do {
-            try SwiftDataTransactionRepository(modelContext: context).create(
-                TransactionDraft(
-                    title: transaction.title, amount: transaction.amount, date: .now, note: transaction.note,
-                    type: transaction.type, budget: transaction.budget?.ifActive, group: transaction.effectiveGroup
-                ),
-                roundUp: context.roundUp()
-            )
+            try MacDuplicate.run(transaction, context: context)
+            // Die Kopie hat das heutige Datum.
+            model.month = .now
         } catch {
             deleteFailed = true
         }
     }
 
     private func delete(_ transactions: [Transaction]) {
-        let repository = SwiftDataTransactionRepository(modelContext: context)
         do {
-            for transaction in transactions { try repository.delete(transaction) }
+            try MacUndo.delete(transactions, context: context, undo: undoManager)
         } catch {
             deleteFailed = true
         }
-        selection = []
+        model.transactionSelection = []
         removing = []
     }
+}
+
+/// Eine neue Buchung mit denselben Angaben, mit heutigem Datum.
+@MainActor
+enum MacDuplicate {
+    static func run(_ transaction: Transaction, context: ModelContext) throws {
+        try SwiftDataTransactionRepository(modelContext: context).create(
+            TransactionDraft(
+                title: transaction.title,
+                // Ohne den Aufrundungsbetrag; die neue Buchung rundet selbst.
+                amount: transaction.roundUpOriginalAmount ?? transaction.amount,
+                date: .now, note: transaction.note, type: transaction.type,
+                budget: transaction.budget?.ifActive, group: transaction.effectiveGroup
+            ),
+            roundUp: context.roundUp()
+        )
+    }
+}
+
+extension Transaction {
+    var macBudgetName: String { budget?.name ?? "" }
 }
 
 extension ModelContext {

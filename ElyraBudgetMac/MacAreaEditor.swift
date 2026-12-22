@@ -22,6 +22,9 @@ struct MacAreaEditor: View {
     @State private var roundUp = false
     @State private var message: String?
     @State private var confirmsDelete = false
+    /// Der Monat beim Öffnen: ein Monatswechsel im Fenster ändert nicht,
+    /// wohin gespeichert wird.
+    @State private var month = Date()
 
     /// Leer = `nil`. Ungültig = `-1`.
     private func amount(_ text: String) -> Decimal? {
@@ -44,7 +47,12 @@ struct MacAreaEditor: View {
     var body: some View {
         MacSheetFrame(
             title: area == nil ? "Neuer Bereich" : "Bereich bearbeiten",
-            height: 620, canSave: canSave, save: save
+            height: 620, canSave: canSave,
+            hint: name.trimmingCharacters(in: .whitespaces).isEmpty
+                ? String(localized: "Zum Speichern fehlt noch: Name")
+                : (BudgetGroup.isNameTaken(name, for: area, among: groups)
+                    ? String(localized: "Diesen Namen gibt es schon.") : nil),
+            save: save
         ) {
             Section {
                 TextField("Name", text: $name)
@@ -52,20 +60,28 @@ struct MacAreaEditor: View {
                 MacIconPicker(selection: $icon, colorHex: colorHex)
                 MacColorPicker(selection: $colorHex)
                 Picker("Währung", selection: $currency) {
-                    ForEach(AppCurrency.allCases) { Text($0.rawValue).tag($0.rawValue) }
+                    ForEach(AppCurrency.allCases) { Text($0.title).tag($0.rawValue) }
+                    // Eine hier unbekannte Währung bleibt erhalten.
+                    if AppCurrency(rawValue: currency) == nil {
+                        Text(currency).tag(currency)
+                    }
                 }
                 .disabled(area?.hasCurrencyContent == true)
+            } footer: {
+                if area?.hasCurrencyContent == true {
+                    Text("Die Währung lässt sich nicht mehr ändern, weil der Bereich schon Inhalte hat.")
+                }
             }
             Section("Monatsbudget") {
-                TextField("Jeden Monat", text: $standardText, prompt: Text("Summe der Budgets"))
-                TextField(
-                    String(localized: "Nur im \(model.month.formatted(.dateTime.month(.wide)))"),
-                    text: $monthText, prompt: Text("Wie jeden Monat")
+                MacAmountField(title: "Jeden Monat", text: $standardText, prompt: "Summe der Budgets")
+                MacAmountField(
+                    title: "Nur im \(month.formatted(.dateTime.month(.wide)))",
+                    text: $monthText, prompt: "Wie jeden Monat"
                 )
             }
             Section("Budgetstatus") {
-                Stepper("Grün bis \(green) %", value: $green, in: 5...orange, step: 5)
-                Stepper("Orange bis \(orange) %", value: $orange, in: green...200, step: 5)
+                Stepper("Grün bis \(green) %", value: $green, in: min(1, green)...max(green, orange - 1))
+                Stepper("Orange bis \(orange) %", value: $orange, in: min(orange, green + 1)...max(orange, 1_000))
                 Toggle("Ausgaben aufrunden und sparen", isOn: $roundUp)
             }
             if let area, !isPermanent {
@@ -78,7 +94,7 @@ struct MacAreaEditor: View {
             }
         }
         .onAppear(perform: load)
-        .confirmationDialog("Bereich löschen?", isPresented: $confirmsDelete) {
+        .confirmationDialog(String(localized: "„\(area?.name ?? "")“ löschen?"), isPresented: $confirmsDelete) {
             Button("Mit allen Inhalten löschen", role: .destructive) {
                 if let area { perform { try $0.delete(area) } }
             }
@@ -89,13 +105,14 @@ struct MacAreaEditor: View {
     }
 
     private func load() {
+        month = model.month
         guard let area else { return }
         name = area.name
         icon = area.iconName
         colorHex = area.iconColorHex
         currency = area.currencyRawValue
         standardText = area.standardMonthlyBudget == 0 ? "" : MacAmount.text(area.standardMonthlyBudget)
-        monthText = area.monthlyAllocation(for: model.month).map { MacAmount.text($0.amount) } ?? ""
+        monthText = area.monthlyAllocation(for: month).map { MacAmount.text($0.amount) } ?? ""
         green = area.greenBudgetThreshold
         orange = area.orangeBudgetThreshold
         roundUp = area.roundUpTransactionsEnabled
@@ -109,7 +126,7 @@ struct MacAreaEditor: View {
             standardMonthlyBudget: amount(standardText) ?? 0,
             greenBudgetThreshold: green,
             orangeBudgetThreshold: orange,
-            monthStart: model.month,
+            monthStart: month,
             monthlyOverride: amount(monthText),
             roundUpTransactionsEnabled: roundUp,
             currencyRawValue: currency

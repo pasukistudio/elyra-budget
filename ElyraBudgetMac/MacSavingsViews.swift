@@ -9,7 +9,6 @@ struct MacSavingsView: View {
     // Bei gleicher Position bleibt die Reihenfolge stabil.
     @Query(sort: [SortDescriptor(\SavingsGoal.sortOrder), SortDescriptor(\SavingsGoal.createdAt)])
     private var allGoals: [SavingsGoal]
-    @State private var selection: UUID?
     @State private var removing: SavingsGoal?
     @State private var showArchived = false
     @State private var failed = false
@@ -18,21 +17,23 @@ struct MacSavingsView: View {
 
     private var goals: [SavingsGoal] { allGoals.filter { !$0.isArchived && inArea($0.group, area) } }
     private var archived: [SavingsGoal] { allGoals.filter { $0.isArchived && inArea($0.group, area) } }
-    private var selected: SavingsGoal? { goals.first { $0.id == selection } }
+    private var selected: SavingsGoal? { goals.first { $0.id == model.savingsSelection } }
+
+    private func selectFirst() {
+        if selected == nil { model.savingsSelection = goals.first?.id }
+    }
 
     var body: some View {
-        HStack(spacing: 0) {
-            list
-            Divider()
-            Group {
+        list
+            .modifier(MacInspector {
                 if let selected {
                     detail(selected)
                 } else {
                     ContentUnavailableView("Kein Sparziel ausgewählt", systemImage: "banknote")
                 }
-            }
-            .frame(width: 320)
-        }
+            })
+            .onAppear(perform: selectFirst)
+            .onChange(of: goals.map(\.id)) { selectFirst() }
         .toolbar {
             if !archived.isEmpty {
                 ToolbarItem {
@@ -43,19 +44,20 @@ struct MacSavingsView: View {
             }
         }
         .confirmationDialog(
-            "Sparziel löschen?",
+            removing.map { String(localized: "„\($0.name)“ löschen?") } ?? "",
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
             presenting: removing
         ) { goal in
             Button("Löschen", role: .destructive) { perform { try $0.delete(goal) } }
         } message: { _ in
-            Text("Buchungen bleiben erhalten.")
+            Text("Das Sparziel und seine Einzahlungen werden endgültig gelöscht. Die Buchungen bleiben erhalten.")
         }
         .alert("Speichern fehlgeschlagen", isPresented: $failed) {}
     }
 
     private var list: some View {
-        List(selection: $selection) {
+        @Bindable var model = model
+        return List(selection: $model.savingsSelection) {
             if !goals.isEmpty {
                 Section {
                     ForEach(goals) { goal in
@@ -82,7 +84,7 @@ struct MacSavingsView: View {
                 Divider()
                 Button("Bearbeiten …") { model.sheet = .savings(goal) }
                 Button("Archivieren") { perform { try $0.setArchived(true, for: goal) } }
-                Button("Löschen", role: .destructive) { removing = goal }
+                Button("Löschen …", role: .destructive) { removing = goal }
             }
         } primaryAction: { ids in
             if let goal = goals.first(where: { $0.id == ids.first }) { model.sheet = .savings(goal) }
@@ -108,7 +110,7 @@ struct MacSavingsView: View {
                     Text(amountText(goal)).foregroundStyle(.secondary).monospacedDigit()
                 }
                 if goal.type == .goal {
-                    ProgressView(value: goal.visualProgress).tint(Color(hexString: goal.iconColorHex))
+                    MacBar(value: goal.visualProgress, color: Color(hexString: goal.iconColorHex))
                 }
             }
         }
@@ -243,10 +245,11 @@ struct MacContributionEditor: View {
             title: isDeposit ? "Einzahlen" : "Auszahlen",
             confirm: isDeposit ? "Einzahlen" : "Auszahlen",
             canSave: amount != nil,
+            hint: amount == nil ? String(localized: "Zum Speichern fehlt noch: Betrag") : nil,
             save: save
         ) {
             LabeledContent("Sparziel", value: goal.name)
-            TextField("Betrag", text: $amountText)
+            MacAmountField(title: "Betrag", text: $amountText)
             DatePicker("Datum", selection: $date, displayedComponents: .date)
             Picker(isDeposit ? "Vom Budget abziehen" : "Dem Budget gutschreiben", selection: $budgetID) {
                 Text("Kein Budget").tag(UUID?.none)
@@ -324,6 +327,16 @@ struct MacSavingsEditor: View {
         !name.trimmingCharacters(in: .whitespaces).isEmpty
             && contribution != nil
             && (type == .reserve || target != nil)
+            // Ohne Rate würde nie etwas gebucht.
+            && (!automaticBooking || (contribution ?? 0) > 0)
+    }
+
+    private var hint: String? {
+        if name.trimmingCharacters(in: .whitespaces).isEmpty { return String(localized: "Zum Speichern fehlt noch: Name") }
+        if type == .goal, target == nil { return String(localized: "Zum Speichern fehlt noch: Zielbetrag") }
+        if contribution == nil { return String(localized: "Bitte gib einen gültigen Betrag ein.") }
+        if automaticBooking, contribution == 0 { return String(localized: "Zum Speichern fehlt noch: Sparrate") }
+        return nil
     }
 
     /// Ein vorhandenes Sparziel bleibt in seinem Bereich.
@@ -336,41 +349,47 @@ struct MacSavingsEditor: View {
     var body: some View {
         MacSheetFrame(
             title: goal == nil ? "Neues Sparziel" : "Sparziel bearbeiten",
-            height: 640, canSave: canSave, save: save
+            height: 640, canSave: canSave, hint: hint, save: save
         ) {
-            Picker("Art", selection: $type) {
-                ForEach(SavingsGoalType.allCases) { Text($0.creationTitle).tag($0) }
-            }
-            .pickerStyle(.segmented)
+            Section {
+                Picker("Art", selection: $type) {
+                    ForEach(SavingsGoalType.allCases) { Text($0.creationTitle).tag($0) }
+                }
+                .pickerStyle(.segmented)
 
-            TextField("Name", text: $name)
-            if type == .goal {
-                TextField("Zielbetrag", text: $targetText)
-                Toggle("Zieldatum", isOn: $hasTargetDate)
-                if hasTargetDate {
-                    DatePicker("Erreichen bis", selection: $targetDate, displayedComponents: .date)
+                TextField("Name", text: $name)
+                if type == .goal {
+                    MacAmountField(title: "Zielbetrag", text: $targetText)
+                    Toggle("Zieldatum", isOn: $hasTargetDate)
+                    if hasTargetDate {
+                        DatePicker("Erreichen bis", selection: $targetDate, displayedComponents: .date)
+                    }
                 }
             }
-
-            TextField("Sparrate", text: $contributionText, prompt: Text("Ohne Rate"))
-            Picker("Rhythmus", selection: $frequency) {
-                ForEach(SavingsFrequency.allCases) { Text($0.title).tag($0) }
-            }
-            if frequency.months != nil {
-                Picker("Zeitpunkt", selection: $schedule) {
-                    ForEach(SavingsSchedule.allCases) { Text($0.title).tag($0) }
+            Section("Sparrate") {
+                MacAmountField(title: "Sparrate", text: $contributionText, prompt: "Ohne Rate")
+                Toggle("Automatisch buchen", isOn: $automaticBooking)
+                if automaticBooking {
+                    Picker("Rhythmus", selection: $frequency) {
+                        ForEach(SavingsFrequency.allCases) { Text($0.title).tag($0) }
+                    }
+                    if frequency.months != nil {
+                        Picker("Zeitpunkt", selection: $schedule) {
+                            ForEach(SavingsSchedule.allCases) { Text($0.title).tag($0) }
+                        }
+                    }
+                    DatePicker("Start", selection: $anchorDate, displayedComponents: .date)
                 }
             }
-            DatePicker("Start", selection: $anchorDate, displayedComponents: .date)
-            Toggle("Automatisch buchen", isOn: $automaticBooking)
-
-            Picker("Budget", selection: $budgetID) {
-                Text("Kein Budget").tag(UUID?.none)
-                ForEach(selectableBudgets) { Text($0.name).tag(Optional($0.id)) }
+            Section {
+                Picker("Budget", selection: $budgetID) {
+                    Text("Kein Budget").tag(UUID?.none)
+                    ForEach(selectableBudgets) { Text($0.name).tag(Optional($0.id)) }
+                }
+                MacIconPicker(selection: $icon, colorHex: colorHex)
+                MacColorPicker(selection: $colorHex)
+                TextField("Notiz", text: $note, axis: .vertical).lineLimit(2...4)
             }
-            MacIconPicker(selection: $icon, colorHex: colorHex)
-            MacColorPicker(selection: $colorHex)
-            TextField("Notiz", text: $note, axis: .vertical).lineLimit(2...4)
         }
         .onAppear(perform: load)
         .alert("Speichern fehlgeschlagen", isPresented: $saveFailed) {}

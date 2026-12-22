@@ -40,6 +40,34 @@ extension ElyraBudgetTests {
         return try #require(context.fetch(FetchDescriptor<Transaction>()).first)
     }
 
+    @Test func savingAWithdrawalUnchangedKeepsItInTheGoal() throws {
+        let container = try transactionContainer()
+        let context = container.mainContext
+        _ = try bookedDeposit(in: context)
+        let goal = try #require(context.fetch(FetchDescriptor<SavingsGoal>()).first)
+        try SwiftDataSavingsRepository(modelContext: context).add(
+            SavingsContributionDraft(
+                amount: 20, isDeposit: false, date: .now, note: "", budget: nil, group: nil
+            ),
+            to: goal
+        )
+        let withdrawal = try #require(
+            context.fetch(FetchDescriptor<Transaction>()).first { $0.type == .refund }
+        )
+
+        try SwiftDataTransactionRepository(modelContext: context).update(
+            withdrawal,
+            with: TransactionDraft(
+                title: withdrawal.title, amount: withdrawal.amount, date: withdrawal.date,
+                note: "Notiz", type: .refund, budget: nil, group: nil
+            ),
+            roundUp: noRoundUp(context)
+        )
+
+        #expect(goal.savedAmount == 30)
+        #expect(withdrawal.savingsContributionID != nil)
+    }
+
     private func noRoundUp(_ context: ModelContext) throws -> RoundUpContext {
         RoundUpContext(
             savingsGoals: try context.fetch(FetchDescriptor<SavingsGoal>()),

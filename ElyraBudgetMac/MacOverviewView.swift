@@ -5,6 +5,9 @@ import SwiftUI
 struct MacOverviewView: View {
     @Environment(MacModel.self) private var model
     @Environment(\.areaCurrency) private var currency
+    @Environment(\.modelContext) private var context
+    @Environment(\.undoManager) private var undoManager
+    @Query private var savingsGoals: [SavingsGoal]
     @Query(sort: \Transaction.date, order: .reverse) private var allTransactions: [Transaction]
     @Query(sort: \Budget.sortOrder) private var allBudgets: [Budget]
     @Query(sort: \FixedCost.createdAt) private var allFixedCosts: [FixedCost]
@@ -19,7 +22,7 @@ struct MacOverviewView: View {
         transactions.filter { $0.date.isInSameMonth(as: model.month, calendar: .current) }
     }
     private var budgets: [Budget] {
-        allBudgets.filter { inArea($0.group, area) && !$0.isHidden && $0.countsTowardsLimit(in: model.month) }
+        allBudgets.filter { inArea($0.group, area) && $0.countsTowardsLimit(in: model.month) }
     }
     private var income: Decimal {
         monthTransactions.filter { $0.type == .income }.reduce(0) { $0 + $1.signedAmount }
@@ -37,9 +40,9 @@ struct MacOverviewView: View {
             VStack(spacing: 16) {
                 Grid(horizontalSpacing: 16, verticalSpacing: 16) {
                     GridRow {
-                        summary("Einnahmen", money(income, currency), "arrow.down.circle", DesignColor.ok)
-                        summary("Ausgaben", money(spent, currency), "arrow.up.circle", DesignColor.warn)
-                        summary("Saldo", money(income - spent, currency), "equal.circle", .accentColor)
+                        summary("Einnahmen", money(income, currency), "arrow.down.circle", .primary)
+                        summary("Ausgaben", money(spent, currency), "arrow.up.circle", .primary)
+                        summary("Saldo", money(income - spent, currency), "equal.circle", .primary)
                         if monthlyBudget > 0 {
                             summary(
                                 spent > monthlyBudget ? "Über dem Budget" : "Noch verfügbar",
@@ -74,7 +77,7 @@ struct MacOverviewView: View {
                 .symbolRenderingMode(.monochrome)
             Text(value)
                 .font(.system(.title, design: .rounded, weight: .semibold))
-                .foregroundStyle(tint == .accentColor ? Color.primary : tint)
+                .foregroundStyle(tint)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -82,12 +85,13 @@ struct MacOverviewView: View {
     }
 
     private var budgetCard: some View {
-        MacCard(title: "Budgets") {
+        MacCard(title: "Budgets", fills: false) {
             if budgets.isEmpty {
                 Text("Noch keine Budgets").foregroundStyle(.secondary)
             }
             ForEach(budgets) { budget in
                 Button {
+                    model.budgetSelection = budget.id
                     model.section = .budgets
                 } label: {
                     MacBudgetRow(budget: budget, month: model.month, transactions: monthTransactions)
@@ -134,7 +138,7 @@ struct MacOverviewView: View {
             }
             .chartForegroundStyleScale([
                 String(localized: "Einnahmen"): DesignColor.ok,
-                String(localized: "Ausgaben"): DesignColor.warn
+                String(localized: "Ausgaben"): Color.secondary.opacity(0.6)
             ])
             .chartXAxis {
                 AxisMarks(values: .stride(by: .month)) { _ in
@@ -147,10 +151,11 @@ struct MacOverviewView: View {
 
     @ViewBuilder
     private var dueCard: some View {
-        let due = FixedCostScheduler.pendingManualBookings(
+        // Fällig ist, was heute fällig ist: nur im laufenden Monat zeigen.
+        let due = model.isCurrentMonth ? FixedCostScheduler.pendingManualBookings(
             fixedCosts: allFixedCosts.filter { inArea($0.group, area) },
             transactions: allTransactions
-        )
+        ) : []
         if !due.isEmpty {
             MacCard(title: "Fällig") {
                 ForEach(due.prefix(4)) { item in
@@ -158,10 +163,17 @@ struct MacOverviewView: View {
                         Text(item.fixedCost.title)
                         Spacer()
                         Text(money(item.amount, currency)).monospacedDigit()
+                        Button("Buchen") {
+                            try? MacUndo.book([item], savingsGoals: savingsGoals, context: context, undo: undoManager)
+                        }
                     }
                 }
+                if due.count > 4 {
+                    Text("und \(due.count - 4) weitere").foregroundStyle(.secondary)
+                }
                 Button("Zu den Fixkosten") { model.section = .fixedCosts }
-                    .buttonStyle(.link)
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.tint)
             }
         }
     }
@@ -172,16 +184,22 @@ struct MacOverviewView: View {
                 Text("Keine Buchungen in diesem Monat").foregroundStyle(.secondary)
             }
             ForEach(Array(monthTransactions.prefix(5))) { transaction in
-                HStack {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(transaction.title)
-                        Text(transaction.date.formatted(date: .abbreviated, time: .omitted))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                Button {
+                    model.sheet = .transaction(transaction)
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(transaction.title)
+                            Text(transaction.date.formatted(date: .abbreviated, time: .omitted))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        MacAmountText(transaction: transaction)
                     }
-                    Spacer()
-                    MacAmountText(transaction: transaction)
+                    .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
             }
         }
     }

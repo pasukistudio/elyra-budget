@@ -1,3 +1,4 @@
+import AppKit
 import SwiftData
 import SwiftUI
 
@@ -5,11 +6,12 @@ import SwiftUI
 struct MacSettingsView: View {
     var body: some View {
         TabView {
-            Tab("Allgemein", systemImage: "gearshape") { MacGeneralSettings() }
-            Tab("Bereiche", systemImage: "square.stack") { MacAreaSettings() }
-            Tab("Daten", systemImage: "externaldrive") { MacDataSettings() }
+            Tab("Allgemein", systemImage: "gearshape") { MacGeneralSettings().frame(height: 160) }
+            // Hoch genug für das Blatt eines Bereichs.
+            Tab("Bereiche", systemImage: "square.stack") { MacAreaSettings().frame(height: 560) }
+            Tab("Daten", systemImage: "externaldrive") { MacDataSettings().frame(height: 260) }
         }
-        .frame(width: 520, height: 380)
+        .frame(width: 520)
     }
 }
 
@@ -20,7 +22,6 @@ private struct MacGeneralSettings: View {
     var body: some View {
         Form {
             if let value = settings.first {
-                TextField("Name", text: binding(value, \.name))
                 Picker("Erscheinungsbild", selection: binding(value, \.appearanceRawValue)) {
                     ForEach(AppAppearance.allCases) { Text($0.title).tag($0.rawValue) }
                 }
@@ -34,8 +35,9 @@ private struct MacGeneralSettings: View {
                         save(value)
                     }
                 )) {
-                    Text("Elyra-Grün").tag(BrandColor.lightHex)
-                    ForEach(ColorPreset.allCases) { Text($0.title).tag($0.hex) }
+                    MacSwatchLabel(title: String(localized: "Elyra-Grün"), hex: BrandColor.lightHex)
+                        .tag(BrandColor.lightHex)
+                    ForEach(ColorPreset.allCases) { MacSwatchLabel(title: String(localized: $0.title), hex: $0.hex).tag($0.hex) }
                     if MacAccent.hex(value) != BrandColor.lightHex,
                        !ColorPreset.allCases.contains(where: { $0.hex == MacAccent.hex(value) }) {
                         Text("Eigene").tag(MacAccent.hex(value))
@@ -121,6 +123,17 @@ private struct MacDataSettings: View {
 }
 
 enum MacAccent {
+    /// Im Dunkelmodus heller, damit Knöpfe lesbar bleiben.
+    static func color(_ settings: UserSettings?) -> Color {
+        let hex = hex(settings)
+        guard hex != BrandColor.lightHex else { return Color("AccentColor") }
+        return Color(nsColor: NSColor(name: nil) { appearance in
+            let base = NSColor(Color(hexString: hex))
+            guard appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua else { return base }
+            return base.usingColorSpace(.sRGB)?.blended(withFraction: 0.35, of: .white) ?? base
+        })
+    }
+
     static func hex(_ settings: UserSettings?) -> String {
         guard let settings, let accent = AppAccentColor(rawValue: settings.accentColorRawValue),
               accent != .blue else { return BrandColor.lightHex }

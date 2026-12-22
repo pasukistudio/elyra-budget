@@ -58,8 +58,32 @@ final class MacModel {
     var sheet: MacSheet?
     /// Ein Datum im angezeigten Monat.
     var month: Date = .now
-    var areaID: UUID? = UserDefaults.standard.string(forKey: "mac.areaID").flatMap(UUID.init) {
-        didSet { UserDefaults.standard.set(areaID?.uuidString, forKey: "mac.areaID") }
+    var areaID: UUID? = MacModel.isDemo
+        ? nil : UserDefaults.standard.string(forKey: "mac.areaID").flatMap(UUID.init) {
+        didSet {
+            // Der Demo-Stand hinterlässt nichts in den echten Einstellungen.
+            guard !Self.isDemo else { return }
+            UserDefaults.standard.set(areaID?.uuidString, forKey: "mac.areaID")
+        }
+    }
+
+    // Auswahl und Suche bleiben beim Wechsel der Seite erhalten.
+    var budgetSelection: UUID?
+    var savingsSelection: UUID?
+    var fixedCostSelection: UUID?
+    var transactionSelection: Set<UUID> = []
+    var search = ""
+    var searchPresented = false
+    var allMonths = false
+    var showsInspector = true
+
+    static var isDemo: Bool {
+        #if DEBUG
+        let environment = ProcessInfo.processInfo.environment
+        return environment["ELYRA_MAC_SNAPSHOT"] != nil || environment["ELYRA_MAC_DEMO"] != nil
+        #else
+        return false
+        #endif
     }
 
     /// Der gewählte Bereich, sonst der erste.
@@ -77,8 +101,9 @@ final class MacModel {
     }
 }
 
-/// Ob etwas im gezeigten Bereich liegt. Einträge ohne Bereich zählen mit.
+/// Ob etwas im gezeigten Bereich liegt. Einträge ohne Bereich ordnet der
+/// Start einem Bereich zu.
 func inArea(_ group: BudgetGroup?, _ area: BudgetGroup?) -> Bool {
-    guard let area, let group else { return true }
+    guard let area else { return true }
     return group === area
 }

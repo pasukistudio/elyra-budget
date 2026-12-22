@@ -28,10 +28,10 @@ struct MacRootView: View {
                 .navigationSubtitle(subtitle)
                 .toolbar { toolbar }
         }
-        .environment(\.areaCurrency, area?.currency.rawValue ?? settings.first?.currencyRawValue ?? "EUR")
+        .environment(\.areaCurrency, area?.currencyRawValue ?? settings.first?.currencyRawValue ?? "EUR")
         .sheet(item: $model.sheet) { sheet in
             MacSheetView(sheet: sheet)
-                .environment(\.areaCurrency, area?.currency.rawValue ?? "EUR")
+                .environment(\.areaCurrency, area?.currencyRawValue ?? "EUR")
         }
     }
 
@@ -51,7 +51,11 @@ struct MacRootView: View {
     }
 
     private var subtitle: String {
-        usesMonth ? model.month.formatted(.dateTime.month(.wide).year()) : (area?.name ?? "")
+        // Suche und „Alle Monate“ zeigen mehr als den gewählten Monat.
+        if model.section == .transactions, model.allMonths || !model.search.isEmpty {
+            return String(localized: "Alle Monate")
+        }
+        return usesMonth ? model.month.formatted(.dateTime.month(.wide).year()) : (area?.name ?? "")
     }
 
     /// Bereichswahl über der Seitenleiste, wie die Kontowahl in Mail.
@@ -83,7 +87,10 @@ struct MacRootView: View {
         .buttonStyle(.plain)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel("Bereich")
+        .accessibilityValue(area?.name ?? "")
     }
 
     @ToolbarContentBuilder

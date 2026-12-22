@@ -29,8 +29,8 @@ struct MacBudgetRow: View {
                         .monospacedDigit()
                 }
                 if budget.limit > 0 {
-                    ProgressView(value: min(max(NSDecimalNumber(decimal: spent / budget.limit).doubleValue, 0), 1))
-                        .tint(status.color)
+                    MacBar(value: NSDecimalNumber(decimal: spent / budget.limit).doubleValue, color: status.color)
+                        .accessibilityElement()
                         .accessibilityValue(status.budgetTitle)
                 }
             }
@@ -45,15 +45,15 @@ struct MacBudgetsView: View {
     @Environment(\.areaCurrency) private var currency
     @Query(sort: \Budget.sortOrder) private var allBudgets: [Budget]
     @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
-    @State private var selection: UUID?
     @State private var removing: Budget?
+    @State private var ending: Budget?
     @State private var showArchived = false
     @State private var failed = false
 
     let area: BudgetGroup?
 
     private var budgets: [Budget] {
-        allBudgets.filter { inArea($0.group, area) && !$0.isHidden && $0.countsTowardsLimit(in: model.month) }
+        allBudgets.filter { inArea($0.group, area) && $0.countsTowardsLimit(in: model.month) }
     }
     private var archived: [Budget] {
         allBudgets.filter { inArea($0.group, area) && $0.isArchived && !$0.isHidden }
@@ -61,46 +61,68 @@ struct MacBudgetsView: View {
     private var monthTransactions: [Transaction] {
         transactions.filter { $0.date.isInSameMonth(as: model.month, calendar: .current) }
     }
-    private var selected: Budget? { budgets.first { $0.id == selection } }
+    private var selected: Budget? { budgets.first { $0.id == model.budgetSelection } }
+
+    private func hasBookingThisMonth(_ budget: Budget) -> Bool {
+        !budget.transactions(in: .now, calendar: .current).isEmpty
+    }
+
+    private func others(_ budget: Budget) -> [Budget] {
+        budgets.filter { $0.id != budget.id }
+    }
+
+    private func selectFirst() {
+        if selected == nil { model.budgetSelection = budgets.first?.id }
+    }
 
     var body: some View {
-        HStack(spacing: 0) {
-            list
-            Divider()
-            Group {
+        list
+            .modifier(MacInspector {
                 if let selected {
                     detail(selected)
                 } else {
                     ContentUnavailableView("Kein Budget ausgewählt", systemImage: "gauge.with.dots.needle.33percent")
                 }
-            }
-            .frame(width: 320)
-        }
-        .toolbar {
-            if !archived.isEmpty {
-                ToolbarItem {
-                    Button("Beendete Budgets", systemImage: "archivebox") { showArchived.toggle() }
-                        .help("Beendete Budgets")
-                        .popover(isPresented: $showArchived, arrowEdge: .bottom) { archiveList }
+            })
+            .onAppear(perform: selectFirst)
+            .onChange(of: budgets.map(\.id)) { selectFirst() }
+            .toolbar {
+                if !archived.isEmpty {
+                    ToolbarItem {
+                        Button("Beendete Budgets", systemImage: "archivebox") { showArchived.toggle() }
+                            .help("Beendete Budgets")
+                            .popover(isPresented: $showArchived, arrowEdge: .bottom) { archiveList }
+                    }
                 }
             }
-        }
-        .confirmationDialog(
-            "Budget löschen?",
-            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-            presenting: removing
-        ) { budget in
-            Button("Löschen", role: .destructive) {
-                perform { try $0.remove(budget, remaining: budgets.filter { $0.id != budget.id }) }
+            .confirmationDialog(
+                "Budget löschen?",
+                isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+                presenting: removing
+            ) { budget in
+                Button("Löschen", role: .destructive) {
+                    perform { try $0.remove(budget, remaining: others(budget)) }
+                }
+            } message: { budget in
+                Text(budget.isUsed
+                     ? DeletionMessage.deleteUsedBudget(name: budget.name, hasBookingThisMonth: hasBookingThisMonth(budget))
+                     : DeletionMessage.budget(name: budget.name))
             }
-        } message: { _ in
-            Text("Buchungen bleiben erhalten.")
-        }
-        .alert("Speichern fehlgeschlagen", isPresented: $failed) {}
+            .confirmationDialog(
+                "Budget beenden?",
+                isPresented: Binding(get: { ending != nil }, set: { if !$0 { ending = nil } }),
+                presenting: ending
+            ) { budget in
+                Button("Beenden") { perform { try $0.archive(budget, remaining: others(budget)) } }
+            } message: { budget in
+                Text(DeletionMessage.endBudget(name: budget.name, hasBookingThisMonth: hasBookingThisMonth(budget)))
+            }
+            .alert("Speichern fehlgeschlagen", isPresented: $failed) {}
     }
 
     private var list: some View {
-        List(selection: $selection) {
+        @Bindable var model = model
+        return List(selection: $model.budgetSelection) {
             ForEach(budgets) { budget in
                 MacBudgetRow(budget: budget, month: model.month, transactions: monthTransactions)
                     .padding(.vertical, 4)
@@ -116,15 +138,17 @@ struct MacBudgetsView: View {
             if let budget = budgets.first(where: { $0.id == ids.first }) {
                 Button("Bearbeiten …") { model.sheet = .budget(budget) }
                 if !budget.isArchived {
-                    Button("Beenden") { perform { try $0.archive(budget, remaining: budgets.filter { $0.id != budget.id }) } }
+                    Button("Beenden …") { ending = budget }
                 }
-                Divider()
-                Button("Löschen", role: .destructive) { removing = budget }
+                if !budget.isHidden {
+                    Divider()
+                    Button("Löschen …", role: .destructive) { removing = budget }
+                }
             }
         } primaryAction: { ids in
             if let budget = budgets.first(where: { $0.id == ids.first }) { model.sheet = .budget(budget) }
         }
-        .onDeleteCommand { removing = selected }
+        .onDeleteCommand { if let selected, !selected.isHidden { removing = selected } }
         .overlay {
             if budgets.isEmpty {
                 ContentUnavailableView(
@@ -200,7 +224,8 @@ struct MacBudgetsView: View {
                     Text(budget.name)
                     Spacer()
                     Button("Fortsetzen") {
-                        perform { try $0.restore(budget, sortOrder: budgets.count) }
+                        let position = (allBudgets.map(\.sortOrder).max() ?? -1) + 1
+                        perform { try $0.restore(budget, sortOrder: position) }
                     }
                     Button("Löschen", systemImage: "trash", role: .destructive) {
                         showArchived = false

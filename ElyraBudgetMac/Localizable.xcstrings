@@ -3416,6 +3416,796 @@
           }
         }
       }
+    },
+    " Der Beleg wird ebenfalls gelöscht.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Der Beleg wird ebenfalls gelöscht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " The receipt will be deleted as well."
+          }
+        }
+      }
+    },
+    " Die zugehörige Einzahlung in ein Sparziel wird entfernt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Die zugehörige Einzahlung in ein Sparziel wird entfernt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " The linked deposit into a savings goal will be removed."
+          }
+        }
+      }
+    },
+    "%@ zu viel gezahlt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ zu viel gezahlt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ overpaid"
+          }
+        }
+      }
+    },
+    "%lld Raten": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Rate"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Raten"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld installment"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld installments"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Raten (%@) werden beim Speichern gebucht, danach sind noch %@ offen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Raten (%@) werden beim Speichern gebucht, danach sind noch %@ offen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld installments (%@) will be booked when you save, leaving %@ remaining."
+          }
+        }
+      }
+    },
+    "%lld Raten über zusammen %@ sind sofort fällig.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Raten über zusammen %@ sind sofort fällig."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld installments totaling %@ are due now."
+          }
+        }
+      }
+    },
+    "%lld von %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld von %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Damit ist alles bezahlt, %@ zu viel.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damit ist alles bezahlt, %@ zu viel."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This pays everything off, with %@ overpaid."
+          }
+        }
+      }
+    },
+    "Damit ist alles bezahlt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damit ist alles bezahlt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This pays everything off."
+          }
+        }
+      }
+    },
+    "Das Budget „%@“ wurde nie benutzt: Es hat keine Buchungen, Fixkosten oder Sparziele. Es wird dauerhaft gelöscht, das lässt sich nicht rückgängig machen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Budget „%@“ wurde nie benutzt: Es hat keine Buchungen, Fixkosten oder Sparziele. Es wird dauerhaft gelöscht, das lässt sich nicht rückgängig machen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The budget “%@” was never used: it has no transactions, fixed costs or savings goals. It will be permanently deleted. This cannot be undone."
+          }
+        }
+      }
+    },
+    "Details": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details"
+          }
+        }
+      }
+    },
+    "Die Buchung „%@“ wird dauerhaft gelöscht.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Buchung „%@“ wird dauerhaft gelöscht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The transaction “%@” will be permanently deleted."
+          }
+        }
+      }
+    },
+    "Die Rate von heute (%@) wird beim Speichern gebucht, danach sind noch %@ offen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Rate von heute (%@) wird beim Speichern gebucht, danach sind noch %@ offen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today’s installment (%@) will be booked when you save, leaving %@ remaining."
+          }
+        }
+      }
+    },
+    "Eine Rate über %@ ist sofort fällig.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Rate über %@ ist sofort fällig."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An installment of %@ is due now."
+          }
+        }
+      }
+    },
+    "Ist sie schon unter „Schon bezahlt“ gezählt, wähle als nächste Rate den Folgemonat.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist sie schon unter „Schon bezahlt“ gezählt, wähle als nächste Rate den Folgemonat."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If it’s already counted under “Already Paid,” choose the following month as the next installment."
+          }
+        }
+      }
+    },
+    "Neu anlegen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu anlegen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create New"
+          }
+        }
+      }
+    },
+    "Noch %@ offen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch %@ offen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ remaining"
+          }
+        }
+      }
+    },
+    "Noch %lld Raten, die letzte über %@ am %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch %lld Raten, die letzte über %@ am %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more installments, the last one of %@ on %@."
+          }
+        }
+      }
+    },
+    "Noch eine Rate über %@ am %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch eine Rate über %@ am %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One more installment of %@ on %@."
+          }
+        }
+      }
+    },
+    "Wiederherstellen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederherstellen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore"
+          }
+        }
+      }
+    },
+    "Zum Speichern fehlt noch: Beschreibung": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Speichern fehlt noch: Beschreibung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still needed to save: description"
+          }
+        }
+      }
+    },
+    "Zum Speichern fehlt noch: Betrag": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Speichern fehlt noch: Betrag"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still needed to save: amount"
+          }
+        }
+      }
+    },
+    "Zum Speichern fehlt noch: Betrag und Beschreibung": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Speichern fehlt noch: Betrag und Beschreibung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still needed to save: amount and description"
+          }
+        }
+      }
+    },
+    "Zum Speichern fehlt noch: Betrag und Bezeichnung": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Speichern fehlt noch: Betrag und Bezeichnung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still needed to save: amount and name"
+          }
+        }
+      }
+    },
+    "Zum Speichern fehlt noch: Bezeichnung": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Speichern fehlt noch: Bezeichnung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still needed to save: name"
+          }
+        }
+      }
+    },
+    "„%@“ ist ab sofort weg, auch in diesem Monat. Frühere Monate bleiben unverändert, auch ihre Buchungen, Limits und Auswertungen. Du findest das Budget unter „Archivierte Budgets“ und kannst es später wiederherstellen. In geteilten Bereichen gilt das für alle Mitglieder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ ist ab sofort weg, auch in diesem Monat. Frühere Monate bleiben unverändert, auch ihre Buchungen, Limits und Auswertungen. Du findest das Budget unter „Archivierte Budgets“ und kannst es später wiederherstellen. In geteilten Bereichen gilt das für alle Mitglieder."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is gone right away, also from this month. Earlier months stay unchanged, including their transactions, limits and reports. You can find the budget under “Archived Budgets” and restore it later. In shared areas this applies to all members."
+          }
+        }
+      }
+    },
+    "„%@“ löschen?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ löschen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete “%@”?"
+          }
+        }
+      }
+    },
+    "„%@“ wird dauerhaft gelöscht. Bereits gebuchte Termine bleiben in den Buchungen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ wird dauerhaft gelöscht. Bereits gebuchte Termine bleiben in den Buchungen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” will be permanently deleted. Occurrences that were already booked will stay in your transactions."
+          }
+        }
+      }
+    },
+    "„%@“ wird gelöscht und ist ab sofort weg, auch in diesem Monat. In früheren Monaten bleibt es sichtbar und unverändert, seine Buchungen behalten es. Das Budget lässt sich nicht wiederherstellen. In geteilten Bereichen gilt das für alle Mitglieder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ wird gelöscht und ist ab sofort weg, auch in diesem Monat. In früheren Monaten bleibt es sichtbar und unverändert, seine Buchungen behalten es. Das Budget lässt sich nicht wiederherstellen. In geteilten Bereichen gilt das für alle Mitglieder."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” will be deleted and is gone right away, also from this month. In earlier months it stays visible and unchanged, and its transactions keep it. The budget cannot be restored. In shared areas this applies to all members."
+          }
+        }
+      }
+    },
+    "„%@“ wird gelöscht. Es zählt noch bis zum Ende dieses Monats und fehlt ab dem nächsten Monat. In früheren Monaten bleibt es sichtbar und unverändert, seine Buchungen behalten es. Das Budget lässt sich nicht wiederherstellen. In geteilten Bereichen gilt das für alle Mitglieder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ wird gelöscht. Es zählt noch bis zum Ende dieses Monats und fehlt ab dem nächsten Monat. In früheren Monaten bleibt es sichtbar und unverändert, seine Buchungen behalten es. Das Budget lässt sich nicht wiederherstellen. In geteilten Bereichen gilt das für alle Mitglieder."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” will be deleted. It still counts until the end of this month and is gone from next month on. In earlier months it stays visible and unchanged, and its transactions keep it. The budget cannot be restored. In shared areas this applies to all members."
+          }
+        }
+      }
+    },
+    "„%@“ zählt noch bis zum Ende dieses Monats und fehlt ab dem nächsten Monat. Frühere Monate bleiben unverändert, auch ihre Buchungen, Limits und Auswertungen. Du findest das Budget unter „Archivierte Budgets“ und kannst es später wiederherstellen. In geteilten Bereichen gilt das für alle Mitglieder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ zählt noch bis zum Ende dieses Monats und fehlt ab dem nächsten Monat. Frühere Monate bleiben unverändert, auch ihre Buchungen, Limits und Auswertungen. Du findest das Budget unter „Archivierte Budgets“ und kannst es später wiederherstellen. In geteilten Bereichen gilt das für alle Mitglieder."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” still counts until the end of this month and is gone from next month on. Earlier months stay unchanged, including their transactions, limits and reports. You can find the budget under “Archived Budgets” and restore it later. In shared areas this applies to all members."
+          }
+        }
+      }
+    },
+    " Die zugehörigen Einzahlungen in Sparziele werden entfernt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " The related savings contributions will be removed."
+          }
+        }
+      }
+    },
+    "%lld Buchungen werden gelöscht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld transactions will be deleted."
+          }
+        }
+      }
+    },
+    "%lld mögliche Dubletten überspringen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip %lld possible duplicates"
+          }
+        }
+      }
+    },
+    "Beenden …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End…"
+          }
+        }
+      }
+    },
+    "Beendetes Budget wiederherstellen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the ended budget?"
+          }
+        }
+      }
+    },
+    "Bitte gib einen gültigen Betrag ein.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please enter a valid amount."
+          }
+        }
+      }
+    },
+    "Buchung bearbeiten …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Transaction…"
+          }
+        }
+      }
+    },
+    "Buchung duplizieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate Transaction"
+          }
+        }
+      }
+    },
+    "Budget beenden?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End budget?"
+          }
+        }
+      }
+    },
+    "Das Sparziel und seine Einzahlungen werden endgültig gelöscht. Die Buchungen bleiben erhalten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The savings goal and its contributions are permanently deleted. The transactions are kept."
+          }
+        }
+      }
+    },
+    "Die Sicherung ersetzt alles, was jetzt in der App ist. Vorher wird der jetzige Stand als „Vor der Wiederherstellung.json“ im Datenordner der App abgelegt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup replaces everything that is in the app now. Before that, the current state is saved as “Vor der Wiederherstellung.json” in the app's data folder."
+          }
+        }
+      }
+    },
+    "Die Währung lässt sich nicht mehr ändern, weil der Bereich schon Inhalte hat.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The currency can no longer be changed because the area already has content."
+          }
+        }
+      }
+    },
+    "Diesen Namen gibt es schon.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This name already exists."
+          }
+        }
+      }
+    },
+    "Elyra Budget – Website": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elyra Budget Website"
+          }
+        }
+      }
+    },
+    "Es gibt ein beendetes Budget mit dem Namen „%@“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is an ended budget named “%@”."
+          }
+        }
+      }
+    },
+    "Löschen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete…"
+          }
+        }
+      }
+    },
+    "Neue Buchung …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Transaction…"
+          }
+        }
+      }
+    },
+    "Neue Fixkosten …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Fixed Cost…"
+          }
+        }
+      }
+    },
+    "Neues Budget …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Budget…"
+          }
+        }
+      }
+    },
+    "Neues Sparziel …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Savings Goal…"
+          }
+        }
+      }
+    },
+    "Nichts zu importieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to Import"
+          }
+        }
+      }
+    },
+    "Zum Speichern fehlt noch: Name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still needed to save: name"
+          }
+        }
+      }
+    },
+    "Zum Speichern fehlt noch: Sparrate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still needed to save: savings rate"
+          }
+        }
+      }
+    },
+    "Zum Speichern fehlt noch: Zielbetrag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still needed to save: target amount"
+          }
+        }
+      }
+    },
+    "und %lld weitere": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "and %lld more"
+          }
+        }
+      }
+    },
+    "Zum Speichern fehlt noch: Anzahl": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still needed to save: number of installments"
+          }
+        }
+      }
+    },
+    "Zum Speichern fehlt noch: Rate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still needed to save: installment"
+          }
+        }
+      }
     }
   },
   "version": "1.2"

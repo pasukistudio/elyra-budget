@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Symbolwahl aus derselben Sammlung wie auf iOS.
@@ -24,6 +25,8 @@ struct MacIconPicker: View {
             .popover(isPresented: $shown, arrowEdge: .trailing) {
                 VStack(spacing: 10) {
                     TextField("Suchen", text: $search)
+                        .labelsHidden()
+                        .multilineTextAlignment(.leading)
                         .textFieldStyle(.roundedBorder)
                     ScrollView {
                         LazyVGrid(columns: Array(repeating: GridItem(.fixed(34)), count: 8), spacing: 6) {
@@ -58,11 +61,30 @@ struct MacColorPicker: View {
 
     var body: some View {
         Picker("Farbe", selection: $selection) {
-            ForEach(ColorPreset.allCases) { Text($0.title).tag($0.hex) }
+            ForEach(ColorPreset.allCases) { MacSwatchLabel(title: String(localized: $0.title), hex: $0.hex).tag($0.hex) }
             // Eine auf iOS gewählte eigene Farbe bleibt erhalten.
             if !ColorPreset.allCases.contains(where: { $0.hex == selection }) {
-                Text("Eigene").tag(selection)
+                MacSwatchLabel(title: String(localized: "Eigene"), hex: selection).tag(selection)
             }
         }
+    }
+}
+
+/// Farbname mit Farbpunkt, auch im Aufklappmenü.
+struct MacSwatchLabel: View {
+    let title: String
+    let hex: String
+
+    var body: some View {
+        Label {
+            Text(title)
+        } icon: {
+            Image(nsImage: NSImage(size: NSSize(width: 12, height: 12), flipped: false) { rect in
+                NSColor(Color(hexString: hex)).setFill()
+                NSBezierPath(ovalIn: rect).fill()
+                return true
+            })
+        }
+        .labelStyle(.titleAndIcon)
     }
 }

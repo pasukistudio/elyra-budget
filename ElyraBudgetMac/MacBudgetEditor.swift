@@ -18,6 +18,7 @@ struct MacBudgetEditor: View {
     @State private var colorHex = ColorPreset.orange.hex
     @State private var includesFixedCosts = true
     @State private var saveFailed = false
+    @State private var ended: Budget?
 
     /// Leer = ohne Limit (`0`). `nil` = keine gültige Eingabe.
     private var limit: Decimal? {
@@ -33,15 +34,27 @@ struct MacBudgetEditor: View {
     var body: some View {
         MacSheetFrame(
             title: budget == nil ? "Neues Budget" : "Budget bearbeiten",
-            canSave: canSave, save: save
+            canSave: canSave,
+            hint: limit == nil ? String(localized: "Bitte gib einen gültigen Betrag ein.") : nil,
+            save: checkEnded
         ) {
             TextField("Name", text: $name)
-            TextField("Limit", text: $limitText, prompt: Text("Ohne Limit"))
+            MacAmountField(title: "Limit", text: $limitText, prompt: "Ohne Limit")
             MacIconPicker(selection: $icon, colorHex: colorHex)
             MacColorPicker(selection: $colorHex)
             Toggle("Fixkosten anrechnen", isOn: $includesFixedCosts)
         }
         .onAppear(perform: load)
+        .confirmationDialog(
+            "Beendetes Budget wiederherstellen?",
+            isPresented: Binding(get: { ended != nil }, set: { if !$0 { ended = nil } }),
+            presenting: ended
+        ) { value in
+            Button("Wiederherstellen") { restore(value) }
+            Button("Neu anlegen") { save() }
+        } message: { value in
+            Text("Es gibt ein beendetes Budget mit dem Namen „\(value.name)“.")
+        }
         .alert("Speichern fehlgeschlagen", isPresented: $saveFailed) {}
     }
 
@@ -52,6 +65,28 @@ struct MacBudgetEditor: View {
         icon = budget.iconName
         colorHex = budget.iconColorHex
         includesFixedCosts = budget.includesFixedCosts
+    }
+
+    private var position: Int { (budgets.map(\.sortOrder).max() ?? -1) + 1 }
+
+    /// Wie auf iOS: ein beendetes Budget gleichen Namens zuerst anbieten.
+    private func checkEnded() {
+        let repository = SwiftDataBudgetRepository(modelContext: context)
+        if budget == nil, let value = try? repository.archivedBudget(named: name, in: model.area(in: groups)) {
+            ended = value
+        } else {
+            save()
+        }
+    }
+
+    private func restore(_ value: Budget) {
+        do {
+            try SwiftDataBudgetRepository(modelContext: context).restore(value, sortOrder: position)
+            model.budgetSelection = value.id
+            dismiss()
+        } catch {
+            saveFailed = true
+        }
     }
 
     private func save() {
@@ -66,14 +101,17 @@ struct MacBudgetEditor: View {
         )
         let repository = SwiftDataBudgetRepository(modelContext: context)
         // Vor dem Speichern merken: die Abfrage enthält das neue Budget sofort.
-        let before = budgets.filter { !$0.isArchived }
+        let end = position
         let knownIDs = Set(budgets.map(\.id))
         do {
             try repository.save(draft, to: budget)
             if budget == nil {
                 // Neue Budgets ans Ende der Liste.
-                let added = try context.fetch(FetchDescriptor<Budget>()).filter { !knownIDs.contains($0.id) }
-                try repository.reorder(before + added)
+                for added in try context.fetch(FetchDescriptor<Budget>()) where !knownIDs.contains(added.id) {
+                    added.sortOrder = end
+                    model.budgetSelection = added.id
+                }
+                try context.save()
             }
             dismiss()
         } catch {

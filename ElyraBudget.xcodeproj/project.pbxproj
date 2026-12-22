@@ -78,6 +78,11 @@
 		6D41C0310000000000000016 /* CategoryIconLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000016 /* CategoryIconLibrary.swift */; };
 		6D41C0310000000000000017 /* CategoryIconOption.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000017 /* CategoryIconOption.swift */; };
 		6D41C0310000000000000018 /* BudgetRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000018 /* BudgetRules.swift */; };
+		6D41C0310000000000000019 /* BudgetGroupMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000019 /* BudgetGroupMigration.swift */; };
+		6D41C031000000000000001A /* DuplicateRecordCleaner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000001A /* DuplicateRecordCleaner.swift */; };
+		6D41C031000000000000001B /* DeletionMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000001B /* DeletionMessage.swift */; };
+		6D41C031000000000000001C /* InstallmentText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000001C /* InstallmentText.swift */; };
+		6D41C031000000000000001D /* MissingInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000001D /* MissingInput.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -223,6 +228,11 @@
 		6D41C0300000000000000016 /* CategoryIconLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CategoryIconLibrary.swift; path = ElyraBudget/Shared/Icons/CategoryIconLibrary.swift; sourceTree = SOURCE_ROOT; };
 		6D41C0300000000000000017 /* CategoryIconOption.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CategoryIconOption.swift; path = ElyraBudget/Shared/Icons/CategoryIconOption.swift; sourceTree = SOURCE_ROOT; };
 		6D41C0300000000000000018 /* BudgetRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BudgetRules.swift; path = ElyraBudget/Shared/Watch/BudgetRules.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000019 /* BudgetGroupMigration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BudgetGroupMigration.swift; path = ElyraBudget/Features/3.Budgets/Services/BudgetGroupMigration.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000001A /* DuplicateRecordCleaner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DuplicateRecordCleaner.swift; path = ElyraBudget/Shared/Services/DuplicateRecordCleaner.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000001B /* DeletionMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DeletionMessage.swift; path = ElyraBudget/Shared/Services/DeletionMessage.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000001C /* InstallmentText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = InstallmentText.swift; path = ElyraBudget/Features/5.FixedCosts/Views/InstallmentText.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000001D /* MissingInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MissingInput.swift; path = ElyraBudget/Shared/Components/MissingInput.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -433,6 +443,11 @@
 				6D41C0300000000000000016 /* CategoryIconLibrary.swift */,
 				6D41C0300000000000000017 /* CategoryIconOption.swift */,
 				6D41C0300000000000000018 /* BudgetRules.swift */,
+				6D41C0300000000000000019 /* BudgetGroupMigration.swift */,
+				6D41C030000000000000001A /* DuplicateRecordCleaner.swift */,
+				6D41C030000000000000001B /* DeletionMessage.swift */,
+				6D41C030000000000000001C /* InstallmentText.swift */,
+				6D41C030000000000000001D /* MissingInput.swift */,
 				6D41C0300000000000000000 /* BudgetRepository.swift */,
 				6D41C0140000000000000016 /* SharedBudgetAreaTombstoneRecord.swift */,
 				6D41C0140000000000000018 /* SavingsContribution.swift */,
@@ -815,6 +830,11 @@
 				6D41C0310000000000000016 /* CategoryIconLibrary.swift in Sources */,
 				6D41C0310000000000000017 /* CategoryIconOption.swift in Sources */,
 				6D41C0310000000000000018 /* BudgetRules.swift in Sources */,
+				6D41C0310000000000000019 /* BudgetGroupMigration.swift in Sources */,
+				6D41C031000000000000001A /* DuplicateRecordCleaner.swift in Sources */,
+				6D41C031000000000000001B /* DeletionMessage.swift in Sources */,
+				6D41C031000000000000001C /* InstallmentText.swift in Sources */,
+				6D41C031000000000000001D /* MissingInput.swift in Sources */,
 				6D41C0310000000000000000 /* BudgetRepository.swift in Sources */,
 				6D41C0150000000000000017 /* SharedBudgetAreaTombstoneRecord.swift in Sources */,
 				6D41C0150000000000000019 /* SavingsContribution.swift in Sources */,
