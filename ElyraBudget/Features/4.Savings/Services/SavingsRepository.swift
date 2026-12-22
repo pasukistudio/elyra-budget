@@ -78,6 +78,13 @@ struct SwiftDataSavingsRepository: SavingsRepository {
         try BudgetGroup.requireSameCurrency(from: existing?.group, to: draft.group)
         let value = existing ?? SavingsGoal()
         let isGoal = draft.type == .goal
+        // A higher target must not bring back the dates passed while the goal
+        // was full.
+        if isGoal, Self.cents(abs(draft.targetAmount ?? 0)) > value.targetAmount ?? 0 {
+            value.skipPassedOccurrences(calendar: calendar)
+        }
+        // Switching the automation on saves from now on, not for the time before.
+        let switchedOn = existing?.automaticBooking == false && draft.automaticBooking
         value.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         value.type = draft.type
         value.iconName = draft.iconName
@@ -94,12 +101,23 @@ struct SwiftDataSavingsRepository: SavingsRepository {
             let wanted = OccurrenceDay.components(for: draftAnchor, calendar: calendar)
             return current == wanted ? value.anchorDate : draftAnchor
         }()
-        let newDayOfMonth = Self.dayOfMonth(
+        var newDayOfMonth = Self.dayOfMonth(
             storedDay: existing?.dayOfMonth,
             storedAnchor: existing?.anchorDate,
             draftAnchor: draft.anchorDate,
             calendar: calendar
         )
+        // The start the editor suggests on switching on can fall on the last
+        // day of a short month; that keeps the day of the plan.
+        if switchedOn, let existing, draftAnchor == Self.nextAnchor(
+            from: OccurrenceDay.start(of: existing.anchorDate, calendar: calendar),
+            frequency: draft.frequency,
+            schedule: draft.schedule,
+            dayOfMonth: existing.dayOfMonth,
+            calendar: calendar
+        ) {
+            newDayOfMonth = existing.dayOfMonth
+        }
         // Changing the rhythm of an existing plan must not book the past
         // again: continue from today instead.
         let rhythmChanged = existing != nil && (
@@ -111,7 +129,7 @@ struct SwiftDataSavingsRepository: SavingsRepository {
         value.frequency = draft.frequency
         value.schedule = draft.schedule
         value.dayOfMonth = newDayOfMonth
-        value.anchorDate = rhythmChanged ? nextAnchor(for: value, from: newAnchor) : newAnchor
+        value.anchorDate = rhythmChanged || switchedOn ? nextAnchor(for: value, from: newAnchor) : newAnchor
         value.automaticBooking = draft.automaticBooking
         value.note = draft.note
         value.budget = draft.budget
@@ -171,6 +189,7 @@ struct SwiftDataSavingsRepository: SavingsRepository {
     }
 
     func add(_ draft: SavingsContributionDraft, to goal: SavingsGoal) throws {
+        goal.skipPassedOccurrences(calendar: calendar)
         if goal.group == nil {
             goal.group = draft.group
         }
@@ -208,15 +227,31 @@ struct SwiftDataSavingsRepository: SavingsRepository {
         )
     }
 
-    /// The first scheduled date on or after today (and after `anchor`), so a
-    /// changed plan continues from the next due date without backdating.
     private func nextAnchor(for goal: SavingsGoal, from anchor: Date) -> Date {
-        let lowerBound = max(calendar.startOfDay(for: anchor), calendar.startOfDay(for: .now))
-        let dates = RecurrenceCalendar.Occurrences(
-            anchorDate: anchor,
+        Self.nextAnchor(
+            from: anchor,
             frequency: goal.frequency,
             schedule: goal.schedule,
             dayOfMonth: goal.dayOfMonth,
+            calendar: calendar
+        )
+    }
+
+    /// The first scheduled date on or after today (and after `anchor`), so a
+    /// changed plan continues from the next due date without backdating.
+    nonisolated static func nextAnchor(
+        from anchor: Date,
+        frequency: SavingsFrequency,
+        schedule: SavingsSchedule,
+        dayOfMonth: Int,
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> Date {
+        let lowerBound = max(calendar.startOfDay(for: anchor), calendar.startOfDay(for: .now))
+        let dates = RecurrenceCalendar.Occurrences(
+            anchorDate: anchor,
+            frequency: frequency,
+            schedule: schedule,
+            dayOfMonth: dayOfMonth,
             calendar: calendar
         )
         return dates.first { $0 >= lowerBound } ?? lowerBound

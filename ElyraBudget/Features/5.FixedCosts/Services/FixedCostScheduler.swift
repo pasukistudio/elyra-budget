@@ -161,6 +161,7 @@ enum FixedCostScheduler {
 
         var redemption: SavingsContribution?
         if let linkedGoal, coveredAmount > 0 {
+            linkedGoal.skipPassedOccurrences(calendar: calendar)
             let contribution = SavingsContribution(
                 amount: -coveredAmount,
                 date: dueDate,
