@@ -24,6 +24,13 @@ enum class NotificationPermission {
         }
 
     companion object {
+        /**
+         * Nach dem Speichern eines Budgets mit Limit ist der Moment zu fragen (wie iOS): Seine Warnung braucht die
+         * Erlaubnis, und der Schalter ist von Anfang an an.
+         */
+        fun asksAfterSavingBudget(budgetWarnings: Boolean, limit: java.math.BigDecimal, permission: NotificationPermission): Boolean =
+            budgetWarnings && limit.signum() > 0 && permission == NOT_ASKED
+
         const val FIRST_RUNTIME_PERMISSION_SDK = 33
 
         /**
