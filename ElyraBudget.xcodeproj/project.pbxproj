@@ -107,7 +107,6 @@
 		6D41C0310000000000000033 /* SyncRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000033 /* SyncRow.swift */; };
 		6D41C0310000000000000034 /* SyncSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000034 /* SyncSettings.swift */; };
 		6D41C0310000000000000035 /* TransferCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000035 /* TransferCheck.swift */; };
-		6D41C0310000000000000036 /* SignInSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000036 /* SignInSections.swift */; };
 		6D41C0310000000000000037 /* AppRuntimeConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000037 /* AppRuntimeConfiguration.swift */; };
 		6D41C0310000000000000038 /* PurchaseLinker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000038 /* PurchaseLinker.swift */; };
 		6D41C0310000000000000039 /* ProAccessManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000039 /* ProAccessManager.swift */; };
@@ -285,7 +284,6 @@
 		6D41C0300000000000000033 /* SyncRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SyncRow.swift; path = ElyraBudget/Shared/Services/Backend/Sync/SyncRow.swift; sourceTree = SOURCE_ROOT; };
 		6D41C0300000000000000034 /* SyncSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SyncSettings.swift; path = ElyraBudget/Shared/Services/Backend/Sync/SyncSettings.swift; sourceTree = SOURCE_ROOT; };
 		6D41C0300000000000000035 /* TransferCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TransferCheck.swift; path = ElyraBudget/Shared/Services/Backend/Sync/TransferCheck.swift; sourceTree = SOURCE_ROOT; };
-		6D41C0300000000000000036 /* SignInSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SignInSections.swift; path = ElyraBudget/Features/Settings/Views/SignInSections.swift; sourceTree = SOURCE_ROOT; };
 		6D41C0300000000000000037 /* AppRuntimeConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppRuntimeConfiguration.swift; path = ElyraBudget/App/AppRuntimeConfiguration.swift; sourceTree = SOURCE_ROOT; };
 		6D41C0300000000000000038 /* PurchaseLinker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PurchaseLinker.swift; path = ElyraBudget/Shared/Services/Backend/PurchaseLinker.swift; sourceTree = SOURCE_ROOT; };
 		6D41C0300000000000000039 /* ProAccessManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ProAccessManager.swift; path = ElyraBudget/Shared/Services/ProAccessManager.swift; sourceTree = SOURCE_ROOT; };
@@ -529,7 +527,6 @@
 				6D41C0300000000000000033 /* SyncRow.swift */,
 				6D41C0300000000000000034 /* SyncSettings.swift */,
 				6D41C0300000000000000035 /* TransferCheck.swift */,
-				6D41C0300000000000000036 /* SignInSections.swift */,
 				6D41C0300000000000000037 /* AppRuntimeConfiguration.swift */,
 				6D41C0300000000000000038 /* PurchaseLinker.swift */,
 				6D41C0300000000000000039 /* ProAccessManager.swift */,
@@ -947,7 +944,6 @@
 				6D41C0310000000000000033 /* SyncRow.swift in Sources */,
 				6D41C0310000000000000034 /* SyncSettings.swift in Sources */,
 				6D41C0310000000000000035 /* TransferCheck.swift in Sources */,
-				6D41C0310000000000000036 /* SignInSections.swift in Sources */,
 				6D41C0310000000000000037 /* AppRuntimeConfiguration.swift in Sources */,
 				6D41C0310000000000000038 /* PurchaseLinker.swift in Sources */,
 				6D41C0310000000000000039 /* ProAccessManager.swift in Sources */,

@@ -8,7 +8,7 @@ struct MacSettingsView: View {
         TabView {
             Tab("Allgemein", systemImage: "gearshape") { MacGeneralSettings().frame(height: 160) }
             Tab("Konto", systemImage: "person.crop.circle") {
-                MacAccountSettings().frame(height: 420)
+                MacAccountSettings()
             }
             // Hoch genug für das Blatt eines Bereichs.
             Tab("Bereiche", systemImage: "square.stack") { MacAreaSettings().frame(height: 560) }

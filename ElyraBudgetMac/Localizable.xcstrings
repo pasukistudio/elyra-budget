@@ -6326,6 +6326,76 @@
           }
         }
       }
+    },
+    "Angemeldet. Deine Daten werden mit deinem Konto abgeglichen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in. Your data syncs with your account."
+          }
+        }
+      }
+    },
+    "Auf diesem Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On This Mac"
+          }
+        }
+      }
+    },
+    "Code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code"
+          }
+        }
+      }
+    },
+    "Der Code ging an %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The code was sent to %@."
+          }
+        }
+      }
+    },
+    "Elyra-Konto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elyra Account"
+          }
+        }
+      }
+    },
+    "Mit E-Mail anmelden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign In with Email"
+          }
+        }
+      }
+    },
+    "name@beispiel.de": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "name@example.com"
+          }
+        }
+      }
     }
   },
   "version": "1.2"
