@@ -139,13 +139,40 @@ private struct TransactionRow: View {
 // MARK: - Buchungen
 
 struct MacTransactionsView: View {
+    @Environment(\.modelContext) private var context
     @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
+    @State private var editing: Transaction?
+    @State private var adding = false
 
     var body: some View {
-        List(transactions) { transaction in
-            TransactionRow(transaction: transaction)
+        List {
+            ForEach(transactions) { transaction in
+                TransactionRow(transaction: transaction)
+                    .contentShape(.rect)
+                    .onTapGesture(count: 2) { editing = transaction }
+                    .contextMenu {
+                        Button("Bearbeiten") { editing = transaction }
+                        Button("Löschen", role: .destructive) { delete(transaction) }
+                    }
+            }
+            .onDelete { offsets in
+                offsets.map { transactions[$0] }.forEach(delete)
+            }
         }
         .navigationTitle("Buchungen")
+        .toolbar {
+            ToolbarItem {
+                Button("Neue Buchung", systemImage: "plus") { adding = true }
+                    .keyboardShortcut("n")
+            }
+        }
+        .sheet(isPresented: $adding) { MacTransactionEditor(transaction: nil) }
+        .sheet(item: $editing) { MacTransactionEditor(transaction: $0) }
+    }
+
+    private func delete(_ transaction: Transaction) {
+        context.delete(transaction)
+        try? context.save()
     }
 }
 
