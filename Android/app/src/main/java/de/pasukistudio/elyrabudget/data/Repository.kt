@@ -414,6 +414,7 @@ class Repository(
         val contribution = contributionId?.let { store.get(Table.CONTRIBUTIONS, it) }
         // Eine Auszahlung ist als Rückerstattung gebucht: Nur eine geänderte Art löst, nicht die Art selbst.
         val typeChanged = TransactionType.from(old.str("type")) != type
+        if (changed || typeChanged) contribution?.str("savings_goal_id")?.let(::skipPassedOccurrences)
         if (typeChanged && contributionId != null) {
             if (contribution != null) store.delete(Table.CONTRIBUTIONS, contributionId)
             links = links + ("savings_contribution_id" to F.nul) + ("savings_goal_id" to F.nul) + ("savings_goal_occurrence_date" to F.nul)
@@ -473,7 +474,10 @@ class Repository(
         var skippedDay: LocalDate? = null
         for (key in listOf("savings_contribution_id", "round_up_contribution_id")) {
             row.str(key)?.lowercase()?.let { contribution ->
-                store.get(Table.CONTRIBUTIONS, contribution)?.let { contributions += it }
+                store.get(Table.CONTRIBUTIONS, contribution)?.let {
+                    contributions += it
+                    it.str("savings_goal_id")?.let(::skipPassedOccurrences)
+                }
                 store.delete(Table.CONTRIBUTIONS, contribution)
             }
         }
@@ -765,6 +769,17 @@ class Repository(
 
     // MARK: - Sparen
 
+    private fun goalOf(row: Row): Goal =
+        Goal.of(row, store.all(Table.CONTRIBUTIONS).map(Contribution::of).filter { it.goalId == row.id() })
+
+    /** Hält die Termine fest, die der Plan ausgelassen hat, solange das Ziel voll war (iOS `skipPassedOccurrences`). */
+    private fun skipPassedOccurrences(goalId: String) {
+        val row = store.get(Table.SAVINGS_GOALS, goalId.lowercase()) ?: return
+        val goal = goalOf(row)
+        val skipped = SavingsPlan.skippedWithPassed(goal, LocalDate.now(zone()), zone())
+        if (skipped != goal.skipped) store.put(Table.SAVINGS_GOALS, row + ("skipped_occurrences" to F.s(skipped)))
+    }
+
     fun saveGoal(
         existing: Goal?,
         household: String,
@@ -796,14 +811,28 @@ class Repository(
         // Beträge auf ganze Cent, kaufmännisch wie iOS (`NSDecimalRound(.plain)`).
         val target = target?.setScale(2, RoundingMode.HALF_UP)
         val contribution = contribution.setScale(2, RoundingMode.HALF_UP)
+        val today = LocalDate.now(zone())
+        // Ein höherer Zielbetrag holt die Termine nicht zurück, die ausfielen, solange das Ziel voll war.
+        val raised = !isReserve && (target ?: BigDecimal.ZERO) > (old?.dec("target_amount") ?: BigDecimal.ZERO)
+        val skipped = if (old != null && raised) SavingsPlan.skippedWithPassed(goalOf(old), today, zone())
+        else old?.str("skipped_occurrences").orEmpty()
+        // „Automatisch sparen“ einschalten spart ab jetzt, nicht für die Zeit davor.
+        val switchedOn = existing != null && old != null && old.bool("automatic_booking") != true && automatic
+        // Derselbe Start behält den Tag des Plans; er kann in einem kurzen Monat auf den Letzten fallen (Tag 31 am 28.
+        // Februar). Das gilt auch für den Start, den der Editor beim Einschalten vorschlägt.
+        val keepsDay = existing != null && (
+            existing.anchorDate == anchor || switchedOn &&
+                anchor == SavingsPlan.nextAnchor(existing.anchorDate, frequency, schedule, existing.dayOfMonth, today)
+            )
+        val dayOfMonth = if (existing != null && keepsDay) existing.dayOfMonth else anchor.dayOfMonth
         // Ändert sich der Rhythmus eines bestehenden Plans, läuft er ab dem nächsten
         // Termin weiter; Vergangenes wird nicht noch einmal gebucht.
         val rhythmChanged = existing != null && (
             existing.frequency != frequency || existing.schedule != schedule ||
-                existing.dayOfMonth != anchor.dayOfMonth || existing.anchorDate != anchor
+                existing.dayOfMonth != dayOfMonth || existing.anchorDate != anchor
             )
-        val effectiveAnchor = if (rhythmChanged) {
-            SavingsPlan.nextAnchor(anchor, frequency, schedule, anchor.dayOfMonth, LocalDate.now(zone()))
+        val effectiveAnchor = if (rhythmChanged || switchedOn) {
+            SavingsPlan.nextAnchor(anchor, frequency, schedule, dayOfMonth, today)
         } else anchor
         store.put(
             Table.SAVINGS_GOALS,
@@ -822,14 +851,14 @@ class Repository(
                 "frequency" to F.s(frequency.raw),
                 "schedule" to F.s(schedule.raw),
                 "anchor_date" to F.day(effectiveAnchor),
-                "day_of_month" to F.i(anchor.dayOfMonth),
+                "day_of_month" to F.i(dayOfMonth),
                 "automatic_booking" to F.b(automatic),
                 "note" to F.s(note?.trim() ?: old?.str("note").orEmpty()),
                 "icon_name" to F.s(icon),
                 "icon_color_hex" to F.s(colorHex),
                 "sort_order" to F.i(old?.int("sort_order") ?: store.all(Table.SAVINGS_GOALS, household).size),
                 "is_archived" to F.b(old?.bool("is_archived") ?: false),
-                "skipped_occurrences" to F.s(old?.str("skipped_occurrences").orEmpty()),
+                "skipped_occurrences" to F.s(skipped),
             ),
         )
         // Wie in iOS: ein automatischer Plan bucht fällige Termine beim Speichern, nicht erst beim nächsten Start.
@@ -888,6 +917,7 @@ class Repository(
         goal: Goal, amount: BigDecimal, date: LocalDate, note: String,
         budgetId: String? = null, booking: Boolean = true,
     ) = store.transaction {
+        skipPassedOccurrences(goal.id)
         val id = newId()
         val bookingId = if (booking) newId() else null
         store.put(
@@ -960,11 +990,12 @@ class Repository(
                     goalRow.int("day_of_month") ?: 1, anchor, through,
                 )
                 // Ein Sparziel hört beim Zielbetrag auf; der letzte Beitrag deckt nur den Rest.
-                val saved = store.all(Table.CONTRIBUTIONS).map(Contribution::of).filter { it.goalId == goalRow.id() }.fold(BigDecimal.ZERO) { sum, c -> sum + c.amount }
-                var remaining = SavingsPlan.remaining(goalRow.str("type") == "reserve", goalRow.dec("target_amount"), saved)
+                val goal = goalOf(goalRow)
+                val resume = SavingsPlan.resumeDate(goal, through, zone())
+                var remaining = SavingsPlan.remaining(goal.isReserve, goal.targetAmount, goal.saved)
                 for (due in dates) {
                     val marker = DeterministicId.marker(goalRow.id(), due)
-                    if (marker in goalMarkers || Skipped.contains(skipped, due)) continue
+                    if (marker in goalMarkers || Skipped.contains(skipped, due) || resume != null && due < resume) continue
                     var amount = rawAmount
                     remaining?.let { left ->
                         if (left.signum() <= 0) break
@@ -1094,6 +1125,7 @@ class Repository(
         val bookingId = DeterministicId.uuid("fixedcost-booking|$key").toString().lowercase()
         var redemptionId: String? = null
         if (linked != null && covered.signum() > 0) {
+            skipPassedOccurrences(linked.id())
             redemptionId = DeterministicId.uuid("fixedcost-redemption|$key").toString().lowercase()
             store.put(
                 Table.CONTRIBUTIONS,

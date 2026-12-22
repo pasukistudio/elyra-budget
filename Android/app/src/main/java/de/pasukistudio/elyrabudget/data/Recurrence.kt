@@ -85,8 +85,10 @@ object Recurrence {
 object Skipped {
     fun contains(stored: String, date: LocalDate) = stored.split(",").contains(date.toString())
 
-    fun adding(stored: String, date: LocalDate): String =
-        (stored.split(",").filter { it.isNotBlank() }.toSet() + date.toString()).sorted().joinToString(",")
+    fun adding(stored: String, date: LocalDate): String = adding(stored, listOf(date))
+
+    fun adding(stored: String, dates: List<LocalDate>): String =
+        (stored.split(",").filter { it.isNotBlank() }.toSet() + dates.map { it.toString() }).sorted().joinToString(",")
 
     fun removing(stored: String, date: LocalDate): String =
         stored.split(",").filter { it.isNotBlank() && it != date.toString() }.joinToString(",")
