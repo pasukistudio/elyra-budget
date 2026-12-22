@@ -161,6 +161,11 @@ enum FixedCostScheduler {
 
         var redemption: SavingsContribution?
         if let linkedGoal, coveredAmount > 0 {
+            // Only for a booking by hand. An automatic one can run late, and
+            // the plan goes on from its date; `resumeDate` covers what is before.
+            if !automatic {
+                linkedGoal.skipPassedOccurrences(calendar: calendar)
+            }
             let contribution = SavingsContribution(
                 amount: -coveredAmount,
                 date: dueDate,

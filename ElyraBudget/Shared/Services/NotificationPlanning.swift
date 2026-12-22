@@ -237,7 +237,7 @@ enum NotificationPlanning {
             if goal.type == .goal, let target = goal.targetAmount, target > 0 {
                 remaining = target - goal.savedAmount
             }
-            let open = goal.openOccurrenceDates(through: horizon, calendar: calendar) {
+            let open = goal.openOccurrenceDates(through: horizon, asOf: now, calendar: calendar) {
                 booked.contains(SavingsGoalScheduler.marker(for: goal.id, date: $0, calendar: calendar))
             }
             for occurrence in open {

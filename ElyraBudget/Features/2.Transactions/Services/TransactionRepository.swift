@@ -88,6 +88,10 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         let dateChanged = transaction.date != draft.date
         let previousOccurrences = Occurrences(transaction)
         let settled = try settledPlan(of: transaction)
+        if amountChanged || dateChanged || draft.type != .expense,
+           let contributionID = transaction.savingsContributionID {
+            roundUp.contributions.first { $0.id == contributionID }?.goal?.skipPassedOccurrences()
+        }
 
         transaction.title = draft.title
         transaction.amount = draft.amount
@@ -249,6 +253,7 @@ struct SwiftDataTransactionRepository: TransactionRepository {
                         goalID: contribution.goal?.id,
                         transactionID: contribution.transactionID
                     ))
+                    contribution.goal?.skipPassedOccurrences()
                     modelContext.delete(contribution)
                 }
             } catch {
