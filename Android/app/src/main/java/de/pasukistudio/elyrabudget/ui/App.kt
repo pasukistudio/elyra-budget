@@ -90,10 +90,7 @@ fun ElyraApp(vm: AppViewModel) {
     }
     val current = snapshot.household(selected)
     val holder = rememberSaveableStateHolder()
-    val archivePage = archive
-    if (archivePage != null) {
-        ArchiveScreen(snapshot, vm.repo, { archive = null }, budgetsOnly = archivePage == ARCHIVE_BUDGETS)
-    } else Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val page = pages[tab.ordinal]
         val leave = { openPage("") }
         /** Eine Unterseite gilt nur für den Bereich, der gerade gewählt ist. */
@@ -104,7 +101,7 @@ fun ElyraApp(vm: AppViewModel) {
             when {
                 page == PAGE_STATISTICS -> StatisticsScreen(vm, snapshot, selected, month, vm::showMonth, leave)
                 openBudget != null && shown(openBudget.householdId) ->
-                    BudgetDetailScreen(snapshot, openBudget, month, vm::showMonth, { editor = it }, leave, onDelete = { vm.deleteTransaction(it) })
+                    BudgetDetailScreen(snapshot, openBudget, month, { editor = it }, leave, onDelete = { vm.deleteTransaction(it) })
                 openGoal != null && shown(openGoal.householdId) -> GoalDetailScreen(vm, snapshot, openGoal.id, { editor = it }, leave)
                 else -> {
                     LaunchedEffect(page) { if (page.isNotEmpty()) leave() }
@@ -167,7 +164,7 @@ fun ElyraApp(vm: AppViewModel) {
                             ShellTab.TRANSACTIONS -> TransactionsScreen(snapshot, selected, month, selectedDay, vm::showMonth, vm::showDay, { editor = it }, { vm.deleteTransaction(it) })
                             ShellTab.BUDGETS -> BudgetsScreen(
                                 snapshot, selected, month, { editor = it }, { openPage(PAGE_BUDGET + it.id) }, { vm.repo.reorder(Table.BUDGETS, it) },
-                                sorting, { sorting = it }, { vm.repo.archiveBudget(it, true) }, { vm.repo.deleteBudget(it) },
+                                sorting, { sorting = it }, { vm.repo.archiveBudget(it, true) }, { vm.repo.deleteBudget(it) }, onShown = { vm.repo.purgeHidden() },
                             )
                             ShellTab.PLAN -> PlanScreen(
                                 planSection, { planSection = it },
@@ -195,12 +192,13 @@ fun ElyraApp(vm: AppViewModel) {
     }
 
     if (showSettings) AppSheet({ showSettings = false }, full = true) { dismiss -> AccountScreen(vm, onBack = dismiss, onEdit = { editor = it }) }
+    archive?.let { page -> ArchiveScreen(snapshot, vm.repo, { archive = null }, budgetsOnly = page == ARCHIVE_BUDGETS, household = selected) }
     if (capturing) CaptureSheet(
         // Der Tag gilt nur dort, wo er zu sehen ist.
         vm, current, selectedDay.takeIf { tab == ShellTab.TRANSACTIONS }, onOpen = { editor = it }, onClose = { capturing = false },
     )
     ProUpgradeSheet(vm)
-    if (showAreas) AreaManagementSheet(vm, snapshot, onEdit = { editor = Editor.Area(it) }, onClose = { showAreas = false })
+    if (showAreas) AreaManagementSheet(vm, snapshot, onEdit = { editor = Editor.Area(it) }, onNew = { editor = Editor.Area(null) }, onClose = { showAreas = false })
 
     // Ein Editor aus „Erfassen“ liegt über den Kacheln: Zurück zeigt sie wieder, Speichern schließt beides.
     val close = { editor = null; capturing = false }

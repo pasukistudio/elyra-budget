@@ -317,7 +317,7 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
         },
         onDelete = existing?.let { { repo.deleteBudget(it.id); onClose() } },
         deleteTitle = stringResource(R.string.editors_delete_budget),
-        deleteText = budgetDeletionText(existing?.name.orEmpty()),
+        deleteText = existing?.let { budgetDeletionText(snapshot, it) }.orEmpty(),
     ) {
         val accent = hex(color)
         FormSection(stringResource(R.string.editors_preview)) {

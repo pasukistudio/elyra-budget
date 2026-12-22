@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
@@ -31,8 +30,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -208,30 +205,6 @@ private fun MonthButton(month: YearMonth, onMonth: (YearMonth) -> Unit) {
         }
     }
     if (picking) MonthGridSheet(month, onMonth) { picking = false }
-}
-
-/** Vorheriger Monat, Titel (öffnet die Auswahl), nächster Monat: nur noch im Budgetdetail. */
-@Composable
-fun MonthControl(month: YearMonth, onChange: (YearMonth) -> Unit, modifier: Modifier = Modifier) {
-    var picking by remember { mutableStateOf(false) }
-    val previousLabel = stringResource(R.string.shell_previous_month)
-    val nextLabel = stringResource(R.string.shell_next_month)
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        Box(
-            Modifier.size(32.dp).clip(CircleShape).clickable { onChange(month.minusMonths(1)) }.semantics { contentDescription = previousLabel },
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null) }
-        Text(
-            monthTitle(month), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(min = 120.dp).clickable { picking = true }.padding(vertical = 6.dp),
-        )
-        Box(
-            Modifier.size(32.dp).clip(CircleShape).clickable { onChange(month.plusMonths(1)) }.semantics { contentDescription = nextLabel },
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) }
-    }
-    if (picking) MonthGridSheet(month, onChange) { picking = false }
 }
 
 // MARK: - Leiste unten
