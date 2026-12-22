@@ -29,7 +29,6 @@ import de.pasukistudio.elyrabudget.sync.forgettingHousehold
 import de.pasukistudio.elyrabudget.sync.leaveDeletedAccount
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -96,6 +95,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Null heißt: alle Bereiche. */
     val selectedHousehold = MutableStateFlow<String?>(null)
     val month = MutableStateFlow(YearMonth.now())
+    /** Der einzelne Tag, den die Buchungen zeigen; er liegt immer in `month`. */
+    val selectedDay = MutableStateFlow<java.time.LocalDate?>(null)
+
+    /** Zeigt einen Monat; ein gewählter Tag in einem anderen Monat fällt weg. */
+    fun showMonth(value: YearMonth) = show(shownPeriod.withMonth(value))
+
+    /** Wählt einen Tag (und seinen Monat) oder hebt die Wahl auf. */
+    fun showDay(value: java.time.LocalDate?) = show(shownPeriod.withDay(value))
+
+    private val shownPeriod get() = de.pasukistudio.elyrabudget.ui.ShownPeriod(month.value, selectedDay.value)
+    private fun show(period: de.pasukistudio.elyrabudget.ui.ShownPeriod) {
+        selectedDay.value = period.day
+        month.value = period.month
+    }
     val session = MutableStateFlow(auth.session)
     val status = MutableStateFlow(SyncStatus())
     val message = MutableStateFlow<String?>(null)

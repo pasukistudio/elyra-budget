@@ -43,6 +43,8 @@ fun SavingsScreen(
     onOpen: (String) -> Unit = { id -> snapshot.goal(id)?.let { onEdit(Editor.Contribution(it)) } },
     onReorder: (List<String>) -> Unit = {}, sorting: Boolean = false, onSorting: (Boolean) -> Unit = {},
     onArchive: (String) -> Unit = {}, onDelete: (String) -> Unit = {},
+    /** Steht oben im rollenden Inhalt. */
+    header: @Composable () -> Unit = {},
 ) {
     val items = snapshot.goals.filter { (selected == null || it.householdId == selected) && !it.isArchived }
     if (sorting) ManagePage(
@@ -81,7 +83,8 @@ fun SavingsScreen(
         )
     }
     if (items.isEmpty()) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 32.dp).padding(bottom = 88.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { header() }
+        Column(Modifier.fillMaxSize().padding(horizontal = 32.dp).padding(bottom = barSpace), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Icon(Icons2.of("banknote"), null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(48.dp))
             Text(stringResource(R.string.shell_no_goals_yet), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.shell_goals_empty_text), Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -166,7 +169,8 @@ fun SavingsScreen(
         }
         }
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 8.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 8.dp, bottom = barSpace), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item(key = "header") { Box(Modifier.padding(horizontal = 16.dp)) { header() } }
         if (goals.isNotEmpty()) {
             item { Text(stringResource(R.string.shell_goals), Modifier.padding(horizontal = 32.dp, vertical = 4.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(goals, key = { it.id }) { goalCard(it) }

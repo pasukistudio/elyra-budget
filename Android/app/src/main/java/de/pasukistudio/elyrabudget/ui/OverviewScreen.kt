@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.EventRepeat
 import androidx.compose.material.icons.filled.NorthEast
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.SouthWest
 import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material3.Icon
@@ -36,7 +37,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.pasukistudio.elyrabudget.R
-import de.pasukistudio.elyrabudget.Texts
 import de.pasukistudio.elyrabudget.data.AreaScope
 import de.pasukistudio.elyrabudget.data.MonthlyBudgetStatus
 import de.pasukistudio.elyrabudget.data.Repository
@@ -63,8 +63,8 @@ private fun amountText(t: Tx): Pair<String, Color> {
 @Composable
 fun OverviewScreen(
     snapshot: Snapshot, repo: Repository, selected: String?, month: YearMonth,
-    onMonth: (YearMonth) -> Unit, onEdit: (Editor) -> Unit, onOpenTab: (Int) -> Unit,
-    name: String = "", reviewKey: String? = null, onReview: () -> Unit = {}, onDismissReview: () -> Unit = {},
+    onEdit: (Editor) -> Unit, onOpen: (OverviewTarget) -> Unit, onStatistics: () -> Unit,
+    reviewKey: String? = null, onDismissReview: () -> Unit = {},
 ) {
     val households = snapshot.visibleHouseholds(selected, LocalCurrency.current)
     val limit = households.fold(BigDecimal.ZERO) { sum, h -> sum + snapshot.effectiveMonthlyBudget(h, month) }
@@ -101,9 +101,8 @@ fun OverviewScreen(
     )
 
     LazyColumn(Modifier.fillMaxSize()) {
-        item { Greeting(name) }
         if (reviewKey != null) item {
-            Card(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), radius = 16.dp, padding = 14.dp, onClick = onReview) {
+            Card(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), radius = 16.dp, padding = 14.dp, onClick = onStatistics) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons2.of("sparkles"), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                     Text(stringResource(R.string.shell_review_card), Modifier.weight(1f).padding(start = 10.dp))
@@ -200,7 +199,7 @@ fun OverviewScreen(
         }
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                OverviewCard(stringResource(R.string.shell_transactions), Icons.Filled.CalendarMonth) {
+                OverviewCard(stringResource(R.string.shell_transactions), Icons.Filled.CalendarMonth, { onOpen(OverviewTarget.TRANSACTIONS) }) {
                     if (recent.isEmpty()) OverviewEmpty(stringResource(R.string.shell_no_transactions_month))
                     for (t in recent) {
                         val expense = t.type == TransactionType.EXPENSE
@@ -215,7 +214,7 @@ fun OverviewScreen(
                         }
                     }
                 }
-                OverviewCard(stringResource(R.string.shell_budgets), Icons.Filled.BarChart) {
+                OverviewCard(stringResource(R.string.shell_budgets), Icons.Filled.BarChart, { onOpen(OverviewTarget.BUDGETS) }) {
                     if (budgets.isEmpty()) OverviewEmpty(stringResource(R.string.shell_no_budgets_created))
                     for ((budget, usage) in budgets) {
                         val within = budget.limit.signum() <= 0 || usage <= budget.limit
@@ -238,7 +237,7 @@ fun OverviewScreen(
                         }
                     }
                 }
-                OverviewCard(stringResource(R.string.shell_upcoming_fixed), Icons.Filled.EventRepeat) {
+                OverviewCard(stringResource(R.string.shell_upcoming_fixed), Icons.Filled.EventRepeat, { onOpen(OverviewTarget.FIXED_COSTS) }) {
                     if (upcoming.isEmpty()) OverviewEmpty(stringResource(R.string.shell_no_fixed_month))
                     for ((cost, due) in upcoming) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -251,7 +250,7 @@ fun OverviewScreen(
                         }
                     }
                 }
-                OverviewCard(stringResource(R.string.shell_savings), Icons.Filled.Payments) {
+                OverviewCard(stringResource(R.string.shell_savings), Icons.Filled.Payments, { onOpen(OverviewTarget.SAVINGS) }) {
                     if (allGoals.isEmpty()) OverviewEmpty(stringResource(R.string.shell_no_goals_or_reserves))
                     else {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -277,30 +276,10 @@ fun OverviewScreen(
                         }
                     }
                 }
+                // Die Karte mit Zahlen folgt; bis dahin führt nur ihr Kopf zu den Statistiken.
+                OverviewCard(stringResource(R.string.shell_statistics), Icons.Filled.Timeline, onStatistics)
             }
         }
-        item { androidx.compose.foundation.layout.Spacer(Modifier.padding(40.dp)) }
-    }
-}
-
-/** Begrüßung nach Tageszeit mit dem Vornamen und dem heutigen Datum, wie in der iOS-App. */
-@Composable
-private fun Greeting(fullName: String) {
-    val first = fullName.trim().split(" ").firstOrNull().orEmpty()
-    val hour = java.time.LocalTime.now().hour
-    val period = greetingPeriod(hour)
-    val today = LocalDate.now()
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.Top) {
-        Column(Modifier.weight(1f)) {
-            if (first.isEmpty()) Text(period, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            else {
-                Text("$period,", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(first, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
-            }
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(Texts.formatter(R.string.shell_fmt_weekday).format(today), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(Texts.formatter(R.string.shell_fmt_greeting_date).format(today), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        }
+        item { androidx.compose.foundation.layout.Spacer(Modifier.height(barSpace)) }
     }
 }
