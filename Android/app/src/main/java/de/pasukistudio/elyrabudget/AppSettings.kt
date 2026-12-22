@@ -2,7 +2,10 @@ package de.pasukistudio.elyrabudget
 
 import android.content.Context
 import de.pasukistudio.elyrabudget.data.AreaCurrencyMigration
+import de.pasukistudio.elyrabudget.data.Budget
 import de.pasukistudio.elyrabudget.data.Currencies
+import de.pasukistudio.elyrabudget.data.LastUsedBudget
+import de.pasukistudio.elyrabudget.data.OverviewCardLayout
 import de.pasukistudio.elyrabudget.data.RowStore
 import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.sync.AccountTable
@@ -101,6 +104,25 @@ class AppSettings(context: Context) : SyncEngine.SettingsSource {
         val own = stored ?: Currencies.DEFAULT
         if (stored == null && store.all(Table.HOUSEHOLDS).isNotEmpty()) update { copy(currency = own) }
         return AreaCurrencyMigration.assignOwnCurrencyToAreas(store, own, { areaCurrencyMigrated }, { areaCurrencyMigrated = true })
+    }
+
+    private val _overviewCards = MutableStateFlow(OverviewCardLayout.parse(prefs.getString(OverviewCardLayout.STORAGE_KEY, null)))
+
+    /** Reihenfolge und Sichtbarkeit der Karten der Übersicht; nur auf diesem Gerät. */
+    val overviewCards: StateFlow<OverviewCardLayout> = _overviewCards
+
+    fun setOverviewCards(layout: OverviewCardLayout) {
+        prefs.edit().putString(OverviewCardLayout.STORAGE_KEY, layout.json).apply()
+        _overviewCards.value = layout
+    }
+
+    /** Das Budget, das eine neue Buchung im Bereich vorschlägt: das zuletzt benutzte, wenn es noch aktiv ist. */
+    fun lastUsedBudget(household: String, budgets: List<Budget>): Budget? =
+        LastUsedBudget.proposal(prefs.getString(LastUsedBudget.key(household), null), household, budgets)
+
+    /** Nach dem Anlegen einer Buchung; auch „Ohne Budget“ (null) wird gemerkt, dann gibt es keinen Vorschlag. */
+    fun rememberUsedBudget(household: String, budgetId: String?) {
+        prefs.edit().putString(LastUsedBudget.key(household), budgetId).apply()
     }
 
     /** Wem die lokalen Daten zuletzt gehörten, damit sie nicht in ein fremdes Konto wandern. */

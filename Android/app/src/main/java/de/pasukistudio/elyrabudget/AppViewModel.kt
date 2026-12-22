@@ -490,7 +490,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Löscht die Belegdatei, sobald kein Abgleich mehr läuft, der sie noch hochladen könnte. */
     fun releaseReceipt(path: String?) {
         if (path == null) return
-        viewModelScope.launch(Dispatchers.IO) { syncLock.withLock { receipts.remove(path) } }
+        viewModelScope.launch(Dispatchers.IO) {
+            syncLock.withLock {
+                // Eine zurückgeholte Buchung kann ihn inzwischen wieder nennen.
+                if (store.all(Table.TRANSACTIONS).none { it.str("receipt_path") == path }) receipts.remove(path)
+            }
+        }
     }
 
     /** Ein Beleg, der nicht gespeichert wurde (ersetzt, entfernt oder Editor ohne Speichern verlassen). */
@@ -504,11 +509,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (path != null) pendingReceipts.remove(path)
     }
 
-    /** Löscht eine Buchung samt Belegdatei. */
-    fun deleteTransaction(id: String) {
-        val path = store.get(Table.TRANSACTIONS, id)?.str("receipt_path")
-        repo.deleteTransaction(id)
-        releaseReceipt(path)
+    /** Löscht eine Buchung samt Belegdatei; das Ergebnis holt `repo.restoreTransaction` zurück. */
+    fun deleteTransaction(id: String): de.pasukistudio.elyrabudget.data.DeletedTransaction? {
+        val deleted = repo.deleteTransaction(id)
+        releaseReceipt(deleted?.row?.str("receipt_path"))
+        return deleted
     }
 
     /** Räumt Belegdateien auf, die keine Buchung mehr nennt. Der Aufrufer hält den Abgleichsschloss. */

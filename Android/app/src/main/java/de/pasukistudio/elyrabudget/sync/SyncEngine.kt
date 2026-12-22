@@ -2,6 +2,7 @@ package de.pasukistudio.elyrabudget.sync
 
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
+import de.pasukistudio.elyrabudget.data.BudgetPauses
 import de.pasukistudio.elyrabudget.data.Currencies
 import de.pasukistudio.elyrabudget.data.F
 import de.pasukistudio.elyrabudget.data.Row
@@ -9,6 +10,7 @@ import de.pasukistudio.elyrabudget.data.RowStore
 import de.pasukistudio.elyrabudget.data.Skipped
 import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.bool
+import de.pasukistudio.elyrabudget.data.budgetArchiveStandIn
 import de.pasukistudio.elyrabudget.data.id
 import de.pasukistudio.elyrabudget.data.int
 import de.pasukistudio.elyrabudget.data.isDeleted
@@ -99,6 +101,7 @@ class SyncEngine(
                     }
                     push(id, id in remote, report)
                 } else {
+                    fetchBudgetEnds(id, known)
                     push(id, true, report)
                 }
                 pull(id, report)
@@ -196,11 +199,8 @@ class SyncEngine(
      * seine Anlagezeit. Fehlt beides, ein Datum vor allem anderen; so zählt es wie bisher nur in Monaten
      * mit Buchungen.
      */
-    private fun archiveStandIn(budget: Row, transactions: Collection<Row>): Instant {
-        val lastBooking = transactions.filter { it.str("budget_id") == budget.id() }
-            .mapNotNull { F.instant(it.str("booked_at")) }.maxOrNull()
-        return (lastBooking ?: F.instant(budget.str("created_at")) ?: Instant.EPOCH).coerceAtMost(now())
-    }
+    private fun archiveStandIn(budget: Row, transactions: Collection<Row>): Instant =
+        budgetArchiveStandIn(budget, transactions, now())
 
     private fun rowsOf(household: String): Map<Table, Map<String, Row>> =
         Table.entries.associateWith { table ->
@@ -210,6 +210,33 @@ class SyncEngine(
                 store.all(table, household)
             }.associateBy { it.id() }
         }
+
+    /**
+     * Holt [BUDGET_END_COLUMNS] einmal für alle Budgets, die vor diesen Spalten abgeglichen wurden: Der Zähler steht
+     * schon hinter ihnen. Vor dem Hochladen, damit eine Änderung hier die Lücken anderer Geräte ergänzt statt ersetzt.
+     * Nur diese Spalten; alles andere regelt der gewöhnliche Abgleich.
+     */
+    private suspend fun fetchBudgetEnds(household: String, known: SyncState.HouseholdState) {
+        if (known.hasBudgetEnds) return
+        val rows = backend.rows(Table.BUDGETS, household, 0, backend.sequence(household))
+        // Ohne die Spalten auf dem Server beim nächsten Mal wieder fragen.
+        if (!rows.all { row -> BUDGET_END_COLUMNS.all(row::containsKey) }) return
+        store.transaction {
+            for (row in rows) {
+                if (row.isDeleted()) continue
+                val local = store.get(Table.BUDGETS, row.id()) ?: continue
+                val key = "${Table.BUDGETS.raw}/${row.id()}"
+                val synced = known.fingerprints[key] == fingerprint(local)
+                val full = local +
+                    (PAUSED_PERIODS to F.s(BudgetPauses.merging(row.str(PAUSED_PERIODS).orEmpty(), local.str(PAUSED_PERIODS).orEmpty()))) +
+                    (IS_HIDDEN to F.b(local.bool(IS_HIDDEN) ?: row.bool(IS_HIDDEN) ?: false))
+                store.put(Table.BUDGETS, full)
+                if (synced) known.fingerprints[key] = fingerprint(full)
+            }
+        }
+        known.hasBudgetEnds = true
+        saveState(state)
+    }
 
     private suspend fun push(household: String, existsRemotely: Boolean, report: SyncReport) {
         val current = rowsOf(household)
@@ -256,6 +283,8 @@ class SyncEngine(
             // Ausnahme: Ein Budget, das der Server noch nicht kennt und das ohne Datum archiviert wurde (vor dem
             // Update), bekäme dort „jetzt“ und zählte in allen Monaten bis heute. Es geht mit einem Ersatz hoch.
             if (table == Table.BUDGETS) {
+                // Beide sind auf dem Server `not null`; was hier noch nicht geholt ist, geht nicht mit.
+                for (row in outgoing.values) BUDGET_END_COLUMNS.forEach { if (row[it] == null || row[it] == JsonNull) row.remove(it) }
                 for ((rowKey, row) in outgoing) {
                     val archived = row.bool("is_archived") == true
                     if (archived && row.str(ARCHIVE_DATE) != null) continue
@@ -448,6 +477,12 @@ class SyncEngine(
                     if (table.keepsCreationLocal) {
                         before[table]?.get(row.id())?.get("created_at")?.takeIf { it != JsonNull }?.let { clean = clean + ("created_at" to it) }
                     }
+                    if (table == Table.BUDGETS) {
+                        // Ein Server ohne die Spalten: Es bleibt, was das Gerät hat.
+                        for (column in BUDGET_END_COLUMNS) {
+                            if (!row.containsKey(column)) clean = clean + (column to (before[table]?.get(row.id())?.get(column) ?: JsonNull))
+                        }
+                    }
                     if (table == Table.HOUSEHOLDS) {
                         // Reihenfolge und Archiv bleiben, wie die Person sie hier gewählt hat; neu ist beides ungesetzt.
                         val mine = before[table]?.get(row.id())
@@ -505,6 +540,8 @@ class SyncEngine(
         // Ohne die Spalte auf dem Server beim nächsten Mal wieder fragen.
         known.hasArchiveDates = incoming.getValue(Table.BUDGETS).all { it.containsKey(ARCHIVE_DATE) }
         known.hasPlans = true
+        // Beim ersten Kontakt kommen alle Budgets, da braucht es kein eigenes Holen mehr.
+        if (known.cursor == 0L) known.hasBudgetEnds = incoming.getValue(Table.BUDGETS).all { row -> BUDGET_END_COLUMNS.all(row::containsKey) }
         known.cursor = upTo
         saveState(state)
     }
@@ -752,11 +789,17 @@ class SyncEngine(
             known.allowedDeletions = null
         }
 
-        /** Spalten einer Bereichszeile, die jede Person für sich wählt. */
         const val ARCHIVE_DATE = "archived_at"
+        const val PAUSED_PERIODS = "paused_periods"
+        const val IS_HIDDEN = "is_hidden"
+
+        /** Wie ein Budget endete; auf dem Server `not null`, hier leer, solange es nicht geholt ist. */
+        val BUDGET_END_COLUMNS = setOf(PAUSED_PERIODS, IS_HIDDEN)
 
         /** Gehört nicht zu den Spalten eines Bereichs: siehe `syncAreaCurrencies`. */
         const val CURRENCY_COLUMN = "currency"
+
+        /** Spalten einer Bereichszeile, die jede Person für sich wählt. */
         val PERSONAL_AREA_COLUMNS = setOf("sort_order", "is_archived")
 
         private fun isHouseholdRow(row: Row) = row.containsKey("green_budget_threshold")

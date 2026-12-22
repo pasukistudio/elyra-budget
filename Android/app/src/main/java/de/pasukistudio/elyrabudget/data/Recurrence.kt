@@ -87,6 +87,9 @@ object Skipped {
 
     fun adding(stored: String, date: LocalDate): String =
         (stored.split(",").filter { it.isNotBlank() }.toSet() + date.toString()).sorted().joinToString(",")
+
+    fun removing(stored: String, date: LocalDate): String =
+        stored.split(",").filter { it.isNotBlank() && it != date.toString() }.joinToString(",")
 }
 
 /**
