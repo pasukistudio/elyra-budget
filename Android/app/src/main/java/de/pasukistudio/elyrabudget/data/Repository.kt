@@ -2,6 +2,8 @@ package de.pasukistudio.elyrabudget.data
 
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
+import de.pasukistudio.elyrabudget.sync.ReceiptFiles
+import de.pasukistudio.elyrabudget.sync.ReceiptPath
 import kotlinx.serialization.json.JsonElement
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -22,6 +24,8 @@ class Repository(
     val store: RowStore,
     /** Die Währung eines neuen Bereichs: die eigene der Person (die App gibt sie mit; ohne Angabe Euro). */
     private val newAreaCurrency: () -> String = { Currencies.DEFAULT },
+    /** Belegdateien des Geräts; nur nötig, wenn eine Buchung mit Beleg in einen anderen Bereich umzieht. */
+    private val receipts: ReceiptFiles? = null,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
 ) {
 
@@ -205,6 +209,11 @@ class Repository(
 
     // MARK: - Buchungen
 
+    /**
+     * Legt eine Buchung an oder ändert sie. In einen anderen Bereich zieht sie wie in iOS unter neuer ID um: Mit
+     * der alten hielte der Abgleich sie im bisherigen Bereich für gelöscht und löschte sie auf dem Server ganz.
+     * Wirft [AreaMoveError], ohne etwas zu ändern, wenn sie nicht umziehen kann.
+     */
     fun saveTransaction(
         existing: Tx?,
         household: String,
@@ -217,20 +226,30 @@ class Repository(
         receiptPath: String? = existing?.receiptPath,
         id: String? = null,
     ) {
-        val id = existing?.id ?: id ?: newId()
-        val old = store.get(Table.TRANSACTIONS, id)
+        val currentId = existing?.id ?: id
+        val stored = currentId?.let { store.get(Table.TRANSACTIONS, it) }
+        val oldHousehold = stored?.str("household_id") ?: existing?.householdId
+        val moved = oldHousehold != null && !oldHousehold.equals(household, ignoreCase = true)
         // Vor jeder Änderung: In einen Bereich mit anderer Währung geht nichts.
-        old?.str("household_id")?.let { requireSameCurrency(it, household) }
+        requireSameCurrency(oldHousehold, household)
+        if (moved && stored != null && !canChangeArea(stored)) throw AreaMoveError(R.string.data_move_linked)
+        val id = if (moved || currentId == null) newId() else currentId
+        val receiptPath = if (moved) receiptPath?.let { moveReceipt(it, household, id) } else receiptPath
+        // Nach einem Umzug ist es eine neue Buchung, ohne Marken und Aufrundung der alten.
+        val old = stored.takeIf { !moved }
         // Die Uhrzeit einer bestehenden Buchung bleibt, wenn der Tag gleich ist.
         // Zieht die Buchung in einen anderen Bereich um und bleibt der Betrag der gerundete, gilt
         // wieder der echte Betrag (wie iOS `move`); der neue Bereich rundet nach seinen Regeln neu.
-        val movedArea = old != null && !old.str("household_id").orEmpty().equals(household, ignoreCase = true)
-        val storedAmount = old?.dec("round_up_original_amount")
-            ?.takeIf { movedArea && old.dec("amount")?.compareTo(amount.abs()) == 0 } ?: amount.abs()
+        val storedAmount = stored?.dec("round_up_original_amount")
+            ?.takeIf { moved && stored.dec("amount")?.compareTo(amount.abs()) == 0 } ?: amount.abs()
         val bookedAt = if (existing != null && existing.date == date) existing.bookedAt else
             date.atTime(java.time.LocalTime.now(zone())).atZone(zone()).toInstant().takeIf { date == LocalDate.now(zone()) }
                 ?: date.atTime(12, 0).atZone(zone()).toInstant()
         store.transaction {
+        if (moved && stored != null) {
+            stored.str("round_up_contribution_id")?.let { store.delete(Table.CONTRIBUTIONS, it.lowercase()) }
+            store.delete(Table.TRANSACTIONS, stored.id())
+        }
         val settled = settledPlan(old)
         val links = followLinks(old, amount.abs(), date, bookedAt, type)
         store.put(
@@ -255,22 +274,34 @@ class Repository(
                 "round_up_original_amount" to (old?.get("round_up_original_amount") ?: F.nul),
                 "round_up_contribution_id" to F.s(old?.str("round_up_contribution_id")),
                 "receipt_path" to F.s(receiptPath),
-                "created_at" to (old?.get("created_at")?.takeIf { it != F.nul } ?: F.timestamp(Instant.now())),
+                "created_at" to (stored?.get("created_at")?.takeIf { it != F.nul } ?: F.timestamp(Instant.now())),
             ),
         )
-        roundUpSavedTransaction(
-            id, old?.dec("amount"), old?.dec("round_up_original_amount"),
-            previousType = old?.str("type"), previousHousehold = old?.str("household_id"),
-        )
+        roundUpSavedTransaction(id, old?.dec("amount"), old?.dec("round_up_original_amount"), previousType = old?.str("type"))
         if (old != null) keepPastClosed(settled, old)
         }
+    }
+
+    /** Fixkosten und Sparziele bleiben in ihrem Bereich, ihre Buchungen also auch. */
+    private fun canChangeArea(row: Row): Boolean =
+        listOf("fixed_cost_id", "savings_goal_id", "savings_contribution_id").all { row.str(it) == null }
+
+    /**
+     * Der Pfad eines Belegs nennt Bereich und Buchung: Die Datei liegt danach auch unter dem neuen Pfad. Ist sie
+     * nicht auf dem Gerät, zieht nichts um; der Abgleich löschte sie sonst mit der alten Buchung vom Server.
+     */
+    private fun moveReceipt(path: String, household: String, transaction: String): String {
+        val data = receipts?.read(path) ?: throw AreaMoveError(R.string.data_move_receipt_missing)
+        val target = ReceiptPath.make(household, transaction, ReceiptPath.filename(path) ?: "beleg.jpg")
+        receipts.write(target, data)
+        return target
     }
 
     /**
      * Was eine Änderung an Betrag, Datum oder Art mit den Verknüpfungen einer Buchung tut (iOS
      * `TransactionRepository.update`): Die Einzahlung folgt Betrag und Datum (bei Fixkosten-Deckung
-     * höchstens der neue Betrag). Ist es keine Ausgabe mehr, geht die Einzahlung, und die Marken von
-     * Sparziel und Fixkosten werden gelöst. Ein Termin, den die Buchung nicht mehr belegt, wird bei
+     * höchstens der neue Betrag). Ändert sich die Art, geht die Einzahlung samt den Marken des Sparziels;
+     * ist es keine Ausgabe, werden auch die der Fixkosten gelöst. Ein Termin, den die Buchung nicht mehr belegt, wird bei
      * Automatik übersprungen, sonst bucht der Start ihn gleich wieder. Gibt die Verknüpfungsfelder zurück.
      */
     private fun followLinks(old: Row?, amount: BigDecimal, date: LocalDate, bookedAt: java.time.Instant, type: TransactionType): Row {
@@ -284,7 +315,9 @@ class Repository(
         val changed = (old.dec("amount") ?: BigDecimal.ZERO).compareTo(amount) != 0 || oldDate != date
         val contributionId = links.str("savings_contribution_id")?.lowercase()
         val contribution = contributionId?.let { store.get(Table.CONTRIBUTIONS, it) }
-        if (type != TransactionType.EXPENSE && contributionId != null) {
+        // Eine Auszahlung ist als Rückerstattung gebucht: Nur eine geänderte Art löst, nicht die Art selbst.
+        val typeChanged = TransactionType.from(old.str("type")) != type
+        if (typeChanged && contributionId != null) {
             if (contribution != null) store.delete(Table.CONTRIBUTIONS, contributionId)
             links = links + ("savings_contribution_id" to F.nul) + ("savings_goal_id" to F.nul) + ("savings_goal_occurrence_date" to F.nul)
         } else if (changed && contribution != null) {
@@ -528,7 +561,7 @@ class Repository(
         store.put(
             Table.TRANSACTIONS,
             transactionRow(
-                newId(), plan.householdId, plan.budgetId?.takeIf { budgetBelongs(it, plan.householdId) },
+                newId(), plan.householdId, activeBudget(plan.budgetId)?.takeIf { budgetBelongs(it, plan.householdId) },
                 "${plan.title} (Sonderzahlung)", amount, at, "",
                 // Ohne Termin: Sie ersetzt keine Rate.
                 "fixed_cost_id" to F.s(plan.id),
@@ -728,7 +761,7 @@ class Repository(
                 val rawAmount = goalRow.dec("contribution_amount") ?: BigDecimal.ZERO
                 if (rawAmount.signum() <= 0) continue
                 val household = goalRow.str("household_id").orEmpty()
-                val budgetId = goalRow.str("budget_id")
+                val budgetId = activeBudget(goalRow.str("budget_id"))
                 if (!budgetBelongs(budgetId, household)) continue
                 val anchor = F.date(goalRow.str("anchor_date")) ?: continue
                 val skipped = goalRow.str("skipped_occurrences").orEmpty()
@@ -783,7 +816,7 @@ class Repository(
                 DeterministicId.marker(cost, day)
             }.toMutableSet()
             for (cost in costs.filter { it.automatic }) {
-                if (!budgetBelongs(cost.budgetId, cost.householdId)) continue
+                if (!budgetBelongs(activeBudget(cost.budgetId), cost.householdId)) continue
                 for ((due, amount) in cost.plannedPayments(through, transactions)) {
                     val marker = DeterministicId.marker(cost.id, due)
                     if (marker in existing) continue
@@ -821,6 +854,10 @@ class Repository(
     fun skipFixedCost(cost: FixedCost, due: LocalDate) {
         skip(cost.id, due)
     }
+
+    /** Auf ein beendetes Budget wird nichts mehr gebucht; die Buchung bleibt ohne Budget (iOS `Budget.ifActive`). */
+    private fun activeBudget(id: String?): String? =
+        id?.takeIf { store.get(Table.BUDGETS, it)?.bool("is_archived") != true }
 
     private fun budgetBelongs(budgetId: String?, household: String): Boolean =
         budgetId == null || store.get(Table.BUDGETS, budgetId)?.str("household_id") == household
@@ -871,7 +908,7 @@ class Repository(
         store.put(
             Table.TRANSACTIONS,
             transactionRow(
-                bookingId, cost.householdId, cost.budgetId, cost.title, amount, startOfDay(due), cost.note,
+                bookingId, cost.householdId, activeBudget(cost.budgetId), cost.title, amount, startOfDay(due), cost.note,
                 "fixed_cost_id" to F.s(cost.id),
                 "fixed_cost_occurrence_date" to F.day(due),
                 "fixed_cost_booking_automatic" to F.b(automatic),

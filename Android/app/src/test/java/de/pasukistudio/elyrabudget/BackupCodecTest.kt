@@ -310,4 +310,29 @@ class BackupCodecTest {
         assertEquals("Kassenbon äöü 1.jpg", BackupCodec.receiptFilename(path))
         assertNull(BackupCodec.receiptFilename("h/t/@@@"))
     }
+
+    @Test
+    fun aMonthlyBudgetKeepsItsMonthInEveryZone() {
+        val d = filled()
+        val text = String(BackupCodec.export(d.store, { null }, profile, zone, now))
+        val exported = root(text.toByteArray()).getValue("allocations").jsonArray.single().jsonObject.getValue("monthStart").jsonPrimitive.content
+        // Mitternacht am 1. Dezember in UTC+14, Berlin und UTC-12, dazu die heutige Form der iOS-App.
+        val stored = listOf(exported, "2026-11-30T10:00:00Z", "2026-11-30T23:00:00Z", "2026-12-01T12:00:00Z")
+        for (value in stored) {
+            val data = text.replace("\"monthStart\": \"$exported\"", "\"monthStart\": \"$value\"").toByteArray()
+            for (reader in listOf("Pacific/Kiritimati", "Europe/Berlin", "UTC", "America/New_York", "Etc/GMT+12")) {
+                val rows = BackupCodec.parse(data, ZoneId.of(reader)).rows.getValue(Table.ALLOCATIONS)
+                assertEquals("$value in $reader", "2026-12-01", rows.single().str("month"))
+            }
+        }
+    }
+
+    @Test
+    fun monthlyBudgetsAreWrittenAtNoonUtcLikeIos() {
+        for (writer in listOf("Pacific/Kiritimati", "Europe/Berlin", "America/New_York")) {
+            val data = BackupCodec.export(filled().store, { null }, profile, ZoneId.of(writer), now)
+            val month = root(data).getValue("allocations").jsonArray.single().jsonObject.getValue("monthStart").jsonPrimitive.content
+            assertEquals(writer, "2026-12-01T12:00:00Z", month)
+        }
+    }
 }

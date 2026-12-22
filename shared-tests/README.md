@@ -92,4 +92,4 @@ löschen, gebuchte Termine löschen, Buchungen bearbeiten. Tage sind der Erste
 eines Monats (`monthsAgo`), damit die Fälle unabhängig vom heutigen Datum sind.
 `expected` zeigt danach Buchungen, Sparstände und offene oder übersprungene
 Termine. `movedBookingKeptID`: iOS legt eine verschobene Buchung unter neuer ID
-an; Android weicht hier noch ab.
+an, Android ebenso.
