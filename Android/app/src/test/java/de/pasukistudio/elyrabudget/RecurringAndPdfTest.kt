@@ -162,4 +162,26 @@ class RecurringAndPdfTest {
         assertEquals(123, paged.sumOf { it.size })
         for (page in paged) for (line in page) assertTrue(line.y <= TransactionPdf.HEIGHT - 42f + 20f)
     }
+
+    @Test
+    fun longTitlesLeaveRoomForTypeAndAmount() {
+        // Jedes Zeichen 5 Punkte breit: In die 515 Punkte zwischen den Rändern passen 103.
+        val measure = { text: String -> text.length * 5f }
+        fun line(title: String) = TransactionPdf.layout(
+            listOf(tx(title, "1234.5", LocalDate.of(2026, 12, 2))), "Dezember 2026", zone, measure = measure,
+        )[0][3].text
+
+        val end = "…   Ausgabe   1.234,50\u00a0€"
+        val long = line("Sehr langer Titel ".repeat(20))
+        assertTrue(long, long.startsWith("02.12.2026   Sehr langer Titel"))
+        assertTrue(long, long.endsWith(end))
+        assertTrue(long, measure(long) <= 515f && measure(long) > 490f)
+        // Ein Emoji wird nicht in der Mitte geteilt.
+        for (lead in listOf("", "x")) {
+            val emoji = line(lead + "\uD83D\uDE00".repeat(100))
+            assertTrue(emoji, emoji.endsWith("\uD83D\uDE00$end"))
+        }
+        // Was passt, bleibt ganz.
+        assertEquals("02.12.2026   Auto   Ausgabe   1.234,50\u00a0€", line("Auto"))
+    }
 }
