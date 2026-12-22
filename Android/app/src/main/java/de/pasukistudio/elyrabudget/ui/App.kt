@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import de.pasukistudio.elyrabudget.notify.AskAfterSavingBudget
 import de.pasukistudio.elyrabudget.AppViewModel
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.data.Table
@@ -32,8 +33,6 @@ fun ElyraApp(vm: AppViewModel) {
     val snapshot by vm.snapshot.collectAsState()
     val selected by vm.selectedHousehold.collectAsState()
     val month by vm.month.collectAsState()
-    val session by vm.session.collectAsState()
-    val status by vm.status.collectAsState()
     val selectedDay by vm.selectedDay.collectAsState()
     var tab by rememberSaveable { mutableStateOf(ShellTab.OVERVIEW) }
     var planSection by rememberSaveable { mutableStateOf(PlanSection.SAVINGS) }
@@ -59,11 +58,10 @@ fun ElyraApp(vm: AppViewModel) {
         if (selected != null && snapshot.household(selected) == null) vm.selectedHousehold.value = null
     }
     AccountSwitchDialog(vm)
-    LaunchedEffect(session) { if (session != null) showSettings = false }
 
     var onboarding by remember { mutableStateOf(!vm.settings.onboardingDone && vm.repo.isFresh()) }
-    var whatsNew by remember { mutableStateOf(vm.settings.onboardingDone && vm.settings.whatsNewSeen != de.pasukistudio.elyrabudget.BuildConfigInfo.VERSION) }
-    LaunchedEffect(Unit) { if (!vm.settings.onboardingDone && !vm.repo.isFresh()) { vm.settings.onboardingDone = true; vm.settings.whatsNewSeen = de.pasukistudio.elyrabudget.BuildConfigInfo.VERSION } }
+    var whatsNew by remember { mutableStateOf(WhatsNew.shouldShow(vm.settings.whatsNewSeen, vm.settings.onboardingDone)) }
+    LaunchedEffect(Unit) { if (!vm.settings.onboardingDone && !vm.repo.isFresh()) { vm.settings.onboardingDone = true; vm.settings.whatsNewSeen = WhatsNew.VERSION } }
     // Zum Monatsanfang: Ist für den Bereich noch kein Budget festgelegt, fragt die App einmal danach (wie iOS).
     LaunchedEffect(snapshot.households, selected, onboarding, whatsNew) {
         if (onboarding || whatsNew || editor != null || capturing || showSettings) return@LaunchedEffect
@@ -90,7 +88,7 @@ fun ElyraApp(vm: AppViewModel) {
         val manager = com.google.android.play.core.review.ReviewManagerFactory.create(context)
         manager.requestReviewFlow().addOnSuccessListener { info -> manager.launchReviewFlow(activity, info) }
     }
-    if (whatsNew) WhatsNewSheet { whatsNew = false; vm.settings.whatsNewSeen = de.pasukistudio.elyrabudget.BuildConfigInfo.VERSION }
+    if (whatsNew) WhatsNewSheet { whatsNew = false; vm.settings.whatsNewSeen = WhatsNew.VERSION }
     val activeAreas = snapshot.households.filter { !it.isArchived }
     // Wie in der iOS-App ist immer ein Bereich gewählt.
     LaunchedEffect(activeAreas.map { it.id }, selected) {
@@ -211,6 +209,7 @@ fun ElyraApp(vm: AppViewModel) {
 
     // Ein Editor aus „Erfassen“ liegt über den Kacheln: Zurück zeigt sie wieder, Speichern schließt beides.
     val close = { editor = null; capturing = false }
+    AskAfterSavingBudget(vm, editing = editor is Editor.BudgetItem)
     val back = if (capturing) ({ editor = null }) else null
     androidx.compose.runtime.CompositionLocalProvider(LocalAppVm provides vm, LocalCaptureBack provides back, LocalNotificationAsk provides notificationAsk) {
     when (val e = editor) {

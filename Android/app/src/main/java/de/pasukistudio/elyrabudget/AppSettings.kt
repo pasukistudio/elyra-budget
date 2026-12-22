@@ -130,6 +130,11 @@ class AppSettings(context: Context) : SyncEngine.SettingsSource {
         get() = prefs.getString("data_owner", null)
         set(value) { prefs.edit().putString("data_owner", value).apply() }
 
+    /** Wann zuletzt ohne Fehler abgeglichen wurde; null ohne Konto oder vor dem ersten Mal. */
+    var lastSync: Long?
+        get() = prefs.getLong("last_sync", 0).takeIf { it > 0 }
+        set(value) { prefs.edit().putLong("last_sync", value ?: 0).apply() }
+
     /** Abgleich nach jeder Änderung. */
     var autoSync: Boolean
         get() = prefs.getBoolean("auto_sync", true)

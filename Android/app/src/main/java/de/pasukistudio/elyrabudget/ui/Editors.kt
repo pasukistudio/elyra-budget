@@ -488,6 +488,7 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
                 }
             } else FormSection(stringResource(R.string.editors_sharing)) {
                 ActionLine(stringResource(R.string.editors_share_members), "person.2.badge.plus", MaterialTheme.colorScheme.primary.readable()) { sharing = true }
+                AreaSharingNotice(vm, existing.id, Modifier.padding(horizontal = 17.dp).padding(bottom = 14.dp))
             }
         }
         FormSection(
