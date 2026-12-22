@@ -240,6 +240,8 @@ object BackupCodec {
                         "createdAt" to (stamp(r.str("created_at")) ?: exported),
                         "updatedAt" to exported,
                         "archivedAt" to stamp(r.str("archived_at")),
+                        "pausedPeriods" to r.str("paused_periods")?.let(::JsonPrimitive),
+                        "isHidden" to r.bool("is_hidden")?.let(::JsonPrimitive),
                     )
                 },
             ),
@@ -446,6 +448,9 @@ object BackupCodec {
                 "is_archived" to F.b(item.flag("isArchived") ?: false),
                 // Fehlt in älteren Sicherungen.
                 "archived_at" to F.s(item.timestamp("archivedAt")?.toString()),
+                // Ebenso; leer heißt „unbekannt“, dann behält der Server seine Werte.
+                "paused_periods" to F.s(item.text("pausedPeriods")),
+                "is_hidden" to F.b(item.flag("isHidden")),
                 "created_at" to F.s(item.timestamp("createdAt")?.toString()),
             )
         }
