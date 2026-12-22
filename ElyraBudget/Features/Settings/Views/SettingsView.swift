@@ -654,18 +654,27 @@ struct SettingsView: View {
     }
 
     private func importPendingBackup() {
-        guard let pendingBackupData else { return }
-        do {
-            try ElyraBudgetBackupService.importData(
-                pendingBackupData,
-                into: modelContext
-            )
-            self.pendingBackupData = nil
-        } catch {
-            saveErrorMessage = UserFacingError.message(
-                for: error,
-                fallback: String(localized: "Die Sicherung konnte nicht eingelesen werden.")
-            )
+        guard let data = pendingBackupData else { return }
+        Task {
+            do {
+                // A running sync would write its memory back without the note.
+                try await SyncCoordinator.shared.exclusively {
+                    try ElyraBudgetBackupService.importData(data, into: modelContext)
+                    do {
+                        try SyncEngine.noteImport(in: modelContext)
+                    } catch {
+                        // The import itself went through.
+                        AppLogger.persistence.error("Import nicht für den Abgleich vermerkt: \(error.localizedDescription)")
+                    }
+                }
+                pendingBackupData = nil
+                await SyncCoordinator.shared.syncAutomatically(modelContext)
+            } catch {
+                saveErrorMessage = UserFacingError.message(
+                    for: error,
+                    fallback: String(localized: "Die Sicherung konnte nicht eingelesen werden.")
+                )
+            }
         }
     }
 
