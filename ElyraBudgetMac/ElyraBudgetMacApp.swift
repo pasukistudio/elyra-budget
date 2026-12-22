@@ -3,6 +3,7 @@ import SwiftUI
 
 @main
 struct ElyraBudgetMacApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     private let container: ModelContainer
 
     init() {
@@ -22,6 +23,10 @@ struct ElyraBudgetMacApp: App {
         WindowGroup("Elyra Budget") {
             MacRootView()
                 .frame(minWidth: 820, minHeight: 520)
+                .onAppear { MacMaintenance.processAutomaticBookings(container.mainContext) }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { MacMaintenance.processAutomaticBookings(container.mainContext) }
+                }
         }
         .modelContainer(container)
         .defaultSize(width: 1100, height: 720)

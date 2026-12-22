@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-private func money(_ value: Decimal) -> String {
+func money(_ value: Decimal) -> String {
     value.formatted(.currency(code: "EUR"))
 }
 
@@ -179,11 +179,9 @@ struct MacTransactionsView: View {
     }
 
     private func delete(_ transaction: Transaction) {
-        context.delete(transaction)
         do {
-            try context.save()
+            try SwiftDataTransactionRepository(modelContext: context).delete(transaction)
         } catch {
-            context.rollback()
             deleteFailed = true
         }
     }
@@ -254,52 +252,5 @@ struct MacBudgetsView: View {
         } catch {
             deleteFailed = true
         }
-    }
-}
-
-// MARK: - Sparziele
-
-struct MacSavingsView: View {
-    @Query(sort: \SavingsGoal.sortOrder) private var goals: [SavingsGoal]
-
-    var body: some View {
-        List(goals) { goal in
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text(goal.name)
-                    Spacer()
-                    Text("\(money(goal.savedAmount)) von \(money(goal.targetAmount ?? 0))")
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-                ProgressView(value: goal.visualProgress)
-            }
-            .padding(.vertical, 6)
-        }
-        .navigationTitle("Sparziele")
-    }
-}
-
-// MARK: - Fixkosten
-
-struct MacFixedCostsView: View {
-    @Query(sort: \FixedCost.dayOfMonth) private var fixedCosts: [FixedCost]
-
-    var body: some View {
-        List(fixedCosts) { cost in
-            HStack {
-                VStack(alignment: .leading) {
-                    Text(cost.title)
-                    Text("am \(cost.dayOfMonth).")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Text(money(cost.amount))
-                    .monospacedDigit()
-            }
-            .padding(.vertical, 4)
-        }
-        .navigationTitle("Fixkosten")
     }
 }

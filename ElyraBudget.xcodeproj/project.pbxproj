@@ -56,6 +56,17 @@
 		6D41C0150000000000000049 /* AllocationMonthKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0140000000000000048 /* AllocationMonthKey.swift */; };
 		6D41C0310000000000000000 /* BudgetRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000000 /* BudgetRepository.swift */; };
 		6D41C0310000000000000001 /* ModelContext+SaveOrRollback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000001 /* ModelContext+SaveOrRollback.swift */; };
+		6D41C0310000000000000002 /* TransactionRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000002 /* TransactionRepository.swift */; };
+		6D41C0310000000000000003 /* DeletedTransaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000003 /* DeletedTransaction.swift */; };
+		6D41C0310000000000000004 /* TransactionReceiptService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000004 /* TransactionReceiptService.swift */; };
+		6D41C0310000000000000005 /* AreaCurrencyMove.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000005 /* AreaCurrencyMove.swift */; };
+		6D41C0310000000000000006 /* TransactionRoundUpService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000006 /* TransactionRoundUpService.swift */; };
+		6D41C0310000000000000007 /* SavingsRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000007 /* SavingsRepository.swift */; };
+		6D41C0310000000000000008 /* SavingsGoalDeletionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000008 /* SavingsGoalDeletionService.swift */; };
+		6D41C0310000000000000009 /* SavingsGoalScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000009 /* SavingsGoalScheduler.swift */; };
+		6D41C031000000000000000A /* FixedCostRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000000A /* FixedCostRepository.swift */; };
+		6D41C031000000000000000B /* FixedCostScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000000B /* FixedCostScheduler.swift */; };
+		6D41C031000000000000000C /* AppLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000000C /* AppLogger.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -179,6 +190,17 @@
 		6D41C0080000000000000008 /* ElyraBudgetMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ElyraBudgetMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6D41C0300000000000000000 /* BudgetRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BudgetRepository.swift; path = ElyraBudget/Features/3.Budgets/Services/BudgetRepository.swift; sourceTree = SOURCE_ROOT; };
 		6D41C0300000000000000001 /* ModelContext+SaveOrRollback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ModelContext+SaveOrRollback.swift"; path = "ElyraBudget/Shared/Services/ModelContext+SaveOrRollback.swift"; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000002 /* TransactionRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TransactionRepository.swift; path = ElyraBudget/Features/2.Transactions/Services/TransactionRepository.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000003 /* DeletedTransaction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DeletedTransaction.swift; path = ElyraBudget/Features/2.Transactions/Services/DeletedTransaction.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000004 /* TransactionReceiptService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TransactionReceiptService.swift; path = ElyraBudget/Features/2.Transactions/Services/TransactionReceiptService.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000005 /* AreaCurrencyMove.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AreaCurrencyMove.swift; path = ElyraBudget/Features/3.Budgets/Services/AreaCurrencyMove.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000006 /* TransactionRoundUpService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TransactionRoundUpService.swift; path = ElyraBudget/Shared/Services/TransactionRoundUpService.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000007 /* SavingsRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SavingsRepository.swift; path = ElyraBudget/Features/4.Savings/Services/SavingsRepository.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000008 /* SavingsGoalDeletionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SavingsGoalDeletionService.swift; path = ElyraBudget/Features/4.Savings/Services/SavingsGoalDeletionService.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000009 /* SavingsGoalScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SavingsGoalScheduler.swift; path = ElyraBudget/Features/4.Savings/Services/SavingsGoalScheduler.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000000A /* FixedCostRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FixedCostRepository.swift; path = ElyraBudget/Features/5.FixedCosts/Services/FixedCostRepository.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000000B /* FixedCostScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FixedCostScheduler.swift; path = ElyraBudget/Features/5.FixedCosts/Services/FixedCostScheduler.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000000C /* AppLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppLogger.swift; path = ElyraBudget/Shared/Services/AppLogger.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -367,6 +389,17 @@
 				6D41C0140000000000000012 /* Budget.swift */,
 				6D41C0140000000000000014 /* BudgetGroup.swift */,
 				6D41C0300000000000000001 /* ModelContext+SaveOrRollback.swift */,
+				6D41C0300000000000000002 /* TransactionRepository.swift */,
+				6D41C0300000000000000003 /* DeletedTransaction.swift */,
+				6D41C0300000000000000004 /* TransactionReceiptService.swift */,
+				6D41C0300000000000000005 /* AreaCurrencyMove.swift */,
+				6D41C0300000000000000006 /* TransactionRoundUpService.swift */,
+				6D41C0300000000000000007 /* SavingsRepository.swift */,
+				6D41C0300000000000000008 /* SavingsGoalDeletionService.swift */,
+				6D41C0300000000000000009 /* SavingsGoalScheduler.swift */,
+				6D41C030000000000000000A /* FixedCostRepository.swift */,
+				6D41C030000000000000000B /* FixedCostScheduler.swift */,
+				6D41C030000000000000000C /* AppLogger.swift */,
 				6D41C0300000000000000000 /* BudgetRepository.swift */,
 				6D41C0140000000000000016 /* SharedBudgetAreaTombstoneRecord.swift */,
 				6D41C0140000000000000018 /* SavingsContribution.swift */,
@@ -727,6 +760,17 @@
 				6D41C0150000000000000013 /* Budget.swift in Sources */,
 				6D41C0150000000000000015 /* BudgetGroup.swift in Sources */,
 				6D41C0310000000000000001 /* ModelContext+SaveOrRollback.swift in Sources */,
+				6D41C0310000000000000002 /* TransactionRepository.swift in Sources */,
+				6D41C0310000000000000003 /* DeletedTransaction.swift in Sources */,
+				6D41C0310000000000000004 /* TransactionReceiptService.swift in Sources */,
+				6D41C0310000000000000005 /* AreaCurrencyMove.swift in Sources */,
+				6D41C0310000000000000006 /* TransactionRoundUpService.swift in Sources */,
+				6D41C0310000000000000007 /* SavingsRepository.swift in Sources */,
+				6D41C0310000000000000008 /* SavingsGoalDeletionService.swift in Sources */,
+				6D41C0310000000000000009 /* SavingsGoalScheduler.swift in Sources */,
+				6D41C031000000000000000A /* FixedCostRepository.swift in Sources */,
+				6D41C031000000000000000B /* FixedCostScheduler.swift in Sources */,
+				6D41C031000000000000000C /* AppLogger.swift in Sources */,
 				6D41C0310000000000000000 /* BudgetRepository.swift in Sources */,
 				6D41C0150000000000000017 /* SharedBudgetAreaTombstoneRecord.swift in Sources */,
 				6D41C0150000000000000019 /* SavingsContribution.swift in Sources */,

@@ -6,6 +6,7 @@ struct MacTransactionEditor: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Budget.sortOrder) private var budgets: [Budget]
+    @Query(sort: \BudgetGroup.sortOrder) private var groups: [BudgetGroup]
 
     /// `nil` = neue Buchung.
     let transaction: Transaction?
@@ -19,9 +20,7 @@ struct MacTransactionEditor: View {
     @State private var saveFailed = false
 
     private var amount: Decimal? {
-        // Derselbe Leser wie auf iOS: versteht auch „1.234,50“.
-        let value = AmountParser.parse(amountText, typedDecimal: Locale.current.decimalSeparator?.first)
-        guard let value, value > 0 else { return nil }
+        guard let value = MacAmount.value(amountText), value > 0 else { return nil }
         return value
     }
 
@@ -73,27 +72,40 @@ struct MacTransactionEditor: View {
     private func load() {
         guard let transaction else { return }
         title = transaction.title
-        amountText = transaction.amount.formatted(.number.grouping(.never).precision(.fractionLength(2)))
+        amountText = MacAmount.text(transaction.amount)
         date = transaction.date
         type = transaction.type
         budgetID = transaction.budget?.id
         note = transaction.note
     }
 
+    /// Wie auf iOS über das Repository: es führt Sparbeiträge und
+    /// Fixkosten-Termine mit und rundet auf, wenn der Bereich das vorsieht.
     private func save() {
         guard let amount else { return }
-        let budget = budgets.first { $0.id == budgetID }
-        let target = transaction ?? Transaction()
-        target.title = title.trimmingCharacters(in: .whitespaces)
-        target.amount = amount
-        target.date = date
-        target.type = type
-        target.budget = type == .income ? nil : budget
-        target.note = note
-        target.updatedAt = Date()
-        if transaction == nil { context.insert(target) }
+        let budget = type == .income ? nil : budgets.first { $0.id == budgetID }
+        let draft = TransactionDraft(
+            title: title.trimmingCharacters(in: .whitespaces),
+            amount: amount,
+            date: date,
+            note: note,
+            type: type,
+            budget: budget,
+            group: budget?.group ?? transaction?.effectiveGroup ?? groups.first { !$0.isArchived },
+            receiptFilename: transaction?.receiptFilename,
+            receiptData: transaction?.receiptData
+        )
+        let repository = SwiftDataTransactionRepository(modelContext: context)
         do {
-            try context.save()
+            let roundUp = RoundUpContext(
+                savingsGoals: try context.fetch(FetchDescriptor<SavingsGoal>()),
+                contributions: try context.fetch(FetchDescriptor<SavingsContribution>())
+            )
+            if let transaction {
+                try repository.update(transaction, with: draft, roundUp: roundUp)
+            } else {
+                try repository.create(draft, roundUp: roundUp)
+            }
             dismiss()
         } catch {
             context.rollback()

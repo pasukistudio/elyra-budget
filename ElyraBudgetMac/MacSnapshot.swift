@@ -6,7 +6,7 @@ import SwiftUI
 /// Nur für Prüfungen: zeichnet die Oberfläche in ein PNG, wenn
 /// `ELYRA_MAC_SNAPSHOT=<Pfad>` gesetzt ist, und beendet die App.
 /// Optional wählt `ELYRA_MAC_SECTION` (overview, transactions, budgets,
-/// savings, fixedCosts) den Bereich, `editor` die Buchungsmaske.
+/// savings, fixedCosts) den Bereich, `editor`, `savingsEditor`, `fixedCostEditor` die Masken.
 enum MacSnapshot {
     @MainActor
     static func scheduleIfRequested(container: ModelContainer) {
@@ -20,6 +20,10 @@ enum MacSnapshot {
                 rootView: Group {
                     if name == "editor" {
                         MacTransactionEditor(transaction: nil)
+                    } else if name == "savingsEditor" {
+                        MacSavingsEditor(goal: nil)
+                    } else if name == "fixedCostEditor" {
+                        MacFixedCostEditor(fixedCost: nil)
                     } else {
                         MacRootView(initialSection: section)
                     }

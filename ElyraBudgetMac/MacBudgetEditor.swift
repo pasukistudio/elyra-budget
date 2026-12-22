@@ -26,8 +26,7 @@ struct MacBudgetEditor: View {
     /// Leer = ohne Limit (`0`). `nil` = keine gültige Eingabe.
     private var limit: Decimal? {
         guard !limitText.trimmingCharacters(in: .whitespaces).isEmpty else { return 0 }
-        let value = AmountParser.parse(limitText, typedDecimal: Locale.current.decimalSeparator?.first)
-        guard let value, value >= 0 else { return nil }
+        guard let value = MacAmount.value(limitText), value >= 0 else { return nil }
         return value
     }
 
@@ -74,7 +73,7 @@ struct MacBudgetEditor: View {
     private func load() {
         guard let budget else { return }
         name = budget.name
-        limitText = budget.limit == 0 ? "" : budget.limit.formatted(.number.grouping(.never).precision(.fractionLength(2)))
+        limitText = budget.limit == 0 ? "" : MacAmount.text(budget.limit)
         icon = budget.iconName
         colorHex = budget.iconColorHex
         includesFixedCosts = budget.includesFixedCosts
