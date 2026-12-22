@@ -2,6 +2,7 @@ What's New in 1.7.2:
 • New month display: the month sits below the title, the calendar button opens all months. The week strip is gone, single days are in Transactions
 • Customize the overview: reorder and hide cards
 • Apple Pay payments from the shortcut are noted even while the iPhone is locked, with a notification if you like. Payments made with your Apple Watch are noted too
+• Invite by link: tap the link in an invitation to an area and go straight to “Join Area” with the code filled in
 • The plus button opens without flickering
 • Bring back a deleted transaction right away with “Undo”; when you close an editor for transactions, budgets, fixed costs or savings goals with unsaved changes, the app asks first
 • Budgets are archived instead of ended (archived budgets are in the menu at the top of the Budgets tab); earlier months stay unchanged

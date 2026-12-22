@@ -32,6 +32,11 @@ enum WhatsNew {
             text: String(localized: "Der Kurzbefehl merkt Zahlungen auch bei gesperrtem iPhone vor. Erlaubst du Mitteilungen, sagt die App Bescheid; speichern tust du selbst. Das Vormerken klappt auch, wenn du mit der Apple Watch bezahlst.")
         ),
         Item(
+            systemImage: "link",
+            title: String(localized: "Einladung per Link"),
+            text: String(localized: "Wer eine Einladung in einen Bereich bekommt, tippt einfach auf den Link: Die App öffnet „Bereich beitreten“ mit eingetragenem Code.")
+        ),
+        Item(
             systemImage: "arrow.uturn.backward",
             title: String(localized: "Löschen und Verwerfen"),
             text: String(localized: "Eine gelöschte Buchung holst du direkt danach mit „Rückgängig“ zurück. Schließt du einen Editor für Buchungen, Budgets, Fixkosten oder Sparziele mit ungespeicherten Änderungen, fragt die App vorher nach.")
