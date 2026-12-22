@@ -34,7 +34,8 @@ fun rememberNotificationAsk(budgetWarnings: () -> Boolean): NotificationAsk {
     return remember(context, launcher) {
         object : NotificationAsk {
             private fun ask() {
-                if (Build.VERSION.SDK_INT < NotificationPermission.FIRST_RUNTIME_PERMISSION_SDK) return
+                // Ungefragt nur ein einziges Mal, wie iOS; danach geht es über die Einstellungen.
+                if (Build.VERSION.SDK_INT < NotificationPermission.FIRST_RUNTIME_PERMISSION_SDK || wasAsked(context)) return
                 NotificationScheduler.ensureChannels(context)
                 markAsked(context)
                 launcher.launch(Manifest.permission.POST_NOTIFICATIONS)

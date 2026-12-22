@@ -192,6 +192,7 @@ private fun Context.readReceipt(uri: Uri, named: Boolean): PickedReceipt? {
 @Composable
 private fun ReceiptPreview(data: ByteArray, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        SheetWindow()
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 SheetHeader(stringResource(R.string.editors_receipt), onClose, closeTitle = stringResource(R.string.shell_done))

@@ -1,10 +1,8 @@
 package de.pasukistudio.elyrabudget.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -176,18 +174,19 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: AppVie
                 )
         } ?: stringResource(R.string.editors_delete_transaction_fallback),
     ) {
-        FormCard {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                BigAmount(amount, autoFocus = existing == null && editor.amount == null) { amount = it }
-                Segmented(TransactionType.entries.map { it to it.title }, type, { type = it; choice = choice.typed(it) })
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FormCard {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    BigAmount(amount, autoFocus = existing == null && editor.amount == null) { amount = it }
+                    Segmented(
+                        listOf(TransactionType.EXPENSE, TransactionType.REFUND, TransactionType.INCOME).map { it to it.title }, type,
+                        { type = it; choice = choice.typed(it) },
+                    )
+                }
             }
-        }
-        if (missing != null) {
-            Box(Modifier.fillMaxWidth().offset(y = (-14).dp)) {
-                Text(
-                    missing, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = DesignType.footnote, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            if (missing != null) Text(
+                missing, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = DesignType.footnote, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         val typeText = stringResource(
             when (type) {

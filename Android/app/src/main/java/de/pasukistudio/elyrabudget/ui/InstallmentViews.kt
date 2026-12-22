@@ -198,7 +198,7 @@ fun SpecialPaymentEditor(cost: FixedCost, snapshot: Snapshot, repo: Repository, 
             }
         },
     ) {
-        FormSection(null, footer = hint) { BigAmount(text, autoFocus = true, keepSeparators = true) { text = it } }
+        FormSection(null, footer = hint) { Box(Modifier.padding(horizontal = 16.dp)) { BigAmount(text, autoFocus = true, keepSeparators = true) { text = it } } }
         FormSection(null) { FormRow(stringResource(R.string.editors_date)) { DatePill(date, latest = LocalDate.now()) { date = it } } }
     }
 }

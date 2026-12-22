@@ -130,14 +130,7 @@ fun EditorPage(
         )
     }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-        val dark = LocalDark.current
-        androidx.compose.runtime.SideEffect {
-            // Ohne das schiebt sich die Tastatur auf älteren Geräten über die unteren Felder.
-            @Suppress("DEPRECATION")
-            window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-            window?.let { androidx.core.view.WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = !dark }
-        }
+        SheetWindow()
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
                 SheetHeader(title, close, closeTitle = closeTitle, back = captureBack != null, onConfirm = onSave, confirmTitle = saveTitle, confirmEnabled = saveEnabled, busy = busy)
@@ -173,6 +166,21 @@ fun EditorPage(
             confirmButton = { TextButton(onClick = { confirm = false; onDelete() }) { Text(stringResource(R.string.editors_delete), color = Ios.red()) } },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.editors_cancel)) } },
         )
+    }
+}
+
+/** Richtet das Fenster eines Blatts über den ganzen Schirm ein: Symbole der Systemleisten passend zum Aussehen, Platz für die Tastatur. */
+@Composable
+internal fun SheetWindow() {
+    val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window ?: return
+    val dark = LocalDark.current
+    androidx.compose.runtime.SideEffect {
+        // Ohne das schiebt sich die Tastatur auf älteren Geräten über die unteren Felder.
+        @Suppress("DEPRECATION")
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        val bars = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+        bars.isAppearanceLightStatusBars = !dark
+        bars.isAppearanceLightNavigationBars = !dark
     }
 }
 
@@ -356,25 +364,26 @@ fun FormTextField(
     )
 }
 
-/** Auswahl mit drei Teilen wie das segmentierte Feld in iOS. */
+/** Auswahl mit mehreren Teilen wie das segmentierte Feld in iOS; bei großer Schrift stehen drei Teile untereinander. */
 @Composable
 fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceVariant).selectableGroup().padding(3.dp)) {
-        for ((value, title) in options) {
-            val on = value == selected
-            Box(
-                Modifier.weight(1f).heightIn(min = 32.dp).clip(RoundedCornerShape(16.dp))
-                    .let { if (on) it.shadow(2.dp, RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer) else it }
-                    .selectable(on, enabled = enabled, role = Role.RadioButton) { onSelect(value) },
-                contentAlignment = Alignment.Center,
-            ) {
-                ShrinkingText(
-                    title, DesignType.subheadline.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium), Modifier.padding(horizontal = 4.dp),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.4f),
-                )
-            }
+    val part: @Composable (T, String, Modifier) -> Unit = { value, title, size ->
+        val on = value == selected
+        Box(
+            size.heightIn(min = 32.dp).clip(RoundedCornerShape(16.dp))
+                .let { if (on) it.shadow(2.dp, RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer) else it }
+                .selectable(on, enabled = enabled, role = Role.RadioButton) { onSelect(value) },
+            contentAlignment = Alignment.Center,
+        ) {
+            ShrinkingText(
+                title, DesignType.subheadline.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium), Modifier.padding(horizontal = 4.dp),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.4f),
+            )
         }
     }
+    val field = modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceVariant).selectableGroup().padding(3.dp)
+    if (options.size > 2 && isLargeType()) Column(field) { for ((value, title) in options) part(value, title, Modifier.fillMaxWidth().heightIn(min = 44.dp)) }
+    else Row(field) { for ((value, title) in options) part(value, title, Modifier.weight(1f)) }
 }
 
 /** Ziffern mit höchstens einem Trennzeichen, zwei Nachkommastellen und zwölf Stellen davor (iOS `AmountLimit`). */
