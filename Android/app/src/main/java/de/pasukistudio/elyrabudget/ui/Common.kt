@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
@@ -218,20 +219,95 @@ object Icons2 {
         "laptopcomputer" to Icons.Filled.Laptop,
         "sofa.fill" to Icons.Filled.Weekend,
         "figure.2.and.child.holdinghands" to Icons.Filled.FamilyRestroom,
+        // Zeichen der Oberfläche, wie sie die iOS-App benutzt.
+        "archivebox" to Icons.Outlined.Archive,
+        "archivebox.fill" to Icons.Filled.Archive,
+        "airplane.departure" to Icons.Filled.FlightTakeoff,
+        "applewatch" to Icons.Filled.Watch,
+        "arrow.counterclockwise" to Icons.Filled.Replay,
+        "arrow.right.circle" to Icons.Outlined.ArrowCircleRight,
+        "arrow.up.forward.app" to Icons.AutoMirrored.Filled.OpenInNew,
+        "battery.100percent" to Icons.Filled.BatteryFull,
+        "bed.double.fill" to Icons.Filled.Bed,
+        "bell.badge.fill" to Icons.Filled.NotificationsActive,
+        "bell.slash.fill" to Icons.Filled.NotificationsOff,
+        "calendar.badge.clock" to Icons.Filled.EventRepeat,
+        "chart.pie" to Icons.Outlined.PieChart,
+        "chart.xyaxis.line" to Icons.AutoMirrored.Filled.ShowChart,
+        "checkmark.circle" to Icons.Outlined.CheckCircle,
+        "checkmark.circle.fill" to Icons.Filled.CheckCircle,
+        "checkmark.seal.fill" to Icons.Filled.Verified,
+        "chevron.backward" to Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+        "chevron.down" to Icons.Filled.KeyboardArrowDown,
+        "chevron.left" to Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+        "chevron.left.forwardslash.chevron.right" to Icons.Filled.Code,
+        "chevron.right" to Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        "chevron.up.chevron.down" to Icons.Filled.UnfoldMore,
+        "circle" to Icons.Outlined.Circle,
+        "circle.lefthalf.filled" to Icons.Filled.Contrast,
+        "clock.arrow.circlepath" to Icons.Filled.History,
+        "creditcard" to Icons.Outlined.CreditCard,
+        "doc.fill" to Icons.AutoMirrored.Filled.InsertDriveFile,
+        "doc.on.doc" to Icons.Outlined.ContentCopy,
+        "doc.richtext" to Icons.Outlined.PictureAsPdf,
+        "doc.text.fill" to Icons.Filled.Description,
+        "doc.viewfinder" to Icons.Filled.DocumentScanner,
+        "ellipsis" to Icons.Filled.MoreHoriz,
+        "ellipsis.circle" to Icons.Outlined.Pending,
+        "envelope.fill" to Icons.Filled.Email,
+        "exclamationmark.circle.fill" to Icons.Filled.Error,
+        "exclamationmark.triangle" to Icons.Outlined.WarningAmber,
+        "exclamationmark.triangle.fill" to Icons.Filled.Warning,
+        "externaldrive.badge.checkmark" to Icons.Filled.Storage,
+        "eye" to Icons.Outlined.Visibility,
+        "gauge.with.dots.needle.67percent" to Icons.Filled.Speed,
+        "hand.draw.fill" to Icons.Filled.Swipe,
+        "hand.raised.fill" to Icons.Filled.PanTool,
+        "info.circle" to Icons.Outlined.Info,
+        "ladybug.fill" to Icons.Filled.BugReport,
+        "link" to Icons.Filled.Link,
+        "list.bullet" to Icons.AutoMirrored.Filled.FormatListBulleted,
+        "lock" to Icons.Outlined.Lock,
+        "lock.fill" to Icons.Filled.Lock,
+        "magnifyingglass" to Icons.Filled.Search,
+        "minus.circle.fill" to Icons.Filled.RemoveCircle,
+        "paintpalette" to Icons.Outlined.Palette,
+        "pencil" to Icons.Outlined.Edit,
+        "person.2.badge.plus" to Icons.Outlined.GroupAdd,
+        "person.badge.key.fill" to Icons.Filled.Key,
+        "person.badge.minus" to Icons.Outlined.PersonRemove,
+        "person.crop.circle" to Icons.Outlined.AccountCircle,
+        "person.crop.circle.badge.plus" to Icons.Outlined.PersonAdd,
+        "play.tv.fill" to Icons.Filled.LiveTv,
+        "plus.circle" to Icons.Outlined.AddCircleOutline,
+        "rectangle.3.group" to Icons.Outlined.DashboardCustomize,
+        "repeat" to Icons.Filled.Repeat,
+        "slider.horizontal.3" to Icons.Filled.Tune,
+        "square.and.arrow.down" to Icons.Outlined.FileDownload,
+        "square.and.arrow.up" to Icons.Outlined.IosShare,
+        "square.stack.fill" to Icons.Filled.Layers,
+        "sun.max" to Icons.Outlined.LightMode,
+        "tablecells" to Icons.Outlined.TableChart,
+        "trash" to Icons.Outlined.Delete,
+        "tray.full.fill" to Icons.Filled.AllInbox,
+        "xmark" to Icons.Filled.Close,
     )
 
-    fun of(name: String): ImageVector = map[name] ?: extra[name] ?: Icons.Filled.Category
+    fun of(name: String): ImageVector = find(name) ?: Icons.Filled.Category
+
+    /** Ohne Ersatz: `null`, wenn das Symbol hier fehlt. */
+    fun find(name: String): ImageVector? = map[name] ?: extra[name]
 }
 
-/** Symbol in einem farbigen Kreis. */
+/** Getöntes Abzeichen, nur in Verwalten und Archiv; sonst `IconTile`. */
 @Composable
 fun IconBadge(icon: String, colorHex: String, size: Int = 40) {
-    val color = hex(colorHex)
+    val color = itemColor(colorHex)
     Box(
         Modifier.size(size.dp).clip(RoundedCornerShape((size * 0.26f).dp)).background(color.copy(alpha = 0.15f)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons2.of(icon), contentDescription = null, tint = color, modifier = Modifier.size((size * 0.55).dp))
+        Icon(Icons2.of(icon), contentDescription = null, tint = color, modifier = Modifier.size(symbolBox((size * 0.4f).dp)))
     }
 }
 
@@ -346,10 +422,7 @@ fun IconPickerSheet(selected: String, colorHex: String, onSelect: (String) -> Un
     ) {
         androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.shell_choose_icon), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    BarPill(stringResource(R.string.shell_done), true, onClose, Modifier.align(Alignment.CenterEnd))
-                }
+                SheetHeader(stringResource(R.string.shell_choose_icon), onClose, closeTitle = stringResource(R.string.shell_done), horizontal = 0.dp)
                 androidx.compose.material3.OutlinedTextField(
                     search, { search = it }, Modifier.fillMaxWidth(), singleLine = true,
                     placeholder = { Text(stringResource(R.string.shell_search_icons)) },

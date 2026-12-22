@@ -29,13 +29,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lock
@@ -46,16 +42,12 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,8 +58,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import de.pasukistudio.elyrabudget.data.Budget
 import de.pasukistudio.elyrabudget.data.FixedCost
 import de.pasukistudio.elyrabudget.data.Frequency
@@ -97,51 +87,6 @@ sealed interface Editor {
     data class Area(val existing: Household?, val month: java.time.YearMonth? = null) : Editor
     data class Contribution(val goal: Goal, val withdrawal: Boolean = false) : Editor
     data class MonthlyBudget(val household: Household, val month: java.time.YearMonth) : Editor
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun EditorScaffold(
-    title: String,
-    onClose: () -> Unit,
-    onSave: () -> Unit,
-    saveEnabled: Boolean,
-    onDelete: (() -> Unit)? = null,
-    deleteText: String = stringResource(R.string.editors_confirm_delete),
-    /** Die Währung der Beträge: die des Bereichs, zu dem der Editor gehört. */
-    currency: String? = null,
-    content: @Composable () -> Unit,
-) {
-    var confirm by remember { mutableStateOf(false) }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            topBar = {
-                TopAppBar(
-                    title = { Text(title) },
-                    navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.editors_close)) } },
-                    actions = {
-                        if (onDelete != null) IconButton(onClick = { confirm = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.editors_delete)) }
-                        TextButton(onClick = onSave, enabled = saveEnabled) { Text(stringResource(R.string.editors_save_short)) }
-                    },
-                )
-            },
-        ) { padding ->
-            Column(
-                Modifier.padding(padding).padding(16.dp).verticalScroll(rememberScrollState()).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) { androidx.compose.runtime.CompositionLocalProvider(LocalCurrency provides (currency ?: LocalCurrency.current)) { content() } }
-        }
-    }
-    if (confirm && onDelete != null) {
-        AlertDialog(
-            onDismissRequest = { confirm = false },
-            title = { Text(stringResource(R.string.editors_delete)) },
-            text = { Text(deleteText) },
-            confirmButton = { TextButton(onClick = { confirm = false; onDelete() }) { Text(stringResource(R.string.editors_delete)) } },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.editors_cancel)) } },
-        )
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -245,6 +190,7 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
         title = stringResource(if (existing == null) R.string.editors_new_transaction else R.string.editors_transaction),
         currency = snapshot.household(household)?.currency,
         problem = problem, onProblemDismissed = { problem = null },
+        values = EditorValues(title, EditorValues.amount(amount), date, note, type, budgetId, household, receiptPath),
         onClose = onClose,
         saveEnabled = title.isNotBlank() && value != null && value.signum() > 0,
         onSave = { if (moved) confirmingMove = true else save() },
@@ -341,6 +287,7 @@ fun BudgetEditor(editor: Editor.BudgetItem, snapshot: Snapshot, repo: Repository
     EditorPage(
         title = stringResource(if (existing == null) R.string.editors_new_budget else R.string.editors_budget),
         currency = snapshot.household(household)?.currency,
+        values = EditorValues(name, EditorValues.amount(limit), icon, color, includes, household),
         onClose = onClose,
         saveEnabled = name.isNotBlank(),
         onSave = {
@@ -477,6 +424,10 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
         title = stringResource(if (isPlan) R.string.editors_installments else R.string.editors_fixed_costs),
         currency = areaCurrency,
         problem = costProblem, onProblemDismissed = { costProblem = null },
+        values = EditorValues(
+            title, EditorValues.amount(amount, value), isPlan, frequency, schedule, anchor, automatic, reminder, paused, pauseUntil, note,
+            budgetId, household, mode, EditorValues.amount(rateText, parseTypedAmount(rateText)), countText, paidText.toIntOrNull() ?: 0,
+        ),
         onClose = onClose,
         saveEnabled = title.isNotBlank() && value != null && value.signum() > 0 && (!isPlan || form.isComplete),
         onSave = {
@@ -679,6 +630,10 @@ fun GoalEditor(editor: Editor.Saving, snapshot: Snapshot, repo: Repository, onCl
         title = ScreenTexts.goalEditorTitle(reserve),
         currency = snapshot.household(household)?.currency,
         problem = goalProblem, onProblemDismissed = { goalProblem = null },
+        values = EditorValues(
+            name, EditorValues.amount(target), hasDate, targetDate, EditorValues.amount(contribution), frequency, schedule, anchor,
+            automatic, note, budgetId, fixedCostId, icon, color, household,
+        ),
         onClose = onClose,
         saveEnabled = name.isNotBlank() && (reserve || (targetValue != null && targetValue.signum() > 0)),
         onSave = {
@@ -830,6 +785,7 @@ fun ContributionEditor(editor: Editor.Contribution, snapshot: Snapshot, repo: Re
     EditorPage(
         title = stringResource(if (withdraw) R.string.editors_withdrawal else R.string.editors_deposit),
         currency = snapshot.household(goal.householdId)?.currency,
+        values = EditorValues(EditorValues.amount(amount), date, note, budgetId),
         onClose = onClose,
         saveEnabled = value != null && value.signum() > 0,
         onSave = {
@@ -922,6 +878,11 @@ fun AreaEditor(editor: Editor.Area, snapshot: Snapshot, vm: de.pasukistudio.elyr
         title = existing?.name ?: stringResource(R.string.editors_new_area),
         currency = chosenCurrency,
         problem = problem, onProblemDismissed = { problem = null },
+        values = EditorValues(
+            name, icon, color, EditorValues.amount(budget), EditorValues.amount(override), green, orange, roundUp,
+            // Die vorgeschlagene Standardwährung zu bestätigen ist keine Änderung.
+            currencyCode.takeIf { it != (existing?.currency ?: own) },
+        ),
         onClose = onClose,
         saveEnabled = name.isNotBlank() && !nameTaken,
         onSave = {
@@ -1052,9 +1013,10 @@ private fun StepperRow(label: String, value: String, tint: androidx.compose.ui.g
 fun MonthlyBudgetEditor(editor: Editor.MonthlyBudget, snapshot: Snapshot, repo: Repository, onClose: () -> Unit) {
     val current = snapshot.allocations[editor.household.id to editor.month]
     var amount by remember { mutableStateOf(current?.let(::amountText).orEmpty()) }
-    EditorScaffold(
+    EditorPage(
         title = stringResource(R.string.editors_budget_for, monthTitle(editor.month)),
         currency = (snapshot.household(editor.household.id) ?: editor.household).currency,
+        values = EditorValues(EditorValues.amount(amount)),
         onClose = onClose,
         saveEnabled = parseAmount(amount) != null,
         onSave = {

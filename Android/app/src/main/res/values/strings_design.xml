@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="design_discard_title">Discard Changes?</string>
+    <string name="design_discard">Discard</string>
+    <string name="design_keep_editing">Keep Editing</string>
+</resources>

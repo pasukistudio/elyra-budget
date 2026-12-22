@@ -142,6 +142,7 @@ fun SpecialPaymentEditor(cost: FixedCost, snapshot: Snapshot, repo: Repository, 
     EditorPage(
         title = stringResource(R.string.editors_special_payment),
         currency = snapshot.household(cost.householdId)?.currency,
+        values = EditorValues(EditorValues.amount(text, amount), date),
         onClose = onClose,
         saveEnabled = valid && !saved,
         saveTitle = stringResource(R.string.editors_book),
