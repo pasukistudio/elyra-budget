@@ -84,9 +84,8 @@ struct AccountRestoreView: View {
     private func startFresh() async {
         // Still signed in, the automatic sync would fetch the account's data
         // at once, and the app is to start empty. Only this device signs out.
-        if account.isSignedIn {
-            try? await BackendClient.shared.auth.signOut(scope: .local)
-        }
+        // Always: `account.isSignedIn` is false for a moment while it loads.
+        try? await BackendClient.shared.auth.signOut(scope: .local)
         SwitchMemory.startFresh()
     }
 

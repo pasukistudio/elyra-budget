@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import Supabase
 import SwiftData
 import os
 
@@ -51,7 +52,9 @@ enum SwitchMemory {
     static func prepare(
         storeExists: Bool,
         defaults: UserDefaults,
-        marker: SwitchMarker
+        marker: SwitchMarker,
+        hasSession: @autoclosure () -> Bool = false,
+        hasSynced: @autoclosure () -> Bool = false
     ) {
         // Without a store there is nothing from an earlier version to carry
         // over: new areas are made with the right currency, and areas coming
@@ -62,11 +65,15 @@ enum SwitchMemory {
         if AccountState.hasUsedAccount(defaults) {
             marker.set()
             // Started fresh with an earlier version, which left the automatic
-            // sync off for good. A setting the person chose stays.
+            // sync off for good. A setting the person chose stays. A sign-in
+            // that is still stored but never synced here stays off too: the
+            // sync would put the account's data into the app that started
+            // empty, without being asked.
             if storeExists, !AccountState.isAccountOnly(defaults),
                !defaults.bool(forKey: AccountState.completedKey),
                !defaults.bool(forKey: restorePendingKey),
-               defaults.object(forKey: SyncCoordinator.automaticKey) == nil {
+               defaults.object(forKey: SyncCoordinator.automaticKey) == nil,
+               !hasSession() || hasSynced() {
                 AccountState.startAccountOnly(defaults)
             }
         } else if !storeExists && marker.isSet() {
@@ -98,7 +105,9 @@ enum SwitchMemory {
         prepare(
             storeExists: FileManager.default.fileExists(atPath: store.path),
             defaults: defaults,
-            marker: .keychain
+            marker: .keychain,
+            hasSession: BackendClient.shared.auth.currentSession != nil,
+            hasSynced: !SyncStateStore.all().isEmpty
         )
     }
 }
