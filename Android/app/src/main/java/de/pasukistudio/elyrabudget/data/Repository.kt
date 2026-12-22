@@ -530,7 +530,7 @@ class Repository(
         store.put(
             Table.TRANSACTIONS,
             transactionRow(
-                newId(), plan.householdId, plan.budgetId?.takeIf { budgetBelongs(it, plan.householdId) },
+                newId(), plan.householdId, activeBudget(plan.budgetId)?.takeIf { budgetBelongs(it, plan.householdId) },
                 "${plan.title} (Sonderzahlung)", amount, at, "",
                 // Ohne Termin: Sie ersetzt keine Rate.
                 "fixed_cost_id" to F.s(plan.id),
@@ -730,7 +730,7 @@ class Repository(
                 val rawAmount = goalRow.dec("contribution_amount") ?: BigDecimal.ZERO
                 if (rawAmount.signum() <= 0) continue
                 val household = goalRow.str("household_id").orEmpty()
-                val budgetId = goalRow.str("budget_id")
+                val budgetId = activeBudget(goalRow.str("budget_id"))
                 if (!budgetBelongs(budgetId, household)) continue
                 val anchor = F.date(goalRow.str("anchor_date")) ?: continue
                 val skipped = goalRow.str("skipped_occurrences").orEmpty()
@@ -785,7 +785,7 @@ class Repository(
                 DeterministicId.marker(cost, day)
             }.toMutableSet()
             for (cost in costs.filter { it.automatic }) {
-                if (!budgetBelongs(cost.budgetId, cost.householdId)) continue
+                if (!budgetBelongs(activeBudget(cost.budgetId), cost.householdId)) continue
                 for ((due, amount) in cost.plannedPayments(through, transactions)) {
                     val marker = DeterministicId.marker(cost.id, due)
                     if (marker in existing) continue
@@ -823,6 +823,10 @@ class Repository(
     fun skipFixedCost(cost: FixedCost, due: LocalDate) {
         skip(cost.id, due)
     }
+
+    /** Auf ein beendetes Budget wird nichts mehr gebucht; die Buchung bleibt ohne Budget (iOS `Budget.ifActive`). */
+    private fun activeBudget(id: String?): String? =
+        id?.takeIf { store.get(Table.BUDGETS, it)?.bool("is_archived") != true }
 
     private fun budgetBelongs(budgetId: String?, household: String): Boolean =
         budgetId == null || store.get(Table.BUDGETS, budgetId)?.str("household_id") == household
@@ -873,7 +877,7 @@ class Repository(
         store.put(
             Table.TRANSACTIONS,
             transactionRow(
-                bookingId, cost.householdId, cost.budgetId, cost.title, amount, startOfDay(due), cost.note,
+                bookingId, cost.householdId, activeBudget(cost.budgetId), cost.title, amount, startOfDay(due), cost.note,
                 "fixed_cost_id" to F.s(cost.id),
                 "fixed_cost_occurrence_date" to F.day(due),
                 "fixed_cost_booking_automatic" to F.b(automatic),
