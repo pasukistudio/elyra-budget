@@ -27,6 +27,7 @@ import de.pasukistudio.elyrabudget.sync.SyncState
 import de.pasukistudio.elyrabudget.sync.deleteAccountWithFiles
 import de.pasukistudio.elyrabudget.sync.forgettingHousehold
 import de.pasukistudio.elyrabudget.sync.leaveDeletedAccount
+import de.pasukistudio.elyrabudget.sync.noteImport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -327,9 +328,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * die Sicherung nicht enthält, gelten sonst als „hier gelöscht“ und kämen nie zurück; sie kommen aus dem Konto
      * neu (wie beim Übernehmen). Stammt die Sicherung aus einem anderen Konto, hat sie ein eigenes „Persönlich“,
      * und das Konto hat schon eins: Beide werden eins, sonst läge danach ein zweites im Konto.
+     * Danach wird der Import vermerkt, damit der nächste Abgleich auch Gelöschtes zurückholt; für jedes Konto, das
+     * dieses Gerät kennt, denn auch abgemeldet lässt sich eine Sicherung einspielen.
      */
     internal suspend fun settleAfterRestore() {
-        val user = auth.session?.userId ?: return
+        auth.session?.userId?.let { joinRestoredAreas(it) }
+        val now = System.currentTimeMillis()
+        for (account in syncedAccounts()) {
+            // Der Import selbst ist gelungen, ein Fehler hier meldet ihn nicht als gescheitert.
+            runCatching { saveState(account, loadState(account).apply { noteImport(store, now) }) }
+                .onFailure { android.util.Log.e("Backup", "Import nicht für den Abgleich vermerkt", it) }
+        }
+    }
+
+    private suspend fun joinRestoredAreas(user: String) {
         if (stateFile(user).exists()) {
             val local = store.all(Table.HOUSEHOLDS).map { it.str("id").orEmpty() }.toSet()
             saveState(user, de.pasukistudio.elyrabudget.sync.AccountTakeover.forgetting(loadState(user), local))

@@ -126,6 +126,12 @@ data class SyncState(
         var hasPlans: Boolean = false,
         /** Die Person hat bestätigt, dass bis zu so viele Löschungen auf einmal zum Server dürfen; der nächste Upload verbraucht es. */
         var allowedDeletions: Int? = null,
+        /**
+         * Nach einem Backup-Import: was die Sicherung enthielt ("tabelle/zeile") und wann (Millisekunden). Was
+         * davon das Konto vorher gelöscht hat, kommt mit dem nächsten Upload zurück.
+         */
+        var imported: Set<String>? = null,
+        var importedAt: Long? = null,
     )
 }
 

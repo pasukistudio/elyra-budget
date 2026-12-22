@@ -210,7 +210,7 @@
     <string name="system_backup_import">Import Backup</string>
     <string name="system_backup_share_latest">Share Latest Backup</string>
     <string name="system_backup_import_title">Import backup?</string>
-    <string name="system_backup_import_text">The data on this device will be replaced by the backup. Name, appearance, currency, and notifications are also taken from the backup. If an account is signed in, the app also syncs the new state with the server at the next sync. Areas in your account that are missing from the backup will then come back to the device.</string>
+    <string name="system_backup_import_text">The data on this device will be replaced by the backup. Name, appearance, currency, and notifications are also taken from the backup. If an account is signed in, the app also syncs the new state with the server at the next sync, which may also change or remove entries in the account or bring deleted ones back. In shared areas this applies to all members: they will see restored entries again. Areas in your account that are missing from the backup will then come back to the device.</string>
     <string name="system_backup_replace">Replace Existing Data</string>
     <string name="system_backup_export_failed">The backup couldn’t be exported: %1$s</string>
     <string name="system_backup_unreadable">The backup file couldn’t be read.</string>
