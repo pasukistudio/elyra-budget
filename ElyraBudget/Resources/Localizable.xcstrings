@@ -2778,6 +2778,22 @@
         }
       }
     },
+    "Einladung per Link" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einladung per Link"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invite by link"
+          }
+        }
+      }
+    },
     "Ich lade dich in Elyra Budget zum Bereich „%@“ ein: %@\nOder tippe in der App unter den Bereichen auf „Bereich beitreten“ und gib diesen Code ein: %@ (sieben Tage gültig)." : {
       "localizations" : {
         "de" : {
@@ -3078,6 +3094,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Previous Year"
+          }
+        }
+      }
+    },
+    "Wer eine Einladung in einen Bereich bekommt, tippt einfach auf den Link: Die App öffnet „Bereich beitreten“ mit eingetragenem Code." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wer eine Einladung in einen Bereich bekommt, tippt einfach auf den Link: Die App öffnet „Bereich beitreten“ mit eingetragenem Code."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you get an invitation to an area, just tap the link: the app opens “Join Area” with the code filled in."
           }
         }
       }
