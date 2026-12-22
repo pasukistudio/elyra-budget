@@ -164,7 +164,7 @@ fun ElyraApp(vm: AppViewModel) {
                                     )
                                 }
                             }
-                            ShellTab.TRANSACTIONS -> TransactionsScreen(snapshot, selected, month, selectedDay, vm::showDay, { editor = it }, { vm.deleteTransaction(it) })
+                            ShellTab.TRANSACTIONS -> TransactionsScreen(snapshot, selected, month, selectedDay, vm::showMonth, vm::showDay, { editor = it }, { vm.deleteTransaction(it) })
                             ShellTab.BUDGETS -> BudgetsScreen(
                                 snapshot, selected, month, { editor = it }, { openPage(PAGE_BUDGET + it.id) }, { vm.repo.reorder(Table.BUDGETS, it) },
                                 sorting, { sorting = it }, { vm.repo.archiveBudget(it, true) }, { vm.repo.deleteBudget(it) },

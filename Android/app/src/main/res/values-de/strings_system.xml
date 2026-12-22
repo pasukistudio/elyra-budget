@@ -192,7 +192,6 @@
         <item quantity="other">%1$d Zeilen wurden übersprungen, weil Datum, Titel oder Betrag nicht erkannt wurden.</item>
     </plurals>
     <string name="system_import_preview">Vorschau</string>
-    <string name="system_import_duplicate_flag">Doppelt?</string>
     <string name="system_recurring_title">Wiederkehrende Buchungen</string>
     <string name="system_recurring_none">Keine Muster gefunden</string>
     <string name="system_recurring_none_text">Sobald eine Ausgabe regelmäßig wiederkehrt, wird sie hier vorgeschlagen.</string>
