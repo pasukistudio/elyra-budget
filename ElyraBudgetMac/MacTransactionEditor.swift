@@ -44,7 +44,9 @@ struct MacTransactionEditor: View {
                 if type != .income {
                     Picker("Budget", selection: $budgetID) {
                         Text("Kein Budget").tag(UUID?.none)
-                        ForEach(budgets) { Text($0.name).tag(Optional($0.id)) }
+                        ForEach(budgets.filter { !$0.isArchived || $0.id == transaction?.budget?.id }) {
+                            Text($0.name).tag(Optional($0.id))
+                        }
                     }
                 }
 

@@ -54,6 +54,8 @@
 		6D41C0150000000000000045 /* Recurrence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0140000000000000044 /* Recurrence.swift */; };
 		6D41C0150000000000000047 /* SkippedOccurrences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0140000000000000046 /* SkippedOccurrences.swift */; };
 		6D41C0150000000000000049 /* AllocationMonthKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0140000000000000048 /* AllocationMonthKey.swift */; };
+		6D41C0310000000000000000 /* BudgetRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000000 /* BudgetRepository.swift */; };
+		6D41C0310000000000000001 /* ModelContext+SaveOrRollback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000001 /* ModelContext+SaveOrRollback.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -175,6 +177,8 @@
 		6D41C0140000000000000046 /* SkippedOccurrences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SkippedOccurrences.swift; path = ElyraBudget/Shared/Recurrence/SkippedOccurrences.swift; sourceTree = SOURCE_ROOT; };
 		6D41C0140000000000000048 /* AllocationMonthKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AllocationMonthKey.swift; path = ElyraBudget/Shared/Services/AllocationMonthKey.swift; sourceTree = SOURCE_ROOT; };
 		6D41C0080000000000000008 /* ElyraBudgetMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ElyraBudgetMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6D41C0300000000000000000 /* BudgetRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BudgetRepository.swift; path = ElyraBudget/Features/3.Budgets/Services/BudgetRepository.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000001 /* ModelContext+SaveOrRollback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ModelContext+SaveOrRollback.swift"; path = "ElyraBudget/Shared/Services/ModelContext+SaveOrRollback.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -362,6 +366,8 @@
 				6D41C0140000000000000010 /* TransactionType.swift */,
 				6D41C0140000000000000012 /* Budget.swift */,
 				6D41C0140000000000000014 /* BudgetGroup.swift */,
+				6D41C0300000000000000001 /* ModelContext+SaveOrRollback.swift */,
+				6D41C0300000000000000000 /* BudgetRepository.swift */,
 				6D41C0140000000000000016 /* SharedBudgetAreaTombstoneRecord.swift */,
 				6D41C0140000000000000018 /* SavingsContribution.swift */,
 				6D41C014000000000000001A /* SavingsGoal.swift */,
@@ -720,6 +726,8 @@
 				6D41C0150000000000000011 /* TransactionType.swift in Sources */,
 				6D41C0150000000000000013 /* Budget.swift in Sources */,
 				6D41C0150000000000000015 /* BudgetGroup.swift in Sources */,
+				6D41C0310000000000000001 /* ModelContext+SaveOrRollback.swift in Sources */,
+				6D41C0310000000000000000 /* BudgetRepository.swift in Sources */,
 				6D41C0150000000000000017 /* SharedBudgetAreaTombstoneRecord.swift in Sources */,
 				6D41C0150000000000000019 /* SavingsContribution.swift in Sources */,
 				6D41C015000000000000001B /* SavingsGoal.swift in Sources */,

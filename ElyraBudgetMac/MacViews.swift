@@ -14,7 +14,7 @@ private func currentMonth(_ transactions: [Transaction]) -> [Transaction] {
 
 struct MacOverviewView: View {
     @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
-    @Query(sort: \Budget.sortOrder) private var budgets: [Budget]
+    @Query(filter: #Predicate<Budget> { !$0.isArchived }, sort: \Budget.sortOrder) private var budgets: [Budget]
 
     private var monthTransactions: [Transaction] { currentMonth(transactions) }
     private var income: Decimal {
@@ -63,7 +63,7 @@ struct MacOverviewView: View {
     private func spent(in budget: Budget) -> Decimal {
         monthTransactions
             .filter { $0.budget?.id == budget.id }
-            .reduce(0) { $0 + $1.effectiveBudgetImpact }
+            .reduce(0) { $0 + budget.budgetImpact(for: $1) }
     }
 }
 
@@ -105,7 +105,7 @@ private struct BudgetRow: View {
                 HStack {
                     Text(budget.name)
                     Spacer()
-                    Text("\(money(spent)) von \(money(budget.limit))")
+                    Text(budget.limit > 0 ? "\(money(spent)) von \(money(budget.limit))" : "\(money(spent))")
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
@@ -192,20 +192,68 @@ struct MacTransactionsView: View {
 // MARK: - Budgets
 
 struct MacBudgetsView: View {
-    @Query(sort: \Budget.sortOrder) private var budgets: [Budget]
+    @Environment(\.modelContext) private var context
+    @Query(filter: #Predicate<Budget> { !$0.isArchived }, sort: \Budget.sortOrder) private var budgets: [Budget]
     @Query private var transactions: [Transaction]
+    @State private var selection: UUID?
+    @State private var editing: Budget?
+    @State private var adding = false
+    @State private var removing: Budget?
+    @State private var deleteFailed = false
 
     var body: some View {
-        List(budgets) { budget in
+        List(budgets, selection: $selection) { budget in
             BudgetRow(
                 budget: budget,
                 spent: currentMonth(transactions)
                     .filter { $0.budget?.id == budget.id }
-                    .reduce(0) { $0 + $1.effectiveBudgetImpact }
+                    .reduce(0) { $0 + budget.budgetImpact(for: $1) }
             )
             .padding(.vertical, 6)
         }
+        .contextMenu(forSelectionType: UUID.self) { ids in
+            if let budget = budget(ids.first) {
+                Button("Bearbeiten") { editing = budget }
+                Button("Löschen", role: .destructive) { removing = budget }
+            }
+        } primaryAction: { ids in
+            editing = budget(ids.first)
+        }
+        .onDeleteCommand { removing = budget(selection) }
         .navigationTitle("Budgets")
+        .toolbar {
+            ToolbarItem {
+                Button("Neues Budget", systemImage: "plus") { adding = true }
+                    .keyboardShortcut("n")
+            }
+        }
+        .sheet(isPresented: $adding) { MacBudgetEditor(budget: nil) }
+        .sheet(item: $editing) { MacBudgetEditor(budget: $0) }
+        .confirmationDialog(
+            "Budget löschen?",
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+            presenting: removing
+        ) { budget in
+            Button("Löschen", role: .destructive) { remove(budget) }
+        } message: { _ in
+            Text("Buchungen bleiben erhalten.")
+        }
+        .alert("Speichern fehlgeschlagen", isPresented: $deleteFailed) {}
+    }
+
+    private func budget(_ id: UUID?) -> Budget? {
+        budgets.first { $0.id == id }
+    }
+
+    /// Gleiche Regel wie auf iOS: ein benutztes Budget wird nur beendet und
+    /// ausgeblendet, damit frühere Monate bleiben.
+    private func remove(_ budget: Budget) {
+        do {
+            try SwiftDataBudgetRepository(modelContext: context)
+                .remove(budget, remaining: budgets.filter { $0.id != budget.id })
+        } catch {
+            deleteFailed = true
+        }
     }
 }
 
