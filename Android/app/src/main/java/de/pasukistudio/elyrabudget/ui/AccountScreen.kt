@@ -293,6 +293,8 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
     var showAccount by remember { mutableStateOf(false) }
     var showNotifications by remember { mutableStateOf(false) }
     var showWhatsNew by remember { mutableStateOf(false) }
+    var showQuickCapture by remember { mutableStateOf(false) }
+    if (showQuickCapture) { QuickCaptureScreen { showQuickCapture = false }; return }
     if (showAccount) { AccountDetailScreen(vm, { showAccount = false }, onEdit); return }
     if (showNotifications) { de.pasukistudio.elyrabudget.notify.NotificationSettingsScreen(vm) { showNotifications = false }; return }
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
@@ -333,6 +335,7 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
         FormSection(stringResource(R.string.account_notifications)) {
             de.pasukistudio.elyrabudget.notify.NotificationSettingsRow(vm) { showNotifications = true }
         }
+        FormCard { QuickCaptureRow { showQuickCapture = true } }
         FormSection(stringResource(R.string.account_accent_color), footer = stringResource(R.string.account_accent_footer)) {
             val pro by vm.isPro.collectAsState()
             var customDialog by remember { mutableStateOf(false) }

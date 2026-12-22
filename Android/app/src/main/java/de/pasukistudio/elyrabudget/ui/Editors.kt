@@ -86,6 +86,8 @@ sealed interface Editor {
         val type: TransactionType = TransactionType.EXPENSE, val amount: BigDecimal? = null, val day: LocalDate? = null,
         // Gleich ist nur dasselbe Foto; dass zwei Editoren mit gleichem Inhalt verschieden sind, stört nicht.
         val receipt: ByteArray? = null,
+        /** Eine vorgemerkte Zahlung oder ein geteilter Beleg (`CaptureHost`). */
+        val payment: de.pasukistudio.elyrabudget.capture.PaymentPrefill? = null,
     ) : Editor
     data class BudgetItem(val existing: Budget?, val household: String?) : Editor
     data class Fixed(val existing: FixedCost?, val household: String?) : Editor
@@ -147,12 +149,12 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
         onDispose { addedReceipts.filter { it != savedReceipt }.forEach(vm::discardReceipt) }
     }
     var household by remember { mutableStateOf(existing?.householdId ?: editor.household ?: activeHouseholds(snapshot).first().id) }
-    var title by remember { mutableStateOf(existing?.title.orEmpty()) }
+    var title by remember { mutableStateOf(existing?.title ?: editor.payment?.title.orEmpty()) }
     var amount by remember { mutableStateOf((existing?.amount ?: editor.amount)?.let(::amountText).orEmpty()) }
     var type by remember { mutableStateOf(existing?.type ?: editor.type) }
     var date by remember { mutableStateOf(existing?.date ?: editor.day ?: LocalDate.now()) }
     var budgetId by remember { mutableStateOf(existing?.budgetId ?: editor.budgetId) }
-    var note by remember { mutableStateOf(existing?.note.orEmpty()) }
+    var note by remember { mutableStateOf(existing?.note ?: editor.payment?.note.orEmpty()) }
     val value = parseAmount(amount)
     var confirmingMove by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
@@ -162,13 +164,29 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
     val blockedAreas = if (existing != null) AreaMoveChoices.blocked(areas, existing.householdId) else emptySet()
     // Das mitgebrachte Foto wird wie ein hier gewähltes angehängt; so lange wartet das Speichern.
     var attaching by remember { mutableStateOf(editor.receipt != null) }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        val photo = editor.receipt ?: return@LaunchedEffect
+    // Ein geteilter Beleg braucht Pro; ohne wartet er, falls die Person es aus diesem Editor kauft.
+    val pro by vm.isPro.collectAsState()
+    var attached by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(pro) {
+        val shared = editor.payment?.receipt?.takeIf { pro }
+        if (attached || (editor.receipt == null && shared == null)) return@LaunchedEffect
+        attached = true
+        attaching = true
         val area = household
-        val path = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { vm.addReceipt(area, transactionId, photo) }
+        val path = withContext(Dispatchers.IO) {
+            (editor.receipt ?: runCatching { shared?.readBytes() }.getOrNull())?.let { vm.addReceipt(area, transactionId, it) }
+        }
         if (path == null) problem = de.pasukistudio.elyrabudget.Texts.s(R.string.editors_receipt_too_large)
         else { addedReceipts += path; receiptPath = path }
         attaching = false
+    }
+    // Eine Zahlung ginge beim Schließen verloren: Dort fragt der Editor auch ohne Änderung nach.
+    var held by remember { mutableStateOf(false) }
+    val areaCurrency = snapshot.household(household)?.currency
+    androidx.compose.runtime.LaunchedEffect(areaCurrency) {
+        val payment = editor.payment ?: return@LaunchedEffect
+        held = true
+        if (areaCurrency != null) amount = amountAfterAreaChange(amount, payment, areaCurrency)
     }
     fun save() {
         try {
@@ -206,7 +224,7 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
         title = stringResource(if (existing == null) R.string.editors_new_transaction else R.string.editors_transaction),
         currency = snapshot.household(household)?.currency,
         problem = problem, onProblemDismissed = { problem = null },
-        values = EditorValues(title, EditorValues.amount(amount), date, note, type, budgetId, household, receiptPath),
+        values = EditorValues(title, EditorValues.amount(amount), date, note, type, budgetId, household, receiptPath, held),
         onClose = onClose,
         saveEnabled = title.isNotBlank() && value != null && value.signum() > 0 && !attaching,
         onSave = { if (moved) confirmingMove = true else save() },
@@ -223,7 +241,7 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
                 Segmented(TransactionType.entries.map { it to it.title }, type, { type = it })
             }
             FormDivider()
-            BigAmount(amount, autoFocus = existing == null && editor.amount == null) { amount = it }
+            BigAmount(amount, autoFocus = existing == null && editor.amount == null && editor.payment == null) { amount = it }
         }
         if (missing != null) {
             Text(
@@ -232,11 +250,14 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        editor.payment?.let { payment ->
+            PaymentSection(payment, snapshot, vm, household, value, date, attached = receiptPath != null, onDone = onClose) { problem = it }
+        }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FormHeader(stringResource(R.string.editors_details))
             FormCard {
                 // Der Betrag steht schon da: Es fehlt nur die Beschreibung.
-                FormTextField(title, { title = it }, stringResource(R.string.editors_description), autoFocus = existing == null && editor.amount != null)
+                FormTextField(title, { title = it }, stringResource(R.string.editors_description), autoFocus = existing == null && editor.amount != null && editor.payment == null)
                 FormDivider()
                 FormRow(stringResource(R.string.editors_budget)) {
                     MenuValue(

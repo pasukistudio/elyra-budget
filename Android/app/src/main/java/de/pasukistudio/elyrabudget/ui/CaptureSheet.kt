@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -105,7 +106,7 @@ val LocalCaptureBack = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 /** Alles Neue beginnt hier: Kacheln, schnelle Beträge und „Beleg scannen“. */
 @Composable
-fun CaptureSheet(vm: AppViewModel, area: Household?, day: LocalDate?, onOpen: (Editor) -> Unit, onClose: () -> Unit) {
+fun CaptureSheet(vm: AppViewModel, area: Household?, day: LocalDate?, scanning: Boolean = false, onOpen: (Editor) -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pro by vm.isPro.collectAsState()
@@ -142,6 +143,10 @@ fun CaptureSheet(vm: AppViewModel, area: Household?, day: LocalDate?, onOpen: (E
             gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
     }
+
+    // Über die Verknüpfung „Beleg scannen“ geht es gleich zur Kamera, einmal je Öffnen.
+    var toScan by rememberSaveable { mutableStateOf(scanning) }
+    LaunchedEffect(Unit) { if (toScan) { toScan = false; scan() } }
 
     AppSheet(onClose, full = true) { dismiss ->
         SheetHeader(stringResource(R.string.shell_capture), dismiss, closeTitle = stringResource(R.string.shell_cancel))

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capture_expense">Add Expense</string>
+    <string name="capture_scan">Scan Receipt</string>
+    <string name="capture_notice_currency">The payment was “%1$s”. This area is kept in %2$s and nothing is converted. Enter the amount in %2$s.</string>
+    <string name="capture_notice_unreadable">No amount could be read from “%1$s”. Please enter it yourself.</string>
+    <string name="capture_notice_receipt_amount">No amount was found on the receipt. Enter it yourself.</string>
+    <string name="capture_notice_receipt_date">No date was found on the receipt. Today is filled in.</string>
+    <string name="capture_notice_receipt_pro">The shared receipt is only attached with Pro.</string>
+    <string name="capture_notice_no_currency">The amount came without a currency and is shown as %1$s. Please check it.</string>
+    <string name="capture_note_card">Card: %1$s</string>
+    <string name="capture_noted_both">%1$s at %2$s noted</string>
+    <string name="capture_noted_amount">%1$s noted</string>
+    <string name="capture_noted_merchant">Payment at %1$s noted</string>
+    <string name="capture_noted">Payment noted</string>
+    <string name="capture_noted_body">Tap to check and save the booking.</string>
+    <string name="capture_matches_title">Already Booked?</string>
+    <string name="capture_matches_has_receipt">Already has a receipt.</string>
+    <string name="capture_matches_attach">Attach Receipt There</string>
+    <string name="capture_attach_elsewhere_title">Attach Receipt in Another Area?</string>
+    <string name="capture_attach_elsewhere_message">Anyone you share “%1$s” with will then see the receipt too.</string>
+    <string name="capture_attach">Attach</string>
+    <string name="capture_attach_failed">The receipt couldn’t be saved.</string>
+    <string name="capture_reading">Reading receipt…</string>
+    <string name="capture_refused_title">Receipt not received</string>
+    <string name="capture_refused_message">Share a PDF or an image.</string>
+    <string name="capture_invitation">I’m inviting you to the area “%1$s” in Elyra Budget: %2$s\nOr tap “Join Area” under the areas in the app and enter this code: %3$s (valid for seven days).</string>
+    <string name="capture_invitation_question">Accept the invitation to an area?</string>
+    <string name="capture_invitation_sign_in">Sign in to accept the invitation. The code stays filled in.</string>
+    <string name="capture_invitation_open_settings">Go to Settings</string>
+    <string name="capture_settings">Quick Add</string>
+    <string name="capture_settings_shortcut">App Icon</string>
+    <string name="capture_settings_shortcut_text">Touch and hold the Elyra Budget icon: “Add Expense” opens a new transaction, “Scan Receipt” opens the camera.</string>
+    <string name="capture_settings_tile">Quick Settings</string>
+    <string name="capture_settings_tile_add">Add Tile</string>
+    <string name="capture_settings_tile_manual">Pull down Quick Settings, tap Edit, and add the “Add Expense” tile.</string>
+    <string name="capture_settings_tile_footer">The “Add Expense” tile opens a new transaction. If the device is locked, you unlock it first.</string>
+    <string name="capture_settings_share">Sharing Receipts</string>
+    <string name="capture_settings_share_text">Share a photo or PDF from another app with Elyra Budget. The amount, date and merchant are read on the device. You check the transaction and save it yourself.</string>
+    <string name="capture_settings_automation">Automations</string>
+    <string name="capture_settings_automation_switch">Let Apps Note Payments</string>
+    <string name="capture_settings_automation_footer">For automation apps such as Tasker or MacroDroid. While this is on, any app on this device can note payments. Nothing is ever saved by itself: you check each transaction the next time you open the app.</string>
+    <string name="capture_settings_automation_setup">In the automation app, send a broadcast with these details. An amount or a merchant is enough; card and date can be left out.</string>
+</resources>

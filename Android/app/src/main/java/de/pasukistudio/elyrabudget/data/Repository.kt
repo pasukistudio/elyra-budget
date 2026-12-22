@@ -213,6 +213,14 @@ class Repository(
     }
 
     /** Speichert eine neue Reihenfolge; die Liste nennt die Ids von oben nach unten. */
+    /** Hängt einen Beleg an eine vorhandene Buchung ohne Beleg und lässt sonst alles, wie es ist. Falsch, wenn das nicht geht. */
+    fun attachReceipt(id: String, path: String): Boolean = store.transaction {
+        val old = store.get(Table.TRANSACTIONS, id)
+        val fits = old != null && old.str("receipt_path") == null && ReceiptPath.belongs(path, old.str("household_id").orEmpty(), id)
+        if (fits) store.put(Table.TRANSACTIONS, old!! + ("receipt_path" to F.s(path)))
+        fits
+    }
+
     fun reorder(table: Table, ids: List<String>) = store.transaction {
         ids.forEachIndexed { index, id ->
             val old = store.get(table, id) ?: return@forEachIndexed

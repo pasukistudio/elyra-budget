@@ -58,7 +58,8 @@ sealed interface AccountAreaStatus {
 /** Die Wörter der Datenbank in verständliches Deutsch (`AccountSharingText.problem`). */
 object SharingText {
     fun invitation(area: String, code: String): String =
-        Texts.s(R.string.sync_invitation, area, code)
+        // Der Code bleibt im Text, falls der Link die App nicht öffnet.
+        Texts.s(R.string.capture_invitation, area, InvitationLink.url(code), code)
 
     fun problem(message: String): String = when {
         message.contains("row-level security") -> Texts.s(R.string.sync_problem_invite_owner)
