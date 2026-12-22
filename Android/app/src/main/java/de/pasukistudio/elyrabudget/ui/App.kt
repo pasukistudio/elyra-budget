@@ -18,11 +18,13 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.pasukistudio.elyrabudget.notify.AskAfterSavingBudget
 import de.pasukistudio.elyrabudget.AppViewModel
 import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.capture.CaptureInbox
 import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.Tx
 import de.pasukistudio.elyrabudget.notify.LocalNotificationAsk
@@ -42,6 +44,7 @@ fun ElyraApp(vm: AppViewModel) {
     var archive by rememberSaveable { mutableStateOf<String?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var capturing by rememberSaveable { mutableStateOf(false) }
+    var scanning by rememberSaveable { mutableStateOf(false) }
     var editor by remember { mutableStateOf<Editor?>(null) }
     var showAreas by rememberSaveable { mutableStateOf(false) }
     val notificationAsk = rememberNotificationAsk { vm.settings.notifications.values.value.budget }
@@ -62,9 +65,10 @@ fun ElyraApp(vm: AppViewModel) {
     var onboarding by remember { mutableStateOf(!vm.settings.onboardingDone && vm.repo.isFresh()) }
     var whatsNew by remember { mutableStateOf(WhatsNew.shouldShow(vm.settings.whatsNewSeen, vm.settings.onboardingDone)) }
     LaunchedEffect(Unit) { if (!vm.settings.onboardingDone && !vm.repo.isFresh()) { vm.settings.onboardingDone = true; vm.settings.whatsNewSeen = WhatsNew.VERSION } }
+    val inbox = CaptureInbox.get(LocalContext.current)
     // Zum Monatsanfang: Ist für den Bereich noch kein Budget festgelegt, fragt die App einmal danach (wie iOS).
     LaunchedEffect(snapshot.households, selected, onboarding, whatsNew) {
-        if (onboarding || whatsNew || editor != null || capturing || showSettings) return@LaunchedEffect
+        if (onboarding || whatsNew || editor != null || capturing || showSettings || inbox.isBusy) return@LaunchedEffect
         val area = snapshot.household(selected) ?: snapshot.households.firstOrNull { !it.isArchived } ?: return@LaunchedEffect
         val thisMonth = java.time.YearMonth.now()
         val key = MonthlyBudgetPrompt.key(area.id, thisMonth)
@@ -74,7 +78,7 @@ fun ElyraApp(vm: AppViewModel) {
         }
     }
     if (onboarding) { OnboardingScreen(vm) { onboarding = false }; return }
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val transactionCount = snapshot.transactions.size
     LaunchedEffect(Unit) {
         val settings = vm.settings
@@ -192,7 +196,7 @@ fun ElyraApp(vm: AppViewModel) {
         FloatingTabBar(
             tab,
             // Noch ein Tipp auf den offenen Tab führt aus der Unterseite zurück.
-            onSelect = { if (it == tab) leave() else tab = it }, onCapture = { capturing = true },
+            onSelect = { if (it == tab) leave() else tab = it }, onCapture = { scanning = false; capturing = true },
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
         )
         BookingUndoBar(vm.undo, vm.repo, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 72.dp))
@@ -202,13 +206,21 @@ fun ElyraApp(vm: AppViewModel) {
     archive?.let { page -> ArchiveScreen(snapshot, vm.repo, { archive = null }, budgetsOnly = page == ARCHIVE_BUDGETS, household = selected) }
     if (capturing) CaptureSheet(
         // Der Tag gilt nur dort, wo er zu sehen ist.
-        vm, current, selectedDay.takeIf { tab == ShellTab.TRANSACTIONS }, onOpen = { editor = it }, onClose = { capturing = false },
+        vm, current, selectedDay.takeIf { tab == ShellTab.TRANSACTIONS }, scanning, onOpen = { editor = it }, onClose = { capturing = false },
     )
     ProUpgradeSheet(vm)
     if (showAreas) AreaManagementSheet(vm, snapshot, onEdit = { editor = Editor.Area(it) }, onNew = { editor = Editor.Area(null) }, onClose = { showAreas = false })
 
     // Ein Editor aus „Erfassen“ liegt über den Kacheln: Zurück zeigt sie wieder, Speichern schließt beides.
-    val close = { editor = null; capturing = false }
+    val close = {
+        // Gespeichert oder verworfen: Die vorgemerkte Zahlung ist damit erledigt.
+        (editor as? Editor.Transaction)?.payment?.let(inbox::finish)
+        editor = null; capturing = false
+    }
+    CaptureHost(
+        vm, snapshot, current?.takeIf { !it.isArchived } ?: activeAreas.firstOrNull(), ready = !whatsNew, editorOpen = editor != null,
+        onOpen = { capturing = false; editor = it }, onScan = { scanning = true; capturing = true },
+    )
     AskAfterSavingBudget(vm, editing = editor is Editor.BudgetItem)
     val back = if (capturing) ({ editor = null }) else null
     androidx.compose.runtime.CompositionLocalProvider(LocalAppVm provides vm, LocalCaptureBack provides back, LocalNotificationAsk provides notificationAsk) {

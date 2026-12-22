@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
+import de.pasukistudio.elyrabudget.capture.PaymentPrefill
 import de.pasukistudio.elyrabudget.data.AreaCurrencyForm
 import de.pasukistudio.elyrabudget.data.AreaCurrencyLocked
 import de.pasukistudio.elyrabudget.data.AreaMoveError
@@ -81,6 +82,8 @@ sealed interface Editor {
         val type: TransactionType = TransactionType.EXPENSE, val amount: BigDecimal? = null, val day: LocalDate? = null,
         // Gleich ist nur dasselbe Foto; dass zwei Editoren mit gleichem Inhalt verschieden sind, stört nicht.
         val receipt: ByteArray? = null,
+        /** Eine vorgemerkte Zahlung oder ein geteilter Beleg (`CaptureHost`). */
+        val payment: PaymentPrefill? = null,
     ) : Editor
     data class BudgetItem(val existing: Budget?, val household: String?) : Editor
     data class Fixed(val existing: FixedCost?, val household: String?) : Editor

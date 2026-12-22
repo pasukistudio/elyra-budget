@@ -51,10 +51,33 @@ Die Release-Variante läuft mit R8 (Code und Ressourcen verkleinert, Regeln in `
 | `data/` | Lokale Datenbank als Zeilenspeicher (`LocalStore`), Modelle, `Repository` (alle Schreibwege, automatische Buchungen), Wiederholungsrechnung |
 | `sync/` | `SyncEngine`, REST-Zugriff auf Supabase, Anmeldung, Einladungscodes |
 | `notify/` | Lokale Benachrichtigungen: `NotificationPlanner` (reine Regeln), `NotificationScheduler` (Alarme), `Notifier` (Ereignisse), `SavingsForecast`, Einstellungen |
+| `capture/` | Was von außen kommt: geteilte Belege samt Texterkennung, vorgemerkte Zahlungen, Kachel und Verknüpfungen |
 | `ui/` | Compose-Oberfläche: Übersicht, Buchungen, Budgets, Fixkosten, Sparen, Konto |
 
 Die lokale Kopie speichert die Zeilen so, wie der Server sie führt. Neue Spalten brauchen deshalb nur
 einen Eintrag in `Table.columns` und im Modell.
+
+## Schnell erfassen
+
+- **Belege teilen:** Die App nimmt ein Bild oder PDF über „Teilen“ an, liest Betrag, Datum und Händler auf dem Gerät und
+  öffnet einen ausgefüllten Editor. Die Texterkennung ist ML Kit in der gebündelten Fassung: rund 6 MB mehr Download je
+  Gerät, rund 12 MB mehr auf dem Gerät (eine APK für alle Prozessoren wächst um 43 MB). Belege verlassen das Gerät dafür
+  nicht, ML Kit schickt aber laut Google eigene Nutzungsdaten. **Vor dem Release Datenschutzerklärung und Angaben zur
+  Datensicherheit in der Play Console anpassen.**
+- **Zahlungen vormerken:** Automations-Apps (Tasker, MacroDroid) schicken einen ausdrücklich adressierten Broadcast. Er ist
+  aus, bis die Person ihn unter Einstellungen > Schnell erfassen einschaltet, und legt nie selbst eine Buchung an.
+  Betrag oder Händler genügt; höchstens 20 Zahlungen warten.
+
+  ```bash
+  adb shell am broadcast -a de.pasukistudio.elyrabudget.action.NOTE_PAYMENT \
+    -n de.pasukistudio.elyrabudget/.capture.PaymentReceiver \
+    --es amount "'12,50 €'" --es merchant Kiosk --es card Visa --es date 2026-12-22
+  ```
+- **Einladungslink:** `https://pasukistudio.de/budget/join/?code=<12 Zeichen>` öffnet „Bereich beitreten“ mit Code. Damit
+  Android den Link der App gibt, muss `store/assetlinks.json` mit dem echten SHA-256 (Play Console > App-Integrität >
+  App-Signatur) unter `https://pasukistudio.de/.well-known/assetlinks.json` liegen, als `application/json` und ohne
+  Weiterleitung. Der Einladungstext nennt den Link schon: Diese Datei und die Seite `/budget/join/` müssen vor dem
+  Release online sein.
 
 ## Was geht, was fehlt
 

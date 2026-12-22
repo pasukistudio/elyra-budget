@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_expense"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_expense"
+        android:shortcutShortLabel="@string/capture_expense">
+        <intent
+            android:action="de.pasukistudio.elyrabudget.action.NEW_EXPENSE"
+            android:targetClass="de.pasukistudio.elyrabudget.MainActivity"
+            android:targetPackage="de.pasukistudio.elyrabudget" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="scan_receipt"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_scan"
+        android:shortcutShortLabel="@string/capture_scan">
+        <intent
+            android:action="de.pasukistudio.elyrabudget.action.SCAN_RECEIPT"
+            android:targetClass="de.pasukistudio.elyrabudget.MainActivity"
+            android:targetPackage="de.pasukistudio.elyrabudget" />
+    </shortcut>
+</shortcuts>

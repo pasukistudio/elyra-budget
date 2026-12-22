@@ -271,9 +271,10 @@ private fun MemberRow(member: AreaMember, isOwner: Boolean, onHandOver: () -> Un
 
 /** „Bereich beitreten“ (`AccountJoinView`); Beitreten ist frei. */
 @Composable
-fun JoinSheet(vm: AppViewModel, onClose: () -> Unit) {
+fun JoinSheet(vm: AppViewModel, linkCode: String? = null, onClose: () -> Unit) {
     val session by vm.session.collectAsState()
-    var code by remember { mutableStateOf("") }
+    // Der Code eines Einladungslinks steht schon da; beigetreten wird trotzdem erst per Knopf.
+    var code by remember(linkCode) { mutableStateOf(linkCode.orEmpty()) }
     var working by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     // Name und Währung des Bereichs, sobald der Code vollständig ist; ohne Antwort bleibt es leer.
@@ -285,8 +286,15 @@ fun JoinSheet(vm: AppViewModel, onClose: () -> Unit) {
     }
 
     FormSheet(stringResource(R.string.sharing_join_title), stringResource(R.string.account_cancel), onClose) { dismiss ->
-        if (session == null) SignInSections(vm) else {
+        if (session == null) {
+            if (linkCode != null) Text(stringResource(R.string.capture_invitation_sign_in), style = DesignType.body)
+            SignInSections(vm)
+        } else {
             FormSection(null, footer = stringResource(R.string.sharing_join_footer)) {
+                if (linkCode != null) {
+                    Text(stringResource(R.string.capture_invitation_question), Modifier.padding(17.dp), style = DesignType.headline)
+                    FormDivider()
+                }
                 FormTextField(
                     code, { if (!working) code = it.uppercase() }, stringResource(R.string.sharing_invitation_code), autoCorrect = false,
                 )

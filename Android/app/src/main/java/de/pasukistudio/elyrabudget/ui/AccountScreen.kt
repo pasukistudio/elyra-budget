@@ -135,7 +135,7 @@ private fun LinkRow(symbol: String, title: String, url: String) {
     }
 }
 
-private enum class SettingsSubpage { ACCOUNT, SHARED_AREAS, NOTIFICATIONS }
+private enum class SettingsSubpage { ACCOUNT, SHARED_AREAS, NOTIFICATIONS, QUICK_CAPTURE }
 
 /** Die Einstellungen in der Reihenfolge der iOS-App. */
 @Composable
@@ -148,6 +148,7 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
         SettingsSubpage.ACCOUNT -> AccountPage(vm, back)
         SettingsSubpage.SHARED_AREAS -> SharedAreasPage(vm, back)
         SettingsSubpage.NOTIFICATIONS -> NotificationSettingsScreen(vm, back)
+        SettingsSubpage.QUICK_CAPTURE -> QuickCaptureScreen(back)
         null -> SettingsHome(vm, scroll, onBack, onEdit) { page = it }
     }
 }
@@ -187,6 +188,8 @@ private fun SettingsHome(vm: AppViewModel, scroll: ScrollState, onBack: () -> Un
         }
         FormSection(stringResource(R.string.settings_help_and_legal)) {
             LinkRow("envelope.fill", stringResource(R.string.account_support_email), "mailto:support@pasukistudio.de?subject=Elyra%20Budget%20Support")
+            FormDivider()
+            SettingsRow("bolt.fill", stringResource(R.string.capture_settings)) { open(SettingsSubpage.QUICK_CAPTURE) }
             FormDivider()
             SettingsRow("gift.fill", stringResource(R.string.account_whats_new)) { showWhatsNew = true }
             FormDivider()

@@ -11,6 +11,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,11 +55,11 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: AppVie
     val scope = rememberCoroutineScope()
     val existing = editor.existing
     val transactionId = remember { existing?.id ?: UUID.randomUUID().toString().lowercase() }
-    var title by remember { mutableStateOf(existing?.title.orEmpty()) }
+    var title by remember { mutableStateOf(existing?.title ?: editor.payment?.title.orEmpty()) }
     var amount by remember { mutableStateOf((existing?.amount ?: editor.amount)?.let(::amountText).orEmpty()) }
     var type by remember { mutableStateOf(existing?.type ?: editor.type) }
     var date by remember { mutableStateOf(existing?.date ?: editor.day ?: LocalDate.now()) }
-    var note by remember { mutableStateOf(existing?.note.orEmpty()) }
+    var note by remember { mutableStateOf(existing?.note ?: editor.payment?.note.orEmpty()) }
     var choice by remember {
         val area = existing?.householdId ?: editor.household ?: activeHouseholds(snapshot).first().id
         val given = existing?.budgetId ?: editor.budgetId
@@ -103,6 +104,23 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: AppVie
     }
     // Das mitgebrachte Foto wird wie ein hier gewähltes angehängt.
     LaunchedEffect(Unit) { editor.receipt?.let { photo -> attach(household) { PickedReceipt(photo) } } }
+    // Ein geteilter Beleg braucht Pro; ohne wartet er, falls die Person es aus diesem Editor kauft.
+    val pro by vm.isPro.collectAsState()
+    var sharedAttached by remember { mutableStateOf(false) }
+    LaunchedEffect(pro) {
+        val shared = editor.payment?.receipt
+        if (!pro || shared == null || sharedAttached || receiptPath != null) return@LaunchedEffect
+        sharedAttached = true
+        attach(household) { PickedReceipt(shared.readBytes()) }
+    }
+    // Eine Zahlung ginge beim Schließen verloren: Dort fragt der Editor auch ohne Änderung nach.
+    var held by remember { mutableStateOf(false) }
+    val areaCurrency = snapshot.household(household)?.currency
+    LaunchedEffect(areaCurrency) {
+        val payment = editor.payment ?: return@LaunchedEffect
+        held = true
+        if (areaCurrency != null) amount = amountAfterAreaChange(amount, payment, areaCurrency)
+    }
 
     val value = parseAmount(amount)
     val moved = existing != null && existing.householdId != household
@@ -156,7 +174,7 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: AppVie
         title = stringResource(if (existing == null) R.string.editors_new_transaction else R.string.editors_transaction),
         currency = snapshot.household(household)?.currency,
         problem = problem, onProblemDismissed = { problem = null },
-        values = EditorValues(title, EditorValues.amount(amount), date, note, type, choice.chosen, household, receiptPath),
+        values = EditorValues(title, EditorValues.amount(amount), date, note, type, choice.chosen, household, receiptPath, held),
         onClose = onClose,
         saveEnabled = missing == null && !attaching,
         onSave = { if (moved) confirmingMove = true else save() },
@@ -177,7 +195,7 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: AppVie
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FormCard {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    BigAmount(amount, autoFocus = existing == null && editor.amount == null) { amount = it }
+                    BigAmount(amount, autoFocus = existing == null && editor.amount == null && editor.payment == null) { amount = it }
                     Segmented(
                         listOf(TransactionType.EXPENSE, TransactionType.REFUND, TransactionType.INCOME).map { it to it.title }, type,
                         { type = it; choice = choice.typed(it) },
@@ -187,6 +205,9 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: AppVie
             if (missing != null) Text(
                 missing, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = DesignType.footnote, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        editor.payment?.let { payment ->
+            PaymentSection(payment, snapshot, vm, household, value, date, attached = receiptPath != null, onDone = onClose) { problem = it }
         }
         val typeText = stringResource(
             when (type) {
@@ -206,7 +227,7 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: AppVie
             // Mit einem schnellen Betrag fehlt nur noch die Beschreibung.
             FormTextField(
                 title, { title = it }, stringResource(R.string.editors_description), autoCorrect = false,
-                autoFocus = existing == null && editor.amount != null,
+                autoFocus = existing == null && editor.amount != null && editor.payment == null,
             )
             FormDivider()
             BudgetFormRow(snapshot.budgets.filter { (it.householdId == household && !it.isArchived) || it.id == existing?.budgetId && !moved }, choice.budgetId) {
