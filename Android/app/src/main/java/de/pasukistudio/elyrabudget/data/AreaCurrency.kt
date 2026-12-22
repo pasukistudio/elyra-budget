@@ -1,5 +1,6 @@
 package de.pasukistudio.elyrabudget.data
 
+import androidx.annotation.StringRes
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
 import de.pasukistudio.elyrabudget.sync.AccountAreaStatus
@@ -50,8 +51,11 @@ object CurrencyFeature {
     }
 }
 
-/** Eine Buchung, Fixkosten oder ein Sparziel behält die Währung ihres Bereichs; Verschieben geht nur zwischen gleichen. */
-class AreaMoveError : Exception(Texts.s(R.string.currency_move_different))
+/**
+ * Etwas kann nicht in den anderen Bereich umziehen. Ohne Angabe wegen der Währung: Buchungen, Fixkosten und
+ * Sparziele behalten die ihres Bereichs.
+ */
+class AreaMoveError(@StringRes reason: Int = R.string.currency_move_different) : Exception(Texts.s(reason))
 
 /** Die Währung eines Bereichs mit Inhalt lässt sich nicht mehr ändern. */
 class AreaCurrencyLocked(val reason: CurrencyLock) : Exception(reason.text)

@@ -2,6 +2,8 @@ package de.pasukistudio.elyrabudget.data
 
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
+import de.pasukistudio.elyrabudget.sync.ReceiptFiles
+import de.pasukistudio.elyrabudget.sync.ReceiptPath
 import kotlinx.serialization.json.JsonElement
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -22,6 +24,8 @@ class Repository(
     val store: RowStore,
     /** Die Währung eines neuen Bereichs: die eigene der Person (die App gibt sie mit; ohne Angabe Euro). */
     private val newAreaCurrency: () -> String = { Currencies.DEFAULT },
+    /** Belegdateien des Geräts; nur nötig, wenn eine Buchung mit Beleg in einen anderen Bereich umzieht. */
+    private val receipts: ReceiptFiles? = null,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
 ) {
 
@@ -205,6 +209,11 @@ class Repository(
 
     // MARK: - Buchungen
 
+    /**
+     * Legt eine Buchung an oder ändert sie. In einen anderen Bereich zieht sie wie in iOS unter neuer ID um: Mit
+     * der alten hielte der Abgleich sie im bisherigen Bereich für gelöscht und löschte sie auf dem Server ganz.
+     * Wirft [AreaMoveError], ohne etwas zu ändern, wenn sie nicht umziehen kann.
+     */
     fun saveTransaction(
         existing: Tx?,
         household: String,
@@ -217,20 +226,30 @@ class Repository(
         receiptPath: String? = existing?.receiptPath,
         id: String? = null,
     ) {
-        val id = existing?.id ?: id ?: newId()
-        val old = store.get(Table.TRANSACTIONS, id)
+        val currentId = existing?.id ?: id
+        val stored = currentId?.let { store.get(Table.TRANSACTIONS, it) }
+        val oldHousehold = stored?.str("household_id") ?: existing?.householdId
+        val moved = oldHousehold != null && !oldHousehold.equals(household, ignoreCase = true)
         // Vor jeder Änderung: In einen Bereich mit anderer Währung geht nichts.
-        old?.str("household_id")?.let { requireSameCurrency(it, household) }
+        requireSameCurrency(oldHousehold, household)
+        if (moved && stored != null && !canChangeArea(stored)) throw AreaMoveError(R.string.data_move_linked)
+        val id = if (moved || currentId == null) newId() else currentId
+        val receiptPath = if (moved) receiptPath?.let { moveReceipt(it, household, id) } else receiptPath
+        // Nach einem Umzug ist es eine neue Buchung, ohne Marken und Aufrundung der alten.
+        val old = stored.takeIf { !moved }
         // Die Uhrzeit einer bestehenden Buchung bleibt, wenn der Tag gleich ist.
         // Zieht die Buchung in einen anderen Bereich um und bleibt der Betrag der gerundete, gilt
         // wieder der echte Betrag (wie iOS `move`); der neue Bereich rundet nach seinen Regeln neu.
-        val movedArea = old != null && !old.str("household_id").orEmpty().equals(household, ignoreCase = true)
-        val storedAmount = old?.dec("round_up_original_amount")
-            ?.takeIf { movedArea && old.dec("amount")?.compareTo(amount.abs()) == 0 } ?: amount.abs()
+        val storedAmount = stored?.dec("round_up_original_amount")
+            ?.takeIf { moved && stored.dec("amount")?.compareTo(amount.abs()) == 0 } ?: amount.abs()
         val bookedAt = if (existing != null && existing.date == date) existing.bookedAt else
             date.atTime(java.time.LocalTime.now(zone())).atZone(zone()).toInstant().takeIf { date == LocalDate.now(zone()) }
                 ?: date.atTime(12, 0).atZone(zone()).toInstant()
         store.transaction {
+        if (moved && stored != null) {
+            stored.str("round_up_contribution_id")?.let { store.delete(Table.CONTRIBUTIONS, it.lowercase()) }
+            store.delete(Table.TRANSACTIONS, stored.id())
+        }
         val settled = settledPlan(old)
         val links = followLinks(old, amount.abs(), date, bookedAt, type)
         store.put(
@@ -255,15 +274,27 @@ class Repository(
                 "round_up_original_amount" to (old?.get("round_up_original_amount") ?: F.nul),
                 "round_up_contribution_id" to F.s(old?.str("round_up_contribution_id")),
                 "receipt_path" to F.s(receiptPath),
-                "created_at" to (old?.get("created_at")?.takeIf { it != F.nul } ?: F.timestamp(Instant.now())),
+                "created_at" to (stored?.get("created_at")?.takeIf { it != F.nul } ?: F.timestamp(Instant.now())),
             ),
         )
-        roundUpSavedTransaction(
-            id, old?.dec("amount"), old?.dec("round_up_original_amount"),
-            previousType = old?.str("type"), previousHousehold = old?.str("household_id"),
-        )
+        roundUpSavedTransaction(id, old?.dec("amount"), old?.dec("round_up_original_amount"), previousType = old?.str("type"))
         if (old != null) keepPastClosed(settled, old)
         }
+    }
+
+    /** Fixkosten und Sparziele bleiben in ihrem Bereich, ihre Buchungen also auch. */
+    private fun canChangeArea(row: Row): Boolean =
+        listOf("fixed_cost_id", "savings_goal_id", "savings_contribution_id").all { row.str(it) == null }
+
+    /**
+     * Der Pfad eines Belegs nennt Bereich und Buchung: Die Datei liegt danach auch unter dem neuen Pfad. Ist sie
+     * nicht auf dem Gerät, zieht nichts um; der Abgleich löschte sie sonst mit der alten Buchung vom Server.
+     */
+    private fun moveReceipt(path: String, household: String, transaction: String): String {
+        val data = receipts?.read(path) ?: throw AreaMoveError(R.string.data_move_receipt_missing)
+        val target = ReceiptPath.make(household, transaction, ReceiptPath.filename(path) ?: "beleg.jpg")
+        receipts.write(target, data)
+        return target
     }
 
     /**
