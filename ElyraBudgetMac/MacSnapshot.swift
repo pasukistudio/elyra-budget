@@ -28,6 +28,8 @@ enum MacSnapshot {
                         MacFixedCostEditor(fixedCost: nil)
                     } else if name == "areaEditor" {
                         MacAreaEditor(area: nil)
+                    } else if name == "menuBar" {
+                        MacMenuBar().fixedSize()
                     } else {
                         MacRootView()
                     }
@@ -44,13 +46,21 @@ enum MacSnapshot {
                 defer: false
             )
             window.contentView = host
+            if environment["ELYRA_MAC_APPEARANCE"] == "light" {
+                NSApp.appearance = NSAppearance(named: .aqua)
+            }
             window.orderBack(nil)
             host.layoutSubtreeIfNeeded()
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                 guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { exit(2) }
                 host.cacheDisplay(in: host.bounds, to: rep)
-                try? rep.representation(using: .png, properties: [:])?
-                    .write(to: URL(fileURLWithPath: path))
+                let png = rep.representation(using: .png, properties: [:]) ?? Data()
+                // „-“: auf die Standardausgabe, da der Container von außen nicht lesbar ist.
+                if path == "-" {
+                    FileHandle.standardOutput.write(png)
+                } else {
+                    try? png.write(to: URL(fileURLWithPath: path))
+                }
                 exit(0)
             }
         }

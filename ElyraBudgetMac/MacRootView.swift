@@ -5,6 +5,8 @@ struct MacRootView: View {
     @Environment(MacModel.self) private var model
     @Query(sort: \BudgetGroup.sortOrder) private var groups: [BudgetGroup]
     @Query private var settings: [UserSettings]
+    @Query private var fixedCosts: [FixedCost]
+    @Query private var transactions: [Transaction]
 
     private var area: BudgetGroup? { model.area(in: groups) }
 
@@ -17,6 +19,7 @@ struct MacRootView: View {
             )) {
                 ForEach(MacSection.allCases) { section in
                     Label(section.title, systemImage: section.symbol)
+                        .badge(section == .fixedCosts ? dueCount : 0)
                         .tag(section)
                 }
             }
@@ -27,6 +30,7 @@ struct MacRootView: View {
                 .navigationTitle(model.section.title)
                 .navigationSubtitle(subtitle)
                 .toolbar { toolbar }
+                .macRespectsReducedMotion()
         }
         .environment(\.areaCurrency, area?.currencyRawValue ?? settings.first?.currencyRawValue ?? "EUR")
         .sheet(item: $model.sheet) { sheet in
@@ -44,6 +48,12 @@ struct MacRootView: View {
         case .savings: MacSavingsView(area: area)
         case .fixedCosts: MacFixedCostsView(area: area)
         }
+    }
+
+    private var dueCount: Int {
+        FixedCostScheduler.pendingManualBookings(
+            fixedCosts: fixedCosts.filter { inArea($0.group, area) }, transactions: transactions
+        ).count
     }
 
     private var usesMonth: Bool {
@@ -98,9 +108,11 @@ struct MacRootView: View {
         if usesMonth {
             ToolbarItemGroup(placement: .navigation) {
                 Button("Voriger Monat", systemImage: "chevron.left") { model.shiftMonth(-1) }
+                    .help("Voriger Monat")
                 Button("Heute") { model.month = .now }
                     .disabled(model.isCurrentMonth)
                 Button("Nächster Monat", systemImage: "chevron.right") { model.shiftMonth(1) }
+                    .help("Nächster Monat")
             }
         }
         ToolbarItem(placement: .primaryAction) {

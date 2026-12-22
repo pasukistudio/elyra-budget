@@ -5,8 +5,9 @@ import UniformTypeIdentifiers
 struct MacTransactionsView: View {
     @Environment(MacModel.self) private var model
     @Environment(\.modelContext) private var context
-    @Query(sort: \Transaction.date, order: .reverse) private var allTransactions: [Transaction]
+    @Query(sort: \Transaction.date, order: .reverse, animation: .snappy) private var allTransactions: [Transaction]
     @Environment(\.undoManager) private var undoManager
+    @Environment(\.areaCurrency) private var currency
     @State private var type: TransactionType?
     @State private var sortOrder = [KeyPathComparator(\Transaction.date, order: .reverse)]
     @State private var removing: [Transaction] = []
@@ -58,13 +59,7 @@ struct MacTransactionsView: View {
             }
             TableColumn("Budget", value: \.macBudgetName) { transaction in
                 if let budget = transaction.budget {
-                    Label {
-                        Text(budget.name)
-                    } icon: {
-                        Image(systemName: budget.iconName)
-                            .foregroundStyle(Color(hexString: budget.iconColorHex))
-                            .frame(width: 18)
-                    }
+                    MacBudgetLabel(budget: budget)
                 }
             }
             .width(min: 120, ideal: 180)
@@ -76,6 +71,9 @@ struct MacTransactionsView: View {
             .alignment(.trailing)
         }
         .alternatingRowBackgrounds(rows.isEmpty ? .disabled : .enabled)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !rows.isEmpty { statusBar(rows) }
+        }
         .contextMenu(forSelectionType: UUID.self) { ids in
             if ids.count == 1, let transaction = transactions(ids).first {
                 Button("Bearbeiten …") { model.sheet = .transaction(transaction) }
@@ -129,6 +127,27 @@ struct MacTransactionsView: View {
         .alert("Speichern fehlgeschlagen", isPresented: $deleteFailed) {}
     }
 
+    /// Anzahl und Summe, wie die Statusleiste im Finder.
+    private func statusBar(_ rows: [Transaction]) -> some View {
+        let selected = rows.filter { model.transactionSelection.contains($0.id) }
+        let counted = selected.count > 1 ? selected : rows
+        let sum = counted.reduce(Decimal(0)) { $0 + $1.signedAmount }
+        return HStack(spacing: 6) {
+            Text(selected.count > 1
+                 ? String(localized: "\(selected.count) ausgewählt")
+                 : String(localized: "Anzahl: \(rows.count)"))
+            Text(verbatim: "·")
+            Text("Summe")
+            MacRollingAmount(value: sum, currency: currency)
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 7)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+    }
+
     private func transactions(_ ids: Set<UUID>) -> [Transaction] {
         allTransactions.filter { ids.contains($0.id) }
     }
@@ -151,6 +170,22 @@ struct MacTransactionsView: View {
         }
         model.transactionSelection = []
         removing = []
+    }
+}
+
+/// Budget in der Tabelle; in der ausgewählten Zeile ohne eigene Farbe.
+private struct MacBudgetLabel: View {
+    @Environment(\.backgroundProminence) private var prominence
+    let budget: Budget
+
+    var body: some View {
+        Label {
+            Text(budget.name)
+        } icon: {
+            Image(systemName: budget.iconName)
+                .foregroundStyle(prominence == .increased ? Color.white : Color(hexString: budget.iconColorHex))
+                .frame(width: 18)
+        }
     }
 }
 

@@ -7,7 +7,7 @@ struct MacFixedCostsView: View {
     @Environment(\.areaCurrency) private var currency
     @Environment(\.undoManager) private var undoManager
     @Query private var allFixedCosts: [FixedCost]
-    @Query private var transactions: [Transaction]
+    @Query(animation: .snappy) private var transactions: [Transaction]
     @Query private var savingsGoals: [SavingsGoal]
     @State private var removing: FixedCost?
     @State private var failed = false
@@ -26,6 +26,8 @@ struct MacFixedCostsView: View {
             .modifier(MacInspector {
                 if let selected {
                     detail(selected, figures: figures)
+                        .id(selected.id)
+                        .transition(.opacity)
                 } else {
                     summary(figures)
                 }
@@ -49,6 +51,10 @@ struct MacFixedCostsView: View {
                 Section {
                     ForEach(figures.due) { item in
                         HStack(spacing: 10) {
+                            MacIcon(
+                                symbol: item.fixedCost.budget?.iconName ?? "calendar",
+                                hex: item.fixedCost.budget?.iconColorHex ?? "#8E8E93"
+                            )
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(item.fixedCost.title)
                                 Text(FixedCostFigures.dateText(item.dueDate))
@@ -145,10 +151,10 @@ struct MacFixedCostsView: View {
 
     private func summary(_ figures: FixedCostFigures) -> some View {
         VStack(alignment: .leading, spacing: 18) {
-            fact("Im Monat", money(figures.monthly, currency))
-            fact("In den nächsten 12 Monaten", money(figures.yearly, currency))
+            fact("Im Monat", figures.monthly)
+            fact("In den nächsten 12 Monaten", figures.yearly)
             if !figures.plans.isEmpty {
-                fact("Noch offen aus Raten", money(figures.openInPlans, currency))
+                fact("Noch offen aus Raten", figures.openInPlans)
             }
             Spacer()
         }
@@ -156,12 +162,11 @@ struct MacFixedCostsView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func fact(_ title: LocalizedStringKey, _ value: String) -> some View {
+    private func fact(_ title: LocalizedStringKey, _ value: Decimal) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.subheadline).foregroundStyle(.secondary)
-            Text(value)
+            MacRollingAmount(value: value, currency: currency)
                 .font(.system(.title, design: .rounded, weight: .semibold))
-                .monospacedDigit()
         }
     }
 
@@ -170,11 +175,22 @@ struct MacFixedCostsView: View {
         let plan = figures.schedule(of: cost)
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(cost.title).font(.title2.bold())
-                fact(plan == nil ? "Betrag" : "Nächste Rate", money(figures.amount(of: cost), currency))
+                HStack {
+                    MacIcon(
+                        symbol: cost.budget?.iconName ?? "calendar",
+                        hex: cost.budget?.iconColorHex ?? "#8E8E93", size: 34
+                    )
+                    Text(cost.title).font(.title2.bold())
+                    Spacer()
+                    Button("Bearbeiten …") { model.sheet = .fixedCost(cost) }
+                }
+                fact(plan == nil ? "Betrag" : "Nächste Rate", figures.amount(of: cost))
                 if let plan {
                     VStack(alignment: .leading, spacing: 4) {
-                        ProgressView(value: min(max(NSDecimalNumber(decimal: plan.paid / plan.total).doubleValue, 0), 1))
+                        MacBar(
+                            value: min(max(NSDecimalNumber(decimal: plan.paid / plan.total).doubleValue, 0), 1),
+                            color: .accentColor
+                        )
                         Text("\(money(plan.paid, currency)) von \(money(plan.total, currency)) bezahlt")
                             .foregroundStyle(.secondary)
                         if let end = plan.endDate {
@@ -183,12 +199,8 @@ struct MacFixedCostsView: View {
                         }
                     }
                 }
-                HStack {
-                    if let plan, !plan.isPaidOff {
-                        Button("Sonderzahlung …") { model.sheet = .specialPayment(cost) }
-                    }
-                    Spacer()
-                    Button("Bearbeiten …") { model.sheet = .fixedCost(cost) }
+                if let plan, !plan.isPaidOff {
+                    Button("Sonderzahlung …") { model.sheet = .specialPayment(cost) }
                 }
                 if !cost.note.isEmpty {
                     Text(cost.note).foregroundStyle(.secondary)
@@ -204,9 +216,8 @@ struct MacFixedCostsView: View {
                             Spacer()
                             MacAmountText(transaction: transaction)
                         }
-                        .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(MacRowButtonStyle())
                 }
             }
             .padding(20)
@@ -305,7 +316,7 @@ struct MacFixedCostEditor: View {
                 if fixedCost == nil {
                     Toggle("Ratenzahlung", isOn: $isInstallment)
                 }
-                TextField("Titel", text: $title)
+                TextField("Titel", text: $title, prompt: Text("Erforderlich"))
                 MacAmountField(title: isInstallment ? "Gesamtbetrag" : "Betrag", text: $amountText)
             }
             if isInstallment {

@@ -37,10 +37,7 @@ struct MacCard<Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
-        .background(Color(nsColor: .controlBackgroundColor), in: .rect(cornerRadius: 10))
-        .overlay {
-            RoundedRectangle(cornerRadius: 10).strokeBorder(.separator.opacity(0.6))
-        }
+        .background(Color(nsColor: .quaternarySystemFill), in: .rect(cornerRadius: 14, style: .continuous))
     }
 }
 
@@ -85,7 +82,7 @@ struct MacSheetFrame<Content: View>: View {
             Divider()
             HStack {
                 if let hint {
-                    Text(hint).font(.callout).foregroundStyle(.secondary)
+                    Text(hint).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 }
                 Spacer()
                 Button("Abbrechen", role: .cancel) { dismiss() }
@@ -143,13 +140,13 @@ struct MacBar: View {
         Capsule()
             .fill(selected ? Color.white.opacity(0.3) : Color.primary.opacity(0.1))
             .overlay(alignment: .leading) {
-                if value > 0 {
-                    GeometryReader { proxy in
-                        Capsule()
-                            .fill(selected ? Color.white : color)
-                            .frame(width: max(6, proxy.size.width * min(value, 1)))
-                    }
+                // Immer gezeichnet, damit der Balken auch aus null wächst.
+                GeometryReader { proxy in
+                    Capsule()
+                        .fill(selected ? Color.white : color)
+                        .frame(width: value > 0 ? max(6, proxy.size.width * min(value, 1)) : 0)
                 }
+                .macMotion(value)
             }
             .frame(height: 6)
     }

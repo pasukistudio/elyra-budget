@@ -6,7 +6,7 @@ import SwiftUI
 struct MacSettingsView: View {
     var body: some View {
         TabView {
-            Tab("Allgemein", systemImage: "gearshape") { MacGeneralSettings().frame(height: 160) }
+            Tab("Allgemein", systemImage: "gearshape") { MacGeneralSettings().frame(height: 230) }
             Tab("Konto", systemImage: "person.crop.circle") {
                 MacAccountSettings()
             }
@@ -21,9 +21,13 @@ struct MacSettingsView: View {
 private struct MacGeneralSettings: View {
     @Environment(\.modelContext) private var context
     @Query private var settings: [UserSettings]
+    @AppStorage(MacMenuBar.key) private var showsMenuBar = true
 
     var body: some View {
         Form {
+            Section {
+                Toggle("In der Menüleiste anzeigen", isOn: $showsMenuBar)
+            }
             if let value = settings.first {
                 Picker("Erscheinungsbild", selection: binding(value, \.appearanceRawValue)) {
                     ForEach(AppAppearance.allCases) { Text($0.title).tag($0.rawValue) }

@@ -44,7 +44,7 @@ struct MacBudgetsView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.areaCurrency) private var currency
     @Query(sort: \Budget.sortOrder) private var allBudgets: [Budget]
-    @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
+    @Query(sort: \Transaction.date, order: .reverse, animation: .snappy) private var transactions: [Transaction]
     @State private var removing: Budget?
     @State private var ending: Budget?
     @State private var showArchived = false
@@ -80,6 +80,8 @@ struct MacBudgetsView: View {
             .modifier(MacInspector {
                 if let selected {
                     detail(selected)
+                        .id(selected.id)
+                        .transition(.opacity)
                 } else {
                     ContentUnavailableView("Kein Budget ausgewählt", systemImage: "gauge.with.dots.needle.33percent")
                 }
@@ -122,16 +124,32 @@ struct MacBudgetsView: View {
 
     private var list: some View {
         @Bindable var model = model
+        let spent = budgets.reduce(Decimal(0)) { sum, budget in
+            sum + monthTransactions.filter { $0.budget?.id == budget.id }
+                .reduce(0) { $0 + budget.budgetImpact(for: $1) }
+        }
+        let planned = budgets.reduce(Decimal(0)) { $0 + $1.limit }
         return List(selection: $model.budgetSelection) {
-            ForEach(budgets) { budget in
-                MacBudgetRow(budget: budget, month: model.month, transactions: monthTransactions)
-                    .padding(.vertical, 4)
-                    .tag(budget.id)
-            }
-            .onMove { source, destination in
-                var moved = budgets
-                moved.move(fromOffsets: source, toOffset: destination)
-                perform { try $0.reorder(moved) }
+            if !budgets.isEmpty {
+                Section {
+                    ForEach(budgets) { budget in
+                        MacBudgetRow(budget: budget, month: model.month, transactions: monthTransactions)
+                            .padding(.vertical, 4)
+                            .tag(budget.id)
+                    }
+                    .onMove { source, destination in
+                        var moved = budgets
+                        moved.move(fromOffsets: source, toOffset: destination)
+                        perform { try $0.reorder(moved) }
+                    }
+                } header: {
+                    HStack {
+                        Text("Verplant")
+                        Spacer()
+                        Text(String(localized: "\(money(spent, currency)) von \(money(planned, currency))"))
+                            .monospacedDigit()
+                    }
+                }
             }
         }
         .contextMenu(forSelectionType: UUID.self) { ids in
@@ -166,6 +184,7 @@ struct MacBudgetsView: View {
             transactions: transactions.filter { $0.budget?.id == budget.id },
             endingAt: model.month, count: 6
         )
+        let used = own.reduce(Decimal(0)) { $0 + budget.budgetImpact(for: $1) }
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
@@ -174,11 +193,21 @@ struct MacBudgetsView: View {
                     Spacer()
                     Button("Bearbeiten …") { model.sheet = .budget(budget) }
                 }
-                Chart(history) { item in
-                    BarMark(x: .value("Monat", item.month, unit: .month),
-                            y: .value("Betrag", NSDecimalNumber(decimal: item.used).doubleValue))
-                        .foregroundStyle(Color(hexString: budget.iconColorHex))
-                        .cornerRadius(3)
+                if budget.limit > 0 {
+                    VStack(alignment: .leading, spacing: 2) {
+                        MacRollingAmount(value: abs(budget.limit - used), currency: currency)
+                            .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        Text(used > budget.limit ? "über dem Budget" : "noch verfügbar")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Chart {
+                    ForEach(history) { item in
+                        BarMark(x: .value("Monat", item.month, unit: .month),
+                                y: .value("Betrag", NSDecimalNumber(decimal: item.used).doubleValue))
+                            .foregroundStyle(Color(hexString: budget.iconColorHex))
+                            .cornerRadius(4)
+                    }
                     if budget.limit > 0 {
                         RuleMark(y: .value("Limit", NSDecimalNumber(decimal: budget.limit).doubleValue))
                             .foregroundStyle(.secondary)
@@ -191,6 +220,7 @@ struct MacBudgetsView: View {
                     }
                 }
                 .frame(height: 140)
+                .macMotion(model.month)
                 Text("Buchungen").font(.headline)
                 if own.isEmpty {
                     Text("Keine Buchungen in diesem Monat").foregroundStyle(.secondary)
@@ -208,7 +238,7 @@ struct MacBudgetsView: View {
                         }
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(MacRowButtonStyle())
                 }
             }
             .padding(20)

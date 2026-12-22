@@ -49,7 +49,7 @@ struct MacTransactionEditor: View {
             }
             .pickerStyle(.segmented)
 
-            TextField("Titel", text: $title)
+            TextField("Titel", text: $title, prompt: Text("Erforderlich"))
             MacAmountField(title: "Betrag", text: $amountText)
             DatePicker("Datum", selection: $date, displayedComponents: .date)
 

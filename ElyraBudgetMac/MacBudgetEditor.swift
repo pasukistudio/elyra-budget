@@ -38,7 +38,7 @@ struct MacBudgetEditor: View {
             hint: limit == nil ? String(localized: "Bitte gib einen gültigen Betrag ein.") : nil,
             save: checkEnded
         ) {
-            TextField("Name", text: $name)
+            TextField("Name", text: $name, prompt: Text("Erforderlich"))
             MacAmountField(title: "Limit", text: $limitText, prompt: "Ohne Limit")
             MacIconPicker(selection: $icon, colorHex: colorHex)
             MacColorPicker(selection: $colorHex)

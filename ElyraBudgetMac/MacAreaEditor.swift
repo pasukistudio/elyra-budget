@@ -55,7 +55,7 @@ struct MacAreaEditor: View {
             save: save
         ) {
             Section {
-                TextField("Name", text: $name)
+                TextField("Name", text: $name, prompt: Text("Erforderlich"))
                     .disabled(keepsName)
                 MacIconPicker(selection: $icon, colorHex: colorHex)
                 MacColorPicker(selection: $colorHex)

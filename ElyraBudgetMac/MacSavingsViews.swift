@@ -7,7 +7,7 @@ struct MacSavingsView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.areaCurrency) private var currency
     // Bei gleicher Position bleibt die Reihenfolge stabil.
-    @Query(sort: [SortDescriptor(\SavingsGoal.sortOrder), SortDescriptor(\SavingsGoal.createdAt)])
+    @Query(sort: [SortDescriptor(\SavingsGoal.sortOrder), SortDescriptor(\SavingsGoal.createdAt)], animation: .snappy)
     private var allGoals: [SavingsGoal]
     @State private var removing: SavingsGoal?
     @State private var showArchived = false
@@ -28,6 +28,8 @@ struct MacSavingsView: View {
             .modifier(MacInspector {
                 if let selected {
                     detail(selected)
+                        .id(selected.id)
+                        .transition(.opacity)
                 } else {
                     ContentUnavailableView("Kein Sparziel ausgewählt", systemImage: "banknote")
                 }
@@ -130,11 +132,12 @@ struct MacSavingsView: View {
                 HStack {
                     MacIcon(symbol: goal.iconName, hex: goal.iconColorHex, size: 34)
                     Text(goal.name).font(.title2.bold())
+                    Spacer()
+                    Button("Bearbeiten …") { model.sheet = .savings(goal) }
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(money(goal.savedAmount, currency))
-                        .font(.system(.largeTitle, design: .rounded, weight: .semibold))
-                        .monospacedDigit()
+                    MacRollingAmount(value: goal.savedAmount, currency: currency)
+                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
                     if let remaining = goal.remainingAmount {
                         Text(goal.isCompleted
                              ? String(localized: "Ziel erreicht")
@@ -147,8 +150,6 @@ struct MacSavingsView: View {
                         .buttonStyle(.borderedProminent)
                     Button("Auszahlen …") { model.sheet = .contribution(goal, deposit: false) }
                         .disabled(goal.savedAmount <= 0)
-                    Spacer()
-                    Button("Bearbeiten …") { model.sheet = .savings(goal) }
                 }
                 if !history.isEmpty {
                     Chart(history) { point in
@@ -164,6 +165,7 @@ struct MacSavingsView: View {
                         }
                     }
                     .frame(height: 130)
+                    .macMotion(goal.savedAmount)
                 }
                 Text("Verlauf").font(.headline)
                 if contributions.isEmpty {
@@ -357,7 +359,7 @@ struct MacSavingsEditor: View {
                 }
                 .pickerStyle(.segmented)
 
-                TextField("Name", text: $name)
+                TextField("Name", text: $name, prompt: Text("Erforderlich"))
                 if type == .goal {
                     MacAmountField(title: "Zielbetrag", text: $targetText)
                     Toggle("Zieldatum", isOn: $hasTargetDate)

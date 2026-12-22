@@ -7,6 +7,8 @@ struct ElyraBudgetMacApp: App {
     @Environment(\.scenePhase) private var scenePhase
     private let container: ModelContainer
     @State private var model = MacModel()
+    @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var appDelegate
+    @AppStorage(MacMenuBar.key) private var showsMenuBar = true
 
     init() {
         #if DEBUG
@@ -27,6 +29,12 @@ struct ElyraBudgetMacApp: App {
         #endif
     }
 
+    /// SwiftUI schreibt den Wert laufend zurück; ohne den Vergleich löst jeder
+    /// Schreibvorgang den nächsten aus und die App rechnet ohne Ende.
+    private var menuBarInserted: Binding<Bool> {
+        Binding(get: { showsMenuBar }, set: { if $0 != showsMenuBar { showsMenuBar = $0 } })
+    }
+
     var body: some Scene {
         Window("Elyra Budget", id: "main") {
             MacRootView()
@@ -44,12 +52,27 @@ struct ElyraBudgetMacApp: App {
         .defaultSize(width: 1180, height: 760)
         .commands { MacCommands(model: model, context: container.mainContext) }
 
+        MenuBarExtra("Elyra Budget", systemImage: "chart.pie.fill", isInserted: menuBarInserted) {
+            MacMenuBar()
+                .environment(model)
+                .modifier(MacAppearance())
+        }
+        .menuBarExtraStyle(.window)
+        .modelContainer(container)
+
         Settings {
             MacSettingsView()
                 .environment(model)
                 .modifier(MacAppearance())
         }
         .modelContainer(container)
+    }
+}
+
+final class MacAppDelegate: NSObject, NSApplicationDelegate {
+    /// Mit dem Zeichen in der Menüleiste läuft die App ohne Fenster weiter.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        !(UserDefaults.standard.object(forKey: MacMenuBar.key) as? Bool ?? true)
     }
 }
 

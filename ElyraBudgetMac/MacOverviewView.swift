@@ -1,4 +1,3 @@
-import Charts
 import SwiftData
 import SwiftUI
 
@@ -8,84 +7,131 @@ struct MacOverviewView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.undoManager) private var undoManager
     @Query private var savingsGoals: [SavingsGoal]
-    @Query(sort: \Transaction.date, order: .reverse) private var allTransactions: [Transaction]
+    @Query(sort: \Transaction.date, order: .reverse, animation: .snappy) private var allTransactions: [Transaction]
     @Query(sort: \Budget.sortOrder) private var allBudgets: [Budget]
     @Query(sort: \FixedCost.createdAt) private var allFixedCosts: [FixedCost]
     @Query private var settings: [UserSettings]
+    @State private var failed = false
 
     let area: BudgetGroup?
 
-    private var transactions: [Transaction] {
-        allTransactions.filter { inArea($0.effectiveGroup, area) }
-    }
-    private var monthTransactions: [Transaction] {
-        transactions.filter { $0.date.isInSameMonth(as: model.month, calendar: .current) }
-    }
-    private var budgets: [Budget] {
-        allBudgets.filter { inArea($0.group, area) && $0.countsTowardsLimit(in: model.month) }
-    }
-    private var income: Decimal {
-        monthTransactions.filter { $0.type == .income }.reduce(0) { $0 + $1.signedAmount }
-    }
-    private var spent: Decimal {
-        monthTransactions.reduce(0) { $0 + $1.effectiveBudgetImpact }
-    }
-    private var monthlyBudget: Decimal {
-        guard let area else { return 0 }
-        return BudgetPlanFigures.monthlyBudget(of: area, budgets: allBudgets, month: model.month)
-    }
-
     var body: some View {
+        let figures = MacMonthFigures(
+            month: model.month, area: area, transactions: allTransactions, budgets: allBudgets,
+            fixedCosts: allFixedCosts, savingsGoals: savingsGoals
+        )
+        // Fällig ist, was heute fällig ist: nur im laufenden Monat zeigen.
+        let due = model.isCurrentMonth ? FixedCostScheduler.pendingManualBookings(
+            fixedCosts: allFixedCosts.filter { inArea($0.group, area) },
+            transactions: allTransactions
+        ) : []
         ScrollView {
             VStack(spacing: 16) {
-                Grid(horizontalSpacing: 16, verticalSpacing: 16) {
-                    GridRow {
-                        summary("Einnahmen", money(income, currency), "arrow.down.circle", .primary)
-                        summary("Ausgaben", money(spent, currency), "arrow.up.circle", .primary)
-                        summary("Saldo", money(income - spent, currency), "equal.circle", .primary)
-                        if monthlyBudget > 0 {
-                            summary(
-                                spent > monthlyBudget ? "Über dem Budget" : "Noch verfügbar",
-                                money(abs(monthlyBudget - spent), currency), "gauge.with.dots.needle.50percent",
-                                status.color
-                            )
-                        }
+                HStack(spacing: 16) {
+                    statusCard(figures)
+                    MacCard(title: "Verlauf") {
+                        MacHistoryChart(
+                            totals: MacMonthTotal.history(
+                                allTransactions.filter { inArea($0.effectiveGroup, area) }, endingAt: model.month
+                            ),
+                            currency: currency,
+                            select: { model.month = $0 }
+                        )
                     }
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 HStack(alignment: .top, spacing: 16) {
-                    budgetCard
+                    budgetCard(figures)
                     VStack(spacing: 16) {
-                        historyCard
-                        dueCard
-                        recentCard
+                        if !due.isEmpty {
+                            dueCard(due)
+                                .transition(.opacity)
+                        }
+                        recentCard(figures.transactions)
                     }
                 }
             }
             .padding(20)
+            .macMotion(due.map(\.id))
+        }
+        .alert("Speichern fehlgeschlagen", isPresented: $failed) {}
+    }
+
+    /// Die eine Zahl, die zählt: was noch übrig ist.
+    private func statusCard(_ figures: MacMonthFigures) -> some View {
+        let status = MonthlyBudgetStatus.of(
+            used: figures.spent, limit: figures.limit, group: area, settings: settings.first
+        )
+        let hasLimit = figures.limit > 0
+        return MacCard {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    if hasLimit {
+                        Label(status.budgetTitle, systemImage: status.macSymbol)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(status.color)
+                            .contentTransition(.opacity)
+                    }
+                    MacRollingAmount(
+                        value: hasLimit ? abs(figures.available) : figures.spent, currency: currency
+                    )
+                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .lineLimit(1)
+                    // Sonst verkleinert die angeglichene Kartenhöhe die Zahl.
+                    .fixedSize()
+                    Text(!hasLimit ? "ausgegeben in diesem Monat"
+                         : figures.available < 0 ? "über dem Monatsbudget" : "noch verfügbar")
+                        .foregroundStyle(.secondary)
+                    if let perDay = figures.perDay, figures.available > 0 {
+                        Group {
+                            if perDay > 0 {
+                                Text("\(money(perDay, currency)) je Resttag ohne Fixkosten")
+                            } else {
+                                Text("Nach den Fixkosten bleibt für die restlichen Tage nichts übrig")
+                            }
+                        }
+                        .font(.callout.weight(.medium))
+                        .monospacedDigit()
+                        .padding(.top, 2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 0)
+                if hasLimit {
+                    MacRing(share: figures.share, color: status.color)
+                        .frame(width: 108, height: 108)
+                } else if area != nil {
+                    Button("Monatsbudget festlegen") { model.sheet = .area(area) }
+                }
+            }
+            Spacer(minLength: 0)
+            Divider()
+            HStack {
+                if hasLimit {
+                    fact("Monatsbudget", figures.limit)
+                    fact("Ausgaben", figures.spent)
+                }
+                fact("Einnahmen", figures.income)
+                fact("Saldo", figures.income - figures.spent)
+            }
         }
     }
 
-    private var status: MonthlyBudgetStatus {
-        .of(used: spent, limit: monthlyBudget, group: area, settings: settings.first)
-    }
-
-    private func summary(_ title: LocalizedStringKey, _ value: String, _ symbol: String, _ tint: Color) -> some View {
-        MacCard {
-            Label(title, systemImage: symbol)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .symbolRenderingMode(.monochrome)
-            Text(value)
-                .font(.system(.title, design: .rounded, weight: .semibold))
-                .foregroundStyle(tint)
-                .monospacedDigit()
+    private func fact(_ title: LocalizedStringKey, _ value: Decimal) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            MacRollingAmount(value: value, currency: currency)
+                .font(.system(.body, design: .rounded, weight: .semibold))
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(0.7)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
-    private var budgetCard: some View {
-        MacCard(title: "Budgets", fills: false) {
+    private func budgetCard(_ figures: MacMonthFigures) -> some View {
+        let budgets = allBudgets.filter { inArea($0.group, area) && $0.countsTowardsLimit(in: model.month) }
+        return MacCard(title: "Budgets", fills: false) {
             if budgets.isEmpty {
                 Text("Noch keine Budgets").foregroundStyle(.secondary)
             }
@@ -94,96 +140,54 @@ struct MacOverviewView: View {
                     model.budgetSelection = budget.id
                     model.section = .budgets
                 } label: {
-                    MacBudgetRow(budget: budget, month: model.month, transactions: monthTransactions)
-                        .contentShape(.rect)
+                    MacBudgetRow(budget: budget, month: model.month, transactions: figures.transactions)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(MacRowButtonStyle())
             }
         }
     }
 
-    private struct MonthTotal: Identifiable {
-        let month: Date
-        let kind: String
-        let amount: Double
-        var id: String { "\(month.timeIntervalSinceReferenceDate)-\(kind)" }
-    }
-
-    /// Einnahmen und Ausgaben der letzten sechs Monate.
-    private var history: [MonthTotal] {
-        let calendar = Calendar.current
-        let start = calendar.dateInterval(of: .month, for: model.month)?.start ?? model.month
-        return (0..<6).reversed().flatMap { offset -> [MonthTotal] in
-            let month = calendar.date(byAdding: .month, value: -offset, to: start) ?? start
-            let own = transactions.filter { $0.date.isInSameMonth(as: month, calendar: calendar) }
-            let income = own.filter { $0.type == .income }.reduce(Decimal(0)) { $0 + $1.signedAmount }
-            let spent = own.reduce(Decimal(0)) { $0 + $1.effectiveBudgetImpact }
-            return [
-                MonthTotal(month: month, kind: String(localized: "Einnahmen"), amount: NSDecimalNumber(decimal: income).doubleValue),
-                MonthTotal(month: month, kind: String(localized: "Ausgaben"), amount: NSDecimalNumber(decimal: spent).doubleValue)
-            ]
-        }
-    }
-
-    private var historyCard: some View {
-        MacCard(title: "Verlauf") {
-            Chart(history) { item in
-                BarMark(
-                    x: .value("Monat", item.month, unit: .month),
-                    y: .value("Betrag", item.amount)
-                )
-                .foregroundStyle(by: .value("Art", item.kind))
-                .position(by: .value("Art", item.kind))
-                .cornerRadius(3)
-            }
-            .chartForegroundStyleScale([
-                String(localized: "Einnahmen"): DesignColor.ok,
-                String(localized: "Ausgaben"): Color.secondary.opacity(0.6)
-            ])
-            .chartXAxis {
-                AxisMarks(values: .stride(by: .month)) { _ in
-                    AxisValueLabel(format: .dateTime.month(.abbreviated), centered: true)
-                }
-            }
-            .frame(height: 160)
-        }
-    }
-
-    @ViewBuilder
-    private var dueCard: some View {
-        // Fällig ist, was heute fällig ist: nur im laufenden Monat zeigen.
-        let due = model.isCurrentMonth ? FixedCostScheduler.pendingManualBookings(
-            fixedCosts: allFixedCosts.filter { inArea($0.group, area) },
-            transactions: allTransactions
-        ) : []
-        if !due.isEmpty {
-            MacCard(title: "Fällig") {
-                ForEach(due.prefix(4)) { item in
-                    HStack {
+    private func dueCard(_ due: [FixedCostDueItem]) -> some View {
+        MacCard(title: "Fällig", fills: false) {
+            ForEach(due.prefix(4)) { item in
+                HStack(spacing: 10) {
+                    MacIcon(
+                        symbol: item.fixedCost.budget?.iconName ?? "calendar",
+                        hex: item.fixedCost.budget?.iconColorHex ?? "#8E8E93"
+                    )
+                    VStack(alignment: .leading, spacing: 1) {
                         Text(item.fixedCost.title)
-                        Spacer()
-                        Text(money(item.amount, currency)).monospacedDigit()
-                        Button("Buchen") {
-                            try? MacUndo.book([item], savingsGoals: savingsGoals, context: context, undo: undoManager)
+                        Text(FixedCostFigures.dateText(item.dueDate))
+                            .font(.caption)
+                            .foregroundStyle(FixedCostFigures.isOverdue(item.dueDate) ? DesignColor.over : .secondary)
+                    }
+                    Spacer()
+                    Text(money(item.amount, currency)).monospacedDigit()
+                    Button("Buchen") {
+                        do {
+                            try MacUndo.book([item], savingsGoals: savingsGoals, context: context, undo: undoManager)
+                        } catch {
+                            failed = true
                         }
                     }
                 }
-                if due.count > 4 {
-                    Text("und \(due.count - 4) weitere").foregroundStyle(.secondary)
-                }
-                Button("Zu den Fixkosten") { model.section = .fixedCosts }
-                    .buttonStyle(.borderless)
-                    .foregroundStyle(.tint)
+                .transition(.opacity)
             }
+            if due.count > 4 {
+                Text("und \(due.count - 4) weitere").foregroundStyle(.secondary)
+            }
+            Button("Zu den Fixkosten") { model.section = .fixedCosts }
+                .buttonStyle(.borderless)
+                .foregroundStyle(.tint)
         }
     }
 
-    private var recentCard: some View {
-        MacCard(title: "Zuletzt") {
-            if monthTransactions.isEmpty {
+    private func recentCard(_ transactions: [Transaction]) -> some View {
+        MacCard(title: "Zuletzt", fills: false) {
+            if transactions.isEmpty {
                 Text("Keine Buchungen in diesem Monat").foregroundStyle(.secondary)
             }
-            ForEach(Array(monthTransactions.prefix(5))) { transaction in
+            ForEach(Array(transactions.prefix(5))) { transaction in
                 Button {
                     model.sheet = .transaction(transaction)
                 } label: {
@@ -197,9 +201,8 @@ struct MacOverviewView: View {
                         Spacer()
                         MacAmountText(transaction: transaction)
                     }
-                    .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(MacRowButtonStyle())
             }
         }
     }
@@ -207,11 +210,27 @@ struct MacOverviewView: View {
 
 struct MacAmountText: View {
     @Environment(\.areaCurrency) private var currency
+    @Environment(\.backgroundProminence) private var prominence
     let transaction: Transaction
 
     var body: some View {
-        Text(money(transaction.signedAmount, currency))
+        let amount = transaction.signedAmount
+        let income = transaction.type != .expense && amount > 0
+        // „+“, damit die Bedeutung nicht nur an der Farbe hängt.
+        Text(income ? "+\(money(amount, currency))" : money(amount, currency))
             .monospacedDigit()
-            .foregroundStyle(transaction.type == .expense ? Color.primary : DesignColor.ok)
+            .foregroundStyle(income && prominence != .increased ? DesignColor.ok : Color.primary)
+    }
+}
+
+private extension MonthlyBudgetStatus {
+    /// Zusätzlich zur Farbe, damit der Stand auch ohne sie erkennbar ist.
+    var macSymbol: String {
+        switch self {
+        case .noLimit: "circle.dashed"
+        case .green: "checkmark.circle.fill"
+        case .orange, .warning: "exclamationmark.triangle.fill"
+        case .exhausted, .exceeded: "exclamationmark.octagon.fill"
+        }
     }
 }
