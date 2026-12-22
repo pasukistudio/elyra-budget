@@ -6,164 +6,185 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import de.pasukistudio.elyrabudget.AppViewModel
 import de.pasukistudio.elyrabudget.R
+import de.pasukistudio.elyrabudget.Texts
+import de.pasukistudio.elyrabudget.data.AnalyticsMonth
 import de.pasukistudio.elyrabudget.data.AnalyticsSummary
 import de.pasukistudio.elyrabudget.data.AreaScope
 import de.pasukistudio.elyrabudget.data.Snapshot
 import de.pasukistudio.elyrabudget.data.TransactionCsv
 import de.pasukistudio.elyrabudget.data.TransactionPdf
+import java.text.NumberFormat
 import java.time.YearMonth
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// MARK: - Statistiken
+// MARK: - Statistik
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SubScreen(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
-    BackHandler(onBack = onBack)
-    Scaffold(topBar = {
-        TopAppBar(
-            title = { Text(title) },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.shell_back)) } },
-        )
-    }) { padding -> Box(Modifier.padding(padding).fillMaxSize()) { content() } }
-}
-
+/** Die Statistik eines Monats, aus der Übersicht geschoben. */
 @Composable
 fun StatisticsScreen(vm: AppViewModel, snapshot: Snapshot, selected: String?, month: YearMonth, onMonth: (YearMonth) -> Unit, onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
     val pro by vm.isPro.collectAsState()
-    SubScreen(stringResource(R.string.shell_statistics), onBack) {
-        val content: @Composable () -> Unit = { StatisticsContent(vm, snapshot, selected, month, onMonth) }
-        if (pro) content() else ProTeaser(
-            vm, StatisticsTexts.TEASER_TITLE, StatisticsTexts.TEASER_MESSAGE, StatisticsTexts.TEASER_FEATURE, Modifier.fillMaxSize(),
-        ) { content() }
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            RoundBarButton(stringResource(R.string.shell_back), onBack) { BarIcon("chevron.backward") }
+            ShrinkingText(
+                stringResource(R.string.overview_statistics), DesignType.headline, Modifier.weight(1f).semantics { heading() }, textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.size(44.dp))
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (pro) StatisticsContent(snapshot, selected, month, onMonth)
+            else ProTeaser(vm, StatisticsTexts.TEASER_TITLE, StatisticsTexts.TEASER_MESSAGE, StatisticsTexts.TEASER_FEATURE, Modifier.fillMaxSize()) {
+                StatisticsContent(snapshot, selected, month, onMonth)
+            }
+        }
     }
 }
 
 @Composable
-private fun StatisticsContent(vm: AppViewModel, snapshot: Snapshot, selected: String?, month: YearMonth, onMonth: (YearMonth) -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+private fun StatisticsContent(snapshot: Snapshot, selected: String?, month: YearMonth, onMonth: (YearMonth) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val currency = LocalCurrency.current
-    var failure by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
-    val households = snapshot.households.filter { !it.isArchived && AreaScope.contains(it, selected, currency) }
-    val ids = households.map { it.id }.toSet()
-    val inMonth = snapshot.transactions.filter { it.householdId in ids && YearMonth.from(it.date) == month }
-    val summary = AnalyticsSummary.of(snapshot, inMonth)
-    val roundedUp = RoundUpSavings.of(snapshot.transactions, month, selected)
-    val largest = summary.categories.maxOfOrNull { it.amount.toDouble() } ?: 0.0
+    var failure by remember { mutableStateOf<String?>(null) }
+    val inArea = remember(snapshot, selected, currency) {
+        val ids = snapshot.households.filter { !it.isArchived && AreaScope.contains(it, selected, currency) }.map { it.id }.toSet()
+        snapshot.transactions.filter { it.householdId in ids }
+    }
+    val inMonth = remember(inArea, month) { inArea.filter { YearMonth.from(it.date) == month } }
+    val summary = remember(snapshot, inMonth) { AnalyticsSummary.of(snapshot, inMonth) }
+    val history = remember(snapshot, inArea, month) { AnalyticsMonth.history(snapshot, inArea, month) }
+    val roundedUp = remember(snapshot, month, selected) { RoundUpSavings.of(snapshot.transactions, month, selected) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    fun share() {
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching { TransactionPdf.render(inMonth, monthTitle(month), ZoneId.systemDefault(), currency) { snapshot.household(it)?.currency } }
+            }.mapCatching { shareFile(context, TransactionCsv.fileName(month, "pdf"), it, "application/pdf") }
+                .onFailure { failure = StatisticsTexts.REPORT_ERROR }
+        }
+    }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).designContentWidth(),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
         MonthStrip(month, onMonth)
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Tile(stringResource(R.string.shell_expenses), money(summary.spent), Modifier.weight(1f), Ios.red())
-                Tile(stringResource(R.string.shell_income), money(summary.income), Modifier.weight(1f), Ios.green())
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Tile(stringResource(R.string.shell_refunds), money(summary.refunds), Modifier.weight(1f), androidx.compose.ui.graphics.Color(0xFF30B0C7))
-                Tile(stringResource(R.string.shell_transactions), inMonth.size.toString(), Modifier.weight(1f), Ios.orange())
-            }
-            if (roundedUp.hasRoundedUp) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Tile(
-                        StatisticsTexts.ROUND_UP_TITLE, money(roundedUp.month), Modifier.weight(1f),
-                        androidx.compose.ui.graphics.Color(0xFF00C7BE),
-                        detail = StatisticsTexts.roundUpSince(money(roundedUp.total)),
-                    )
-                    androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-                }
+        Figures(summary, inMonth.size, roundedUp)
+        Text(
+            StatisticsTexts.footnote(roundedUp.hasRoundedUp), Modifier.padding(horizontal = 4.dp),
+            style = DesignType.footnote, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        HistoryCard(history)
+        if (summary.categories.isNotEmpty()) DesignCard {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(stringResource(R.string.shell_expenses_by_budget), Modifier.semantics { heading() }, style = DesignType.headline)
+                SpendingDonut(
+                    summary.categories.map { category ->
+                        Spending(category.name, category.amount, category.colorHex?.let { itemColor(it) } ?: NeutralGray, category.iconName ?: "questionmark")
+                    },
+                    showsShare = true,
+                )
             }
         }
-        Text(StatisticsTexts.footnote(roundedUp.hasRoundedUp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (summary.categories.isNotEmpty()) {
-            androidx.compose.foundation.layout.Column(
-                Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(stringResource(R.string.shell_expenses_by_budget), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                for (category in summary.categories) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(category.name, Modifier.weight(1f), maxLines = 1)
-                            Text(money(category.amount), fontWeight = FontWeight.SemiBold)
-                        }
-                        Box(Modifier.fillMaxWidth().height(14.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))) {
-                            Box(
-                                Modifier.fillMaxWidth(barFraction(category.amount.toDouble(), largest)).height(14.dp)
-                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.primary),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        androidx.compose.material3.Button(
-            onClick = {
-                scope.launch {
-                    val result = withContext(Dispatchers.IO) {
-                        runCatching { TransactionPdf.render(inMonth, monthTitle(month), java.time.ZoneId.systemDefault(), currency) { snapshot.household(it)?.currency } }
-                    }
-                    result.onSuccess { bytes ->
-                        runCatching { shareFile(context, TransactionCsv.fileName(month, "pdf"), bytes, "application/pdf") }
-                            .onFailure { failure = StatisticsTexts.REPORT_ERROR }
-                    }.onFailure { failure = StatisticsTexts.REPORT_ERROR }
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Icon(Icons.Filled.PictureAsPdf, null, Modifier.size(18.dp))
-            Text("  ${StatisticsTexts.REPORT_BUTTON}")
-        }
-        androidx.compose.foundation.layout.Spacer(Modifier.height(barSpace))
+        DesignButton(StatisticsTexts.REPORT_BUTTON, ::share, Modifier.fillMaxWidth(), symbol = "doc.richtext")
+        Spacer(Modifier.height(barSpace))
     }
     failure?.let { message ->
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = { failure = null }, title = { Text(StatisticsTexts.REPORT_ERROR_TITLE) }, text = { Text(message) },
             confirmButton = { TextButton(onClick = { failure = null }) { Text(stringResource(R.string.shell_ok)) } },
         )
     }
 }
 
-/** Kachel mit der Farbe der Kennzahl als zartem Hintergrund (`AnalyticsMetric`). */
+private class Figure(val title: String, val value: String, val color: Color = Color.Unspecified, val detail: String? = null)
+
+/** Kacheln in zwei Spalten, bei sehr großer Schrift in einer. */
 @Composable
-private fun Tile(title: String, value: String, modifier: Modifier, tint: androidx.compose.ui.graphics.Color, detail: String? = null) {
-    Column(
-        modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(tint.copy(alpha = 0.12f)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Text(title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        if (detail != null) Text(detail, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Figures(summary: AnalyticsSummary, count: Int, roundedUp: RoundUpSavings) {
+    val leftOver = summary.leftOver
+    val figures = listOfNotNull(
+        Figure(stringResource(R.string.shell_expenses), money(summary.spent)),
+        Figure(stringResource(R.string.shell_income), money(summary.income), DesignColor.income),
+        Figure(
+            stringResource(R.string.overview_left_over), money(leftOver),
+            if (leftOver.signum() > 0) DesignColor.income else if (leftOver.signum() < 0) DesignColor.over else Color.Unspecified,
+        ),
+        Figure(stringResource(R.string.shell_transactions), NumberFormat.getIntegerInstance(Texts.locale).format(count)),
+        Figure(stringResource(R.string.shell_refunds), money(summary.refunds), DesignColor.refund),
+        if (roundedUp.hasRoundedUp) {
+            Figure(StatisticsTexts.ROUND_UP_TITLE, money(roundedUp.month), detail = StatisticsTexts.roundUpSince(money(roundedUp.total)))
+        } else null,
+    )
+    val columns = if (isLargeType()) 1 else 2
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        for (row in figures.chunked(columns)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (figure in row) DesignCard(Modifier.weight(1f), padding = 14.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        StatValue(figure.title, figure.value, color = figure.color)
+                        if (figure.detail != null) Text(figure.detail, style = DesignType.caption2, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+/** Vier Monate mit je zwei Balken. Die Sprachausgabe liest die Beträge aller Monate vor. */
+@Composable
+private fun HistoryCard(months: List<AnalyticsMonth>) {
+    val title = stringResource(R.string.overview_income_and_expenses)
+    val format = Texts.formatter(R.string.shell_fmt_month_short)
+    val spoken = months.map { stringResource(R.string.overview_month_spoken, monthTitle(it.month), money(it.income), money(it.spent)) }
+    val income = DesignColor.income
+    DesignCard {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(title, Modifier.semantics { heading() }, style = DesignType.headline)
+            BarChart(
+                months.map { BarGroup(format.format(it.month), listOf(ChartBar(it.income.toDouble(), income), ChartBar(it.spent.toDouble(), NeutralGray))) },
+                height = 220.dp, description = spoken.joinToString(". "), barShare = 0.6f, corner = 3.dp, showsAxis = true,
+            )
+            ChartLegend(listOf(stringResource(R.string.shell_income) to income, stringResource(R.string.shell_expenses) to NeutralGray))
+        }
     }
 }
