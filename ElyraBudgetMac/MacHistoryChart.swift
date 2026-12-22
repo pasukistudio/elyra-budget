@@ -120,7 +120,7 @@ struct MacHistoryChart: View {
                 }
             }
             .frame(minHeight: 150)
-            .help("Klicken, um den Monat zu zeigen")
+            .accessibilityHint("Klicken, um den Monat zu zeigen")
         }
         .macMotion(factor, .smooth(duration: 0.6))
         .macMotion(totals.map(\.month))
