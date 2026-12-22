@@ -27,6 +27,8 @@ struct RoundUpContext {
 enum TransactionRepositoryError: Error {
     /// The booking belongs to a fixed cost or savings goal of its area.
     case cannotChangeArea
+    /// A higher withdrawal would leave the savings goal below zero.
+    case withdrawalExceedsSavings
     case roundUpFailed(Error)
     case linkedContributionsUnavailable(Error)
 }
@@ -89,6 +91,14 @@ struct SwiftDataTransactionRepository: TransactionRepository {
         // type counts as converting it, not the type itself.
         let typeChanged = transaction.type != draft.type
         let dateChanged = transaction.date != draft.date
+        // Before anything changes: raising a withdrawal takes more out of its goal.
+        if !typeChanged, draft.type == .refund, draft.amount > transaction.amount,
+           let contribution = roundUp.contributions.first(where: { $0.id == transaction.savingsContributionID }),
+           contribution.amount < 0,
+           let goal = contribution.goal,
+           goal.savedAmount - contribution.amount < draft.amount {
+            throw TransactionRepositoryError.withdrawalExceedsSavings
+        }
         let previousOccurrences = Occurrences(transaction)
         let settled = try settledPlan(of: transaction)
 

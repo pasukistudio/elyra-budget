@@ -843,6 +843,8 @@ struct TransactionEditorView: View {
             close()
         } catch TransactionRepositoryError.roundUpFailed {
             saveErrorMessage = String(localized: "Die Buchung konnte nicht aufgerundet werden.")
+        } catch TransactionRepositoryError.withdrawalExceedsSavings {
+            saveErrorMessage = String(localized: "Die Auszahlung darf den aktuellen Sparstand nicht überschreiten.")
         } catch let error as AreaMoveError {
             saveErrorMessage = error.localizedDescription
         } catch {

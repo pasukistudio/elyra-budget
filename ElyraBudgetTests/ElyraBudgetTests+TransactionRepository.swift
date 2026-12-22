@@ -92,6 +92,25 @@ extension ElyraBudgetTests {
         #expect(goal.savedAmount == 15)
     }
 
+    @Test func aWithdrawalCannotBeRaisedAboveWhatTheGoalHolds() throws {
+        let container = try transactionContainer()
+        let context = container.mainContext
+        let (goal, withdrawal) = try bookedWithdrawal(in: context)
+        let repository = SwiftDataTransactionRepository(modelContext: context)
+
+        #expect(throws: TransactionRepositoryError.self) {
+            try repository.update(
+                withdrawal, with: draft(amount: 51, type: .refund), roundUp: noRoundUp(context)
+            )
+        }
+        #expect(withdrawal.amount == 20)
+        #expect(goal.savedAmount == 30)
+
+        // Everything that was paid in may go out.
+        try repository.update(withdrawal, with: draft(amount: 50, type: .refund), roundUp: noRoundUp(context))
+        #expect(goal.savedAmount == 0)
+    }
+
     @Test func convertingAWithdrawalTakesItOutOfTheGoal() throws {
         let container = try transactionContainer()
         let context = container.mainContext
