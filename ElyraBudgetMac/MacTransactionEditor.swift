@@ -16,12 +16,12 @@ struct MacTransactionEditor: View {
     @State private var type: TransactionType = .expense
     @State private var budgetID: UUID?
     @State private var note = ""
+    @State private var saveFailed = false
 
     private var amount: Decimal? {
-        let normalized = amountText
-            .replacingOccurrences(of: ",", with: ".")
-            .trimmingCharacters(in: .whitespaces)
-        guard let value = Decimal(string: normalized), value > 0 else { return nil }
+        // Derselbe Leser wie auf iOS: versteht auch „1.234,50“.
+        let value = AmountParser.parse(amountText, typedDecimal: Locale.current.decimalSeparator?.first)
+        guard let value, value > 0 else { return nil }
         return value
     }
 
@@ -65,12 +65,13 @@ struct MacTransactionEditor: View {
         }
         .frame(width: 440)
         .onAppear(perform: load)
+        .alert("Speichern fehlgeschlagen", isPresented: $saveFailed) {}
     }
 
     private func load() {
         guard let transaction else { return }
         title = transaction.title
-        amountText = "\(transaction.amount)"
+        amountText = transaction.amount.formatted(.number.grouping(.never).precision(.fractionLength(2)))
         date = transaction.date
         type = transaction.type
         budgetID = transaction.budget?.id
@@ -89,7 +90,12 @@ struct MacTransactionEditor: View {
         target.note = note
         target.updatedAt = Date()
         if transaction == nil { context.insert(target) }
-        try? context.save()
-        dismiss()
+        do {
+            try context.save()
+            dismiss()
+        } catch {
+            context.rollback()
+            saveFailed = true
+        }
     }
 }

@@ -143,21 +143,24 @@ struct MacTransactionsView: View {
     @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
     @State private var editing: Transaction?
     @State private var adding = false
+    @State private var deleteFailed = false
+    @State private var selection: UUID?
 
     var body: some View {
-        List {
-            ForEach(transactions) { transaction in
-                TransactionRow(transaction: transaction)
-                    .contentShape(.rect)
-                    .onTapGesture(count: 2) { editing = transaction }
-                    .contextMenu {
-                        Button("Bearbeiten") { editing = transaction }
-                        Button("Löschen", role: .destructive) { delete(transaction) }
-                    }
+        List(transactions, selection: $selection) { transaction in
+            TransactionRow(transaction: transaction)
+        }
+        // Doppelklick und Kontextmenü, wie in Mac-Listen üblich.
+        .contextMenu(forSelectionType: UUID.self) { ids in
+            if let transaction = transaction(ids.first) {
+                Button("Bearbeiten") { editing = transaction }
+                Button("Löschen", role: .destructive) { delete(transaction) }
             }
-            .onDelete { offsets in
-                offsets.map { transactions[$0] }.forEach(delete)
-            }
+        } primaryAction: { ids in
+            editing = transaction(ids.first)
+        }
+        .onDeleteCommand {
+            if let transaction = transaction(selection) { delete(transaction) }
         }
         .navigationTitle("Buchungen")
         .toolbar {
@@ -166,13 +169,23 @@ struct MacTransactionsView: View {
                     .keyboardShortcut("n")
             }
         }
+        .alert("Speichern fehlgeschlagen", isPresented: $deleteFailed) {}
         .sheet(isPresented: $adding) { MacTransactionEditor(transaction: nil) }
         .sheet(item: $editing) { MacTransactionEditor(transaction: $0) }
     }
 
+    private func transaction(_ id: UUID?) -> Transaction? {
+        transactions.first { $0.id == id }
+    }
+
     private func delete(_ transaction: Transaction) {
         context.delete(transaction)
-        try? context.save()
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            deleteFailed = true
+        }
     }
 }
 

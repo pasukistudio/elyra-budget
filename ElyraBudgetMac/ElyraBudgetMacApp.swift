@@ -3,32 +3,16 @@ import SwiftUI
 
 @main
 struct ElyraBudgetMacApp: App {
-    /// Gerüst: nur ein flüchtiger Speicher mit Beispieldaten. Echte Daten,
-    /// Konto und Sync kommen erst später.
-    private let container: ModelContainer = {
-        let schema = Schema([
-            UserSettings.self,
-            BudgetGroup.self,
-            BudgetGroupMonthlyAllocation.self,
-            Budget.self,
-            Transaction.self,
-            FixedCost.self,
-            SavingsGoal.self,
-            SavingsContribution.self,
-            SharedBudgetAreaTombstoneRecord.self
-        ])
-        let configuration = ModelConfiguration(
-            "ElyraBudgetMac",
-            schema: schema,
-            isStoredInMemoryOnly: true
-        )
-        // Ein Fehler hier ist ein Programmierfehler des Gerüsts.
-        let container = try! ModelContainer(for: schema, configurations: [configuration])
-        MacDemoData.seed(container.mainContext)
-        return container
-    }()
+    private let container: ModelContainer
 
     init() {
+        #if DEBUG
+        // Prüfbilder arbeiten nie auf dem gespeicherten Stand.
+        let inMemory = ProcessInfo.processInfo.environment["ELYRA_MAC_SNAPSHOT"] != nil
+        #else
+        let inMemory = false
+        #endif
+        container = MacStore.makeContainer(inMemory: inMemory)
         #if DEBUG
         MacSnapshot.scheduleIfRequested(container: container)
         #endif
@@ -43,6 +27,8 @@ struct ElyraBudgetMacApp: App {
         .defaultSize(width: 1100, height: 720)
         .commands {
             SidebarCommands()
+            // Ohne „Neues Fenster“: ⌘N legt eine Buchung an.
+            CommandGroup(replacing: .newItem) {}
         }
     }
 }
