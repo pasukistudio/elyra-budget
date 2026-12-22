@@ -150,7 +150,7 @@ fun ElyraApp(vm: AppViewModel) {
                                 val reviewKey = de.pasukistudio.elyrabudget.pro.ProMoments.monthReviewKey(today, dismissed, pro, lastMonthHasData)
                                 Box(Modifier.fillMaxSize().monthSwipe { vm.showMonth(month.plusMonths(it.toLong())) }) {
                                     OverviewScreen(
-                                        snapshot, vm.repo, selected, month, { editor = it },
+                                        vm, snapshot, selected, month, { editor = it }, onBudget = { openPage(PAGE_BUDGET + it.id) },
                                         onOpen = { target ->
                                             when (target) {
                                                 OverviewTarget.BUDGETS -> tab = ShellTab.BUDGETS
