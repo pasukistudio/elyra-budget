@@ -4,6 +4,8 @@ import SwiftUI
 /// Sign-in with Apple or an e-mail code, for use inside a `Form`.
 struct SignInSections: View {
     let account: AccountService
+    /// The Mac app has no entitlement for "Sign in with Apple" yet.
+    var showsApple = true
 
     @State private var email = ""
     @State private var code = ""
@@ -15,7 +17,7 @@ struct SignInSections: View {
     }
 
     var body: some View {
-        appleSection
+        if showsApple { appleSection }
         emailSection
             .onChange(of: account.isSignedIn) { _, _ in reset() }
     }

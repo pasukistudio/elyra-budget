@@ -4206,6 +4206,2126 @@
           }
         }
       }
+    },
+    "%@ (du)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (du)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (you)"
+          }
+        }
+      }
+    },
+    "%@: hochgeladen %lld, gelöscht %lld, empfangen %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: hochgeladen %lld, gelöscht %lld, empfangen %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: uploaded %2$lld, deleted %3$lld, received %4$lld"
+          }
+        }
+      }
+    },
+    "%lld Belege sind zu groß oder der Speicher ist voll.": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Beleg ist zu groß oder der Speicher ist voll."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Belege sind zu groß oder der Speicher ist voll."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld receipt is too large or storage is full."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld receipts are too large or storage is full."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Beträge mit mehr als zwei Nachkommastellen": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Betrag mit mehr als zwei Nachkommastellen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Beträge mit mehr als zwei Nachkommastellen"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld amount with more than two decimal places"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld amounts with more than two decimal places"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Buchungen ohne Bereich": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Buchung ohne Bereich"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Buchungen ohne Bereich"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld transaction without an area"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld transactions without an area"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Budgets ohne Bereich": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Budget ohne Bereich"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Budgets ohne Bereich"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld budget without an area"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld budgets without an area"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Einträge löschen?": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Eintrag löschen?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Einträge löschen?"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete %lld entry?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete %lld entries?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Fixkosten ohne Bereich": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Fixkosten ohne Bereich"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Fixkosten ohne Bereich"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld fixed cost without an area"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld fixed costs without an area"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Sparbeiträge ohne Sparziel oder Bereich": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Sparbeitrag ohne Sparziel oder Bereich"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Sparbeiträge ohne Sparziel oder Bereich"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld contribution without a savings goal or area"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld contributions without a savings goal or area"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Sparziele ohne Bereich": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Sparziel ohne Bereich"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Sparziele ohne Bereich"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld savings goal without an area"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld savings goals without an area"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld doppelte IDs": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld doppelte ID"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld doppelte IDs"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld duplicate ID"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld duplicate IDs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld unbekannte Wiederholungen": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unbekannte Wiederholung"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unbekannte Wiederholungen"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unknown repeat"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unknown repeats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld ungültige Tage im Monat": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ungültiger Tag im Monat"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ungültige Tage im Monat"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld invalid day of the month"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld invalid days of the month"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Änderungen von diesem Gerät wurden nicht übernommen, weil es im Konto einen neueren Stand gab.": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Änderung von diesem Gerät wurde nicht übernommen, weil es im Konto einen neueren Stand gab."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Änderungen von diesem Gerät wurden nicht übernommen, weil es im Konto einen neueren Stand gab."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld change from this device wasn’t applied because your account had a newer version."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld changes from this device weren’t applied because your account had a newer version."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Abgleich": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgleich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync"
+          }
+        }
+      }
+    },
+    "Abgleich fehlgeschlagen: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgleich fehlgeschlagen: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync failed: %@"
+          }
+        }
+      }
+    },
+    "Abgleich von „%@“ angehalten: %lld Einträge würden auf einmal gelöscht.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgleich von „%@“ angehalten: %lld Einträge würden auf einmal gelöscht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync of “%1$@” paused: %2$lld entries would be deleted at once."
+          }
+        }
+      }
+    },
+    "Abmelden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abmelden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign Out"
+          }
+        }
+      }
+    },
+    "Abmelden?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abmelden?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign Out?"
+          }
+        }
+      }
+    },
+    "Angemeldet als": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angemeldet als"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed In As"
+          }
+        }
+      }
+    },
+    "Anmelden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmelden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign In"
+          }
+        }
+      }
+    },
+    "Apple hat keine gültige Anmeldung geliefert.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple hat keine gültige Anmeldung geliefert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple didn’t return a valid sign-in."
+          }
+        }
+      }
+    },
+    "Apple-Konto": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple-Konto"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Account"
+          }
+        }
+      }
+    },
+    "Auf diesem Gerät behalten": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Gerät behalten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep on This Device"
+          }
+        }
+      }
+    },
+    "Aus dem Konto wiederherstellen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus dem Konto wiederherstellen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore from Account"
+          }
+        }
+      }
+    },
+    "Automatisch abgleichen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch abgleichen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync Automatically"
+          }
+        }
+      }
+    },
+    "Beste Wahl – günstiger als monatlich": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beste Wahl – günstiger als monatlich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best value – cheaper than monthly"
+          }
+        }
+      }
+    },
+    "Code aus der E-Mail": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code aus der E-Mail"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code from the Email"
+          }
+        }
+      }
+    },
+    "Code erneut senden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code erneut senden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resend Code"
+          }
+        }
+      }
+    },
+    "Code senden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code senden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send Code"
+          }
+        }
+      }
+    },
+    "Dafür fehlt die Berechtigung.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dafür fehlt die Berechtigung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You don’t have permission to do that."
+          }
+        }
+      }
+    },
+    "Das Pro-Angebot ist derzeit nicht verfügbar.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Pro-Angebot ist derzeit nicht verfügbar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Pro offer isn’t available right now."
+          }
+        }
+      }
+    },
+    "Das Pro-Angebot ist derzeit nicht verfügbar. Bitte versuche es später erneut.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Pro-Angebot ist derzeit nicht verfügbar. Bitte versuche es später erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Pro offer isn’t available right now. Please try again later."
+          }
+        }
+      }
+    },
+    "Das Teilen dieses Bereichs pausiert gerade.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Teilen dieses Bereichs pausiert gerade."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharing of this area is paused right now."
+          }
+        }
+      }
+    },
+    "Das Teilen läuft wieder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Teilen läuft wieder."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharing is running again."
+          }
+        }
+      }
+    },
+    "Das darf nur, wer den Bereich verwaltet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das darf nur, wer den Bereich verwaltet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only someone who manages the area can do that."
+          }
+        }
+      }
+    },
+    "Das hat nicht geklappt. Bitte versuche es später noch einmal.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das hat nicht geklappt. Bitte versuche es später noch einmal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That didn’t work. Please try again later."
+          }
+        }
+      }
+    },
+    "Das hat nicht geklappt. Entfernen kann nur, wer den Bereich verwaltet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das hat nicht geklappt. Entfernen kann nur, wer den Bereich verwaltet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That didn’t work. Only someone who manages the area can remove members."
+          }
+        }
+      }
+    },
+    "Das kann der Server noch nicht.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das kann der Server noch nicht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server can’t do this yet."
+          }
+        }
+      }
+    },
+    "Daten aus diesem Gerät übernehmen?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten aus diesem Gerät übernehmen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Data from This Device?"
+          }
+        }
+      }
+    },
+    "Daten übernehmen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten übernehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Data"
+          }
+        }
+      }
+    },
+    "Dein Konto ist gelöscht. Die Anmeldung mit Apple ließ sich nicht widerrufen. Du kannst sie selbst beenden: Einstellungen > dein Name > Anmelden & Sicherheit > Mit Apple anmelden > Elyra Budget.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Konto ist gelöscht. Die Anmeldung mit Apple ließ sich nicht widerrufen. Du kannst sie selbst beenden: Einstellungen > dein Name > Anmelden & Sicherheit > Mit Apple anmelden > Elyra Budget."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account has been deleted. Sign in with Apple couldn’t be revoked. You can end it yourself: Settings > your name > Sign-In & Security > Sign in with Apple > Elyra Budget."
+          }
+        }
+      }
+    },
+    "Deine Daten bleiben auf diesem Gerät. Bis du dich wieder anmeldest, wird nichts abgeglichen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Daten bleiben auf diesem Gerät. Bis du dich wieder anmeldest, wird nichts abgeglichen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your data stays on this device. Nothing is synced until you sign in again."
+          }
+        }
+      }
+    },
+    "Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert, auf deinen Geräten abgeglichen, und du kannst Bereiche mit anderen teilen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Daten liegen nur auf diesem Gerät. Mit einem Konto sind sie gesichert, auf deinen Geräten abgeglichen, und du kannst Bereiche mit anderen teilen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your data is only on this device. With an account, it’s backed up, synced across your devices, and you can share areas with others."
+          }
+        }
+      }
+    },
+    "Deine Geräte gleichen weiter ab. Mit den anderen geht es weiter, sobald eine Person im Bereich Pro hat.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Geräte gleichen weiter ab. Mit den anderen geht es weiter, sobald eine Person im Bereich Pro hat."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your devices keep syncing. Syncing with the others resumes once someone in the area has Pro."
+          }
+        }
+      }
+    },
+    "Deine Käufe konnten nicht wiederhergestellt werden. %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Käufe konnten nicht wiederhergestellt werden. %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your purchases couldn’t be restored. %@"
+          }
+        }
+      }
+    },
+    "Deine Änderungen bleiben auf diesem Gerät und werden nachgeholt, sobald eine Person im Bereich Pro hat.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderungen bleiben auf diesem Gerät und werden nachgeholt, sobald eine Person im Bereich Pro hat."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your changes stay on this device and are sent once someone in the area has Pro."
+          }
+        }
+      }
+    },
+    "Deine Änderungen konnten noch nicht gesendet werden. Prüfe die Internetverbindung und versuche es noch einmal. Der Bereich bleibt, wie er ist.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderungen konnten noch nicht gesendet werden. Prüfe die Internetverbindung und versuche es noch einmal. Der Bereich bleibt, wie er ist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your changes couldn’t be sent yet. Check your internet connection and try again. The area stays as it is."
+          }
+        }
+      }
+    },
+    "Der Abgleich ist fehlgeschlagen. Prüfe deine Internetverbindung.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Abgleich ist fehlgeschlagen. Prüfe deine Internetverbindung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync failed. Check your internet connection."
+          }
+        }
+      }
+    },
+    "Der Beleg wurde nicht angenommen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Beleg wurde nicht angenommen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The receipt wasn’t accepted."
+          }
+        }
+      }
+    },
+    "Der Bereich ist noch nicht in deinem Konto. Gleiche zuerst ab und versuche es danach erneut.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Bereich ist noch nicht in deinem Konto. Gleiche zuerst ab und versuche es danach erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The area isn’t in your account yet. Sync first, then try again."
+          }
+        }
+      }
+    },
+    "Der Bereich „Persönlich“ bleibt privat und lässt sich nicht teilen oder einladen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Bereich „Persönlich“ bleibt privat und lässt sich nicht teilen oder einladen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The “Personal” area stays private and can’t be shared or invited to."
+          }
+        }
+      }
+    },
+    "Der Code stimmt nicht oder ist abgelaufen. Fordere einen neuen an.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Code stimmt nicht oder ist abgelaufen. Fordere einen neuen an."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The code is incorrect or has expired. Request a new one."
+          }
+        }
+      }
+    },
+    "Der Code stimmt nicht oder ist abgelaufen. Lass dir einen neuen geben.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Code stimmt nicht oder ist abgelaufen. Lass dir einen neuen geben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The code is incorrect or has expired. Ask for a new one."
+          }
+        }
+      }
+    },
+    "Der Kauf konnte nicht abgeschlossen werden.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kauf konnte nicht abgeschlossen werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The purchase couldn’t be completed."
+          }
+        }
+      }
+    },
+    "Der Kauf wartet noch auf Bestätigung.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kauf wartet noch auf Bestätigung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The purchase is still waiting for approval."
+          }
+        }
+      }
+    },
+    "Der Server ist gerade nicht erreichbar. Bitte versuche es später noch einmal.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server ist gerade nicht erreichbar. Bitte versuche es später noch einmal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server can’t be reached right now. Please try again later."
+          }
+        }
+      }
+    },
+    "Der Server kennt diese Daten noch nicht.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server kennt diese Daten noch nicht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server doesn’t know this data yet."
+          }
+        }
+      }
+    },
+    "Die Anmeldung ließ sich auf diesem Gerät nicht speichern. Starte das Gerät neu und melde dich noch einmal an. Bei der Anmeldung per E-Mail brauchst du dann einen neuen Code.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anmeldung ließ sich auf diesem Gerät nicht speichern. Starte das Gerät neu und melde dich noch einmal an. Bei der Anmeldung per E-Mail brauchst du dann einen neuen Code."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your sign-in couldn’t be saved on this device. Restart the device and sign in again. If you sign in by email, you’ll need a new code."
+          }
+        }
+      }
+    },
+    "Die Belege konnten nicht entfernt werden.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Belege konnten nicht entfernt werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The receipts couldn’t be removed."
+          }
+        }
+      }
+    },
+    "Die Datei ist zu groß.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei ist zu groß."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is too large."
+          }
+        }
+      }
+    },
+    "Die E-Mail-Adresse ist ungültig.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die E-Mail-Adresse ist ungültig."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The email address is invalid."
+          }
+        }
+      }
+    },
+    "Die Einträge werden im Konto und auf allen Geräten gelöscht, die „%@“ nutzen. Das lässt sich nicht rückgängig machen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Einträge werden im Konto und auf allen Geräten gelöscht, die „%@“ nutzen. Das lässt sich nicht rückgängig machen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The entries will be deleted from the account and from all devices that use “%@”. This can’t be undone."
+          }
+        }
+      }
+    },
+    "Die bisherigen Daten dieses Geräts liegen in einer Sicherungsdatei. Lege sie in Dateien ab oder teile sie, damit du sie später wieder einspielen kannst.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die bisherigen Daten dieses Geräts liegen in einer Sicherungsdatei. Lege sie in Dateien ab oder teile sie, damit du sie später wieder einspielen kannst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device’s previous data is in a backup file. Save it to Files or share it so you can restore it later."
+          }
+        }
+      }
+    },
+    "Diesen Eintrag gibt es schon.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Eintrag gibt es schon."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This entry already exists."
+          }
+        }
+      }
+    },
+    "Dieser Bereich wurde schon von jemand anderem angelegt. Lass dir einen Einladungscode geben und tritt bei.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Bereich wurde schon von jemand anderem angelegt. Lass dir einen Einladungscode geben und tritt bei."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Someone else has already created this area. Ask for an invitation code and join."
+          }
+        }
+      }
+    },
+    "Du bist abgemeldet. Deine Daten bleiben auf diesem Gerät, es wird aber nichts abgeglichen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist abgemeldet. Deine Daten bleiben auf diesem Gerät, es wird aber nichts abgeglichen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’re signed out. Your data stays on this device, but nothing is synced."
+          }
+        }
+      }
+    },
+    "Du bist nicht mehr angemeldet. Melde dich bitte erneut an.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist nicht mehr angemeldet. Melde dich bitte erneut an."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’re no longer signed in. Please sign in again."
+          }
+        }
+      }
+    },
+    "Du hast dich mit einem anderen Konto angemeldet. „Daten übernehmen“ kopiert die Daten dieses Geräts in das Konto; im bisherigen Konto bleibt alles, wie es ist. „Gerät zurücksetzen“ sichert die Daten dieses Geräts in einer Datei, entfernt sie vom Gerät und holt stattdessen, was im Konto liegt, oder startet leer, wenn dort nichts liegt. Die Sicherung kannst du danach teilen oder in Dateien ablegen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast dich mit einem anderen Konto angemeldet. „Daten übernehmen“ kopiert die Daten dieses Geräts in das Konto; im bisherigen Konto bleibt alles, wie es ist. „Gerät zurücksetzen“ sichert die Daten dieses Geräts in einer Datei, entfernt sie vom Gerät und holt stattdessen, was im Konto liegt, oder startet leer, wenn dort nichts liegt. Die Sicherung kannst du danach teilen oder in Dateien ablegen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You signed in with a different account. “Keep Data” copies this device’s data into the account; everything in the previous account stays as it is. “Reset Device” saves this device’s data to a file, removes it from the device, and loads what’s in the account instead, or starts empty if there’s nothing there. Afterward, you can share the backup or save it to Files."
+          }
+        }
+      }
+    },
+    "E-Mail-Adresse": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-Mail-Adresse"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email Address"
+          }
+        }
+      }
+    },
+    "Eine Änderung von diesem Gerät wurde nicht übernommen, weil es im Konto einen neueren Stand gab.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Änderung von diesem Gerät wurde nicht übernommen, weil es im Konto einen neueren Stand gab."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One change from this device wasn’t applied because your account had a newer version."
+          }
+        }
+      }
+    },
+    "Einmal zahlen, dauerhaft nutzen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einmal zahlen, dauerhaft nutzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay once, use forever"
+          }
+        }
+      }
+    },
+    "Einstellungen: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings: %@"
+          }
+        }
+      }
+    },
+    "Fertig": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "Flexibel monatlich kündbar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flexibel monatlich kündbar"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel anytime, billed monthly"
+          }
+        }
+      }
+    },
+    "Für immer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für immer"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lifetime"
+          }
+        }
+      }
+    },
+    "Gerät zurücksetzen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerät zurücksetzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Device"
+          }
+        }
+      }
+    },
+    "In „%@“ fehlen %lld Einträge, die im Konto noch da sind. Der Abgleich dieses Bereichs wartet auf dich.": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "In „%@“ fehlt %lld Eintrag, der im Konto noch da ist. Der Abgleich dieses Bereichs wartet auf dich."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "In „%@“ fehlen %lld Einträge, die im Konto noch da sind. Der Abgleich dieses Bereichs wartet auf dich."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "“%@” is missing %lld entry that is still in the account. Syncing this area is waiting for you."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "“%@” is missing %lld entries that are still in the account. Syncing this area is waiting for you."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Jetzt abgleichen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt abgleichen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync Now"
+          }
+        }
+      }
+    },
+    "Konto": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konto"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account"
+          }
+        }
+      }
+    },
+    "Mit E-Mail": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit E-Mail"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With Email"
+          }
+        }
+      }
+    },
+    "Mit Pro bei einer Person im Bereich läuft es für alle weiter.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Pro bei einer Person im Bereich läuft es für alle weiter."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With Pro for one person in the area, sharing continues for everyone."
+          }
+        }
+      }
+    },
+    "Nicht abgeglichen (zu groß oder Speicher voll): %lld Belege": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nicht abgeglichen (zu groß oder Speicher voll): %lld Beleg"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nicht abgeglichen (zu groß oder Speicher voll): %lld Belege"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Not synced (too large or storage full): %lld receipt"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Not synced (too large or storage full): %lld receipts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Niemand im Bereich hat Pro, das Teilen pausiert in %lld Tagen.": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Niemand im Bereich hat Pro, das Teilen pausiert in %lld Tag."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Niemand im Bereich hat Pro, das Teilen pausiert in %lld Tagen."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nobody in the area has Pro. Sharing will pause in %lld day."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nobody in the area has Pro. Sharing will pause in %lld days."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Niemand im Bereich hat Pro, das Teilen pausiert spätestens morgen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niemand im Bereich hat Pro, das Teilen pausiert spätestens morgen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nobody in the area has Pro. Sharing will pause tomorrow at the latest."
+          }
+        }
+      }
+    },
+    "Noch nie": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nie"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Ohne Namen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Namen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Name"
+          }
+        }
+      }
+    },
+    "Pro ist abgelaufen, das Teilen pausiert in %lld Tagen.": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Pro ist abgelaufen, das Teilen pausiert in %lld Tag."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Pro ist abgelaufen, das Teilen pausiert in %lld Tagen."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Pro has expired. Sharing will pause in %lld day."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Pro has expired. Sharing will pause in %lld days."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Pro ist abgelaufen, das Teilen pausiert spätestens morgen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro ist abgelaufen, das Teilen pausiert spätestens morgen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro has expired. Sharing will pause tomorrow at the latest."
+          }
+        }
+      }
+    },
+    "Pro ist freigeschaltet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro ist freigeschaltet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro is unlocked."
+          }
+        }
+      }
+    },
+    "Reihenfolge der Bereiche: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reihenfolge der Bereiche: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Area order: %@"
+          }
+        }
+      }
+    },
+    "Sicherung angelegt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sicherung angelegt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup Created"
+          }
+        }
+      }
+    },
+    "Sicherung teilen oder in Dateien sichern": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sicherung teilen oder in Dateien sichern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share Backup or Save to Files"
+          }
+        }
+      }
+    },
+    "Teilen pausiert. Deine Daten sind sicher.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilen pausiert. Deine Daten sind sicher."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharing paused. Your data is safe."
+          }
+        }
+      }
+    },
+    "Unbekannt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown"
+          }
+        }
+      }
+    },
+    "Währung der Bereiche: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Währung der Bereiche: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Area currency: %@"
+          }
+        }
+      }
+    },
+    "Zu deinem Apple-Account wurde kein Kauf von Elyra Budget Pro gefunden.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu deinem Apple-Account wurde kein Kauf von Elyra Budget Pro gefunden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No purchase of Elyra Budget Pro was found for your Apple Account."
+          }
+        }
+      }
+    },
+    "Zu dieser Anmeldung gibt es kein Konto.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu dieser Anmeldung gibt es kein Konto."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There’s no account for this sign-in."
+          }
+        }
+      }
+    },
+    "Zu viele Versuche. Bitte warte einen Moment und versuche es dann erneut.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu viele Versuche. Bitte warte einen Moment und versuche es dann erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many attempts. Please wait a moment and try again."
+          }
+        }
+      }
+    },
+    "Zuletzt abgeglichen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt abgeglichen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last Synced"
+          }
+        }
+      }
+    },
+    "Zurücksetzen nicht möglich": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurücksetzen nicht möglich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t Reset Device"
+          }
+        }
+      }
+    },
+    "Übernehmen nicht möglich": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernehmen nicht möglich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t Keep Data"
+          }
+        }
+      }
+    },
+    "„%@“ ist nicht mehr im Konto.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ ist nicht mehr im Konto."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is no longer in your account."
+          }
+        }
+      }
+    },
+    "„%@“ ist nicht mehr in deinem Konto.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ ist nicht mehr in deinem Konto."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is no longer in your account."
+          }
+        }
+      }
+    },
+    "„%@“: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@”: %2$@"
+          }
+        }
+      }
+    },
+    "Abmelden …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign Out…"
+          }
+        }
+      }
+    },
+    "Auch im Konto löschen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete in the Account Too…"
+          }
+        }
+      }
+    },
+    "Mit Apple angemeldet? Die Anmeldung mit Apple kommt auf dem Mac später.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in with Apple? Sign in with Apple is coming to the Mac later."
+          }
+        }
+      }
+    },
+    "Teilen, Einladen und Konto löschen gehen vorerst auf dem iPhone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For now, sharing, invitations and account deletion are done on the iPhone."
+          }
+        }
+      }
     }
   },
   "version": "1.2"

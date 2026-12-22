@@ -31,6 +31,12 @@ enum MacStore {
                 isNew = !FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
                 configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
             }
+            // Ein neuer Speicher hat keine Bereiche aus einer früheren Fassung:
+            // wie auf iOS darf die eigene Währung später nicht die aus dem
+            // Konto überschreiben.
+            if !inMemory, isNew {
+                UserDefaults.standard.set(true, forKey: BudgetGroupMigration.areaCurrencyKey)
+            }
             let container = try ModelContainer(for: schema, configurations: [configuration])
             #if DEBUG
             // Beispieldaten nur im Entwicklungsbau und nur in einen neuen Speicher,

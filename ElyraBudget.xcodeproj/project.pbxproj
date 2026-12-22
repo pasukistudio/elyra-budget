@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		6D41C0330000000000000001 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 6D41C0320000000000000001 /* Supabase */; };
 		0605FE1A377717C99FED836A /* WatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A6FB678F0144D572E721DFC /* WatchSnapshot.swift */; };
 		21B20E0F6210D224A8A7B96D /* WatchExpense.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EE61D54C0CA71BD3CDF2A16 /* WatchExpense.swift */; };
 		2AF29BE24B48BAEE5EFA595C /* ElyraBudgetWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2FC62A703887D6405D581FDB /* ElyraBudgetWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -83,6 +84,34 @@
 		6D41C031000000000000001B /* DeletionMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000001B /* DeletionMessage.swift */; };
 		6D41C031000000000000001C /* InstallmentText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000001C /* InstallmentText.swift */; };
 		6D41C031000000000000001D /* MissingInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000001D /* MissingInput.swift */; };
+		6D41C031000000000000001E /* AccountService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000001E /* AccountService.swift */; };
+		6D41C031000000000000001F /* BackendClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000001F /* BackendClient.swift */; };
+		6D41C0310000000000000020 /* AccountState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000020 /* AccountState.swift */; };
+		6D41C0310000000000000021 /* AccountTakeover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000021 /* AccountTakeover.swift */; };
+		6D41C0310000000000000022 /* SwitchMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000022 /* SwitchMemory.swift */; };
+		6D41C0310000000000000024 /* ServerMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000024 /* ServerMessage.swift */; };
+		6D41C0310000000000000025 /* AreaMembers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000025 /* AreaMembers.swift */; };
+		6D41C0310000000000000026 /* AreaOwnership.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000026 /* AreaOwnership.swift */; };
+		6D41C0310000000000000027 /* HouseholdInvitation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000027 /* HouseholdInvitation.swift */; };
+		6D41C0310000000000000028 /* InvitationLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000028 /* InvitationLink.swift */; };
+		6D41C0310000000000000029 /* LiveSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000029 /* LiveSync.swift */; };
+		6D41C031000000000000002A /* SharingStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000002A /* SharingStatus.swift */; };
+		6D41C031000000000000002B /* SupabaseSyncBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000002B /* SupabaseSyncBackend.swift */; };
+		6D41C031000000000000002C /* SyncAreaCurrency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000002C /* SyncAreaCurrency.swift */; };
+		6D41C031000000000000002D /* SyncAreaPrefs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000002D /* SyncAreaPrefs.swift */; };
+		6D41C031000000000000002E /* SyncCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000002E /* SyncCoordinator.swift */; };
+		6D41C031000000000000002F /* SyncEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000002F /* SyncEngine.swift */; };
+		6D41C0310000000000000030 /* SyncForeignIDs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000030 /* SyncForeignIDs.swift */; };
+		6D41C0310000000000000031 /* SyncMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000031 /* SyncMapping.swift */; };
+		6D41C0310000000000000032 /* SyncReceipts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000032 /* SyncReceipts.swift */; };
+		6D41C0310000000000000033 /* SyncRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000033 /* SyncRow.swift */; };
+		6D41C0310000000000000034 /* SyncSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000034 /* SyncSettings.swift */; };
+		6D41C0310000000000000035 /* TransferCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000035 /* TransferCheck.swift */; };
+		6D41C0310000000000000036 /* SignInSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000036 /* SignInSections.swift */; };
+		6D41C0310000000000000037 /* AppRuntimeConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000037 /* AppRuntimeConfiguration.swift */; };
+		6D41C0310000000000000038 /* PurchaseLinker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000038 /* PurchaseLinker.swift */; };
+		6D41C0310000000000000039 /* ProAccessManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C0300000000000000039 /* ProAccessManager.swift */; };
+		6D41C031000000000000003A /* AccountTakeoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000003A /* AccountTakeoverView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -233,6 +262,34 @@
 		6D41C030000000000000001B /* DeletionMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DeletionMessage.swift; path = ElyraBudget/Shared/Services/DeletionMessage.swift; sourceTree = SOURCE_ROOT; };
 		6D41C030000000000000001C /* InstallmentText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = InstallmentText.swift; path = ElyraBudget/Features/5.FixedCosts/Views/InstallmentText.swift; sourceTree = SOURCE_ROOT; };
 		6D41C030000000000000001D /* MissingInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MissingInput.swift; path = ElyraBudget/Shared/Components/MissingInput.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000001E /* AccountService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AccountService.swift; path = ElyraBudget/Shared/Services/Backend/AccountService.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000001F /* BackendClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BackendClient.swift; path = ElyraBudget/Shared/Services/Backend/BackendClient.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000020 /* AccountState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AccountState.swift; path = ElyraBudget/Shared/Services/Backend/Migration/AccountState.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000021 /* AccountTakeover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AccountTakeover.swift; path = ElyraBudget/Shared/Services/Backend/Migration/AccountTakeover.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000022 /* SwitchMemory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SwitchMemory.swift; path = ElyraBudget/Shared/Services/Backend/Migration/SwitchMemory.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000024 /* ServerMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ServerMessage.swift; path = ElyraBudget/Shared/Services/Backend/ServerMessage.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000025 /* AreaMembers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AreaMembers.swift; path = ElyraBudget/Shared/Services/Backend/Sync/AreaMembers.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000026 /* AreaOwnership.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AreaOwnership.swift; path = ElyraBudget/Shared/Services/Backend/Sync/AreaOwnership.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000027 /* HouseholdInvitation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HouseholdInvitation.swift; path = ElyraBudget/Shared/Services/Backend/Sync/HouseholdInvitation.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000028 /* InvitationLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = InvitationLink.swift; path = ElyraBudget/Shared/Services/Backend/Sync/InvitationLink.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000029 /* LiveSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LiveSync.swift; path = ElyraBudget/Shared/Services/Backend/Sync/LiveSync.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000002A /* SharingStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SharingStatus.swift; path = ElyraBudget/Shared/Services/Backend/Sync/SharingStatus.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000002B /* SupabaseSyncBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SupabaseSyncBackend.swift; path = ElyraBudget/Shared/Services/Backend/Sync/SupabaseSyncBackend.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000002C /* SyncAreaCurrency.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SyncAreaCurrency.swift; path = ElyraBudget/Shared/Services/Backend/Sync/SyncAreaCurrency.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000002D /* SyncAreaPrefs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SyncAreaPrefs.swift; path = ElyraBudget/Shared/Services/Backend/Sync/SyncAreaPrefs.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000002E /* SyncCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SyncCoordinator.swift; path = ElyraBudget/Shared/Services/Backend/Sync/SyncCoordinator.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000002F /* SyncEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SyncEngine.swift; path = ElyraBudget/Shared/Services/Backend/Sync/SyncEngine.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000030 /* SyncForeignIDs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SyncForeignIDs.swift; path = ElyraBudget/Shared/Services/Backend/Sync/SyncForeignIDs.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000031 /* SyncMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SyncMapping.swift; path = ElyraBudget/Shared/Services/Backend/Sync/SyncMapping.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000032 /* SyncReceipts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SyncReceipts.swift; path = ElyraBudget/Shared/Services/Backend/Sync/SyncReceipts.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000033 /* SyncRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SyncRow.swift; path = ElyraBudget/Shared/Services/Backend/Sync/SyncRow.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000034 /* SyncSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SyncSettings.swift; path = ElyraBudget/Shared/Services/Backend/Sync/SyncSettings.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000035 /* TransferCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TransferCheck.swift; path = ElyraBudget/Shared/Services/Backend/Sync/TransferCheck.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000036 /* SignInSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SignInSections.swift; path = ElyraBudget/Features/Settings/Views/SignInSections.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000037 /* AppRuntimeConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppRuntimeConfiguration.swift; path = ElyraBudget/App/AppRuntimeConfiguration.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000038 /* PurchaseLinker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PurchaseLinker.swift; path = ElyraBudget/Shared/Services/Backend/PurchaseLinker.swift; sourceTree = SOURCE_ROOT; };
+		6D41C0300000000000000039 /* ProAccessManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ProAccessManager.swift; path = ElyraBudget/Shared/Services/ProAccessManager.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000003A /* AccountTakeoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AccountTakeoverView.swift; path = ElyraBudget/Features/Migration/Views/AccountTakeoverView.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -362,6 +419,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6D41C0330000000000000001 /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -448,6 +506,34 @@
 				6D41C030000000000000001B /* DeletionMessage.swift */,
 				6D41C030000000000000001C /* InstallmentText.swift */,
 				6D41C030000000000000001D /* MissingInput.swift */,
+				6D41C030000000000000001E /* AccountService.swift */,
+				6D41C030000000000000001F /* BackendClient.swift */,
+				6D41C0300000000000000020 /* AccountState.swift */,
+				6D41C0300000000000000021 /* AccountTakeover.swift */,
+				6D41C0300000000000000022 /* SwitchMemory.swift */,
+				6D41C0300000000000000024 /* ServerMessage.swift */,
+				6D41C0300000000000000025 /* AreaMembers.swift */,
+				6D41C0300000000000000026 /* AreaOwnership.swift */,
+				6D41C0300000000000000027 /* HouseholdInvitation.swift */,
+				6D41C0300000000000000028 /* InvitationLink.swift */,
+				6D41C0300000000000000029 /* LiveSync.swift */,
+				6D41C030000000000000002A /* SharingStatus.swift */,
+				6D41C030000000000000002B /* SupabaseSyncBackend.swift */,
+				6D41C030000000000000002C /* SyncAreaCurrency.swift */,
+				6D41C030000000000000002D /* SyncAreaPrefs.swift */,
+				6D41C030000000000000002E /* SyncCoordinator.swift */,
+				6D41C030000000000000002F /* SyncEngine.swift */,
+				6D41C0300000000000000030 /* SyncForeignIDs.swift */,
+				6D41C0300000000000000031 /* SyncMapping.swift */,
+				6D41C0300000000000000032 /* SyncReceipts.swift */,
+				6D41C0300000000000000033 /* SyncRow.swift */,
+				6D41C0300000000000000034 /* SyncSettings.swift */,
+				6D41C0300000000000000035 /* TransferCheck.swift */,
+				6D41C0300000000000000036 /* SignInSections.swift */,
+				6D41C0300000000000000037 /* AppRuntimeConfiguration.swift */,
+				6D41C0300000000000000038 /* PurchaseLinker.swift */,
+				6D41C0300000000000000039 /* ProAccessManager.swift */,
+				6D41C030000000000000003A /* AccountTakeoverView.swift */,
 				6D41C0300000000000000000 /* BudgetRepository.swift */,
 				6D41C0140000000000000016 /* SharedBudgetAreaTombstoneRecord.swift */,
 				6D41C0140000000000000018 /* SavingsContribution.swift */,
@@ -635,6 +721,9 @@
 				6D41C0070000000000000007 /* ElyraBudgetMac */,
 			);
 			name = ElyraBudgetMac;
+			packageProductDependencies = (
+				6D41C0320000000000000001 /* Supabase */,
+			);
 			productName = ElyraBudgetMac;
 			productReference = 6D41C0080000000000000008 /* Elyra Budget.app */;
 			productType = "com.apple.product-type.application";
@@ -835,6 +924,34 @@
 				6D41C031000000000000001B /* DeletionMessage.swift in Sources */,
 				6D41C031000000000000001C /* InstallmentText.swift in Sources */,
 				6D41C031000000000000001D /* MissingInput.swift in Sources */,
+				6D41C031000000000000001E /* AccountService.swift in Sources */,
+				6D41C031000000000000001F /* BackendClient.swift in Sources */,
+				6D41C0310000000000000020 /* AccountState.swift in Sources */,
+				6D41C0310000000000000021 /* AccountTakeover.swift in Sources */,
+				6D41C0310000000000000022 /* SwitchMemory.swift in Sources */,
+				6D41C0310000000000000024 /* ServerMessage.swift in Sources */,
+				6D41C0310000000000000025 /* AreaMembers.swift in Sources */,
+				6D41C0310000000000000026 /* AreaOwnership.swift in Sources */,
+				6D41C0310000000000000027 /* HouseholdInvitation.swift in Sources */,
+				6D41C0310000000000000028 /* InvitationLink.swift in Sources */,
+				6D41C0310000000000000029 /* LiveSync.swift in Sources */,
+				6D41C031000000000000002A /* SharingStatus.swift in Sources */,
+				6D41C031000000000000002B /* SupabaseSyncBackend.swift in Sources */,
+				6D41C031000000000000002C /* SyncAreaCurrency.swift in Sources */,
+				6D41C031000000000000002D /* SyncAreaPrefs.swift in Sources */,
+				6D41C031000000000000002E /* SyncCoordinator.swift in Sources */,
+				6D41C031000000000000002F /* SyncEngine.swift in Sources */,
+				6D41C0310000000000000030 /* SyncForeignIDs.swift in Sources */,
+				6D41C0310000000000000031 /* SyncMapping.swift in Sources */,
+				6D41C0310000000000000032 /* SyncReceipts.swift in Sources */,
+				6D41C0310000000000000033 /* SyncRow.swift in Sources */,
+				6D41C0310000000000000034 /* SyncSettings.swift in Sources */,
+				6D41C0310000000000000035 /* TransferCheck.swift in Sources */,
+				6D41C0310000000000000036 /* SignInSections.swift in Sources */,
+				6D41C0310000000000000037 /* AppRuntimeConfiguration.swift in Sources */,
+				6D41C0310000000000000038 /* PurchaseLinker.swift in Sources */,
+				6D41C0310000000000000039 /* ProAccessManager.swift in Sources */,
+				6D41C031000000000000003A /* AccountTakeoverView.swift in Sources */,
 				6D41C0310000000000000000 /* BudgetRepository.swift in Sources */,
 				6D41C0150000000000000017 /* SharedBudgetAreaTombstoneRecord.swift in Sources */,
 				6D41C0150000000000000019 /* SavingsContribution.swift in Sources */,
@@ -1619,6 +1736,7 @@
 				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Elyra Budget";
@@ -1626,7 +1744,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.7.2;
-				PRODUCT_BUNDLE_IDENTIFIER = de.pasukistudio.elyrabudget.mac;
+				PRODUCT_BUNDLE_IDENTIFIER = de.pasukistudio.elyrabudget.dev;
 				PRODUCT_MODULE_NAME = ElyraBudgetMac;
 				PRODUCT_NAME = "Elyra Budget";
 				SDKROOT = macosx;
@@ -1649,6 +1767,7 @@
 				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Elyra Budget";
@@ -1656,7 +1775,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.7.2;
-				PRODUCT_BUNDLE_IDENTIFIER = de.pasukistudio.elyrabudget.mac;
+				PRODUCT_BUNDLE_IDENTIFIER = de.pasukistudio.elyrabudget;
 				PRODUCT_MODULE_NAME = ElyraBudgetMac;
 				PRODUCT_NAME = "Elyra Budget";
 				SDKROOT = macosx;
@@ -1679,6 +1798,7 @@
 				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Elyra Budget";
@@ -1686,7 +1806,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.7.2;
-				PRODUCT_BUNDLE_IDENTIFIER = de.pasukistudio.elyrabudget.mac;
+				PRODUCT_BUNDLE_IDENTIFIER = de.pasukistudio.elyrabudget;
 				PRODUCT_MODULE_NAME = ElyraBudgetMac;
 				PRODUCT_NAME = "Elyra Budget";
 				SDKROOT = macosx;
@@ -1796,6 +1916,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		6D41C0320000000000000001 /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A5B0A000000000000000001 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
 		7A5B0A000000000000000002 /* Supabase */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 7A5B0A000000000000000001 /* XCRemoteSwiftPackageReference "supabase-swift" */;
