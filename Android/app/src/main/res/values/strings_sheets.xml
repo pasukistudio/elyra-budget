@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheets_save_failed">Save Failed</string>
+    <string name="sheets_later">Later</string>
+    <string name="sheets_missing_label">Still needed to save: name</string>
+    <string name="sheets_missing_amount_label">Still needed to save: amount and name</string>
+    <string name="sheets_transaction_save_failed">The transaction couldn’t be saved.</string>
+    <string name="sheets_transaction_delete_failed">The transaction couldn’t be deleted.</string>
+    <string name="sheets_receipt_pro">Receipt · Pro</string>
+    <string name="sheets_receipt_share">Share</string>
+    <string name="sheets_receipt_remove">Remove</string>
+    <string name="sheets_receipt_too_large">The receipt is too large. PDFs can be 2 MB at most.</string>
+    <string name="sheets_receipt_failed">The receipt couldn’t be saved.</string>
+    <string name="sheets_receipt_open_failed">The receipt can’t be displayed.</string>
+    <string name="sheets_limit_per_month">Limit per month</string>
+    <string name="sheets_budget_restore_title">Restore Budget?</string>
+    <string name="sheets_budget_restore_message">You had “%1$s” in this area before. Restoring brings it back from this month on with its previous settings; the months in between stay unchanged. “Create new” makes a new, empty budget.</string>
+    <string name="sheets_budget_create_new">Create New</string>
+    <string name="sheets_budget_save_failed">The budget couldn’t be saved.</string>
+    <string name="sheets_budget_restore_failed">The budget could not be restored.</string>
+    <string name="sheets_monthly_budget">Monthly Budget</string>
+    <string name="sheets_monthly_set">Set Monthly Budget</string>
+    <string name="sheets_monthly_new_month">A new month has begun. Set your monthly budget for %1$s now.</string>
+    <string name="sheets_monthly_each">Every Month</string>
+    <string name="sheets_monthly_each_footer">Applies to all months without their own amount, including past ones.</string>
+    <string name="sheets_monthly_each_footer_new">Applies to all months without their own amount.</string>
+    <string name="sheets_monthly_own">Own Amount per Month</string>
+    <string name="sheets_monthly_only">Only %1$s</string>
+    <string name="sheets_monthly_own_footer">Leave empty to use the monthly budget in %1$s.</string>
+    <string name="sheets_monthly_use">Use Monthly Budget</string>
+    <string name="sheets_monthly_save_failed">The monthly budget couldn’t be saved.</string>
+    <string name="sheets_fmt_month">LLLL</string>
+    <string name="sheets_fixed_budget_other_area">The selected budget belongs to a different area.</string>
+    <string name="sheets_assignment_other_area">The assignment belongs to a different area.</string>
+    <string name="sheets_deposit">Deposit</string>
+    <string name="sheets_withdraw">Withdraw</string>
+    <string name="sheets_area_private">Just for You</string>
+    <string name="sheets_area_private_footer">“Personal” can’t be shared. To share, create an area of your own.</string>
+    <string name="sheets_area_save_failed">The area couldn’t be saved.</string>
+    <string name="sheets_round_up_message">From now on, new expenses you enter yourself in this area are rounded up to whole amounts. The difference is collected automatically in a free reserve. Fixed costs, savings, import, and existing transactions stay unchanged.</string>
+    <string name="sheets_change_save_failed">The change couldn’t be saved.</string>
+    <string name="sheets_undo">Undo</string>
+    <string name="sheets_undo_booked">%1$s booked on %2$s</string>
+    <string name="sheets_undo_deleted">%1$s deleted</string>
+    <string name="sheets_undo_failed">This couldn’t be undone.</string>
+    <plurals name="sheets_undo_booked_many">
+        <item quantity="one">%1$d fixed cost booked</item>
+        <item quantity="other">%1$d fixed costs booked</item>
+    </plurals>
+</resources>

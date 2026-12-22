@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheets_save_failed">Speichern fehlgeschlagen</string>
+    <string name="sheets_later">Später</string>
+    <string name="sheets_missing_label">Zum Speichern fehlt noch: Bezeichnung</string>
+    <string name="sheets_missing_amount_label">Zum Speichern fehlt noch: Betrag und Bezeichnung</string>
+    <string name="sheets_transaction_save_failed">Die Buchung konnte nicht gespeichert werden.</string>
+    <string name="sheets_transaction_delete_failed">Die Buchung konnte nicht gelöscht werden.</string>
+    <string name="sheets_receipt_pro">Beleg · Pro</string>
+    <string name="sheets_receipt_share">Teilen</string>
+    <string name="sheets_receipt_remove">Entfernen</string>
+    <string name="sheets_receipt_too_large">Der Beleg ist zu groß. PDFs dürfen höchstens 2 MB haben.</string>
+    <string name="sheets_receipt_failed">Der Beleg konnte nicht gespeichert werden.</string>
+    <string name="sheets_receipt_open_failed">Der Beleg lässt sich nicht anzeigen.</string>
+    <string name="sheets_limit_per_month">Limit je Monat</string>
+    <string name="sheets_budget_restore_title">Budget wiederherstellen?</string>
+    <string name="sheets_budget_restore_message">Du hattest „%1$s“ in diesem Bereich schon einmal. Wiederherstellen bringt es mit seinen bisherigen Einstellungen ab diesem Monat zurück; die Monate dazwischen bleiben unverändert. „Neu anlegen“ erstellt ein neues, leeres Budget.</string>
+    <string name="sheets_budget_create_new">Neu anlegen</string>
+    <string name="sheets_budget_save_failed">Das Budget konnte nicht gespeichert werden.</string>
+    <string name="sheets_budget_restore_failed">Das Budget konnte nicht wiederhergestellt werden.</string>
+    <string name="sheets_monthly_budget">Monatsbudget</string>
+    <string name="sheets_monthly_set">Monatsbudget festlegen</string>
+    <string name="sheets_monthly_new_month">Ein neuer Monat hat begonnen. Lege jetzt dein Monatsbudget für %1$s fest.</string>
+    <string name="sheets_monthly_each">Jeden Monat</string>
+    <string name="sheets_monthly_each_footer">Gilt für alle Monate ohne eigenen Betrag, auch für vergangene.</string>
+    <string name="sheets_monthly_each_footer_new">Gilt für alle Monate ohne eigenen Betrag.</string>
+    <string name="sheets_monthly_own">Eigener Betrag je Monat</string>
+    <string name="sheets_monthly_only">Nur %1$s</string>
+    <string name="sheets_monthly_own_footer">Leer lassen, um im %1$s das Monatsbudget zu verwenden.</string>
+    <string name="sheets_monthly_use">Monatsbudget verwenden</string>
+    <string name="sheets_monthly_save_failed">Das Monatsbudget konnte nicht gespeichert werden.</string>
+    <string name="sheets_fmt_month">LLLL</string>
+    <string name="sheets_fixed_budget_other_area">Das gewählte Budget gehört zu einem anderen Bereich.</string>
+    <string name="sheets_assignment_other_area">Die Zuordnung gehört zu einem anderen Bereich.</string>
+    <string name="sheets_deposit">Einzahlen</string>
+    <string name="sheets_withdraw">Auszahlen</string>
+    <string name="sheets_area_private">Nur für dich</string>
+    <string name="sheets_area_private_footer">„Persönlich“ lässt sich nicht teilen. Zum gemeinsamen Nutzen lege einen eigenen Bereich an.</string>
+    <string name="sheets_area_save_failed">Der Bereich konnte nicht gespeichert werden.</string>
+    <string name="sheets_round_up_message">Ab jetzt werden neue Ausgaben, die du selbst einträgst, in diesem Bereich auf ganze Beträge aufgerundet. Die jeweilige Differenz wird automatisch in einer freien Rücklage gesammelt. Fixkosten, Sparen, Import und bestehende Buchungen bleiben unverändert.</string>
+    <string name="sheets_change_save_failed">Die Änderung konnte nicht gespeichert werden.</string>
+    <string name="sheets_undo">Rückgängig</string>
+    <string name="sheets_undo_booked">%1$s am %2$s gebucht</string>
+    <string name="sheets_undo_deleted">%1$s gelöscht</string>
+    <string name="sheets_undo_failed">Das ließ sich nicht rückgängig machen.</string>
+    <plurals name="sheets_undo_booked_many">
+        <item quantity="one">%1$d Fixkosten gebucht</item>
+        <item quantity="other">%1$d Fixkosten gebucht</item>
+    </plurals>
+</resources>

@@ -124,6 +124,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Google Play: Käufe, Wiederherstellen und der Stand, der `isPro` setzt. */
     val billing = de.pasukistudio.elyrabudget.pro.ProBilling(app, viewModelScope, isPro)
 
+    /** Eben Gelöschtes oder von Hand Gebuchtes, kurz zum Zurücknehmen angeboten. */
+    val undo = de.pasukistudio.elyrabudget.ui.BookingUndo(viewModelScope, staysOpen = {
+        app.getSystemService(android.view.accessibility.AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
+    })
+
     /** Teilen, Verlassen und Löschen von Bereichen. */
     val areas = de.pasukistudio.elyrabudget.sync.AreaActions(this)
 
@@ -523,7 +528,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Legt einen neuen Beleg lokal ab und gibt den Serverpfad zurück; hochgeladen wird beim Abgleich. */
-    fun addReceipt(household: String, transaction: String, raw: ByteArray): String? {
+    fun addReceipt(household: String, transaction: String, raw: ByteArray, name: String? = null): String? {
         val data = ReceiptStore.prepare(raw) ?: return null
         val extension = when (de.pasukistudio.elyrabudget.sync.ReceiptPath.contentType(data)) {
             "application/pdf" -> "pdf"
@@ -531,7 +536,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             else -> "jpg"
         }
         val path = de.pasukistudio.elyrabudget.sync.ReceiptPath.make(
-            household, transaction, "${java.util.UUID.randomUUID()}.$extension",
+            household, transaction, de.pasukistudio.elyrabudget.data.ReceiptName.make(name, extension),
         )
         receipts.write(path, data)
         pendingReceipts.add(path)

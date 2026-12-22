@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -25,6 +23,9 @@ import androidx.compose.ui.unit.dp
 import de.pasukistudio.elyrabudget.AppViewModel
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.data.Table
+import de.pasukistudio.elyrabudget.data.Tx
+import de.pasukistudio.elyrabudget.notify.LocalNotificationAsk
+import de.pasukistudio.elyrabudget.notify.rememberNotificationAsk
 
 @Composable
 fun ElyraApp(vm: AppViewModel) {
@@ -44,7 +45,14 @@ fun ElyraApp(vm: AppViewModel) {
     var capturing by rememberSaveable { mutableStateOf(false) }
     var editor by remember { mutableStateOf<Editor?>(null) }
     var showAreas by rememberSaveable { mutableStateOf(false) }
-    val snackbar = remember { SnackbarHostState() }
+    val notificationAsk = rememberNotificationAsk { vm.settings.notifications.values.value.budget }
+    /** Was eben von Hand gebucht wurde, zum Zurücknehmen anbieten. */
+    fun offerBooked(ids: List<String>) = vm.undo.offer(
+        ids.mapNotNull { id -> vm.store.get(Table.TRANSACTIONS, id)?.let(Tx::of) }.map { tx ->
+            BookingUndo.Booked(tx.id, snapshot.fixedCost(tx.fixedCostId)?.title ?: tx.title, tx.fixedCostOccurrence ?: tx.date)
+        },
+    )
+    val deleteTransaction = { id: String -> vm.undo.offer(vm.deleteTransaction(id)) }
 
     // Ein Bereich, der verschwunden ist, darf nicht ausgewählt bleiben.
     LaunchedEffect(snapshot.households, selected) {
@@ -64,7 +72,7 @@ fun ElyraApp(vm: AppViewModel) {
         val key = MonthlyBudgetPrompt.key(area.id, thisMonth)
         if (MonthlyBudgetPrompt.isDue(area, thisMonth, snapshot.allocations[area.id to thisMonth], vm.settings.monthlyPromptShown(key))) {
             vm.settings.markMonthlyPrompt(key)
-            editor = Editor.MonthlyBudget(area, thisMonth)
+            editor = Editor.MonthlyBudget(area, thisMonth, isPrompt = true)
         }
     }
     if (onboarding) { OnboardingScreen(vm) { onboarding = false }; return }
@@ -101,7 +109,7 @@ fun ElyraApp(vm: AppViewModel) {
             when {
                 page == PAGE_STATISTICS -> StatisticsScreen(vm, snapshot, selected, month, vm::showMonth, leave)
                 openBudget != null && shown(openBudget.householdId) ->
-                    BudgetDetailScreen(snapshot, openBudget, month, { editor = it }, leave, onDelete = { vm.deleteTransaction(it) })
+                    BudgetDetailScreen(snapshot, openBudget, month, { editor = it }, leave, onDelete = deleteTransaction)
                 openGoal != null && shown(openGoal.householdId) -> GoalDetailScreen(vm, snapshot, openGoal.id, { editor = it }, leave)
                 else -> {
                     LaunchedEffect(page) { if (page.isNotEmpty()) leave() }
@@ -158,10 +166,11 @@ fun ElyraApp(vm: AppViewModel) {
                                         },
                                         onStatistics = { openPage(PAGE_STATISTICS) }, reviewKey = reviewKey,
                                         onDismissReview = { reviewKey?.let { dismissed = it; vm.settings.dismissedReview = it } },
+                                        onBooked = { id, _, _ -> offerBooked(listOf(id)) },
                                     )
                                 }
                             }
-                            ShellTab.TRANSACTIONS -> TransactionsScreen(snapshot, selected, month, selectedDay, vm::showMonth, vm::showDay, { editor = it }, { vm.deleteTransaction(it) })
+                            ShellTab.TRANSACTIONS -> TransactionsScreen(snapshot, selected, month, selectedDay, vm::showMonth, vm::showDay, { editor = it }, deleteTransaction)
                             ShellTab.BUDGETS -> BudgetsScreen(
                                 snapshot, selected, month, { editor = it }, { openPage(PAGE_BUDGET + it.id) }, { vm.repo.reorder(Table.BUDGETS, it) },
                                 sorting, { sorting = it }, { vm.repo.archiveBudget(it, true) }, { vm.repo.deleteBudget(it) }, onShown = { vm.repo.purgeHidden() },
@@ -175,7 +184,7 @@ fun ElyraApp(vm: AppViewModel) {
                                         { vm.repo.archiveGoal(it, true) }, { vm.repo.deleteGoal(it) }, header,
                                     )
                                 },
-                                fixedCosts = { header -> FixedCostsScreen(snapshot, vm.repo, selected, { editor = it }, header) },
+                                fixedCosts = { header -> FixedCostsScreen(snapshot, vm.repo, selected, { editor = it }, header, onBooked = ::offerBooked) },
                             )
                         }
                     }
@@ -188,7 +197,7 @@ fun ElyraApp(vm: AppViewModel) {
             onSelect = { if (it == tab) leave() else tab = it }, onCapture = { capturing = true },
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
         )
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = barSpace))
+        BookingUndoBar(vm.undo, vm.repo, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 72.dp))
     }
 
     if (showSettings) AppSheet({ showSettings = false }, full = true) { dismiss -> AccountScreen(vm, onBack = dismiss, onEdit = { editor = it }) }
@@ -203,7 +212,7 @@ fun ElyraApp(vm: AppViewModel) {
     // Ein Editor aus „Erfassen“ liegt über den Kacheln: Zurück zeigt sie wieder, Speichern schließt beides.
     val close = { editor = null; capturing = false }
     val back = if (capturing) ({ editor = null }) else null
-    androidx.compose.runtime.CompositionLocalProvider(LocalAppVm provides vm, LocalCaptureBack provides back) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalAppVm provides vm, LocalCaptureBack provides back, LocalNotificationAsk provides notificationAsk) {
     when (val e = editor) {
         is Editor.Transaction -> TransactionEditor(e, snapshot, vm, close)
         is Editor.BudgetItem -> BudgetEditor(e, snapshot, vm.repo, close)

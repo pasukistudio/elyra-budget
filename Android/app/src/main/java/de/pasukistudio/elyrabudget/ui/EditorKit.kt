@@ -1,6 +1,23 @@
 package de.pasukistudio.elyrabudget.ui
 
 import java.math.BigDecimal
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import de.pasukistudio.elyrabudget.data.Budget
+import de.pasukistudio.elyrabudget.data.Household
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
@@ -70,7 +87,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-// MARK: - Editor-Bausteine wie in der iOS-App (Karten mit Radius 27, Kopfzeile mit X und Haken)
+// MARK: - Editor-Bausteine wie in der iOS-App (Karten mit Radius 24, Kopfzeile mit X und Haken)
 
 /** Die Seite eines Editors: oben der Blattkopf, darunter die Karten. */
 @Composable
@@ -91,6 +108,10 @@ fun EditorPage(
     onProblemDismissed: () -> Unit = {},
     /** Die Felder des Editors. Weichen sie von denen beim Öffnen ab, fragt Schließen erst nach (X und Zurück). */
     values: EditorValues? = null,
+    /** Was die Sprachausgabe zum X sagt. */
+    closeTitle: String = stringResource(R.string.editors_cancel),
+    /** Ein Hinweis fest unter dem Kopf. */
+    banner: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     var confirm by remember { mutableStateOf(false) }
@@ -103,7 +124,7 @@ fun EditorPage(
     if (problem != null) {
         AlertDialog(
             onDismissRequest = onProblemDismissed,
-            title = { Text(stringResource(R.string.editors_not_possible)) },
+            title = { Text(stringResource(R.string.sheets_save_failed)) },
             text = { Text(problem) },
             confirmButton = { TextButton(onClick = onProblemDismissed) { Text(stringResource(R.string.editors_ok)) } },
         )
@@ -112,19 +133,31 @@ fun EditorPage(
         val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
         val dark = LocalDark.current
         androidx.compose.runtime.SideEffect {
+            // Ohne das schiebt sich die Tastatur auf älteren Geräten über die unteren Felder.
+            @Suppress("DEPRECATION")
+            window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             window?.let { androidx.core.view.WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = !dark }
         }
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                SheetHeader(title, close, back = captureBack != null, onConfirm = onSave, confirmTitle = saveTitle, confirmEnabled = saveEnabled, busy = busy)
+            Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
+                SheetHeader(title, close, closeTitle = closeTitle, back = captureBack != null, onConfirm = onSave, confirmTitle = saveTitle, confirmEnabled = saveEnabled, busy = busy)
+                banner?.invoke()
                 Column(
-                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
-                    verticalArrangement = Arrangement.spacedBy(26.dp),
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().designContentWidth()
+                        .padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 44.dp),
+                    verticalArrangement = Arrangement.spacedBy(22.dp),
                 ) {
                     androidx.compose.runtime.CompositionLocalProvider(LocalCurrency provides (currency ?: LocalCurrency.current)) { content() }
                     if (onDelete != null) {
                         FormCard {
-                            Text(deleteTitle, Modifier.fillMaxWidth().clickable { confirm = true }.padding(17.dp), color = Ios.red())
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button) { confirm = true }.padding(horizontal = 16.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                            ) {
+                                val red = DesignColor.over.readable()
+                                Icon(Icons2.of("trash"), null, Modifier.size(20.dp), tint = red)
+                                Text(deleteTitle, style = DesignType.body, color = red)
+                            }
                         }
                     }
                 }
@@ -255,27 +288,27 @@ fun BarPill(text: String, enabled: Boolean, onClick: () -> Unit, modifier: Modif
 /** Überschrift eines Abschnitts wie in iOS-Formularen: klein, halbfett, grau. */
 @Composable
 fun FormHeader(title: String) =
-    Text(title, Modifier.padding(horizontal = 4.dp), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(title, Modifier.padding(horizontal = 16.dp).semantics { heading() }, style = DesignType.headline, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
 fun FormFooter(text: String) =
-    Text(text, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(text, Modifier.padding(horizontal = 16.dp), style = DesignType.footnote, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
 fun FormCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Surface(shape = RoundedCornerShape(27.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier.fillMaxWidth()) {
         Column { content() }
     }
 }
 
 @Composable
-fun FormDivider() = HorizontalDivider(Modifier.padding(horizontal = 17.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+fun FormDivider() = HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
 
 /** Zeile mit Beschriftung links und einem Wert rechts. */
 @Composable
 fun FormRow(label: String, onClick: (() -> Unit)? = null, value: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(horizontal = 17.dp),
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
@@ -283,57 +316,136 @@ fun FormRow(label: String, onClick: (() -> Unit)? = null, value: @Composable () 
     }
 }
 
+/** Setzt den Fokus beim Öffnen und holt die Tastatur. */
+@Composable
+private fun FocusOnOpen(focus: FocusRequester) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        // Ein Blatt, das sich noch öffnet, lehnt den Fokus manchmal ab.
+        repeat(5) {
+            if (runCatching { focus.requestFocus(androidx.compose.ui.focus.FocusDirection.Enter) }.getOrDefault(false)) { keyboard?.show(); return@LaunchedEffect }
+            kotlinx.coroutines.delay(100)
+        }
+    }
+}
+
 /** Textfeld ohne Rand in einer Karte. */
 @Composable
-fun FormTextField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, singleLine: Boolean = true, minHeight: Int = 56, keyboardType: KeyboardType = KeyboardType.Text, autoCorrect: Boolean = true, autoFocus: Boolean = false) {
-    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    if (autoFocus) androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    val style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
-    Box(modifier.fillMaxWidth().heightIn(min = minHeight.dp).padding(horizontal = 17.dp, vertical = if (singleLine) 0.dp else 15.dp), contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart) {
-        if (value.isEmpty()) Text(placeholder, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
-        BasicTextField(value, onChange, Modifier.fillMaxWidth().focusRequester(focus), textStyle = style, singleLine = singleLine, keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = autoCorrect), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary))
-    }
+fun FormTextField(
+    value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, singleLine: Boolean = true, minHeight: Int = 52,
+    keyboardType: KeyboardType = KeyboardType.Text, autoCorrect: Boolean = true, autoFocus: Boolean = false, minLines: Int = 1, maxLines: Int = if (singleLine) 1 else 8,
+    /** Name des Felds für die Sprachausgabe; der Platzhalter ist nach der Eingabe weg. */
+    label: String = placeholder, capitalization: KeyboardCapitalization = KeyboardCapitalization.Sentences, atEnd: Boolean = false,
+) {
+    val focus = remember { FocusRequester() }
+    if (autoFocus) FocusOnOpen(focus)
+    val style = DesignType.body.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = if (atEnd) TextAlign.End else TextAlign.Start)
+    BasicTextField(
+        value, onChange, modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = label }, textStyle = style, singleLine = singleLine,
+        minLines = minLines, maxLines = maxLines, cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = autoCorrect, capitalization = capitalization),
+        decorationBox = { field ->
+            Box(
+                Modifier.fillMaxWidth().heightIn(min = minHeight.dp).padding(horizontal = 16.dp, vertical = if (singleLine) 0.dp else 15.dp),
+                contentAlignment = if (atEnd) Alignment.CenterEnd else if (singleLine) Alignment.CenterStart else Alignment.TopStart,
+            ) {
+                if (value.isEmpty()) Text(placeholder, Modifier.clearAndSetSemantics {}, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                field()
+            }
+        },
+    )
 }
 
 /** Auswahl mit drei Teilen wie das segmentierte Feld in iOS. */
 @Composable
-fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceVariant).selectableGroup().padding(3.dp)) {
         for ((value, title) in options) {
             val on = value == selected
             Box(
                 Modifier.weight(1f).heightIn(min = 32.dp).clip(RoundedCornerShape(16.dp))
                     .let { if (on) it.shadow(2.dp, RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer) else it }
-                    .selectable(on, role = androidx.compose.ui.semantics.Role.RadioButton) { onSelect(value) },
+                    .selectable(on, enabled = enabled, role = Role.RadioButton) { onSelect(value) },
                 contentAlignment = Alignment.Center,
-            ) { Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1) }
+            ) {
+                ShrinkingText(
+                    title, DesignType.subheadline.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium), Modifier.padding(horizontal = 4.dp),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.4f),
+                )
+            }
         }
     }
 }
 
-/** Betrag in der Mitte, groß, mit Währungszeichen. */
+/** Ziffern mit höchstens einem Trennzeichen, zwei Nachkommastellen und zwölf Stellen davor (iOS `AmountLimit`). */
+internal fun isAmountInput(text: String): Boolean {
+    if (!text.all { it.isDigit() || it == ',' || it == '.' }) return false
+    val parts = text.split(',', '.')
+    return parts.size <= 2 && parts[0].length <= 12 && (parts.getOrNull(1)?.length ?: 0) <= 2
+}
+
+/** Was in ein Betragsfeld der Ratenzahlung darf, auch „1.234,56“; was es bedeutet, sagt `parseTypedAmount`. */
+internal fun isTypedAmount(text: String) = text.length <= 15 && text.all { it.isDigit() || it == '.' || it == ',' || it == ' ' }
+
+/** Die Schriftgröße des großen Betrags: Lange Beträge werden kleiner, damit sie in eine Zeile passen (iOS `AmountEditorField`). */
+internal fun bigAmountSize(text: String): Int = (34 - maxOf(0, text.count { it.isDigit() } - 5) * 5).coerceIn(22, 34)
+
+/** Der Betrag, groß und rechtsbündig wie in iOS; ein Tipp irgendwo in die Zeile öffnet das Feld. */
 @Composable
-fun BigAmount(text: String, autoFocus: Boolean = false, keepSeparators: Boolean = false, onChange: (String) -> Unit) {
-    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    if (autoFocus) androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    val size = (36 - (maxOf(0, text.count { it.isDigit() } - 5)) * 4).coerceIn(22, 36).sp
-    val style = TextStyle(fontSize = size, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.SansSerif, textAlign = TextAlign.End, color = MaterialTheme.colorScheme.onSurface)
-    val symbol = rememberSymbolStyle()
-    val symbolText: @Composable () -> Unit = {
-        Text(symbol.text, fontSize = size, fontWeight = FontWeight.SemiBold, color = if (text.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f) else MaterialTheme.colorScheme.onSurface)
+fun BigAmount(
+    text: String, autoFocus: Boolean = false, keepSeparators: Boolean = false, label: String = stringResource(R.string.editors_amount), onChange: (String) -> Unit,
+) = AmountLine(
+    text, DesignType.body.copy(fontSize = bigAmountSize(text).sp, lineHeight = 41.sp, fontWeight = FontWeight.Bold), AmountInputText.placeholder(), label,
+    Modifier.fillMaxWidth().heightIn(min = 56.dp), autoFocus, keepSeparators, onChange = onChange,
+)
+
+/** Beschriftung links, der Betrag rechts. */
+@Composable
+fun AmountFormRow(
+    label: String, value: String, onChange: (String) -> Unit, placeholder: String = AmountInputText.placeholder(), keepSeparators: Boolean = false,
+) {
+    val focus = remember { FocusRequester() }
+    AdaptiveStack(
+        Modifier.clickable(remember { MutableInteractionSource() }, null) { focus.requestFocus() }.heightIn(min = 52.dp).padding(horizontal = 16.dp), spacing = 8.dp,
+    ) {
+        Text(label, Modifier.clearAndSetSemantics {}, style = DesignType.body)
+        AmountLine(value, DesignType.body, placeholder, label, Modifier.fill(), keepSeparators = keepSeparators, focus = focus, onChange = onChange)
     }
-    Row(Modifier.fillMaxWidth().heightIn(min = 84.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+}
+
+@Composable
+private fun AmountLine(
+    text: String, type: TextStyle, placeholder: String, label: String, modifier: Modifier, autoFocus: Boolean = false, keepSeparators: Boolean = false,
+    focus: FocusRequester = remember { FocusRequester() }, onChange: (String) -> Unit,
+) {
+    if (autoFocus) FocusOnOpen(focus)
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    val style = type.mono.copy(textAlign = TextAlign.End, color = MaterialTheme.colorScheme.onSurface)
+    val symbol = rememberSymbolStyle()
+    val mark: @Composable () -> Unit = { Text(symbol.text, Modifier.clearAndSetSemantics {}, style = type, color = grey) }
+    val shown = text.ifEmpty { placeholder }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val width = remember(shown, style, density) { with(density) { measurer.measure(shown, style, maxLines = 1).size.width.toDp() } + 4.dp }
+    Row(
+        modifier.clickable(remember { MutableInteractionSource() }, null) { focus.requestFocus() },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+    ) {
         // Das Zeichen steht vorn, wo die Sprache „$12.50“ schreibt, sonst hinten („12,50 €“).
-        if (symbol.leads) { symbolText(); Spacer(Modifier.width(4.dp)) }
-        Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.padding(end = if (symbol.leads) 0.dp else 4.dp)) {
-            if (text.isEmpty()) Text(AmountInputText.placeholder(), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
-            BasicTextField(
-                text, { t -> if (t.all { it.isDigit() || it == ',' || it == '.' }) onChange(if (keepSeparators) t else normalizeAmountInput(t)) }, textStyle = style, singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                modifier = Modifier.width((maxOf(text.length, 1) * size.value * 0.58f + 18f).coerceIn(82f, 300f).dp).focusRequester(focus),
-            )
-        }
-        if (!symbol.leads) symbolText()
+        if (symbol.leads) mark()
+        BasicTextField(
+            text, { t -> if (if (keepSeparators) isTypedAmount(t) else isAmountInput(t)) onChange(if (keepSeparators) t else normalizeAmountInput(t)) },
+            Modifier.weight(1f, fill = !symbol.leads).let { if (symbol.leads) it.width(width) else it }.focusRequester(focus).semantics { contentDescription = label },
+            textStyle = style, singleLine = true, cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            decorationBox = { field ->
+                Box(contentAlignment = Alignment.CenterEnd) {
+                    if (text.isEmpty()) Text(placeholder, Modifier.clearAndSetSemantics {}, style = style, color = grey.copy(alpha = 0.6f), maxLines = 1)
+                    field()
+                }
+            },
+        )
+        if (!symbol.leads) mark()
     }
 }
 
@@ -406,33 +518,102 @@ fun <T> MenuValue(
     }
 }
 
-/** Zeile „Budgetbereich“ wie in iOS: Symbol und Name, bei mehreren Bereichen als Menü mit Auf-Ab-Pfeil. */
+/** Eine ganze Zeile als Menü: Beschriftung links, der gewählte Wert mit Auf-Ab-Pfeil rechts. */
 @Composable
-fun AreaRow(
-    areas: List<de.pasukistudio.elyrabudget.data.Household>, selected: String, locked: Boolean = false,
-    /** Bereiche, in die nichts verschoben werden darf (andere Währung): abgeblendet, mit Hinweis. */
-    blocked: Set<String> = emptySet(),
-    onSelect: (String) -> Unit,
+fun <T> MenuFormRow(
+    label: String, options: List<MenuOption<T>>, selected: T, onSelect: (T) -> Unit,
+    /** Werte, die zu sehen, aber nicht wählbar sind (abgeblendet). */
+    disabled: Set<T> = emptySet(),
+    value: @Composable () -> Unit = {
+        // Wie iOS: Der gewählte Wert steht in der Akzentfarbe.
+        Text(options.firstOrNull { it.value == selected }?.title.orEmpty(), style = DesignType.body, color = MaterialTheme.colorScheme.primary.readable())
+    },
 ) {
-    val current = areas.firstOrNull { it.id == selected }
-    val value: @Composable () -> Unit = {
-        if (current != null) {
-            Icon(Icons2.of(current.iconName), null, tint = hex(current.colorHex), modifier = Modifier.size(18.dp))
-            Text(current.name, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        } else Text(stringResource(R.string.editors_no_area), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons2.of("person.2"), null, modifier = Modifier.size(22.dp))
-            Text(stringResource(R.string.editors_area), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            if (locked || areas.size < 2) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { value() }
-            else MenuValue(
-                areas.map { a -> Triple<String, String, @Composable (() -> Unit)?>(a.id, a.name) { Icon(Icons2.of(a.iconName), null, tint = hex(a.colorHex), modifier = Modifier.size(20.dp)) } },
-                selected, valueContent = value, disabled = blocked, onSelect = onSelect,
-            )
+    var open by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    AdaptiveStack(
+        Modifier.clickable(role = Role.DropdownList) { focus.clearFocus(); open = true }.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        spacing = 8.dp,
+    ) {
+        Text(label, Modifier.fill(), style = DesignType.body)
+        Box {
+            Row(Modifier.widthIn(max = 230.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) { value() }
+                Icon(Icons.Filled.UnfoldMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))
+            }
+            androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                for (option in options) {
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(option.title) },
+                        leadingIcon = option.symbol?.let { { Icon(Icons2.of(it), null, tint = option.color ?: MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) } },
+                        trailingIcon = if (option.value == selected) { { Icon(Icons.Filled.Check, null, modifier = Modifier.size(18.dp)) } } else null,
+                        enabled = option.value !in disabled,
+                        onClick = { open = false; onSelect(option.value) },
+                    )
+                }
+            }
         }
-        if (locked && areas.size > 1) FormFooter(stringResource(R.string.editors_area_locked))
-        else if (blocked.isNotEmpty()) FormFooter(stringResource(R.string.currencyui_blocked_areas))
+    }
+}
+
+class MenuOption<T>(val value: T, val title: String, val symbol: String? = null, val color: androidx.compose.ui.graphics.Color? = null)
+
+/** Das Budget einer Buchung, Fixkoste oder eines Sparplans (iOS `BudgetPickerRow`). */
+@Composable
+fun BudgetFormRow(budgets: List<Budget>, selected: String?, label: String = stringResource(R.string.editors_budget), onSelect: (String?) -> Unit) {
+    val none = stringResource(R.string.editors_no_budget)
+    val chosen = budgets.firstOrNull { it.id == selected }
+    MenuFormRow(
+        label, listOf(MenuOption<String?>(null, none)) + budgets.map { MenuOption<String?>(it.id, it.name, it.iconName, itemColor(it.colorHex)) },
+        chosen?.id, onSelect,
+    ) {
+        if (chosen != null) {
+            Icon(Icons2.of(chosen.iconName), null, tint = itemColor(chosen.colorHex), modifier = Modifier.size(18.dp))
+            Text(chosen.name, style = DesignType.body, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        } else Text(none, style = DesignType.body, color = MaterialTheme.colorScheme.primary.readable())
+    }
+}
+
+/** Zeile „Bereich“ wie in iOS: „Name · EUR“, wo er sich wählen lässt als Menü (`BudgetGroupContextRow`, `BudgetGroupPickerRow`). */
+@Composable
+fun AreaFormRow(
+    areas: List<Household>, current: Household?, locked: Boolean = false,
+    /** Bereiche, in die nichts verschoben werden darf (andere Währung): abgeblendet. */
+    blocked: Set<String> = emptySet(),
+    onSelect: (String) -> Unit = {},
+) {
+    val label = stringResource(R.string.editors_area)
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    val value: @Composable () -> Unit = {
+        Text(current?.let { "${it.name} · ${it.currency}" } ?: stringResource(R.string.editors_no_area), style = DesignType.body, color = grey)
+    }
+    if (locked || areas.size < 2 || current == null) {
+        AdaptiveStack(Modifier.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp).semantics(mergeDescendants = true) {}) {
+            Text(label, Modifier.fill(), style = DesignType.body)
+            value()
+        }
+    } else MenuFormRow(
+        label, areas.map { MenuOption(it.id, it.name, it.iconName, itemColor(it.colorHex)) }, current.id, onSelect, blocked, value,
+    )
+}
+
+/** Kleingedrucktes innerhalb einer Karte. */
+@Composable
+fun FormNote(text: String) = Text(
+    text, Modifier.padding(horizontal = 16.dp).padding(bottom = 14.dp), style = DesignType.footnote, color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
+@Composable
+fun SwitchFormRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val focus = LocalFocusManager.current
+    Row(
+        Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch) { focus.clearFocus(); onChange(it) }.heightIn(min = 52.dp).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(label, Modifier.weight(1f), style = DesignType.body)
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -440,9 +621,9 @@ fun AreaRow(
 @Composable
 fun FormSection(title: String?, footer: String? = null, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (title != null) Text(title, Modifier.padding(horizontal = 17.dp), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (title != null) FormHeader(title)
         FormCard { content() }
-        if (footer != null) Text(footer, Modifier.padding(horizontal = 17.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (footer != null) FormFooter(footer)
     }
 }
 

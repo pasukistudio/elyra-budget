@@ -233,4 +233,18 @@ class UndoTest {
         repeat(3) { phone.sync() }
         assertEquals(txs().single().id, live().single().str("id"))
     }
+
+    // Die Leiste
+
+    @Test
+    fun theBarBringsADeletedTransactionBack() = runTest {
+        val bar = de.pasukistudio.elyrabudget.ui.BookingUndo(backgroundScope)
+        val id = buy().id
+        bar.offer(repo.deleteTransaction(id))
+        assertEquals("Einkauf gelöscht", bar.offer.value?.message)
+        assertTrue(txs().isEmpty())
+        assertTrue(bar.undo(repo))
+        assertEquals("Einkauf", txs().single().title)
+        assertNull(bar.offer.value)
+    }
 }
