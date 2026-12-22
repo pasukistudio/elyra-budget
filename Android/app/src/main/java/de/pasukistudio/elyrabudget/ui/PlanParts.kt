@@ -164,20 +164,6 @@ fun CapsuleButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
     }
 }
 
-/** Rückfrage mit einem Ja, das bei `destructive` rot ist. */
-@Composable
-fun ConfirmDialog(title: String, text: String, confirm: String, destructive: Boolean = false, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss, title = { Text(title) }, text = { Text(text) },
-        confirmButton = {
-            TextButton(onClick = { onDismiss(); onConfirm() }) {
-                if (destructive) Text(confirm, color = DesignColor.over.readable()) else Text(confirm)
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.shell_cancel)) } },
-    )
-}
-
 /** Zeichen, Überschrift und Erklärung, wenn es noch nichts zu zeigen gibt. */
 @Composable
 fun EmptyNotice(symbol: String, title: String, text: String, modifier: Modifier = Modifier) {
