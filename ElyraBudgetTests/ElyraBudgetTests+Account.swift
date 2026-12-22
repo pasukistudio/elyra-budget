@@ -139,6 +139,8 @@ extension ElyraBudgetTests {
     @Test @MainActor func sharingTextsAreReadable() {
         let text = AccountSharingText.invitation(area: "Haushalt", code: "ABCD-EFGH-JKLM")
         #expect(text.contains("Haushalt") && text.contains("ABCD-EFGH-JKLM"))
+        // The link and, for those it does not open for, the code to type.
+        #expect(text.contains("https://pasukistudio.de/budget/join/?code=ABCDEFGHJKLM"))
         #expect(AccountSharingText.problem("new row violates row-level security policy") == "Einladen kann nur, wer den Bereich verwaltet.")
         #expect(AccountSharingText.problem("invitation invalid or expired").hasPrefix("Der Code stimmt nicht"))
         #expect(AccountSharingText.problem("Keine Verbindung") == "Keine Verbindung")

@@ -191,7 +191,7 @@ private struct PaymentCaptureModifier: ViewModifier {
         while !inbox.pending.isEmpty, !Task.isCancelled {
             // Waits while the app is not in front, something else is on its way
             // in or out, or an alert is up.
-            guard let presenter = presenter.map({ $0() }) ?? Self.topController,
+            guard let presenter = presenter.map({ $0() }) ?? UIApplication.shared.topPresenter,
                   !presenter.isBeingPresented, !presenter.isBeingDismissed,
                   !(presenter is UIAlertController) else {
                 try? await Task.sleep(for: .milliseconds(300))
@@ -238,9 +238,12 @@ private struct PaymentCaptureModifier: ViewModifier {
         inbox.track(host)
         presenter.present(host, animated: true)
     }
+}
 
-    private static var topController: UIViewController? {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+extension UIApplication {
+    /// The view controller on top, to present over whatever is open.
+    var topPresenter: UIViewController? {
+        let scenes = connectedScenes.compactMap { $0 as? UIWindowScene }
         // Inactive still counts: a system prompt on top must not hold it back.
         let scene = scenes.first { $0.activationState == .foregroundActive }
             ?? scenes.first { $0.activationState == .foregroundInactive }
