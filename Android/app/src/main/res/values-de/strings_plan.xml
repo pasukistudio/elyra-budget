@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sparen -->
+    <string name="plan_saving_rate">Sparrate je Monat</string>
+    <string name="plan_no_fixed_target">Ohne festes Ziel</string>
+    <string name="plan_with_target">Mit Zielbetrag</string>
+    <string name="plan_monthly_amount">%1$s monatlich</string>
+    <string name="plan_deposit_manually">Manuell einzahlen</string>
+    <string name="plan_deposit_into">In %1$s einzahlen</string>
+    <string name="plan_open_goal">Sparziel öffnen</string>
+    <string name="plan_goal_exists">Für diese Fixkostenposition existiert bereits ein aktives Sparziel.</string>
+    <!-- Sparziel-Detail -->
+    <string name="plan_saved">gespart</string>
+    <string name="plan_to_go">Noch %1$s bis zum Ziel</string>
+    <string name="plan_withdraw">Auszahlen</string>
+    <string name="plan_outlook">Einschätzung</string>
+    <string name="plan_on_track">auf Kurs</string>
+    <string name="plan_month_placeholder">Monat 0000</string>
+    <string name="plan_actions">Aktionen</string>
+    <!-- Fixkosten -->
+    <string name="plan_next_twelve_months">Nächste 12 Monate</string>
+    <string name="plan_book_on">Am %1$s buchen</string>
+    <string name="plan_book_all">Alle zum Fälligkeitstag buchen</string>
+    <string name="plan_due_today">%1$s · heute fällig</string>
+    <string name="plan_installments">Ratenzahlungen</string>
+    <string name="plan_per_installment">je Rate</string>
+    <string name="plan_installments_next">%1$d von %2$d Raten · am %3$s</string>
+    <string name="plan_special_payment_for">Sonderzahlung für %1$s</string>
+    <string name="plan_add_fixed_cost">Fixkosten / Rate hinzufügen</string>
+    <string name="plan_edit_fixed_cost">Fixkosten bearbeiten</string>
+    <string name="plan_edit_installment">Ratenzahlung bearbeiten</string>
+    <string name="plan_paid">Bezahlt</string>
+    <string name="plan_no_occurrences">Noch keine Vorkommen</string>
+</resources>

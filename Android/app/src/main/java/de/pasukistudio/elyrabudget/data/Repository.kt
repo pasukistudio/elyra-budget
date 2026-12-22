@@ -780,6 +780,11 @@ class Repository(
         val id = existing?.id ?: newId()
         val old = store.get(Table.SAVINGS_GOALS, id)
         old?.str("household_id")?.let { requireSameCurrency(it, household) }
+        // Wie iOS: Eine Fixkoste hat höchstens ein aktives Sparziel.
+        if (existing == null && fixedCostId != null && store.all(Table.SAVINGS_GOALS).any {
+                it.str("fixed_cost_id").equals(fixedCostId, ignoreCase = true) && it.bool("is_archived") != true
+            }
+        ) throw AreaMoveError(R.string.plan_goal_exists)
         // Beträge auf ganze Cent, kaufmännisch wie iOS (`NSDecimalRound(.plain)`).
         val target = target?.setScale(2, RoundingMode.HALF_UP)
         val contribution = contribution.setScale(2, RoundingMode.HALF_UP)

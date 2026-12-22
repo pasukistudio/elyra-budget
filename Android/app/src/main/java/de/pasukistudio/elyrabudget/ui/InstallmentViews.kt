@@ -9,7 +9,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import de.pasukistudio.elyrabudget.Texts
+import de.pasukistudio.elyrabudget.data.FixedCostFigures
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -101,25 +108,61 @@ fun InstallmentSection(
     }
 }
 
-/** Fortschritt und Zahlen einer Ratenzahlung im Verlauf. */
+/** Eine laufende Ratenzahlung: Die Karte öffnet den Plan, der Knopf bucht eine Sonderzahlung. */
 @Composable
-fun InstallmentSummary(cost: FixedCost, plan: InstallmentSchedule, onSpecialPayment: () -> Unit) {
-    @Composable
-    fun line(label: String, value: String) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-            Text(label, Modifier.weight(1f))
-            Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun InstallmentCard(cost: FixedCost, symbol: String, figures: FixedCostFigures, today: LocalDate, onSpecialPayment: () -> Unit) {
+    val plan = figures.schedule(cost) ?: return
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        MoneyRow(
+            symbol, DesignColor.fixedCost, cost.title, installmentSubtitle(plan, figures.nextDate(cost), today), money(figures.amount(cost)),
+            note = stringResource(R.string.plan_per_installment),
+        )
+        ProgressBar(InstallmentText.progress(plan), DesignColor.fixedCost)
+        AdaptiveStack(spacing = 8.dp) {
+            Text(
+                InstallmentText.status(plan, ::money), Modifier.fill(), style = DesignType.caption.mono,
+                color = if (plan.overpaid.signum() > 0) DesignColor.over.readable() else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            CapsuleButton(
+                stringResource(R.string.editors_special_payment), onSpecialPayment, label = stringResource(R.string.plan_special_payment_for, cost.title),
+            )
         }
     }
-    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-        Bar(InstallmentText.progress(plan), MaterialTheme.colorScheme.primary, height = 4.dp)
-        line(stringResource(R.string.editors_paid_installments), InstallmentText.count(plan))
-        if (cost.paidBeforeCount > 0) line(stringResource(R.string.editors_of_which_before), InstallmentText.rates(cost.paidBeforeCount))
-        line(stringResource(R.string.editors_remaining), money(plan.open))
-        line(stringResource(R.string.editors_total_amount), money(plan.total))
-        plan.endDate?.let { line(stringResource(R.string.editors_last_installment), day(it)) }
-        if (plan.overpaid.signum() > 0) line(stringResource(R.string.editors_overpaid), money(plan.overpaid))
-        if (!plan.isPaidOff) androidx.compose.material3.TextButton(onClick = onSpecialPayment) { Text(stringResource(R.string.editors_special_payment)) }
+}
+
+/** „3 von 12 Raten · am 1. Dez. · überfällig“. */
+internal fun installmentSubtitle(plan: InstallmentSchedule, next: LocalDate?, today: LocalDate): String {
+    if (next == null) return InstallmentText.count(plan)
+    val date = dueDateText(next, today)
+    val text = plan.totalCount?.let { Texts.s(R.string.plan_installments_next, plan.paidCount, it, date) } ?: "${InstallmentText.count(plan)} · $date"
+    return if (next < today) Texts.s(R.string.editors_overdue_line, text) else text
+}
+
+/** Fortschritt und Zahlen einer Ratenzahlung im Verlauf. */
+@Composable
+fun InstallmentSummary(cost: FixedCost, plan: InstallmentSchedule, onSpecialPayment: () -> Unit, modifier: Modifier = Modifier) {
+    val paid = "${stringResource(R.string.plan_paid)}: ${percentOf(plan.paid.toDouble(), plan.total.toDouble()).coerceIn(0, 100)} %"
+    FormCard(modifier) {
+        ProgressBar(
+            InstallmentText.progress(plan), DesignColor.fixedCost,
+            Modifier.padding(horizontal = 17.dp, vertical = 18.dp).semantics { contentDescription = paid },
+        )
+        val lines = listOfNotNull(
+            stringResource(R.string.editors_paid_installments) to InstallmentText.count(plan),
+            if (cost.paidBeforeCount > 0) stringResource(R.string.editors_of_which_before) to InstallmentText.rates(cost.paidBeforeCount) else null,
+            stringResource(R.string.editors_remaining) to money(plan.open),
+            stringResource(R.string.editors_total_amount) to money(plan.total),
+            plan.endDate?.let { stringResource(R.string.editors_last_installment) to day(it) },
+            if (plan.overpaid.signum() > 0) stringResource(R.string.editors_overpaid) to money(plan.overpaid) else null,
+        )
+        for ((label, value) in lines) { FormDivider(); ValueRow(label, value) }
+        if (!plan.isPaidOff) {
+            FormDivider()
+            TextButton(onClick = onSpecialPayment, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Icon(Icons2.of("plus.circle"), null, Modifier.size(20.dp))
+                Text(stringResource(R.string.editors_special_payment), Modifier.padding(start = 8.dp), style = DesignType.body)
+            }
+        }
     }
 }
 

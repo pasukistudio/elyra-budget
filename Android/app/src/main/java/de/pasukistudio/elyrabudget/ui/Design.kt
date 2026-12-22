@@ -467,11 +467,12 @@ fun MoneyRow(
     modifier: Modifier = Modifier,
     amountColor: Color = Color.Unspecified,
     note: String? = null,
+    subtitleColor: Color = Color.Unspecified,
 ) {
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     val texts: @Composable () -> Unit = {
         Text(title, style = DesignType.body.weight(FontWeight.Medium))
-        Text(subtitle, style = DesignType.caption, color = grey)
+        Text(subtitle, style = DesignType.caption, color = subtitleColor.takeOrElse { grey })
     }
     val amounts: @Composable () -> Unit = {
         ShrinkingText(amount, DesignType.body.weight(FontWeight.SemiBold).mono, color = amountColor.readable())

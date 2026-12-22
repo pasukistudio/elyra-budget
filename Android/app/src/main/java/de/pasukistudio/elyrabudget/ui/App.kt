@@ -173,7 +173,7 @@ fun ElyraApp(vm: AppViewModel) {
                                 planSection, { planSection = it },
                                 savings = { header ->
                                     SavingsScreen(
-                                        snapshot, selected, java.time.YearMonth.now(), { editor = it }, { openPage(PAGE_GOAL + it) },
+                                        snapshot, selected, { editor = it }, { openPage(PAGE_GOAL + it) },
                                         { vm.repo.reorder(Table.SAVINGS_GOALS, it) }, sorting, { sorting = it },
                                         { vm.repo.archiveGoal(it, true) }, { vm.repo.deleteGoal(it) }, header,
                                     )
