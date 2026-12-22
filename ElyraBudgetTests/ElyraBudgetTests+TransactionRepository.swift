@@ -40,6 +40,71 @@ extension ElyraBudgetTests {
         return try #require(context.fetch(FetchDescriptor<Transaction>()).first)
     }
 
+    @Test func savingAWithdrawalUnchangedKeepsItInTheGoal() throws {
+        let container = try transactionContainer()
+        let context = container.mainContext
+        let (goal, withdrawal) = try bookedWithdrawal(in: context)
+
+        try SwiftDataTransactionRepository(modelContext: context).update(
+            withdrawal,
+            with: TransactionDraft(
+                title: withdrawal.title, amount: withdrawal.amount, date: withdrawal.date,
+                note: "Notiz", type: .refund, budget: nil, group: nil
+            ),
+            roundUp: noRoundUp(context)
+        )
+
+        #expect(goal.savedAmount == 30)
+        #expect(withdrawal.savingsContributionID != nil)
+    }
+
+    /// A goal with 50 paid in and 20 taken out again.
+    private func bookedWithdrawal(in context: ModelContext) throws -> (SavingsGoal, Transaction) {
+        _ = try bookedDeposit(in: context)
+        let goal = try #require(context.fetch(FetchDescriptor<SavingsGoal>()).first)
+        try SwiftDataSavingsRepository(modelContext: context).add(
+            SavingsContributionDraft(
+                amount: 20, isDeposit: false, date: .now, note: "", budget: nil, group: nil
+            ),
+            to: goal
+        )
+        let withdrawal = try #require(
+            context.fetch(FetchDescriptor<Transaction>()).first { $0.type == .refund }
+        )
+        return (goal, withdrawal)
+    }
+
+    @Test func changingAWithdrawalMovesAmountAndDateInTheGoal() throws {
+        let container = try transactionContainer()
+        let context = container.mainContext
+        let (goal, withdrawal) = try bookedWithdrawal(in: context)
+        let earlier = try #require(Calendar.current.date(byAdding: .day, value: -3, to: withdrawal.date))
+
+        try SwiftDataTransactionRepository(modelContext: context).update(
+            withdrawal, with: draft(amount: 35, type: .refund, date: earlier), roundUp: noRoundUp(context)
+        )
+
+        let contribution = try #require(
+            context.fetch(FetchDescriptor<SavingsContribution>()).first { $0.id == withdrawal.savingsContributionID }
+        )
+        #expect(contribution.amount == -35)
+        #expect(contribution.date == earlier)
+        #expect(goal.savedAmount == 15)
+    }
+
+    @Test func convertingAWithdrawalTakesItOutOfTheGoal() throws {
+        let container = try transactionContainer()
+        let context = container.mainContext
+        let (goal, withdrawal) = try bookedWithdrawal(in: context)
+
+        try SwiftDataTransactionRepository(modelContext: context).update(
+            withdrawal, with: draft(type: .income), roundUp: noRoundUp(context)
+        )
+
+        #expect(withdrawal.savingsContributionID == nil)
+        #expect(goal.savedAmount == 50)
+    }
+
     private func noRoundUp(_ context: ModelContext) throws -> RoundUpContext {
         RoundUpContext(
             savingsGoals: try context.fetch(FetchDescriptor<SavingsGoal>()),
