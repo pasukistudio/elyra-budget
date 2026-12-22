@@ -123,7 +123,7 @@ class FakeServer {
         override suspend fun markDeleted(ids: List<String>, table: Table) {
             for (id in ids) {
                 val existing = tables.getValue(table)[id] ?: continue
-                stamp(table, mapOf("id" to JsonPrimitive(id), "deleted_at" to JsonPrimitive("2026-12-02T10:00:00Z")), existing.str(table.householdColumn)!!)
+                stamp(table, mapOf("id" to JsonPrimitive(id), "deleted_at" to JsonPrimitive(clock.toString())), existing.str(table.householdColumn)!!)
                     .also { }
             }
         }

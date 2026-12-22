@@ -210,7 +210,7 @@
     <string name="system_backup_import">Backup importieren</string>
     <string name="system_backup_share_latest">Letzte Sicherung teilen</string>
     <string name="system_backup_import_title">Backup importieren?</string>
-    <string name="system_backup_import_text">Die Daten auf diesem Gerät werden durch die Sicherung ersetzt. Auch Name, Darstellung, Währung und Mitteilungen werden aus der Sicherung übernommen. Ist ein Konto angemeldet, gleicht die App den neuen Stand beim nächsten Abgleich auch mit dem Server ab. Bereiche deines Kontos, die in der Sicherung fehlen, kommen dann wieder aufs Gerät.</string>
+    <string name="system_backup_import_text">Die Daten auf diesem Gerät werden durch die Sicherung ersetzt. Auch Name, Darstellung, Währung und Mitteilungen werden aus der Sicherung übernommen. Ist ein Konto angemeldet, gleicht die App den neuen Stand beim nächsten Abgleich auch mit dem Server ab, das kann auch Einträge im Konto ändern, entfernen oder gelöschte zurückholen. In geteilten Bereichen gilt das für alle Mitglieder: Sie sehen wiederhergestellte Einträge wieder. Bereiche deines Kontos, die in der Sicherung fehlen, kommen dann wieder aufs Gerät.</string>
     <string name="system_backup_replace">Bestehende Daten ersetzen</string>
     <string name="system_backup_export_failed">Die Sicherung konnte nicht exportiert werden: %1$s</string>
     <string name="system_backup_unreadable">Die Sicherungsdatei konnte nicht gelesen werden.</string>
