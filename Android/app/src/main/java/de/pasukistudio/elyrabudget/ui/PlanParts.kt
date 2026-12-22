@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -41,6 +42,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -106,7 +108,8 @@ fun ActionRow(
         if (revealed) {
             Row(Modifier.matchParentSize(), horizontalArrangement = Arrangement.End) {
                 for (action in swipe.reversed()) {
-                    val color = if (action.destructive) DesignColor.over else MaterialTheme.colorScheme.primary
+                    // Nicht die Akzentfarbe: Sie kann selbst rot sein.
+                    val color = if (action.destructive) DesignColor.over else Color(0xFF8E8E93)
                     Column(
                         Modifier.width(84.dp).fillMaxHeight().background(color).clickable { openRow.value = null; action.run() }.padding(horizontal = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
@@ -137,6 +140,12 @@ fun ActionRow(
         ) { content() }
         PlanMenu(showsMenu, menu) { showsMenu = false }
     }
+}
+
+/** Rollt die Liste, geht die offene Zeile zu, wie in iOS. */
+@Composable
+fun CloseRowOnScroll(list: LazyListState, openRow: MutableState<String?>) {
+    LaunchedEffect(list.isScrollInProgress) { if (list.isScrollInProgress) openRow.value = null }
 }
 
 /** Kleiner Knopf auf einer Karte: Kapsel in blasser Akzentfarbe. `label` ist der Text für die Sprachausgabe. */
@@ -189,10 +198,10 @@ fun EmptyPlanPage(header: @Composable () -> Unit, symbol: String, title: String,
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { header() }
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = barSpace),
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = barSpace),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
         ) {
-            EmptyNotice(symbol, title, text)
+            EmptyNotice(symbol, title, text, Modifier.padding(horizontal = 16.dp))
             Box(Modifier.padding(top = 20.dp)) { buttons() }
         }
     }
