@@ -80,7 +80,13 @@ import java.time.LocalDate
 
 /** Was gerade bearbeitet wird. */
 sealed interface Editor {
-    data class Transaction(val existing: Tx?, val household: String?, val budgetId: String? = null) : Editor
+    /** Eine neue Buchung kann schon Art, Betrag, Tag und das Foto eines Belegs mitbringen (aus „Erfassen“). */
+    data class Transaction(
+        val existing: Tx?, val household: String?, val budgetId: String? = null,
+        val type: TransactionType = TransactionType.EXPENSE, val amount: BigDecimal? = null, val day: LocalDate? = null,
+        // Gleich ist nur dasselbe Foto; dass zwei Editoren mit gleichem Inhalt verschieden sind, stört nicht.
+        val receipt: ByteArray? = null,
+    ) : Editor
     data class BudgetItem(val existing: Budget?, val household: String?) : Editor
     data class Fixed(val existing: FixedCost?, val household: String?) : Editor
     data class Saving(val existing: Goal?, val household: String?, val fromFixed: FixedCost? = null, val asReserve: Boolean = false) : Editor
@@ -142,9 +148,9 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
     }
     var household by remember { mutableStateOf(existing?.householdId ?: editor.household ?: activeHouseholds(snapshot).first().id) }
     var title by remember { mutableStateOf(existing?.title.orEmpty()) }
-    var amount by remember { mutableStateOf(existing?.amount?.let(::amountText).orEmpty()) }
-    var type by remember { mutableStateOf(existing?.type ?: TransactionType.EXPENSE) }
-    var date by remember { mutableStateOf(existing?.date ?: LocalDate.now()) }
+    var amount by remember { mutableStateOf((existing?.amount ?: editor.amount)?.let(::amountText).orEmpty()) }
+    var type by remember { mutableStateOf(existing?.type ?: editor.type) }
+    var date by remember { mutableStateOf(existing?.date ?: editor.day ?: LocalDate.now()) }
     var budgetId by remember { mutableStateOf(existing?.budgetId ?: editor.budgetId) }
     var note by remember { mutableStateOf(existing?.note.orEmpty()) }
     val value = parseAmount(amount)
@@ -154,6 +160,16 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
     // Eine bestehende Buchung geht nicht in einen Bereich mit anderer Währung.
     val areas = activeHouseholds(snapshot)
     val blockedAreas = if (existing != null) AreaMoveChoices.blocked(areas, existing.householdId) else emptySet()
+    // Das mitgebrachte Foto wird wie ein hier gewähltes angehängt; so lange wartet das Speichern.
+    var attaching by remember { mutableStateOf(editor.receipt != null) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val photo = editor.receipt ?: return@LaunchedEffect
+        val area = household
+        val path = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { vm.addReceipt(area, transactionId, photo) }
+        if (path == null) problem = de.pasukistudio.elyrabudget.Texts.s(R.string.editors_receipt_too_large)
+        else { addedReceipts += path; receiptPath = path }
+        attaching = false
+    }
     fun save() {
         try {
             repo.saveTransaction(existing, household, budgetId, title, value!!, date, note, type, receiptPath, transactionId)
@@ -192,7 +208,7 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
         problem = problem, onProblemDismissed = { problem = null },
         values = EditorValues(title, EditorValues.amount(amount), date, note, type, budgetId, household, receiptPath),
         onClose = onClose,
-        saveEnabled = title.isNotBlank() && value != null && value.signum() > 0,
+        saveEnabled = title.isNotBlank() && value != null && value.signum() > 0 && !attaching,
         onSave = { if (moved) confirmingMove = true else save() },
         onDelete = existing?.let { { vm.deleteTransaction(it.id); onClose() } },
         deleteTitle = stringResource(R.string.editors_delete_transaction),
@@ -207,7 +223,7 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
                 Segmented(TransactionType.entries.map { it to it.title }, type, { type = it })
             }
             FormDivider()
-            BigAmount(amount, autoFocus = existing == null) { amount = it }
+            BigAmount(amount, autoFocus = existing == null && editor.amount == null) { amount = it }
         }
         if (missing != null) {
             Text(
@@ -219,7 +235,8 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FormHeader(stringResource(R.string.editors_details))
             FormCard {
-                FormTextField(title, { title = it }, stringResource(R.string.editors_description))
+                // Der Betrag steht schon da: Es fehlt nur die Beschreibung.
+                FormTextField(title, { title = it }, stringResource(R.string.editors_description), autoFocus = existing == null && editor.amount != null)
                 FormDivider()
                 FormRow(stringResource(R.string.editors_budget)) {
                     MenuValue(
@@ -253,6 +270,10 @@ fun TransactionEditor(editor: Editor.Transaction, snapshot: Snapshot, vm: de.pas
                 budgetId = snapshot.budgets.firstOrNull {
                     it.householdId == area && !it.isArchived && name != null && it.name.equals(name, ignoreCase = true)
                 }?.id
+                // Der Beleg einer neuen Buchung liegt im Ordner ihres Bereichs und zieht mit um.
+                if (existing == null) receiptPath = receiptPath?.let { path ->
+                    vm.receipts.read(path)?.let { vm.addReceipt(area, transactionId, it) }?.also { addedReceipts += it }
+                }
                 household = area
             }
         }

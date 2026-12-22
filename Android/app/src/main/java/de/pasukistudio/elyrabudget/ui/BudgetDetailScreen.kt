@@ -85,7 +85,7 @@ fun BudgetDetailScreen(
                     RoundBarButton(stringResource(R.string.shell_new_transaction), { newTransaction() }) { PlusIcon() }
                 }
             }
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 17.dp, end = 17.dp, top = 14.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 17.dp, end = 17.dp, top = 14.dp, bottom = barSpace), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 item {
                     FormCard {
                         Column(Modifier.padding(horizontal = 17.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {

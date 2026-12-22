@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -600,15 +601,19 @@ fun ValueRow(label: String, value: String, valueColor: Color = Color.Unspecified
     }
 }
 
-/** Karte der Übersicht: Titel mit Symbol, darunter die Zeilen. */
+/** Karte der Übersicht: Titel mit Symbol, darunter die Zeilen. Mit `onOpen` führt der Kopf weiter. */
 @Composable
-fun OverviewCard(title: String, icon: ImageVector, content: @Composable ColumnScope.() -> Unit) {
+fun OverviewCard(title: String, icon: ImageVector, onOpen: (() -> Unit)? = null, content: (@Composable ColumnScope.() -> Unit)? = null) {
     Card(outline = true) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().let { if (onOpen != null) it.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onOpen) else it },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            if (onOpen != null) Chevron()
         }
-        Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+        if (content != null) Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
     }
 }
 

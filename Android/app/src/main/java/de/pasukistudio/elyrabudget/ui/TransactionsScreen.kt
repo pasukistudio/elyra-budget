@@ -61,19 +61,18 @@ private fun dayTitle(date: LocalDate): String = when (date) {
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun TransactionsScreen(
-    snapshot: Snapshot, selected: String?, month: YearMonth, onMonth: (YearMonth) -> Unit, onEdit: (Editor) -> Unit,
+    snapshot: Snapshot, selected: String?, month: YearMonth, selectedDay: LocalDate?, onDay: (LocalDate?) -> Unit, onEdit: (Editor) -> Unit,
     onDelete: (String) -> Unit = {},
 ) {
-    var dayFilter by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<LocalDate?>(null) }
-    var budgetFilter by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
-    var typeFilter by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<TransactionType?>(null) }
+    var budgetFilter by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    var typeFilter by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<TransactionType?>(null) }
     var filtering by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var deleting by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Tx?>(null) }
-    val filterActive = dayFilter != null || budgetFilter != null || typeFilter != null
+    val filterActive = selectedDay != null || budgetFilter != null || typeFilter != null
     var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     val needle = fold(query.trim())
     val items = snapshot.transactions.filter { (selected == null || it.householdId == selected) && YearMonth.from(it.date) == month }
-        .filter { dayFilter == null || it.date == dayFilter }
+        .filter { selectedDay == null || it.date == selectedDay }
         .filter { when (budgetFilter) { null -> true; "none" -> it.budgetId == null; else -> it.budgetId == budgetFilter } }
         .filter { typeFilter == null || it.type == typeFilter }
         .filter { needle.isEmpty() || fold(it.title + " " + it.note + " " + snapshot.budget(it.budgetId)?.name.orEmpty()).contains(needle) }
@@ -83,7 +82,7 @@ fun TransactionsScreen(
     val showHousehold = selected == null && snapshot.households.size > 1
     val searchLabel = stringResource(R.string.shell_search_transactions)
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f)).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (searching) {
                 androidx.compose.material3.OutlinedTextField(
                     query, { query = it }, singleLine = true, placeholder = { Text(stringResource(R.string.shell_search_transactions)) },
@@ -108,7 +107,7 @@ fun TransactionsScreen(
             }
         }
         if (items.isEmpty()) {
-            Column(Modifier.weight(1f).fillMaxWidth().padding(bottom = 88.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Column(Modifier.weight(1f).fillMaxWidth().padding(bottom = barSpace), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(Icons2.of("list.bullet.rectangle"), null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(48.dp))
                 val narrowed = needle.isNotEmpty() || filterActive
                 Text(if (narrowed) stringResource(R.string.shell_no_matching_transactions) else stringResource(R.string.shell_no_transactions_yet), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -159,7 +158,7 @@ fun TransactionsScreen(
                     }
                 }
             }
-            item { androidx.compose.foundation.layout.Spacer(Modifier.padding(60.dp)) }
+            item { androidx.compose.foundation.layout.Spacer(Modifier.height(barSpace)) }
         }
     }
     deleting?.let { tx ->
@@ -180,8 +179,8 @@ fun TransactionsScreen(
                     TextButton(onClick = { filtering = false }, modifier = Modifier.align(Alignment.CenterEnd)) { Text(stringResource(R.string.shell_done)) }
                 }
                 FilterSection(stringResource(R.string.shell_days)) {
-                    FilterLine(stringResource(R.string.shell_all_days), "calendar", dayFilter == null) { dayFilter = null }
-                    FormRow(stringResource(R.string.shell_select_day)) { DatePill(dayFilter ?: if (YearMonth.from(LocalDate.now()) == month) LocalDate.now() else month.atDay(1)) { dayFilter = it } }
+                    FilterLine(stringResource(R.string.shell_all_days), "calendar", selectedDay == null) { onDay(null) }
+                    FormRow(stringResource(R.string.shell_select_day)) { DatePill(selectedDay ?: if (YearMonth.from(LocalDate.now()) == month) LocalDate.now() else month.atDay(1)) { onDay(it) } }
                 }
                 FilterSection(stringResource(R.string.shell_budget)) {
                     FilterLine(stringResource(R.string.shell_all_budgets), "square.grid.2x2", budgetFilter == null) { budgetFilter = null }
@@ -195,7 +194,7 @@ fun TransactionsScreen(
                 if (filterActive) {
                     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 16.dp))
                     androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.shell_reset_filters), Modifier.clickable { dayFilter = null; budgetFilter = null; typeFilter = null }.padding(16.dp), color = Ios.red())
+                        Text(stringResource(R.string.shell_reset_filters), Modifier.clickable { onDay(null); budgetFilter = null; typeFilter = null }.padding(16.dp), color = Ios.red())
                     }
                 }
             }

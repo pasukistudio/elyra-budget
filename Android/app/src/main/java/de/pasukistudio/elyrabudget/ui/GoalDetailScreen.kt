@@ -62,7 +62,7 @@ fun GoalDetailScreen(vm: AppViewModel, snapshot: Snapshot, goalId: String, onEdi
             }
         }
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = barSpace),
             verticalArrangement = Arrangement.spacedBy(26.dp),
         ) {
             FormSection(stringResource(R.string.shell_overview)) {

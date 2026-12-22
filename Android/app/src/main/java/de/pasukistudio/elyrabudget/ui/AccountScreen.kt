@@ -7,8 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccountCircle
@@ -31,25 +29,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -259,19 +249,16 @@ private fun Group(title: String, trailing: @Composable () -> Unit = {}, content:
     }
 }
 
-/** Seite mit rundem Zurück-Knopf und Titel in der Mitte, darunter die Abschnitte. */
+/** Eine Seite im Blatt der Einstellungen: oben „Fertig“ (`root`) oder der Pfeil zurück, darunter die Abschnitte. */
 @Composable
-fun SettingsPage(title: String, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    androidx.activity.compose.BackHandler(onBack = onBack)
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
-        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-            androidx.compose.foundation.layout.Box(Modifier.align(androidx.compose.ui.Alignment.CenterStart)) {
-                RoundBarButton(stringResource(R.string.account_back), onBack) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, tint = MaterialTheme.colorScheme.primary) }
-            }
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-        }
+fun SettingsPage(title: String, onBack: () -> Unit, root: Boolean = false, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    // Auf der ersten Seite schließt „Zurück“ das Blatt selbst.
+    androidx.activity.compose.BackHandler(enabled = !root, onBack = onBack)
+    Column(Modifier.fillMaxSize()) {
+        if (root) SheetHeader(title, null, onConfirm = onBack, confirmTitle = stringResource(R.string.shell_done))
+        else SheetHeader(title, onBack, back = true)
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
+            Modifier.weight(1f).fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
             verticalArrangement = Arrangement.spacedBy(26.dp), content = content,
         )
     }
@@ -309,7 +296,7 @@ fun AccountScreen(vm: AppViewModel, onBack: () -> Unit, onEdit: (Editor) -> Unit
     if (showAccount) { AccountDetailScreen(vm, { showAccount = false }, onEdit); return }
     if (showNotifications) { de.pasukistudio.elyrabudget.notify.NotificationSettingsScreen(vm) { showNotifications = false }; return }
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
-    SettingsPage(stringResource(R.string.account_settings), onBack) {
+    SettingsPage(stringResource(R.string.account_settings), onBack, root = true) {
         FormSection(stringResource(R.string.account_profile)) {
             FormTextField(settings.name, { value -> vm.settings.update { copy(name = value) } }, stringResource(R.string.account_your_name))
         }

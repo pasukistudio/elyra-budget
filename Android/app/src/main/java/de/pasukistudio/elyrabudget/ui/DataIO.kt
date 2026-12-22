@@ -17,33 +17,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.TableChart
-import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -53,7 +37,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -74,10 +57,8 @@ import de.pasukistudio.elyrabudget.data.CsvImportException
 import de.pasukistudio.elyrabudget.data.CsvImportResult
 import de.pasukistudio.elyrabudget.data.CsvImportRow
 import de.pasukistudio.elyrabudget.data.CurrencyTotals
-import de.pasukistudio.elyrabudget.data.Frequency
 import de.pasukistudio.elyrabudget.data.RecurringCandidate
 import de.pasukistudio.elyrabudget.data.RecurringDetector
-import de.pasukistudio.elyrabudget.data.Schedule
 import de.pasukistudio.elyrabudget.data.Snapshot
 import de.pasukistudio.elyrabudget.data.TransactionCsv
 import de.pasukistudio.elyrabudget.data.TransactionPdf
@@ -136,11 +117,10 @@ private fun MessageDialog(title: String, text: String, onClose: () -> Unit) {
 // MARK: - Menü der Buchungen
 
 /**
- * Das Menü oben in der Liste der Buchungen: neue Buchung, Export und Import (CSV, PDF),
- * wiederkehrende Buchungen. Exportiert wird, was die Liste gerade zeigt: Bereich und Monat.
+ * Das Menü „…“ der Buchungen: Import und Export (CSV, PDF). Exportiert wird, was die Liste gerade zeigt: Bereich und Monat.
  */
 @Composable
-fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @Composable (open: () -> Unit) -> Unit) {
+fun TransactionsMenu(vm: AppViewModel, trigger: @Composable (open: () -> Unit) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snapshot by vm.snapshot.collectAsState()
@@ -148,7 +128,6 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
     val month by vm.month.collectAsState()
     var open by remember { mutableStateOf(false) }
     var importResult by remember { mutableStateOf<CsvImportResult?>(null) }
-    var showRecurring by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val currencyCode = LocalCurrency.current
@@ -194,26 +173,12 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
     Box {
         trigger { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.system_menu_new_transaction)) }, leadingIcon = { Icon(Icons.Filled.AddCircle, null, tint = MaterialTheme.colorScheme.primary) },
-                onClick = { open = false; onNewTransaction() },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.system_menu_export_csv)) }, leadingIcon = { Icon(Icons.Filled.TableChart, null, tint = MaterialTheme.colorScheme.primary) },
-                onClick = { open = false; export(pdf = false) },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.system_menu_export_pdf)) }, leadingIcon = { Icon(Icons.Filled.PictureAsPdf, null, tint = MaterialTheme.colorScheme.primary) },
-                onClick = { open = false; export(pdf = true) },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.system_menu_import_csv)) }, leadingIcon = { Icon(Icons.Filled.FileDownload, null, tint = MaterialTheme.colorScheme.primary) },
-                onClick = { open = false; vm.requirePro(Texts.s(R.string.system_feature_csv_import)) { picker.launch(arrayOf("*/*")) } },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.system_menu_recurring)) }, leadingIcon = { Icon(Icons.Filled.Autorenew, null, tint = MaterialTheme.colorScheme.primary) },
-                onClick = { open = false; vm.requirePro(Texts.s(R.string.system_feature_recurring)) { showRecurring = true } },
-            )
+            MenuAction(stringResource(R.string.system_menu_import_csv), "square.and.arrow.down") {
+                open = false
+                vm.requirePro(Texts.s(R.string.system_feature_csv_import)) { picker.launch(arrayOf("*/*")) }
+            }
+            MenuAction(stringResource(R.string.system_menu_export_csv), "tablecells") { open = false; export(pdf = false) }
+            MenuAction(stringResource(R.string.system_menu_export_pdf), "doc.richtext") { open = false; export(pdf = true) }
         }
     }
 
@@ -245,7 +210,6 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
             },
         )
     }
-    if (showRecurring) RecurringTransactionsDialog(vm, snapshot, selected) { showRecurring = false }
     failure?.let { (title, text) -> MessageDialog(title, text) { failure = null } }
 }
 
@@ -458,6 +422,9 @@ fun DataTransferSection(vm: AppViewModel) {
     val service = remember { BackupService(vm.store, vm.receipts, vm.settings) }
     var pending by remember { mutableStateOf<BackupPlan?>(null) }
     var failure by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var showRecurring by remember { mutableStateOf(false) }
+    val snapshot by vm.snapshot.collectAsState()
+    val selected by vm.selectedHousehold.collectAsState()
 
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -493,7 +460,12 @@ fun DataTransferSection(vm: AppViewModel) {
             FormDivider()
             SettingsAction(Icons.Filled.FileUpload, stringResource(R.string.system_backup_share_latest)) { shareBackup(context, latest) }
         }
+        FormDivider()
+        SettingsAction(Icons.Filled.Autorenew, stringResource(R.string.system_menu_recurring)) {
+            vm.requirePro(Texts.s(R.string.system_feature_recurring)) { showRecurring = true }
+        }
     }
+    if (showRecurring) RecurringTransactionsDialog(vm, snapshot, selected) { showRecurring = false }
 
     pending?.let { plan ->
         AlertDialog(

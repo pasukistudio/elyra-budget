@@ -29,7 +29,6 @@ import de.pasukistudio.elyrabudget.sync.forgettingHousehold
 import de.pasukistudio.elyrabudget.sync.leaveDeletedAccount
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -67,9 +66,17 @@ data class SyncStatus(
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     val store = LocalStore(app)
     val settings = AppSettings(app)
-    val repo = Repository(store, newAreaCurrency = { settings.values.value.currency })
-    val auth = AuthService(app)
     val receipts = ReceiptStore(app)
+    /** Für Belege, die mit ihrer Buchung umziehen: Bis die Buchung sie nennt, räumt sie niemand weg. */
+    private val movedReceipts = object : de.pasukistudio.elyrabudget.sync.ReceiptFiles {
+        override fun read(path: String) = receipts.read(path)
+        override fun write(path: String, data: ByteArray) {
+            pendingReceipts.add(path)
+            receipts.write(path, data)
+        }
+    }
+    val repo = Repository(store, newAreaCurrency = { settings.values.value.currency }, receipts = movedReceipts)
+    val auth = AuthService(app)
     internal val backend = SupabaseBackend(auth)
     internal val syncLock = Mutex()
     private val json = Json { ignoreUnknownKeys = true }
@@ -88,6 +95,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Null heißt: alle Bereiche. */
     val selectedHousehold = MutableStateFlow<String?>(null)
     val month = MutableStateFlow(YearMonth.now())
+    /** Der einzelne Tag, den die Buchungen zeigen; er liegt immer in `month`. */
+    val selectedDay = MutableStateFlow<java.time.LocalDate?>(null)
+
+    /** Zeigt einen Monat; ein gewählter Tag in einem anderen Monat fällt weg. */
+    fun showMonth(value: YearMonth) = show(shownPeriod.withMonth(value))
+
+    /** Wählt einen Tag (und seinen Monat) oder hebt die Wahl auf. */
+    fun showDay(value: java.time.LocalDate?) = show(shownPeriod.withDay(value))
+
+    private val shownPeriod get() = de.pasukistudio.elyrabudget.ui.ShownPeriod(month.value, selectedDay.value)
+    private fun show(period: de.pasukistudio.elyrabudget.ui.ShownPeriod) {
+        selectedDay.value = period.day
+        month.value = period.month
+    }
     val session = MutableStateFlow(auth.session)
     val status = MutableStateFlow(SyncStatus())
     val message = MutableStateFlow<String?>(null)

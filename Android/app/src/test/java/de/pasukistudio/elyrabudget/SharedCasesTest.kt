@@ -360,10 +360,8 @@ class SharedCasesTest {
             val scenario = Scenario()
             for (step in case.input.getValue("steps").jsonArray) scenario.run(step.jsonObject)
             var want = case.expected.jsonObject
-            // BEKANNTER UNTERSCHIED: Beim Bereichswechsel legt iOS die Buchung unter neuer ID an, Android
-            // behält die alte. Fällt weg, sobald Android das angleicht.
-            if ("movedBookingKeptID" in want) {
-                assertEquals("${case.name}: Android behält die ID noch", true, scenario.movedBookingKeptId())
+            want["movedBookingKeptID"]?.let { kept ->
+                assertEquals("${case.name}: ID der verschobenen Buchung", kept.jsonPrimitive.boolean, scenario.movedBookingKeptId())
                 want = JsonObject(want - "movedBookingKeptID")
             }
             assertEquals(case.name, canonical(want), canonical(scenario.state()))

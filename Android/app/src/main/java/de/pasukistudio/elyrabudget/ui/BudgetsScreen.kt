@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,7 +40,7 @@ import java.time.YearMonth
 
 @Composable
 fun BudgetsScreen(
-    snapshot: Snapshot, selected: String?, month: YearMonth, onMonth: (YearMonth) -> Unit, onEdit: (Editor) -> Unit,
+    snapshot: Snapshot, selected: String?, month: YearMonth, onEdit: (Editor) -> Unit,
     onOpen: (de.pasukistudio.elyrabudget.data.Budget) -> Unit = { onEdit(Editor.BudgetItem(it, null)) },
     onReorder: (List<String>) -> Unit = {}, sorting: Boolean = false, onSorting: (Boolean) -> Unit = {},
     onArchive: (String) -> Unit = {}, onDelete: (String) -> Unit = {},
@@ -66,7 +67,7 @@ fun BudgetsScreen(
         )
     }
     if (items.isEmpty()) {
-        Column(Modifier.fillMaxSize().padding(bottom = 88.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Column(Modifier.fillMaxSize().padding(bottom = barSpace), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Icon(Icons.Filled.PieChart, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(48.dp))
             Text(stringResource(R.string.shell_no_budgets_yet), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
@@ -127,6 +128,6 @@ fun BudgetsScreen(
                 }
             }
         }
-        item { androidx.compose.foundation.layout.Spacer(Modifier.padding(40.dp)) }
+        item { androidx.compose.foundation.layout.Spacer(Modifier.height(barSpace - 16.dp)) }
     }
 }

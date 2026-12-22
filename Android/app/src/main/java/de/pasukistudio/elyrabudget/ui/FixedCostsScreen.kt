@@ -47,7 +47,7 @@ import java.time.LocalDate
 // MARK: - Fixkosten
 
 @Composable
-fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, onEdit: (Editor) -> Unit) {
+fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, onEdit: (Editor) -> Unit, header: @Composable () -> Unit = {}) {
     val items = de.pasukistudio.elyrabudget.data.fixedCostsInDisplayOrder(snapshot.fixedCosts.filter { selected == null || it.householdId == selected })
     val today = LocalDate.now()
     val paidOff = items.filter { InstallmentSchedule.of(it, snapshot.transactions)?.isPaidOff == true }
@@ -143,7 +143,8 @@ fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, on
         }
     }
     if (items.isEmpty()) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 32.dp).padding(bottom = 88.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { header() }
+        Column(Modifier.fillMaxSize().padding(horizontal = 32.dp).padding(bottom = barSpace), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Icon(Icons2.of("calendar"), null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(48.dp))
             Text(stringResource(R.string.shell_no_fixed_yet), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.shell_fixed_empty_text), Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -151,7 +152,8 @@ fun FixedCostsScreen(snapshot: Snapshot, repo: Repository, selected: String?, on
         }
         return
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = barSpace), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+        item(key = "header") { header() }
         item {
             FormCard {
                 Column(Modifier.padding(horizontal = 17.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

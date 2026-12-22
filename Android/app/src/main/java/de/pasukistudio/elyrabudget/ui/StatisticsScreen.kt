@@ -60,10 +60,10 @@ private fun SubScreen(title: String, onBack: () -> Unit, content: @Composable ()
 }
 
 @Composable
-fun StatisticsScreen(vm: AppViewModel, snapshot: Snapshot, selected: String?, month: YearMonth, onBack: () -> Unit) {
+fun StatisticsScreen(vm: AppViewModel, snapshot: Snapshot, selected: String?, month: YearMonth, onMonth: (YearMonth) -> Unit, onBack: () -> Unit) {
     val pro by vm.isPro.collectAsState()
     SubScreen(stringResource(R.string.shell_statistics), onBack) {
-        val content: @Composable () -> Unit = { StatisticsContent(vm, snapshot, selected, month) }
+        val content: @Composable () -> Unit = { StatisticsContent(vm, snapshot, selected, month, onMonth) }
         if (pro) content() else ProTeaser(
             vm, StatisticsTexts.TEASER_TITLE, StatisticsTexts.TEASER_MESSAGE, StatisticsTexts.TEASER_FEATURE, Modifier.fillMaxSize(),
         ) { content() }
@@ -71,7 +71,7 @@ fun StatisticsScreen(vm: AppViewModel, snapshot: Snapshot, selected: String?, mo
 }
 
 @Composable
-private fun StatisticsContent(vm: AppViewModel, snapshot: Snapshot, selected: String?, month: YearMonth) {
+private fun StatisticsContent(vm: AppViewModel, snapshot: Snapshot, selected: String?, month: YearMonth, onMonth: (YearMonth) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val currency = LocalCurrency.current
@@ -84,7 +84,7 @@ private fun StatisticsContent(vm: AppViewModel, snapshot: Snapshot, selected: St
     val largest = summary.categories.maxOfOrNull { it.amount.toDouble() } ?: 0.0
 
     Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Text(monthTitle(month), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        MonthStrip(month, onMonth)
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Tile(stringResource(R.string.shell_expenses), money(summary.spent), Modifier.weight(1f), Ios.red())
@@ -145,7 +145,7 @@ private fun StatisticsContent(vm: AppViewModel, snapshot: Snapshot, selected: St
             Icon(Icons.Filled.PictureAsPdf, null, Modifier.size(18.dp))
             Text("  ${StatisticsTexts.REPORT_BUTTON}")
         }
-        androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp))
+        androidx.compose.foundation.layout.Spacer(Modifier.height(barSpace))
     }
     failure?.let { message ->
         androidx.compose.material3.AlertDialog(

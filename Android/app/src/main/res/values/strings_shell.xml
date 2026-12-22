@@ -163,7 +163,7 @@
     <string name="shell_move_down">Move Down</string>
     <string name="shell_actions_for">Actions for %1$s</string>
     <string name="shell_fixed_costs">Fixed Costs</string>
-    <string name="shell_select_area">Select Area</string>
+    <string name="shell_select_area">Choose Area</string>
     <string name="shell_edit_area">Edit “%1$s”</string>
     <string name="shell_add_area">Add New Area</string>
     <string name="shell_manage_areas">Manage Areas</string>
@@ -192,4 +192,28 @@
     <string name="shell_fmt_greeting_date">MMMM d</string>
     <string name="shell_fmt_weekday">EEEE</string>
     <string name="shell_goal_of_target">of %1$s</string>
+    <string name="shell_plan">Plan</string>
+    <string name="shell_capture">Add</string>
+    <string name="shell_choose_month">Choose Month</string>
+    <string name="shell_current_month">Current Month</string>
+    <string name="shell_profile">Profile and Settings</string>
+    <string name="shell_view">View</string>
+    <string name="shell_area_spoken">Area %1$s, currency %2$s. Switch area</string>
+    <string name="shell_capture_area">in %1$s · %2$s</string>
+    <string name="shell_capture_day">Transactions on %1$s</string>
+    <string name="shell_quick_add">Quick Add</string>
+    <string name="shell_quick_expense">Expense of %1$s</string>
+    <string name="shell_scan_receipt">Scan Receipt</string>
+    <string name="shell_scan_receipt_hint">Attach a photo to a transaction</string>
+    <string name="shell_capture_expense">Expense</string>
+    <string name="shell_capture_expense_hint">What you paid</string>
+    <string name="shell_capture_income">Income</string>
+    <string name="shell_capture_income_hint">Salary, gift</string>
+    <string name="shell_capture_budget_hint">Limit per month</string>
+    <string name="shell_capture_fixed">Fixed Cost / Installment</string>
+    <string name="shell_capture_fixed_hint">Recurring</string>
+    <string name="shell_capture_goal_hint">With a target amount</string>
+    <string name="shell_capture_reserve_hint">No target</string>
+    <string name="shell_fmt_month_short_year">LLL yyyy</string>
+    <string name="shell_fmt_weekday_date_year">EEEE, MMMM d, yyyy</string>
 </resources>

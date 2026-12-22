@@ -163,7 +163,7 @@
     <string name="shell_move_down">Nach unten</string>
     <string name="shell_actions_for">Aktionen für %1$s</string>
     <string name="shell_fixed_costs">Fixkosten</string>
-    <string name="shell_select_area">Bereich auswählen</string>
+    <string name="shell_select_area">Bereich wählen</string>
     <string name="shell_edit_area">„%1$s“ bearbeiten</string>
     <string name="shell_add_area">Neuen Bereich hinzufügen</string>
     <string name="shell_manage_areas">Bereiche verwalten</string>
@@ -192,4 +192,28 @@
     <string name="shell_fmt_greeting_date">dd. MMMM</string>
     <string name="shell_fmt_weekday">EEEE</string>
     <string name="shell_goal_of_target">von %1$s</string>
+    <string name="shell_plan">Planen</string>
+    <string name="shell_capture">Erfassen</string>
+    <string name="shell_choose_month">Monat wählen</string>
+    <string name="shell_current_month">Aktueller Monat</string>
+    <string name="shell_profile">Profil und Einstellungen</string>
+    <string name="shell_view">Ansicht</string>
+    <string name="shell_area_spoken">Bereich %1$s, Währung %2$s. Bereich wechseln</string>
+    <string name="shell_capture_area">in %1$s · %2$s</string>
+    <string name="shell_capture_day">Buchungen am %1$s</string>
+    <string name="shell_quick_add">Schnell erfassen</string>
+    <string name="shell_quick_expense">Ausgabe über %1$s</string>
+    <string name="shell_scan_receipt">Beleg scannen</string>
+    <string name="shell_scan_receipt_hint">Foto an eine Buchung hängen</string>
+    <string name="shell_capture_expense">Ausgabe</string>
+    <string name="shell_capture_expense_hint">Was du bezahlt hast</string>
+    <string name="shell_capture_income">Einnahme</string>
+    <string name="shell_capture_income_hint">Gehalt, Geschenk</string>
+    <string name="shell_capture_budget_hint">Limit je Monat</string>
+    <string name="shell_capture_fixed">Fixkosten / Rate</string>
+    <string name="shell_capture_fixed_hint">Regelmäßig</string>
+    <string name="shell_capture_goal_hint">Mit Zielbetrag</string>
+    <string name="shell_capture_reserve_hint">Ohne Ziel</string>
+    <string name="shell_fmt_month_short_year">LLL yyyy</string>
+    <string name="shell_fmt_weekday_date_year">EEEE, d. MMMM yyyy</string>
 </resources>

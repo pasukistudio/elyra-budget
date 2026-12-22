@@ -11,9 +11,10 @@ import de.pasukistudio.elyrabudget.R
 import androidx.compose.ui.focus.focusRequester
 import de.pasukistudio.elyrabudget.data.AmountInputText
 import de.pasukistudio.elyrabudget.data.SymbolStyle
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,7 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -97,7 +97,9 @@ fun EditorPage(
     val opened = remember { values }
     var discarding by remember { mutableStateOf(false) }
     // Während gespeichert wird, schließt der Editor sich selbst.
-    val close = { if (!busy) { if (opened != values) discarding = true else onClose() } }
+    val captureBack = LocalCaptureBack.current
+    val leave = captureBack ?: onClose
+    val close = { if (!busy) { if (opened != values) discarding = true else leave() } }
     if (problem != null) {
         AlertDialog(
             onDismissRequest = onProblemDismissed,
@@ -114,7 +116,7 @@ fun EditorPage(
         }
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                SheetHeader(title, close, onConfirm = onSave, confirmTitle = saveTitle, confirmEnabled = saveEnabled, busy = busy)
+                SheetHeader(title, close, back = captureBack != null, onConfirm = onSave, confirmTitle = saveTitle, confirmEnabled = saveEnabled, busy = busy)
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
                     verticalArrangement = Arrangement.spacedBy(26.dp),
@@ -129,7 +131,7 @@ fun EditorPage(
             }
         }
     }
-    if (discarding) DiscardDialog(onDiscard = { discarding = false; onClose() }, onKeep = { discarding = false })
+    if (discarding) DiscardDialog(onDiscard = { discarding = false; leave() }, onKeep = { discarding = false })
     if (confirm && onDelete != null) {
         AlertDialog(
             onDismissRequest = { confirm = false },
@@ -143,14 +145,16 @@ fun EditorPage(
 
 /**
  * Kopf eines Blatts: X links, Titel in der Mitte, Haken rechts. Die Zeichen tragen ihre Wörter für die
- * Sprachausgabe; ohne `onConfirm` gibt es keinen Haken.
+ * Sprachausgabe; ohne `onConfirm` gibt es keinen Haken, ohne `onClose` kein X. Mit `back` steht links ein Pfeil
+ * zurück statt des X, etwa für einen Editor aus „Erfassen“.
  */
 @Composable
 fun SheetHeader(
     title: String,
-    onClose: () -> Unit,
+    onClose: (() -> Unit)?,
     modifier: Modifier = Modifier,
     closeTitle: String = stringResource(R.string.editors_cancel),
+    back: Boolean = false,
     onConfirm: (() -> Unit)? = null,
     confirmTitle: String = stringResource(R.string.editors_save),
     confirmEnabled: Boolean = true,
@@ -161,7 +165,11 @@ fun SheetHeader(
         modifier.fillMaxWidth().padding(horizontal = horizontal, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        HeaderButton("xmark", closeTitle, enabled = !busy, onClick = onClose)
+        when {
+            onClose == null -> Spacer(Modifier.size(48.dp))
+            back -> HeaderButton("chevron.backward", stringResource(R.string.shell_back), enabled = !busy, onClick = onClose)
+            else -> HeaderButton("xmark", closeTitle, enabled = !busy, onClick = onClose)
+        }
         ShrinkingText(
             title, DesignType.headline, Modifier.weight(1f).semantics { heading() }, textAlign = TextAlign.Center,
         )
@@ -277,24 +285,26 @@ fun FormRow(label: String, onClick: (() -> Unit)? = null, value: @Composable () 
 
 /** Textfeld ohne Rand in einer Karte. */
 @Composable
-fun FormTextField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, singleLine: Boolean = true, minHeight: Int = 56, keyboardType: KeyboardType = KeyboardType.Text, autoCorrect: Boolean = true) {
+fun FormTextField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, singleLine: Boolean = true, minHeight: Int = 56, keyboardType: KeyboardType = KeyboardType.Text, autoCorrect: Boolean = true, autoFocus: Boolean = false) {
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    if (autoFocus) androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
     Box(modifier.fillMaxWidth().heightIn(min = minHeight.dp).padding(horizontal = 17.dp, vertical = if (singleLine) 0.dp else 15.dp), contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart) {
         if (value.isEmpty()) Text(placeholder, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
-        BasicTextField(value, onChange, Modifier.fillMaxWidth(), textStyle = style, singleLine = singleLine, keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = autoCorrect), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary))
+        BasicTextField(value, onChange, Modifier.fillMaxWidth().focusRequester(focus), textStyle = style, singleLine = singleLine, keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = autoCorrect), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary))
     }
 }
 
 /** Auswahl mit drei Teilen wie das segmentierte Feld in iOS. */
 @Composable
 fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(3.dp)) {
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceVariant).selectableGroup().padding(3.dp)) {
         for ((value, title) in options) {
             val on = value == selected
             Box(
                 Modifier.weight(1f).heightIn(min = 32.dp).clip(RoundedCornerShape(16.dp))
                     .let { if (on) it.shadow(2.dp, RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer) else it }
-                    .clickable { onSelect(value) },
+                    .selectable(on, role = androidx.compose.ui.semantics.Role.RadioButton) { onSelect(value) },
                 contentAlignment = Alignment.Center,
             ) { Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1) }
         }
