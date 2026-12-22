@@ -22,7 +22,6 @@ struct AccountRestoreView: View {
     static let intro = String(localized: "Du hast Elyra Budget schon früher genutzt. Liegen Daten in deinem Konto, melde dich an, dann holt die App sie. Sonst kannst du unten neu anfangen.")
 
     @Environment(\.modelContext) private var modelContext
-    @AppStorage(SwitchMemory.restorePendingKey) private var pending = false
     @State private var account = AccountService()
     @State private var isLoading = false
     @State private var messages: [String] = []
@@ -66,7 +65,7 @@ struct AccountRestoreView: View {
             .disabled(isLoading || account.isWorking)
             .navigationTitle("Willkommen zurück")
             .alert("Neu anfangen?", isPresented: $confirmingFreshStart) {
-                Button("Neu anfangen", role: .destructive) { pending = false }
+                Button("Neu anfangen", role: .destructive) { Task { await startFresh() } }
                 Button("Abbrechen", role: .cancel) {}
             } message: {
                 Text("Die App startet leer. Im Konto wird nichts gelöscht.")
@@ -80,6 +79,15 @@ struct AccountRestoreView: View {
             Label(text, systemImage: "exclamationmark.triangle")
                 .foregroundStyle(.orange)
         }
+    }
+
+    private func startFresh() async {
+        // Still signed in, the automatic sync would fetch the account's data
+        // at once, and the app is to start empty. Only this device signs out.
+        if account.isSignedIn {
+            try? await BackendClient.shared.auth.signOut(scope: .local)
+        }
+        SwitchMemory.startFresh()
     }
 
     private func restore() async {

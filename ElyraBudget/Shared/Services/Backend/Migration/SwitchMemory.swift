@@ -61,6 +61,14 @@ enum SwitchMemory {
         }
         if AccountState.hasUsedAccount(defaults) {
             marker.set()
+            // Started fresh with an earlier version, which left the automatic
+            // sync off for good. A setting the person chose stays.
+            if storeExists, !AccountState.isAccountOnly(defaults),
+               !defaults.bool(forKey: AccountState.completedKey),
+               !defaults.bool(forKey: restorePendingKey),
+               defaults.object(forKey: SyncCoordinator.automaticKey) == nil {
+                AccountState.startAccountOnly(defaults)
+            }
         } else if !storeExists && marker.isSet() {
             defaults.set(true, forKey: AccountState.iCloudEndedKey)
             defaults.set(true, forKey: restorePendingKey)
@@ -69,6 +77,13 @@ enum SwitchMemory {
             // first sign-in.
             AccountState.startAccountOnly(defaults)
         }
+    }
+
+    /// "Ohne meine Daten neu anfangen": from here on like a new install, so
+    /// the account syncs by itself after a later sign-in.
+    static func startFresh(_ defaults: UserDefaults = .standard) {
+        AccountState.startAccountOnly(defaults)
+        defaults.set(false, forKey: restorePendingKey)
     }
 
     static func prepareForLaunch() {

@@ -124,8 +124,10 @@ bleiben iCloud-Fähigkeit und Container bewusst eingeschaltet (Rückweg).
 - [ ] Ob ein Bereich über das Konto geteilt ist, weiß die App nicht; nach der
       Umstellung fragt sie deshalb bei jedem Verschieben nach.
 - [ ] Dass "Persönlich" privat bleibt, prüft nur die App, nicht der Server.
-- [ ] Ein eingespieltes Backup holt gelöschte Einträge nur auf dem Gerät
-      zurück; im Konto bleiben sie gelöscht, ohne Hinweis. Ein Gerät ohne
+- [ ] Ein eingespieltes Backup holt in geteilten Bereichen gelöschte Einträge
+      nicht zurück (ohne Hinweis); ebenso nicht bei der ersten Anmeldung eines
+      Geräts in einem Konto. Android holt sie auch sonst nicht zurück.
+- [ ] Ein Gerät ohne
       Gedächtnis des Abgleichs (etwa nach dem Einspielen eines Backups) legt
       einen gelöschten Bereich im Konto neu an.
 - [ ] Neues iPhone ohne iCloud-Schlüsselbund und ohne Backup: "Willkommen
