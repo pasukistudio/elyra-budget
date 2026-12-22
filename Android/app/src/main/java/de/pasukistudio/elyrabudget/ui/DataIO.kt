@@ -229,11 +229,7 @@ private fun CsvImportPreview(
     val left = if (skipDuplicates) duplicates + otherCurrency else otherCurrency
     val importCount = rows.size - left.size
     Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-        val dark = LocalDark.current
-        androidx.compose.runtime.SideEffect {
-            window?.let { androidx.core.view.WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = !dark }
-        }
+        SheetWindow()
         androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 SheetHeader(
@@ -333,17 +329,10 @@ private fun RecurringTransactionsDialog(vm: AppViewModel, snapshot: Snapshot, se
     var failure by remember { mutableStateOf<String?>(null) }
     failure?.let { MessageDialog(stringResource(R.string.system_recurring_failed_title), it) { failure = null } }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-        val dark = LocalDark.current
-        androidx.compose.runtime.SideEffect {
-            window?.let { androidx.core.view.WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = !dark }
-        }
+        SheetWindow()
         androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    BarPill(stringResource(R.string.system_close), true, onClose, Modifier.align(Alignment.CenterStart))
-                    Text(stringResource(R.string.system_recurring_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 100.dp))
-                }
+                SheetHeader(stringResource(R.string.system_recurring_title), onClose, closeTitle = stringResource(R.string.system_close))
                 if (candidates.isEmpty()) {
                     Column(Modifier.weight(1f).fillMaxWidth().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Filled.Autorenew, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(40.dp))

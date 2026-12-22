@@ -138,12 +138,14 @@ internal fun PaymentSection(
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        payment.amountNotice(currency)?.let { Notice(it) }
+    val notice = payment.amountNotice(currency)
+    val matches = if (payment.receipt == null || amount == null || amount.signum() <= 0) emptyList() else MatchingBookings.find(amount, date, currency, snapshot).take(3)
+    // Ohne Inhalt keine leere Gruppe, sonst klafft im Editor eine doppelte Lücke.
+    if (notice != null || !payment.dateRecognized || (payment.receipt != null && !pro) || matches.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        notice?.let { Notice(it) }
         if (!payment.dateRecognized) Notice(stringResource(R.string.capture_notice_receipt_date))
         if (payment.receipt != null) {
             if (!pro) Notice(stringResource(R.string.capture_notice_receipt_pro))
-            val matches = if (amount == null || amount.signum() <= 0) emptyList() else MatchingBookings.find(amount, date, currency, snapshot).take(3)
             if (matches.isNotEmpty()) FormSection(stringResource(R.string.capture_matches_title)) {
                 Column {
                     matches.forEachIndexed { index, match ->

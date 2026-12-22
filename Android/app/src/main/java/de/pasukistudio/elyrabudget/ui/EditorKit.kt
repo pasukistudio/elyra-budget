@@ -172,11 +172,20 @@ fun EditorPage(
 @Composable
 internal fun SheetWindow() {
     val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window ?: return
-    val dark = LocalDark.current
+    SheetBars()
     androidx.compose.runtime.SideEffect {
         // Ohne das schiebt sich die Tastatur auf älteren Geräten über die unteren Felder.
         @Suppress("DEPRECATION")
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+    }
+}
+
+/** Symbole der Systemleisten passend zum Aussehen, auch wenn es bei offenem Blatt wechselt. */
+@Composable
+internal fun SheetBars() {
+    val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window ?: return
+    val dark = LocalDark.current
+    androidx.compose.runtime.SideEffect {
         val bars = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
         bars.isAppearanceLightStatusBars = !dark
         bars.isAppearanceLightNavigationBars = !dark

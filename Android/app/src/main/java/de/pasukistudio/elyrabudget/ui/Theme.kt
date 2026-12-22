@@ -46,6 +46,16 @@ fun hex(value: String): Color = runCatching {
 @ReadOnlyComposable
 fun itemColor(value: String): Color = hex(Presets.adaptive(value, LocalDark.current))
 
+/** Die Schrift von Material ohne deren Sperrung, damit alle Zeilen aussehen wie die aus `DesignType`. */
+private val AppTypography = androidx.compose.material3.Typography().run {
+    val still = androidx.compose.ui.unit.TextUnit(0f, androidx.compose.ui.unit.TextUnitType.Sp)
+    copy(
+        bodyLarge = DesignType.body, bodyMedium = bodyMedium.copy(letterSpacing = still), bodySmall = bodySmall.copy(letterSpacing = still),
+        titleMedium = titleMedium.copy(letterSpacing = still), titleSmall = titleSmall.copy(letterSpacing = still),
+        labelLarge = labelLarge.copy(letterSpacing = still), labelMedium = labelMedium.copy(letterSpacing = still), labelSmall = labelSmall.copy(letterSpacing = still),
+    )
+}
+
 @Composable
 fun ElyraTheme(values: AppSettings.Values, content: @Composable () -> Unit) {
     val dark = when (values.appearance) {
@@ -74,6 +84,7 @@ fun ElyraTheme(values: AppSettings.Values, content: @Composable () -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(LocalDark provides dark) {
         MaterialTheme(
             colorScheme = scheme,
+            typography = AppTypography,
             shapes = androidx.compose.material3.Shapes(extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)),
             content = content,
         )

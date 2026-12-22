@@ -242,6 +242,15 @@ fun FloatingTabBar(selected: ShellTab, onSelect: (ShellTab) -> Unit, onCapture: 
 // MARK: - Blatt
 
 /**
+ * Schluckt den Schwung nach oben, den der Inhalt übrig lässt. Sonst federt das offene Blatt sekundenlang nach,
+ * und der nächste Tipp hält nur diese Bewegung an, statt etwas zu öffnen.
+ */
+private object KeepSheetStill : NestedScrollConnection {
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
+        if (available.y < 0f) Velocity(0f, available.y) else Velocity.Zero
+}
+
+/**
  * Ein Blatt von unten auf der Seitenfarbe. `full` füllt fast den ganzen Bildschirm, sonst ist es so hoch wie sein
  * Inhalt. `dismiss` im Inhalt schließt es mit der Bewegung nach unten.
  */
@@ -256,7 +265,8 @@ fun AppSheet(onClose: () -> Unit, full: Boolean = false, handle: Boolean = false
         contentColor = MaterialTheme.colorScheme.onSurface,
         dragHandle = if (handle) { { BottomSheetDefaults.DragHandle() } } else null,
     ) {
-        Column(if (full) Modifier.fillMaxWidth().fillMaxHeight(0.96f) else Modifier.fillMaxWidth()) {
+        SheetBars()
+        Column((if (full) Modifier.fillMaxWidth().fillMaxHeight(0.96f) else Modifier.fillMaxWidth()).nestedScroll(KeepSheetStill)) {
             if (!handle) Spacer(Modifier.size(8.dp))
             content { scope.launch { state.hide() }.invokeOnCompletion { if (!state.isVisible) onClose() } }
         }
