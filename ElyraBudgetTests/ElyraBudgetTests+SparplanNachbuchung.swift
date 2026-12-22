@@ -71,20 +71,27 @@ extension ElyraBudgetTests {
         #expect(try count(context) == 6)
     }
 
-    @Test func fixedCostPaidFromReachedGoalBooksNoPassedDates() throws {
+    /// The app was not open on the due date: the plan goes on from the
+    /// payment, only the dates before it stay passed.
+    @Test func lateAutomaticPaymentKeepsDatesAfterIt() throws {
         let container = try nachbuchungContainer()
         let context = container.mainContext
         let goal = try reachedGoal(in: context)
-        let cost = FixedCost(title: "Versicherung", amount: 600, anchorDate: monthStart(0), automaticBooking: true)
+        let cost = FixedCost(
+            title: "Versicherung", amount: 600, frequency: .yearly,
+            anchorDate: monthStart(-2), automaticBooking: true
+        )
         context.insert(cost)
         goal.fixedCost = cost
 
         try FixedCostScheduler.processAutomaticBookings(
             fixedCosts: [cost], savingsGoals: [goal], transactions: [], modelContext: context
         )
+        #expect(goal.skippedOccurrences.isEmpty)
         try book(goal, in: context)
 
-        #expect(try count(context) <= 6)
+        // Five until full, then the three from the month of the payment on.
+        #expect(try count(context) == 8)
     }
 
     @Test func withdrawalBooksNoPassedDates() throws {
