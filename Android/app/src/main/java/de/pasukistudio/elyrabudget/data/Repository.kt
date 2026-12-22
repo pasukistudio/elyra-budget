@@ -269,8 +269,8 @@ class Repository(
     /**
      * Was eine Änderung an Betrag, Datum oder Art mit den Verknüpfungen einer Buchung tut (iOS
      * `TransactionRepository.update`): Die Einzahlung folgt Betrag und Datum (bei Fixkosten-Deckung
-     * höchstens der neue Betrag). Ist es keine Ausgabe mehr, geht die Einzahlung, und die Marken von
-     * Sparziel und Fixkosten werden gelöst. Ein Termin, den die Buchung nicht mehr belegt, wird bei
+     * höchstens der neue Betrag). Ändert sich die Art, geht die Einzahlung samt den Marken des Sparziels;
+     * ist es keine Ausgabe, werden auch die der Fixkosten gelöst. Ein Termin, den die Buchung nicht mehr belegt, wird bei
      * Automatik übersprungen, sonst bucht der Start ihn gleich wieder. Gibt die Verknüpfungsfelder zurück.
      */
     private fun followLinks(old: Row?, amount: BigDecimal, date: LocalDate, bookedAt: java.time.Instant, type: TransactionType): Row {
@@ -284,7 +284,9 @@ class Repository(
         val changed = (old.dec("amount") ?: BigDecimal.ZERO).compareTo(amount) != 0 || oldDate != date
         val contributionId = links.str("savings_contribution_id")?.lowercase()
         val contribution = contributionId?.let { store.get(Table.CONTRIBUTIONS, it) }
-        if (type != TransactionType.EXPENSE && contributionId != null) {
+        // Eine Auszahlung ist als Rückerstattung gebucht: Nur eine geänderte Art löst, nicht die Art selbst.
+        val typeChanged = TransactionType.from(old.str("type")) != type
+        if (typeChanged && contributionId != null) {
             if (contribution != null) store.delete(Table.CONTRIBUTIONS, contributionId)
             links = links + ("savings_contribution_id" to F.nul) + ("savings_goal_id" to F.nul) + ("savings_goal_occurrence_date" to F.nul)
         } else if (changed && contribution != null) {
