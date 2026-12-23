@@ -152,3 +152,38 @@ extension ElyraBudgetTests {
         }
     }
 }
+
+/// A backup from before the sign-in and the account (#539).
+@MainActor
+struct SicherungOhneKontoTests {
+    @Test func importingItKeepsOnePersonalArea() async throws {
+        let server = FakeSyncServer()
+        let other = try FakeDevice(server: server)
+        let account = BudgetGroup.personal()
+        other.context.insert(account)
+        other.context.insert(Transaction(title: "Konto", amount: 2, group: account))
+        try await other.sync()
+
+        let device = try FakeDevice(server: server)
+        let local = BudgetGroup.personal()
+        device.context.insert(local)
+        device.context.insert(Transaction(title: "Gerät", amount: 1, group: local))
+        try device.context.save()
+        let data = try ElyraBudgetBackupService.exportData(from: device.context)
+        try await device.sync()
+
+        let areas = try SyncEngine.areaKeys(in: device.context)
+        try ElyraBudgetBackupService.importData(data, into: device.context)
+        device.state.noteImport(try SyncEngine.rowKeys(in: device.context), replacing: areas, at: device.clock)
+        let report = try await device.sync()
+        try await device.sync()
+
+        #expect(report.problems.isEmpty)
+        let groups = try device.all(BudgetGroup.self)
+        #expect(groups.map(\.id) == [account.id])
+        #expect(server.tables[.households]?.count == 1)
+        #expect(Set(try device.all(Transaction.self).map(\.title)) == ["Konto", "Gerät"])
+        try await other.sync()
+        #expect(Set(try other.all(Transaction.self).map(\.title)) == ["Konto", "Gerät"])
+    }
+}
