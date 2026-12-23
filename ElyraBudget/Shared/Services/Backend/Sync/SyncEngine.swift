@@ -217,12 +217,13 @@ struct SyncEngine {
     /// either side), both stay as they are.
     ///
     /// `areas` are the ones looked at: all of the account, or after an imported
-    /// backup those it took off the device. Returns the ID taken.
-    @discardableResult
-    private func adoptAccountPersonal(remote: [UUID], among areas: [UUID]? = nil) async throws -> UUID? {
+    /// backup those it took off the device. `willTake` runs before the ID changes.
+    private func adoptAccountPersonal(
+        remote: [UUID], among areas: [UUID]? = nil, willTake: (UUID) throws -> Void = { _ in }
+    ) async throws {
         let all = try mapping.groups()
         let mine = BudgetGroup.personalAreas(in: all).filter { !$0.isArchived }
-        guard mine.count == 1, let group = mine.first, !remote.contains(group.id) else { return nil }
+        guard mine.count == 1, let group = mine.first, !remote.contains(group.id) else { return }
         var candidates: [UUID] = []
         var households: [UUID: SyncRow] = [:]
         for id in areas ?? remote {
@@ -244,7 +245,7 @@ struct SyncEngine {
             candidates.append(id)
             households[id] = row
         }
-        guard candidates.count == 1, let target = candidates.first else { return nil }
+        guard candidates.count == 1, let target = candidates.first else { return }
         // A copy made by "Daten übernehmen" takes another ID here: noted, so
         // the way back to the original is still known.
         if let account, origins.load().values.contains(group.id) {
@@ -258,9 +259,9 @@ struct SyncEngine {
            try await holdsAmounts(target, household: households[target]) {
             group.currencyRawValue = currency
         }
+        try willTake(target)
         group.id = target
         try context.save()
-        return target
     }
 
     /// Whether the area on the server has anything an amount was entered for,
@@ -292,13 +293,17 @@ struct SyncEngine {
         // Only for an area the account has never seen.
         let unknown = BudgetGroup.personalAreas(in: try mapping.groups())
             .filter { !$0.isArchived && state.households[SyncFormat.key($0.id)] == nil }
-        guard !removed.isEmpty, unknown.count == 1,
-              let target = try await adoptAccountPersonal(remote: remote, among: removed) else { return }
-        let key = SyncFormat.key(target)
-        state.households[key] = nil
-        // What was noted about the area is not about the imported one.
-        state.areaPrefs?[key] = nil
-        state.areaCurrencies?[key] = nil
+        guard !removed.isEmpty, unknown.count == 1 else { return }
+        try await adoptAccountPersonal(remote: remote, among: removed) { target in
+            let key = SyncFormat.key(target)
+            state.households[key] = nil
+            // What was noted about the area is not about the imported one.
+            state.areaPrefs?[key] = nil
+            state.areaCurrencies?[key] = nil
+            // Stored before the ID changes: should the run end here, the old
+            // memory would read the account's rows as deleted on this device.
+            try saveState(state)
+        }
     }
 
     /// The status of the area if this error comes from its pause. Only the
