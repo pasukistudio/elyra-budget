@@ -1,5 +1,8 @@
 package de.pasukistudio.elyrabudget
 
+import de.pasukistudio.elyrabudget.data.Frequency
+import de.pasukistudio.elyrabudget.data.Installment
+import de.pasukistudio.elyrabudget.data.Schedule
 import de.pasukistudio.elyrabudget.data.Row
 import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.TransactionType
@@ -13,11 +16,13 @@ import de.pasukistudio.elyrabudget.sync.joinArea
 import de.pasukistudio.elyrabudget.sync.leaveArea
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.ZoneId
 
 /** Verlassen eines geteilten Bereichs (#496) und erneutes Einlösen eines Codes (#497). */
 class AreaLeaveAndJoinTest {
@@ -68,13 +73,13 @@ class AreaLeaveAndJoinTest {
         }
     }
 
-    private fun assertAborted(error: Throwable?) {
+    private fun assertAborted(
+        error: Throwable?,
+        message: String = "Deine Änderungen konnten noch nicht gesendet werden. Prüfe die Internetverbindung und versuche es " +
+            "noch einmal. Der Bereich bleibt, wie er ist.",
+    ) {
         assertTrue("Verlassen lief durch", error is SyncException)
-        assertEquals(
-            "Deine Änderungen konnten noch nicht gesendet werden. Prüfe die Internetverbindung und versuche es " +
-                "noch einmal. Der Bereich bleibt, wie er ist.",
-            error!!.message,
-        )
+        assertEquals(message, error!!.message)
         assertTrue("Bereich wurde verlassen", !left)
     }
 
@@ -92,18 +97,54 @@ class AreaLeaveAndJoinTest {
         assertAborted(leave(sync = { null }))
     }
 
+    /** Mit Internet hat das nichts zu tun: Die Löschungen warten auf eine Antwort. */
     @Test
     fun leavingAbortsWhileDeletionsAreHeldBack() {
         shared(*Array(30) { "Eintrag $it" })
         ben.repo.snapshot().transactions.forEach { ben.repo.deleteTransaction(it.id) }
-        assertAborted(leave())
+        assertAborted(
+            leave(),
+            "In diesem Bereich sind noch Löschungen angehalten. Wähle zuerst „Auch im Konto löschen“ oder " +
+                "„Aus dem Konto wiederherstellen“. Der Bereich bleibt, wie er ist.",
+        )
     }
 
-    /** Was nach dem Senden noch geändert oder gelöscht wurde, zählt auch. */
+    /** Das Holen merkt sich den Termin einer anderswo gelöschten Rate; das geht mit einem weiteren Abgleich hinaus. */
+    @Test
+    fun leavingSendsWhatTheLastDownloadLeftToSend() {
+        shared()
+        val today = LocalDate.now(ZoneId.of("Europe/Berlin"))
+        anna.repo.saveFixedCost(
+            null, area, null, "Sofa", BigDecimal("100"), Frequency.MONTHLY, Schedule.FIXED_DAY, today, true, "",
+            installment = Installment(BigDecimal("1000"), BigDecimal.ZERO, 0),
+        )
+        anna.repo.processAutomaticBookings()
+        runBlocking {
+            anna.sync()
+            ben.sync()
+            server.backend("anna").markDeleted(listOf(anna.repo.snapshot().transactions.single().id), Table.TRANSACTIONS)
+        }
+
+        assertEquals(null, leave())
+        assertTrue(left)
+        assertEquals(today.toString(), (server.tables.getValue(Table.INSTALLMENT_PLANS).values.single()["skipped_occurrences"] as JsonPrimitive).content)
+    }
+
+    /** Bleibt trotz eines weiteren Abgleichs etwas offen, ist nach dem zweiten Schluss. */
+    @Test
+    fun leavingSyncsOnlyOnceMore() {
+        shared()
+        var syncs = 0
+        assertAborted(leave(sync = { ben.sync().also { ben.add("Neu ${++syncs}") } }))
+        assertEquals(2, syncs)
+    }
+
+    /** Was nach dem Senden noch gelöscht wurde, zählt auch. */
     @Test
     fun leavingAbortsWithAnUnsentDeletion() {
-        shared("Einkauf")
-        assertAborted(leave(sync = { ben.sync().also { ben.remove("Einkauf") } }))
+        shared(*Array(3) { "Eintrag $it" })
+        var syncs = 0
+        assertAborted(leave(sync = { ben.sync().also { ben.remove("Eintrag ${syncs++}") } }))
     }
 
     @Test
