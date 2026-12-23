@@ -4,7 +4,9 @@ import WatchKit
 /// Betrag eintippen (wie am Kartenterminal: die Ziffern schieben von rechts
 /// nach, die letzten zwei sind Cent), das Budget wählen, dann „Gebucht“.
 struct ExpenseEntryView: View {
-    let snapshot: WatchSnapshot
+    /// Der Stand beim Öffnen. Er bleibt, sonst wechselten Bereich, Währung und
+    /// Budgets mitten in der Eingabe, wenn das iPhone einen neuen schickt.
+    @State private var snapshot: WatchSnapshot
     let onDone: () -> Void
     @Environment(WatchStore.self) private var store
     @State private var cents = 0
@@ -16,6 +18,11 @@ struct ExpenseEntryView: View {
     private struct Booking {
         let request: WatchExpenseRequest
         let budgetName: String?
+    }
+
+    init(snapshot: WatchSnapshot, onDone: @escaping () -> Void) {
+        _snapshot = State(initialValue: snapshot)
+        self.onDone = onDone
     }
 
     private var amount: Decimal { Decimal(cents) / 100 }

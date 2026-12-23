@@ -2634,6 +2634,16 @@
         }
       }
     },
+    "Archiviert" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archived"
+          }
+        }
+      }
+    },
     "Aufgeklappt lässt du „Jede Kategorie“, „Jeder Händler“ und „Aktiviert“ so. „Benachrichtigen“ kann aus bleiben. Ältere iOS-Versionen fragen stattdessen nach „Sofort ausführen“." : {
       "localizations" : {
         "de" : {
@@ -2758,6 +2768,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Archive Budget?"
+          }
+        }
+      }
+    },
+    "Der geteilte Beleg wird nicht gespeichert." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shared receipt will not be saved."
+          }
+        }
+      }
+    },
+    "Die vorgemerkte Zahlung wird nicht gebucht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pending payment will not be booked."
           }
         }
       }
@@ -2970,6 +3000,16 @@
         }
       }
     },
+    "Ohne Bereich" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No area"
+          }
+        }
+      }
+    },
     "Solange in einem Bereich noch nichts angelegt ist, fehlen die leeren Karten." : {
       "localizations" : {
         "de" : {
@@ -3082,6 +3122,16 @@
         }
       }
     },
+    "Verwerfen?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard?"
+          }
+        }
+      }
+    },
     "Vorheriges Jahr" : {
       "localizations" : {
         "de" : {
@@ -3158,6 +3208,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Drag to reorder"
+          }
+        }
+      }
+    },
+    "Zielbereich" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target area"
           }
         }
       }
