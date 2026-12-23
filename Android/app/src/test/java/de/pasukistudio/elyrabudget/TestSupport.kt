@@ -86,7 +86,9 @@ class FakeServer {
                 if (merged["limit_history"] == null) merged["limit_history"] = JsonPrimitive("")
                 // Wie der Trigger `zz_keep_budget_limit_history`.
                 val limit = merged.str("spending_limit")?.toBigDecimal()
-                if (limitBefore != null && limit != null && limitBefore.compareTo(limit) != 0 && row["limit_history"] == null) {
+                // Ein zurückgeholtes Budget ohne Verlauf bleibt ohne: Sein Limit kann schon geleert sein.
+                val revived = wasDeleted && historyBefore.isEmpty()
+                if (!revived && limitBefore != null && limit != null && limitBefore.compareTo(limit) != 0 && row["limit_history"] == null) {
                     merged["limit_history"] = JsonPrimitive(
                         de.pasukistudio.elyrabudget.data.BudgetLimits.recording(limit, limitBefore, limitMonth, historyBefore),
                     )

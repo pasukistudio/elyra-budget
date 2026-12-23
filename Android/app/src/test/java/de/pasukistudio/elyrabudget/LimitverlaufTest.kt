@@ -329,4 +329,10 @@ class LimitverlaufTest {
         assertEquals(amounts(100, 100, 100, 100), first.limits())
         assertEquals(0, first.sync().uploaded)
     }
+
+    /** Eine Seite ohne „von Anfang an“ hat das Budget angelegt, dann gibt es auch im Ergebnis keinen solchen Eintrag. */
+    @Test fun aSideThatCreatedTheBudgetWinsOverAnAssumedBeginning() {
+        assertEquals("23999:90", de.pasukistudio.elyrabudget.data.BudgetLimits.merged("0:80;23999:90", "24000:90"))
+        assertEquals("24000:90", de.pasukistudio.elyrabudget.data.BudgetLimits.merged("0:80;24000:90", "24000:80"))
+    }
 }

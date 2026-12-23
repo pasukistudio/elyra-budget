@@ -51,8 +51,10 @@ object BudgetLimits {
         if (old.compareTo(new) == 0) stored else recording(new, old, month, stored)
 
     /**
-     * Beide Verläufe in einem. Bei einem Monat, den beide kennen, zählt der Server. Was vor der ersten Änderung galt,
-     * weiß die Seite am besten, die die frühere aufgezeichnet hat.
+     * Beide Verläufe in einem. Bei einem Monat, den beide kennen, zählt der Server. Ein Verlauf ohne `0` stammt von der
+     * App, die das Budget angelegt hat: Hat eine Seite keinen solchen Eintrag, hat auch das Ergebnis keinen. Die andere
+     * hielt das Budget nur für ein altes, wie der Server, wenn der erste Verlauf vor einer Änderung nicht ankam. Sonst
+     * weiß die Seite am besten, was vor der ersten Änderung galt, die die frühere aufgezeichnet hat.
      */
     fun merged(server: String, local: String): String {
         val theirs = entries(server)
@@ -62,7 +64,8 @@ object BudgetLimits {
 
         val theirFirst = theirs.firstOrNull { it.from > 0 }?.from ?: Int.MAX_VALUE
         val ourFirst = ours.firstOrNull { it.from > 0 }?.from ?: Int.MAX_VALUE
-        val result = (if (ourFirst < theirFirst) ours else theirs).filter { it.from == 0 }.toMutableList()
+        val isNew = theirs.first().from > 0 || ours.first().from > 0
+        val result = if (isNew) mutableListOf() else (if (ourFirst < theirFirst) ours else theirs).filter { it.from == 0 }.toMutableList()
         val known = theirs.map { it.from }.toSet()
         val all = theirs.filter { it.from > 0 } + ours.filter { it.from > 0 && it.from !in known }
         for (entry in all.sortedBy { it.from }) {
