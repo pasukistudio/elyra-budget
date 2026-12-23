@@ -312,6 +312,10 @@ extension ElyraBudgetTests {
         let defaults: UserDefaults
         let model: WatchSyncModel
         let food: Budget
+        /// Die Buchungen bei jedem neuen Planen der Mitteilungen.
+        let replans = Replans()
+
+        final class Replans { var bookings: [Int] = [] }
 
         init(container: ModelContainer, pro: Bool) throws {
             self.container = container
@@ -330,7 +334,10 @@ extension ElyraBudgetTests {
             defaults.set(second.id.uuidString, forKey: WatchSyncModel.areaKey)
             model = WatchSyncModel(
                 context: context, transport: transport, defaults: defaults,
-                checkPro: { pro }
+                checkPro: { pro },
+                replanNotifications: { [replans] context in
+                    replans.bookings.append((try? context.fetchCount(FetchDescriptor<Transaction>())) ?? -1)
+                }
             )
             model.start()
         }
@@ -1096,6 +1103,73 @@ extension ElyraBudgetTests {
         phone.transport.onExpense?(request) { _ in }
         await phone.model.answering?.value
         #expect(phone.transport.lastSnapshot?.bookedExpenseIDs == [request.id])
+    }
+
+    @Test @MainActor func aWatchExpensePlansTheNotificationsAgain() async throws {
+        let phone = try Background(container: try watchContainer(), pro: true)
+        await phone.ask()
+        #expect(phone.replans.bookings.isEmpty)
+        phone.transport.onExpense?(WatchExpenseRequest(amount: 12, budgetID: phone.food.id)) { _ in }
+        await phone.model.answering?.value
+        #expect(phone.replans.bookings == [1])
+    }
+
+    @Test @MainActor func watchExpenseSentAgainAfterDeletionIsNotBookedAgain() async throws {
+        let phone = try Background(container: try watchContainer(), pro: true)
+        let context = phone.container.mainContext
+        let request = WatchExpenseRequest(amount: 12, budgetID: phone.food.id)
+        var outcomes: [WatchExpenseReply.Outcome] = []
+        phone.transport.onExpense?(request) { outcomes.append($0.outcome) }
+        // Deleting and moving to another area both end the booking's ID.
+        for booked in try context.fetch(FetchDescriptor<Transaction>()) { context.delete(booked) }
+        try context.save()
+        // More expenses than the state for the watch names.
+        for _ in 0..<40 {
+            phone.transport.onExpense?(WatchExpenseRequest(amount: 1, budgetID: phone.food.id)) { _ in }
+        }
+        phone.transport.onExpense?(request) { outcomes.append($0.outcome) }
+        await phone.model.answering?.value
+
+        #expect(outcomes == [.booked, .duplicate])
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 40)
+        #expect(phone.transport.lastSnapshot?.bookedExpenseIDs?.count == 30)
+    }
+
+    @Test func watchIntakeAsksToRetryWhenSavingFails() throws {
+        let (context, area, food) = try intakeSetup()
+        let request = WatchExpenseRequest(amount: 5, budgetID: food.id, areaID: area.id)
+        let reply = WatchExpenseIntake.book(request, in: context, repository: FailingRepository())
+        #expect(reply.outcome == .later)
+
+        var queue = WatchExpenseQueue()
+        queue.enqueue(request)
+        queue.markSent(request.id, at: request.createdAt)
+        let changed = queue.apply(reply)
+        #expect(!changed)
+        #expect(queue.entries.map(\.id) == [request.id])
+        #expect(queue.rejectedEntries.isEmpty)
+    }
+
+    @MainActor
+    private struct FailingRepository: TransactionRepository {
+        struct Failure: Error {}
+        func create(_ draft: TransactionDraft, roundUp: RoundUpContext) throws { throw Failure() }
+        func update(_ transaction: Transaction, with draft: TransactionDraft, roundUp: RoundUpContext) throws {
+            throw Failure()
+        }
+        func delete(_ transaction: Transaction) throws -> DeletedTransaction { throw Failure() }
+        func restore(_ deleted: DeletedTransaction) throws { throw Failure() }
+        func importTransactions(_ drafts: [TransactionDraft], roundUp: RoundUpContext) throws { throw Failure() }
+    }
+
+    @Test func watchQueueKeepsEveryRejectedExpense() {
+        var queue = WatchExpenseQueue()
+        let requests = (1...8).map { WatchExpenseRequest(amount: Decimal($0)) }
+        for request in requests {
+            queue.enqueue(request)
+            queue.apply(WatchExpenseReply(id: request.id, outcome: .rejected))
+        }
+        #expect(queue.rejectedEntries.map(\.id) == requests.map(\.id))
     }
 }
 

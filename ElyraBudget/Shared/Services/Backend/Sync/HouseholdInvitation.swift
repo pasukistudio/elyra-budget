@@ -94,6 +94,20 @@ enum HouseholdInvitation {
         return try await create(household)
     }
 
+    /// The area behind a code that is still valid, if the signed-in account
+    /// manages it: the access rules show invitations to the owner only.
+    static func ownArea(of code: String) async throws -> UUID? {
+        guard case .string(let now) = SyncFormat.timestamp(.now) else { return nil }
+        let rows: [SyncRow] = try await BackendClient.shared.from("household_invitations")
+            .select("household_id")
+            .eq("code_hash", value: hash(code))
+            .is("accepted_at", value: nil)
+            .gt("expires_at", value: now)
+            .execute()
+            .value
+        return rows.first?.uuid("household_id")
+    }
+
     /// Returns the area that was joined.
     @discardableResult
     static func accept(_ code: String) async throws -> UUID {
@@ -135,8 +149,18 @@ extension HouseholdInvitation {
 
 enum InvitationError: Error, LocalizedError, Equatable {
     case notUploaded
+    /// The owner opened the invitation meant for someone else.
+    case ownInvitation
+    case alreadyMember
 
     var errorDescription: String? {
-        String(localized: "Der Bereich ist noch nicht in deinem Konto. Gleiche zuerst ab und versuche es danach erneut.")
+        switch self {
+        case .notUploaded:
+            String(localized: "Der Bereich ist noch nicht in deinem Konto. Gleiche zuerst ab und versuche es danach erneut.")
+        case .ownInvitation:
+            String(localized: "Diese Einladung ist von dir. Gib sie der Person, die beitreten soll; sie gilt weiter.")
+        case .alreadyMember:
+            String(localized: "Du bist schon in diesem Bereich.")
+        }
     }
 }

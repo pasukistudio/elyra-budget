@@ -6,7 +6,13 @@ import SwiftData
 /// memory notes what the backup held, and the next upload says so for exactly
 /// the rows the account holds as deleted.
 extension SyncState {
-    mutating func noteImport(_ rows: [String: Set<String>], at date: Date) {
+    /// `areas` are the household keys that were on this device before. One the
+    /// backup does not have was taken off by the import, not by the person,
+    /// so it is fetched again.
+    mutating func noteImport(_ rows: [String: Set<String>], replacing areas: Set<String>, at date: Date) {
+        for key in areas where rows[key] == nil && households[key]?.detached != true {
+            households[key]?.removedHere = true
+        }
         for (key, imported) in rows where households[key] != nil && households[key]?.detached != true {
             households[key]?.imported = imported
             households[key]?.importedAt = date
@@ -30,13 +36,18 @@ extension SyncEngine {
         return result
     }
 
+    /// The household keys of the areas on this device.
+    static func areaKeys(in context: ModelContext) throws -> Set<String> {
+        Set(try SyncMapping(context: context).groups().map { SyncFormat.key($0.id) })
+    }
+
     /// Notes a just imported backup for every account this device has synced
     /// with: deletions are an account's own, so this only ever matters there.
-    static func noteImport(in context: ModelContext, at date: Date = .now) throws {
+    static func noteImport(in context: ModelContext, replacing areas: Set<String>, at date: Date = .now) throws {
         let rows = try rowKeys(in: context)
         for store in SyncStateStore.all() {
             var state = store.load()
-            state.noteImport(rows, at: date)
+            state.noteImport(rows, replacing: areas, at: date)
             try store.save(state)
         }
     }

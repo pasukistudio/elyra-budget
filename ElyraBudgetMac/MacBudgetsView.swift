@@ -15,21 +15,22 @@ struct MacBudgetRow: View {
 
     var body: some View {
         let spent = spent
-        let status = MonthlyBudgetStatus.of(budget, spent: spent, settings: settings.first)
+        let limit = budget.limit(in: month)
+        let status = MonthlyBudgetStatus.of(budget, spent: spent, month: month, settings: settings.first)
         HStack(spacing: 10) {
             MacIcon(symbol: budget.iconName, hex: budget.iconColorHex)
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(budget.name)
                     Spacer()
-                    Text(budget.limit > 0
-                         ? String(localized: "\(money(spent, currency)) von \(money(budget.limit, currency))")
+                    Text(limit > 0
+                         ? String(localized: "\(money(spent, currency)) von \(money(limit, currency))")
                          : money(spent, currency))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
-                if budget.limit > 0 {
-                    MacBar(value: NSDecimalNumber(decimal: spent / budget.limit).doubleValue, color: status.color)
+                if limit > 0 {
+                    MacBar(value: NSDecimalNumber(decimal: spent / limit).doubleValue, color: status.color)
                         .accessibilityElement()
                         .accessibilityValue(status.budgetTitle)
                 }
@@ -59,7 +60,7 @@ struct MacBudgetsView: View {
         allBudgets.filter { inArea($0.group, area) && $0.isArchived && !$0.isHidden }
     }
     private var monthTransactions: [Transaction] {
-        transactions.filter { $0.date.isInSameMonth(as: model.month, calendar: .current) }
+        transactions.filter { $0.isInMonth(of: model.month) }
     }
     private var selected: Budget? { budgets.first { $0.id == model.budgetSelection } }
 
@@ -128,7 +129,7 @@ struct MacBudgetsView: View {
             sum + monthTransactions.filter { $0.budget?.id == budget.id }
                 .reduce(0) { $0 + budget.budgetImpact(for: $1) }
         }
-        let planned = budgets.reduce(Decimal(0)) { $0 + $1.limit }
+        let planned = budgets.reduce(Decimal(0)) { $0 + $1.limit(in: model.month) }
         return List(selection: $model.budgetSelection) {
             if !budgets.isEmpty {
                 Section {
@@ -185,6 +186,11 @@ struct MacBudgetsView: View {
             endingAt: model.month, count: 6
         )
         let used = own.reduce(Decimal(0)) { $0 + budget.budgetImpact(for: $1) }
+        let limit = budget.limit(in: model.month)
+        // Eine durchgehende Linie nur, wenn alle Monate dasselbe Limit hatten.
+        let commonLimit = history.first.map(\.limit).flatMap { first in
+            first > 0 && history.allSatisfy { $0.limit == first } ? first : nil
+        }
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
@@ -193,11 +199,11 @@ struct MacBudgetsView: View {
                     Spacer()
                     Button("Bearbeiten …") { model.sheet = .budget(budget) }
                 }
-                if budget.limit > 0 {
+                if limit > 0 {
                     VStack(alignment: .leading, spacing: 2) {
-                        MacRollingAmount(value: abs(budget.limit - used), currency: currency)
+                        MacRollingAmount(value: abs(limit - used), currency: currency)
                             .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                        Text(used > budget.limit ? "über dem Budget" : "noch verfügbar")
+                        Text(used > limit ? "über dem Budget" : "noch verfügbar")
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -208,10 +214,17 @@ struct MacBudgetsView: View {
                             .foregroundStyle(Color(hexString: budget.iconColorHex))
                             .cornerRadius(4)
                     }
-                    if budget.limit > 0 {
-                        RuleMark(y: .value("Limit", NSDecimalNumber(decimal: budget.limit).doubleValue))
+                    if let commonLimit {
+                        RuleMark(y: .value("Limit", NSDecimalNumber(decimal: commonLimit).doubleValue))
                             .foregroundStyle(.secondary)
                             .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    } else {
+                        ForEach(history.filter { $0.limit > 0 }) { item in
+                            RectangleMark(x: .value("Monat", item.month, unit: .month),
+                                          y: .value("Limit", NSDecimalNumber(decimal: item.limit).doubleValue),
+                                          height: .fixed(2))
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
                 .chartXAxis {
@@ -230,7 +243,7 @@ struct MacBudgetsView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(transaction.title)
-                                Text(transaction.date.formatted(date: .abbreviated, time: .omitted))
+                                Text(transaction.localDate().formatted(date: .abbreviated, time: .omitted))
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()

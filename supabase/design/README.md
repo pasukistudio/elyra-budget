@@ -24,6 +24,9 @@
 - Neu Angelegtes mit gleicher ID wieder zulassen (`revive-deleted.sql`,
   `check-revive-deleted.sql`): seit dem 01.12.2026 angelegt, 4 Prüffälle
   erfüllt.
+- Einladung bleibt offen, wenn ein Mitglied sie öffnet (`invitation-member.sql`,
+  `check-invitation-member.sql`, ersetzt `accept_invitation`): seit dem
+  23.12.2026 angelegt, 8 Prüffälle erfüllt.
 - Entwürfe vom 03.12.2026, noch nicht ausgeführt: Archivieren und Sortieren je
   Mitglied (`area-prefs.sql`, `area-prefs.md`, `check-area-prefs.sql`) und
   Belegdateien beim Konto-Löschen (`delete-account.sql` ergänzt,
@@ -34,6 +37,9 @@
   nutzt es, sobald es da ist, und löscht bis dahin wie bisher.
 - Ratenzahlungen (`installment-plans.sql`, `check-installment-plans.sql`):
   seit dem 08.12.2026 angelegt, 11 Prüffälle erfüllt.
+- Limits früherer Monate (`budget-limit-history.sql`,
+  `check-budget-limit-history.sql`, neue Spalte `budgets.limit_history`): seit
+  dem 23.12.2026 angelegt, 13 Prüffälle erfüllt.
 - Archivdatum der Budgets (`budget-archived-at.sql`,
   `check-budget-archived-at.sql`): seit dem 08.12.2026 angelegt, 6 Prüffälle
   erfüllt.

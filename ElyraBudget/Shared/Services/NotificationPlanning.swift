@@ -182,7 +182,7 @@ enum NotificationPlanning {
             }
             thresholds.sort()
             let spent = transactions
-                .filter { $0.budget === budget && $0.date.isInSameMonth(as: now, calendar: calendar) }
+                .filter { $0.budget === budget && $0.isInMonth(of: now, calendar: calendar) }
                 .reduce(Decimal.zero) { $0 + budget.budgetImpact(for: $1) }
 
             // Crossing two thresholds at once gives one warning, the higher one.
@@ -245,15 +245,32 @@ enum NotificationPlanning {
                     guard left > 0 else { break }
                     remaining = left - goal.contributionAmount
                 }
-                guard let due = calendar.date(bySettingHour: reminderHour, minute: 0, second: 0, of: occurrence),
-                      due > now else { continue }
-                result.append((goal, occurrence, quietHours.deliveryDate(for: due, calendar: calendar)))
+                guard let due = calendar.date(bySettingHour: reminderHour, minute: 0, second: 0, of: occurrence) else {
+                    continue
+                }
+                // Waiting for the end of the quiet hours it is still to come.
+                let delivery = quietHours.deliveryDate(for: due, calendar: calendar)
+                guard delivery > now else { continue }
+                result.append((goal, occurrence, delivery))
             }
         }
         return result.sorted { $0.reminder < $1.reminder }
     }
 
     // MARK: - Summaries
+
+    /// The bookings of `interval`. Unlike `DateInterval.contains` without its
+    /// end: midnight of the 1st belongs to the new month only.
+    static func transactions(
+        _ transactions: [Transaction],
+        in interval: DateInterval,
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> [Transaction] {
+        transactions.filter {
+            let date = $0.localDate(in: calendar)
+            return date >= interval.start && date < interval.end
+        }
+    }
 
     /// Spending minus refunds, as the overview counts it.
     static func netExpenses(_ transactions: [Transaction]) -> Decimal {
@@ -284,13 +301,15 @@ enum NotificationPlanning {
 
     /// Expenses of this month that stand out against the last six months:
     /// at least twice the average and above nine in ten earlier expenses.
-    /// Without ten earlier expenses nothing is usual yet. Only bookings
-    /// entered in the last three days count, so switching the notice on does
-    /// not report the whole month at once.
+    /// Without ten earlier expenses nothing is usual yet. Each currency is
+    /// compared with itself only. Only bookings entered in the last three
+    /// days count, so switching the notice on does not report the whole month
+    /// at once.
     static func unusualExpenses(
         transactions: [Transaction],
         now: Date,
-        calendar: Calendar
+        calendar: Calendar,
+        fallbackCurrency: String = AppCurrency.regionDefault().rawValue
     ) -> [Transaction] {
         guard let month = calendar.dateInterval(of: .month, for: now),
               let historyStart = calendar.date(byAdding: .month, value: -6, to: month.start) else {
@@ -299,20 +318,22 @@ enum NotificationPlanning {
         let variable = transactions.filter {
             $0.type == .expense && $0.fixedCostID == nil && $0.savingsGoalID == nil
         }
-        let history = variable
-            .filter { $0.date >= historyStart && $0.date < month.start }
-            .map(\.notificationMagnitude)
-            .sorted()
-        guard history.count >= 10 else { return [] }
-        let average = history.reduce(Decimal.zero, +) / Decimal(history.count)
-        let percentile = history[min(Int(Double(history.count) * 0.9), history.count - 1)]
-        let threshold = max(average * 2, percentile)
         let recent = calendar.date(byAdding: .day, value: -3, to: now) ?? now
 
-        return variable.filter {
-            month.contains($0.date)
-                && $0.createdAt >= recent
-                && $0.notificationMagnitude > threshold
+        return CurrencyTotals.grouped(variable, fallback: fallbackCurrency).flatMap { group -> [Transaction] in
+            let history = group.transactions
+                .filter { $0.date >= historyStart && $0.date < month.start }
+                .map(\.notificationMagnitude)
+                .sorted()
+            guard history.count >= 10 else { return [] }
+            let average = history.reduce(Decimal.zero, +) / Decimal(history.count)
+            let percentile = history[min(Int(Double(history.count) * 0.9), history.count - 1)]
+            let threshold = max(average * 2, percentile)
+
+            return Self.transactions(group.transactions, in: month, calendar: calendar).filter {
+                $0.createdAt >= recent
+                    && $0.notificationMagnitude > threshold
+            }
         }
     }
 

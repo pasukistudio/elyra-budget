@@ -20,7 +20,7 @@ struct MacMonthFigures {
         fixedCosts: [FixedCost], savingsGoals: [SavingsGoal]
     ) {
         let own = all.filter {
-            inArea($0.effectiveGroup, area) && $0.date.isInSameMonth(as: month, calendar: .current)
+            inArea($0.effectiveGroup, area) && $0.isInMonth(of: month)
         }
         transactions = own
         income = own.filter { $0.type == .income }.reduce(0) { $0 + $1.signedAmount }

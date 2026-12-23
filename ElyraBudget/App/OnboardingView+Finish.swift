@@ -61,18 +61,7 @@ extension OnboardingView {
         let existingSavingsNames = Set((targetGroup.savingsGoals ?? []).map { $0.name.localizedLowercase })
         for example in Self.savingsExamples where selectedSavingsExamples.contains(example.id) {
             guard !existingSavingsNames.contains(example.title.localizedLowercase) else { continue }
-            let target: Decimal = example.id == "notgroschen" ? 3_000 : 1_200
-            modelContext.insert(
-                SavingsGoal(
-                    name: example.title,
-                    type: .goal,
-                    targetAmount: target,
-                    contributionAmount: example.amount,
-                    frequency: .monthly,
-                    anchorDate: .now,
-                    group: targetGroup
-                )
-            )
+            modelContext.insert(Self.savingsGoal(for: example, group: targetGroup))
         }
 
         let existingFixedCostNames = Set((targetGroup.fixedCosts ?? []).map { $0.title.localizedLowercase })
@@ -103,6 +92,32 @@ extension OnboardingView {
                 fallback: String(localized: "Die Daten konnten nicht gespeichert werden. Bitte versuche es noch einmal.")
             )
         }
+    }
+
+    static func savingsGoal(
+        for example: StarterExample,
+        group: BudgetGroup,
+        now: Date = .now,
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> SavingsGoal {
+        // Automatic, as only such a goal has a rate. It starts next month, so
+        // nothing is booked on the day of the setup, not even on a first.
+        let nextMonth = calendar.dateInterval(of: .month, for: now)?.end ?? now
+        let start = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: nextMonth) ?? nextMonth
+        let goal = SavingsGoal(
+            name: example.title,
+            type: .goal,
+            targetAmount: example.id == "notgroschen" ? 3_000 : 1_200,
+            contributionAmount: example.amount,
+            frequency: .monthly,
+            schedule: .firstDayOfMonth,
+            anchorDate: start,
+            automaticBooking: true,
+            group: group
+        )
+        goal.iconName = example.iconName
+        goal.iconColorHex = example.iconColorHex
+        return goal
     }
 
     var monthlyBudgetAmount: Decimal? {

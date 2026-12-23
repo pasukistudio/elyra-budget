@@ -212,7 +212,7 @@ struct MacFixedCostsView: View {
                 ForEach(bookings) { transaction in
                     Button { model.sheet = .transaction(transaction) } label: {
                         HStack {
-                            Text(transaction.date.formatted(date: .abbreviated, time: .omitted))
+                            Text(transaction.localDate().formatted(date: .abbreviated, time: .omitted))
                             Spacer()
                             MacAmountText(transaction: transaction)
                         }
@@ -372,6 +372,10 @@ struct MacFixedCostEditor: View {
                 Toggle("Pausieren", isOn: $isPaused)
                 if isPaused {
                     DatePicker("Pausiert bis", selection: $pauseUntil, displayedComponents: .date)
+                }
+            } footer: {
+                if isPaused {
+                    Text("Nicht gebuchte Termine aus der Pause und davor werden nicht nachgeholt.")
                 }
             }
             Section {

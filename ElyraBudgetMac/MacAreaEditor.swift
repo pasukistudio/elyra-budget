@@ -197,7 +197,7 @@ struct MacAreaEditor: View {
             // Erst Ungesendetes schicken, danach gibt es keinen Zugriff mehr.
             try await AreaMembers.leave(
                 me.id, area: area.id,
-                sync: { await SyncCoordinator.shared.syncAndWait(context) },
+                sync: { await SyncCoordinator.shared.syncAndWait(context, sending: area.id) },
                 remove: { try await AreaMembers.remove($0, from: $1) }
             )
         }

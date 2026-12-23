@@ -41,7 +41,7 @@ struct BudgetDetailView: View {
 
     var body: some View {
         let transactions = budgetTransactions
-        let monthTransactions = transactions.filter { $0.date.isInSameMonth(as: selectedMonth) }
+        let monthTransactions = transactions.filter { $0.isInMonth(of: selectedMonth) }
 
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -121,10 +121,10 @@ struct BudgetDetailView: View {
         let figures = BudgetMonthFigures(budget: budget, transactions: monthTransactions)
 
         return BudgetSummaryView(
-            limit: budget.limit,
+            limit: budget.limit(in: selectedMonth),
             currencyCode: currencyCode,
             figures: figures,
-            status: status(used: figures.occupied)
+            status: status(used: figures.occupied, month: selectedMonth)
         )
     }
 
@@ -135,15 +135,14 @@ struct BudgetDetailView: View {
                 transactions: transactions,
                 endingAt: selectedMonth
             ),
-            limit: budget.limit,
             currencyCode: currencyCode,
-            status: status(used:),
+            status: { status(used: $0.used, month: $0.month) },
             accent: effectiveAccentColor
         )
     }
 
-    private func status(used: Decimal) -> MonthlyBudgetStatus {
-        MonthlyBudgetStatus.of(budget, spent: used, settings: userSettings.first)
+    private func status(used: Decimal, month: Date) -> MonthlyBudgetStatus {
+        MonthlyBudgetStatus.of(budget, spent: used, month: month, settings: userSettings.first)
     }
 
     // MARK: - Buchungen
@@ -261,7 +260,8 @@ struct BudgetDetailView: View {
         _ transaction: Transaction
     ) {
         do {
-            try SwiftDataTransactionRepository(modelContext: modelContext).delete(transaction)
+            let repository = SwiftDataTransactionRepository(modelContext: modelContext)
+            bookingUndo?.offer(try repository.delete(transaction))
         } catch TransactionRepositoryError.linkedContributionsUnavailable(let error) {
             AppLogger.persistence.error(
                 "Zugehöriger Sparbeitrag konnte nicht geladen werden: \(error)"

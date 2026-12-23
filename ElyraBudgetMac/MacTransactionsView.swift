@@ -26,7 +26,7 @@ struct MacTransactionsView: View {
                     || transaction.note.localizedStandardContains(query)
                     || (transaction.budget?.name.localizedStandardContains(query) ?? false)
             }
-            return model.allMonths || transaction.date.isInSameMonth(as: model.month, calendar: .current)
+            return model.allMonths || transaction.isInMonth(of: model.month)
         }
         .sorted(using: sortOrder)
     }
@@ -45,7 +45,7 @@ struct MacTransactionsView: View {
         let rows = rows
         Table(rows, selection: $model.transactionSelection, sortOrder: $sortOrder) {
             TableColumn("Datum", value: \.date) {
-                Text($0.date.formatted(date: .abbreviated, time: .omitted))
+                Text($0.localDate().formatted(date: .abbreviated, time: .omitted))
                     .foregroundStyle(.secondary)
             }
             .width(min: 90, ideal: 110, max: 150)

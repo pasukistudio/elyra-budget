@@ -41,7 +41,7 @@ struct WatchSyncModifier: ViewModifier {
 final class WatchSyncModel {
     /// Der in der Hauptansicht gewählte Bereich.
     static let areaKey = "elyraBudget.selectedBudgetGroupID"
-    /// Die zuletzt von der Uhr gebuchten Ausgaben.
+    /// Die von der Uhr gebuchten Ausgaben.
     static let bookedKey = "elyraBudget.watchBookedExpenses"
 
     private let transport: WatchSessionTransport
@@ -51,6 +51,7 @@ final class WatchSyncModel {
     private let context: ModelContext?
     private let defaults: UserDefaults
     private let checkPro: @MainActor () async -> Bool
+    private let replanNotifications: @MainActor (ModelContext) async -> Void
     private var interfaceHasPro: Bool?
     private var pending: Task<Void, Never>?
     private var waitingExpenses: [(WatchExpenseRequest, (WatchExpenseReply) -> Void)] = []
@@ -66,12 +67,17 @@ final class WatchSyncModel {
             let access = ProAccessManager()
             await access.refreshEntitlement()
             return access.hasPro
+        },
+        replanNotifications: @escaping @MainActor (ModelContext) async -> Void = {
+            // Prognosen kommen mit der Oberfläche, sie kennt den Pro-Stand.
+            await AppNotificationScheduler.replan(from: $0, includesForecasts: false)
         }
     ) {
         self.context = context
         self.transport = transport ?? WCSessionTransport()
         self.defaults = defaults
         self.checkPro = checkPro
+        self.replanNotifications = replanNotifications
     }
 
     func start() {
@@ -81,7 +87,7 @@ final class WatchSyncModel {
             waitingExpenses.append((request, answer))
             // Ohne Oberfläche meldet niemand das Speichern: der neue Stand
             // geht von hier aus raus.
-            if bookWaitingExpenses() { answerWatch() }
+            if bookWaitingExpenses() { answerWatch(replanning: true) }
         }
         transport.start()
         // Neuer Tag oder Monat: die Uhr bekommt den Stand auch dann, wenn
@@ -109,7 +115,8 @@ final class WatchSyncModel {
 
     /// Die Uhr wartet: den Stand auf jeden Fall senden. iOS hält die App so
     /// lange wach, bis er raus ist.
-    private func answerWatch() {
+    /// Mit `replanning` werden auch die Mitteilungen neu geplant.
+    private func answerWatch(replanning: Bool = false) {
         var background = UIBackgroundTaskIdentifier.invalid
         let end: @MainActor () -> Void = {
             guard background != .invalid else { return }
@@ -119,6 +126,9 @@ final class WatchSyncModel {
         background = UIApplication.shared.beginBackgroundTask { end() }
         answering = Task { [weak self] in
             await self?.sendCurrent()
+            if replanning, let self, let context = readyContext {
+                await replanNotifications(context)
+            }
             end()
         }
     }
@@ -147,8 +157,8 @@ final class WatchSyncModel {
         let requests = waitingExpenses
         waitingExpenses = []
         for (request, answer) in requests {
-            let reply = WatchExpenseIntake.book(request, in: context)
-            if reply.outcome != .rejected { remember(reply.id) }
+            let reply = WatchExpenseIntake.book(request, in: context, alreadyBooked: Set(bookedIDs))
+            if reply.outcome == .booked || reply.outcome == .duplicate { remember(reply.id) }
             answer(reply)
             if let userInfo = try? WatchMessage.userInfo(for: reply) {
                 transport.send(reply: userInfo)
@@ -157,13 +167,18 @@ final class WatchSyncModel {
         return true
     }
 
+    /// So viele bleiben gemerkt, damit „Erneut senden“ auch spät nichts
+    /// zweimal bucht. Der Stand für die Uhr nennt nur die letzten.
+    private static let rememberedIDs = 500
+    private static let namedIDs = 30
+
     private var bookedIDs: [UUID] {
         (defaults.stringArray(forKey: Self.bookedKey) ?? []).compactMap(UUID.init)
     }
 
     private func remember(_ id: UUID) {
         let ids = bookedIDs.filter { $0 != id } + [id]
-        defaults.set(ids.suffix(30).map(\.uuidString), forKey: Self.bookedKey)
+        defaults.set(ids.suffix(Self.rememberedIDs).map(\.uuidString), forKey: Self.bookedKey)
     }
 
     /// How many states were calculated; the tests look at it.
@@ -178,7 +193,7 @@ final class WatchSyncModel {
             context: context, hasPro: hasPro,
             persistedAreaID: defaults.string(forKey: Self.areaKey) ?? ""
         ) else { return }
-        if snapshot.hasPro, !bookedIDs.isEmpty { snapshot.bookedExpenseIDs = bookedIDs }
+        if snapshot.hasPro, !bookedIDs.isEmpty { snapshot.bookedExpenseIDs = bookedIDs.suffix(Self.namedIDs) }
         service.push(snapshot, force: force)
     }
 }

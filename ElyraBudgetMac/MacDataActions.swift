@@ -34,9 +34,10 @@ enum MacDataActions {
         do {
             // Ein laufender Abgleich schriebe seinen Stand ohne den Vermerk zurück.
             try await SyncCoordinator.shared.exclusively {
+                let areas = try SyncEngine.areaKeys(in: context)
                 try ElyraBudgetBackupService.importData(data, into: context)
                 do {
-                    try SyncEngine.noteImport(in: context)
+                    try SyncEngine.noteImport(in: context, replacing: areas)
                 } catch {
                     // Der Import selbst ist durch.
                     AppLogger.persistence.error("Import nicht für den Abgleich vermerkt: \(error.localizedDescription)")
@@ -74,9 +75,7 @@ enum MacDataActions {
             let budgets = try context.fetch(FetchDescriptor<Budget>())
             let area = model.area(in: groups)
             func target(_ row: CSVImportRow) -> BudgetGroup? {
-                row.groupName.flatMap { name in
-                    groups.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
-                } ?? area
+                TransactionImportService.targetGroup(named: row.groupName, in: groups, fallback: area)
             }
             let otherCurrency = TransactionImportService.rowsInOtherCurrency(result.rows) {
                 target($0)?.currencyRawValue ?? "EUR"

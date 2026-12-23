@@ -198,7 +198,7 @@ struct MacOverviewView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(transaction.title)
-                            Text(transaction.date.formatted(date: .abbreviated, time: .omitted))
+                            Text(transaction.localDate().formatted(date: .abbreviated, time: .omitted))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

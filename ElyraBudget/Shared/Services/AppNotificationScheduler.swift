@@ -1,5 +1,6 @@
 import Foundation
 import OSLog
+import SwiftData
 import UserNotifications
 
 enum AppNotificationScheduler {
@@ -144,6 +145,7 @@ enum AppNotificationScheduler {
         if preferences.unusualExpenses {
             await scheduleUnusualExpenses(
                 transactions: transactions,
+                currencyCode: currencyCode,
                 center: center,
                 now: now,
                 calendar: calendar
@@ -160,6 +162,45 @@ enum AppNotificationScheduler {
                 quietHours: quietHours
             )
         }
+    }
+
+    /// Plans everything again from what is stored now, after the run before.
+    /// Returns once it is planned.
+    static func replan(from context: ModelContext, includesForecasts: Bool) async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            enqueue {
+                await rescheduleStored(in: context, includesForecasts: includesForecasts)
+                continuation.resume()
+            }
+        }
+    }
+
+    private static func rescheduleStored(in context: ModelContext, includesForecasts: Bool) async {
+        let fixedCosts: [FixedCost]
+        let savingsGoals: [SavingsGoal]
+        let budgets: [Budget]
+        let transactions: [Transaction]
+        let settings: UserSettings?
+        do {
+            fixedCosts = try context.fetch(FetchDescriptor<FixedCost>())
+            savingsGoals = try context.fetch(FetchDescriptor<SavingsGoal>())
+            budgets = try context.fetch(FetchDescriptor<Budget>(sortBy: [SortDescriptor(\.sortOrder)]))
+            transactions = try context.fetch(FetchDescriptor<Transaction>(sortBy: [SortDescriptor(\.date)]))
+            settings = try context.fetch(FetchDescriptor<UserSettings>()).first
+        } catch {
+            AppLogger.persistence.error(
+                "Aktuelle Daten für Benachrichtigungen konnten nicht geladen werden: \(error)"
+            )
+            return
+        }
+        await reschedule(
+            fixedCosts: fixedCosts,
+            savingsGoals: savingsGoals,
+            budgets: budgets,
+            transactions: transactions,
+            settings: settings,
+            includesForecasts: includesForecasts
+        )
     }
 
     // MARK: - One run at a time
@@ -369,7 +410,7 @@ enum AppNotificationScheduler {
             return
         }
 
-        let previousTransactions = transactions.filter { interval.contains($0.date) }
+        let previousTransactions = NotificationPlanning.transactions(transactions, in: interval, calendar: calendar)
         guard !previousTransactions.isEmpty else { return }
         let monthKey = dayKey(for: interval.start, calendar: calendar)
         let key = "elyraBudget.notification.monthly-summary.\(monthKey)"
@@ -497,12 +538,16 @@ enum AppNotificationScheduler {
 
     private static func scheduleUnusualExpenses(
         transactions: [Transaction],
+        currencyCode: String,
         center: UNUserNotificationCenter,
         now: Date,
         calendar: Calendar
     ) async {
         let due = NotificationPlanning
-            .unusualExpenses(transactions: transactions, now: now, calendar: calendar)
+            .unusualExpenses(
+                transactions: transactions, now: now, calendar: calendar,
+                fallbackCurrency: currencyCode
+            )
             .map { transaction in
                 (
                     transaction: transaction,
@@ -544,7 +589,7 @@ enum AppNotificationScheduler {
         calendar: Calendar,
         quietHours: QuietHours
     ) async {
-        let todayTransactions = transactions.filter { calendar.isDate($0.date, inSameDayAs: now) }
+        let todayTransactions = transactions.filter { calendar.isDate($0.localDate(in: calendar), inSameDayAs: now) }
         guard !todayTransactions.isEmpty,
               let deliveryDate = NotificationPlanning.dailyDigestDate(
                 now: now,

@@ -6990,6 +6990,70 @@
           }
         }
       }
+    },
+    "Diese Einladung ist von dir. Gib sie der Person, die beitreten soll; sie gilt weiter.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Einladung ist von dir. Gib sie der Person, die beitreten soll; sie gilt weiter."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This invitation is yours. Give it to the person who should join; it’s still valid."
+          }
+        }
+      }
+    },
+    "Du bist schon in diesem Bereich.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist schon in diesem Bereich."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’re already in this area."
+          }
+        }
+      }
+    },
+    "Limits früherer Monate: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limits früherer Monate: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limits of earlier months: %@"
+          }
+        }
+      }
+    },
+    "Nicht gebuchte Termine aus der Pause und davor werden nicht nachgeholt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gebuchte Termine aus der Pause und davor werden nicht nachgeholt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbooked dates from the pause and before it will not be caught up."
+          }
+        }
+      }
     }
   },
   "version": "1.2"

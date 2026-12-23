@@ -151,8 +151,9 @@ extension OverviewView {
     }
 
     private func budgetRow(_ budget: Budget, spent: Decimal) -> some View {
-        let status = MonthlyBudgetStatus.of(budget, spent: spent, settings: profiles.first)
-        let remaining = budget.limit - spent
+        let status = MonthlyBudgetStatus.of(budget, spent: spent, month: selectedDate, settings: profiles.first)
+        let limit = budget.limit(in: selectedDate)
+        let remaining = limit - spent
         let text: String = if status == .noLimit {
             String(localized: "\(spent.formatted(.currency(code: currencyCode))) ausgegeben")
         } else if remaining < 0 {
@@ -177,7 +178,7 @@ extension OverviewView {
                 }
             }
             if status != .noLimit {
-                ProgressBar(progress: spent.progress(of: budget.limit), color: status.color)
+                ProgressBar(progress: spent.progress(of: limit), color: status.color)
             }
         }
         .contentShape(Rectangle())
@@ -242,7 +243,7 @@ extension OverviewView {
         case .income: DesignColor.income
         case .refund: DesignColor.refund
         }
-        let date = transaction.date.formatted(.dateTime.day().month(.abbreviated))
+        let date = transaction.localDate().formatted(.dateTime.day().month(.abbreviated))
 
         return MoneyRow(
             symbol: transaction.budget?.iconName ?? transaction.type.systemImage,

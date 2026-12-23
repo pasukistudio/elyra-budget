@@ -2634,6 +2634,16 @@
         }
       }
     },
+    "Archiviert" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archived"
+          }
+        }
+      }
+    },
     "Aufgeklappt lässt du „Jede Kategorie“, „Jeder Händler“ und „Aktiviert“ so. „Benachrichtigen“ kann aus bleiben. Ältere iOS-Versionen fragen stattdessen nach „Sofort ausführen“." : {
       "localizations" : {
         "de" : {
@@ -2758,6 +2768,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Archive Budget?"
+          }
+        }
+      }
+    },
+    "Der geteilte Beleg wird nicht gespeichert." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shared receipt will not be saved."
+          }
+        }
+      }
+    },
+    "Die vorgemerkte Zahlung wird nicht gebucht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pending payment will not be booked."
           }
         }
       }
@@ -2954,6 +2984,22 @@
         }
       }
     },
+    "Nicht gebuchte Termine aus der Pause und davor werden nicht nachgeholt." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht gebuchte Termine aus der Pause und davor werden nicht nachgeholt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbooked dates from the pause and before it will not be caught up."
+          }
+        }
+      }
+    },
     "Nächstes Jahr" : {
       "localizations" : {
         "de" : {
@@ -2966,6 +3012,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next Year"
+          }
+        }
+      }
+    },
+    "Ohne Bereich" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No area"
           }
         }
       }
@@ -3082,6 +3138,16 @@
         }
       }
     },
+    "Verwerfen?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard?"
+          }
+        }
+      }
+    },
     "Vorheriges Jahr" : {
       "localizations" : {
         "de" : {
@@ -3158,6 +3224,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Drag to reorder"
+          }
+        }
+      }
+    },
+    "Zielbereich" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target area"
           }
         }
       }
@@ -6484,18 +6560,18 @@
         }
       }
     },
-    "Das Limit ist optional. Ohne Limit dient das Budget nur als Kategorie für deine Buchungen." : {
+    "Das Limit ist optional. Ohne Limit dient das Budget nur als Kategorie für deine Buchungen. Ein neues Limit gilt ab diesem Monat, frühere Monate bleiben unverändert." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Limit ist optional. Ohne Limit dient das Budget nur als Kategorie für deine Buchungen."
+            "value" : "Das Limit ist optional. Ohne Limit dient das Budget nur als Kategorie für deine Buchungen. Ein neues Limit gilt ab diesem Monat, frühere Monate bleiben unverändert."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The limit is optional. Without a limit, the budget only serves as a category for your transactions."
+            "value" : "The limit is optional. Without a limit, the budget only serves as a category for your transactions. A new limit applies from this month on; earlier months stay as they are."
           }
         }
       }
@@ -8520,6 +8596,22 @@
         }
       }
     },
+    "Diese Einladung ist von dir. Gib sie der Person, die beitreten soll; sie gilt weiter." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Einladung ist von dir. Gib sie der Person, die beitreten soll; sie gilt weiter."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This invitation is yours. Give it to the person who should join; it’s still valid."
+          }
+        }
+      }
+    },
     "Diese Sicherungsdatei benötigt eine neuere App-Version (Version %lld)." : {
       "localizations" : {
         "de" : {
@@ -8692,6 +8784,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You’re no longer signed in. Please sign in again."
+          }
+        }
+      }
+    },
+    "Du bist schon in diesem Bereich." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist schon in diesem Bereich."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’re already in this area."
           }
         }
       }
@@ -12126,6 +12234,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Limit per month"
+          }
+        }
+      }
+    },
+    "Limits früherer Monate: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limits früherer Monate: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limits of earlier months: %@"
           }
         }
       }

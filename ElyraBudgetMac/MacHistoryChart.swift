@@ -22,7 +22,7 @@ struct MacMonthTotal: Identifiable {
         let start = calendar.dateInterval(of: .month, for: end)?.start ?? end
         return (0..<6).reversed().map { offset in
             let month = calendar.date(byAdding: .month, value: -offset, to: start) ?? start
-            let own = transactions.filter { $0.date.isInSameMonth(as: month, calendar: calendar) }
+            let own = transactions.filter { $0.isInMonth(of: month, calendar: calendar) }
             return MacMonthTotal(
                 month: month,
                 income: own.filter { $0.type == .income }.reduce(0) { $0 + $1.signedAmount },

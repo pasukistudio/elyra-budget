@@ -13,6 +13,7 @@ struct TransactionsView: View {
     let onNewTransaction: () -> Void
     @Environment(\.appCurrencyCode) var currencyCode
     @Environment(ProAccessManager.self) var proAccess
+    @Environment(BookingUndo.self) var bookingUndo: BookingUndo?
     @ScaledMetric(relativeTo: .largeTitle) private var exportIconSize: CGFloat = 44
     @Environment(\.modelContext)
     var modelContext
@@ -61,7 +62,7 @@ struct TransactionsView: View {
     /// All bookings of the month in the chosen area, before search and
     /// filters. The export takes these, as its file name promises.
     var monthTransactions: [Transaction] {
-        areaTransactions.filter { $0.date.isInSameMonth(as: selectedDate) }
+        areaTransactions.filter { $0.isInMonth(of: selectedDate) }
     }
 
     var listFilter: TransactionListFilter {
@@ -219,6 +220,7 @@ struct TransactionsView: View {
                 skippedCount: importSkippedCount,
                 duplicateIDs: TransactionImportService.likelyDuplicates(importRows, existing: transactions),
                 otherCurrencyIDs: importRowsInOtherCurrency,
+                targets: importTargets,
                 onImport: importRowsIntoStore(excluding:),
                 onCancel: { showingImportPreview = false }
             )

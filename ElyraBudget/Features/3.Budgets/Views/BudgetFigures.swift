@@ -31,7 +31,7 @@ nonisolated struct BudgetPlanFigures: Equatable {
             .reduce(into: Decimal.zero) { $0 += monthlyBudget(of: $1, budgets: budgets, month: month) }
         total += budgets
             .filter { $0.group == nil && $0.countsTowardsLimit(in: month) }
-            .reduce(into: Decimal.zero) { $0 += $1.limit }
+            .reduce(into: Decimal.zero) { $0 += $1.limit(in: month) }
         return total
     }
 
@@ -43,7 +43,7 @@ nonisolated struct BudgetPlanFigures: Equatable {
         guard configured <= 0 else { return configured }
         return budgets
             .filter { $0.group === group && $0.countsTowardsLimit(in: month) }
-            .reduce(into: Decimal.zero) { $0 += $1.limit }
+            .reduce(into: Decimal.zero) { $0 += $1.limit(in: month) }
     }
 }
 
@@ -51,6 +51,8 @@ nonisolated struct BudgetPlanFigures: Equatable {
 struct BudgetMonthAmount: Identifiable, Equatable {
     let month: Date
     let used: Decimal
+    /// The limit of that month.
+    let limit: Decimal
 
     var id: Date { month }
 
@@ -69,10 +71,10 @@ struct BudgetMonthAmount: Identifiable, Equatable {
         }
         var used: [Date: Decimal] = [:]
         for transaction in transactions {
-            let start = MonthStripWindow.start(of: transaction.date, calendar: calendar)
+            let start = MonthStripWindow.start(of: transaction.localDate(in: calendar), calendar: calendar)
             used[start, default: 0] += budget.budgetImpact(for: transaction)
         }
-        return months.map { BudgetMonthAmount(month: $0, used: used[$0] ?? 0) }
+        return months.map { BudgetMonthAmount(month: $0, used: used[$0] ?? 0, limit: budget.limit(in: $0, calendar: calendar)) }
     }
 }
 
@@ -81,9 +83,10 @@ extension MonthlyBudgetStatus {
     static func of(
         _ budget: Budget,
         spent: Decimal,
+        month: Date = .now,
         settings: UserSettings?
     ) -> MonthlyBudgetStatus {
-        of(used: spent, limit: budget.limit, group: budget.group, settings: settings)
+        of(used: spent, limit: budget.limit(in: month), group: budget.group, settings: settings)
     }
 
     static func of(

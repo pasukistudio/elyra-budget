@@ -174,7 +174,7 @@ struct MacSavingsView: View {
                 ForEach(contributions) { contribution in
                     HStack {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(contribution.date.formatted(date: .abbreviated, time: .omitted))
+                            Text(contribution.localDate().formatted(date: .abbreviated, time: .omitted))
                             if !contribution.note.isEmpty {
                                 Text(contribution.note).font(.caption).foregroundStyle(.secondary)
                             }
