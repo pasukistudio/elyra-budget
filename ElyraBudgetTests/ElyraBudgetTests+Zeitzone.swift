@@ -236,3 +236,33 @@ extension ElyraBudgetTests {
         #expect(try run(berlin) == inBerlin)
     }
 }
+
+/// A long way east: the midnight a booking was made with is an evening there,
+/// but no zone exists in which it was the next midnight.
+@MainActor
+struct WeitNachOstenTests {
+    private func calendar(_ identifier: String) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: identifier)!
+        return calendar
+    }
+
+    @Test(arguments: [
+        ("America/New_York", "Asia/Tokyo"), ("America/Los_Angeles", "Asia/Tokyo"),
+        ("America/Los_Angeles", "Australia/Sydney"), ("America/New_York", "Pacific/Auckland"),
+        ("Europe/London", "Pacific/Auckland"), ("Pacific/Honolulu", "Asia/Tokyo"),
+        // To the west as before.
+        ("Europe/Berlin", "America/New_York"), ("Pacific/Auckland", "Asia/Tokyo"),
+        ("Asia/Tokyo", "Europe/London")
+    ])
+    func aBookingKeepsItsDay(made: String, seen: String) throws {
+        let home = calendar(made)
+        let away = calendar(seen)
+        let midnight = try #require(home.date(from: DateComponents(year: 2026, month: 11, day: 30)))
+
+        #expect(OccurrenceDay.dayKey(for: midnight, calendar: away) == "2026-11-30")
+        let shown = OccurrenceDay.bookingDate(midnight, occurrence: midnight, calendar: away)
+        #expect(away.component(.month, from: shown) == 11)
+        #expect(away.component(.day, from: shown) == 30)
+    }
+}
