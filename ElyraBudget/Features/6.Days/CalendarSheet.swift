@@ -115,7 +115,7 @@ struct CalendarSheet: View {
                 Button {
                     showingMonthPicker = true
                 } label: {
-                    Text(first, format: .dateTime.month(.wide).year())
+                    monthTitle(first)
                         .font(.headline)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
@@ -158,6 +158,20 @@ struct CalendarSheet: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.top, 4)
+        }
+    }
+
+    /// With large type the year gets its own line instead of being cut.
+    @ViewBuilder
+    private func monthTitle(_ month: Date) -> some View {
+        if typeSize.isAccessibilitySize {
+            VStack(spacing: 0) {
+                Text(month, format: .dateTime.month(.wide))
+                Text(month, format: .dateTime.year())
+            }
+            .accessibilityElement(children: .combine)
+        } else {
+            Text(month, format: .dateTime.month(.wide).year())
         }
     }
 

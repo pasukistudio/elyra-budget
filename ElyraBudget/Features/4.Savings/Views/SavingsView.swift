@@ -214,19 +214,27 @@ struct SavingsView: View {
         }
     }
 
+    /// Side by side while both titles fit whole, else one below the other.
     private var addButtons: some View {
-        AdaptiveStack {
-            addButton("Sparziel", type: .goal)
-            addButton("Freie Rücklage", type: .reserve)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                addButton("Sparziel", type: .goal, keepsWidth: true)
+                addButton("Freie Rücklage", type: .reserve, keepsWidth: true)
+            }
+            VStack(spacing: 8) {
+                addButton("Sparziel", type: .goal)
+                addButton("Freie Rücklage", type: .reserve)
+            }
         }
         .controlSize(.large)
     }
 
-    private func addButton(_ title: LocalizedStringKey, type: SavingsGoalType) -> some View {
+    private func addButton(_ title: LocalizedStringKey, type: SavingsGoalType, keepsWidth: Bool = false) -> some View {
         Button { openEditor(for: type) } label: {
             Label(title, systemImage: "plus")
                 .labelStyle(.button)
-                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                // The longer title gets more than half of the row.
+                .fixedSize(horizontal: keepsWidth, vertical: false)
                 .frame(maxWidth: .infinity)
         }
         .designButtonStyle()

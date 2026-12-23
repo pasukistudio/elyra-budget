@@ -56,7 +56,6 @@ struct OnboardingPage<Content: View>: View {
             Text(title)
                 .font(.title2.bold())
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             Text(description)
                 .font(.body)

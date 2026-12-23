@@ -210,6 +210,10 @@ struct FixedCostEditorView: View {
                                 : "Nach diesem Datum wird die Fixkostenbuchung wieder fällig.")
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
+                    } footer: {
+                        if isPaused {
+                            Text("Nicht gebuchte Termine aus der Pause und davor werden nicht nachgeholt.")
+                        }
                     }
                 }
                 .environment(\.appCurrencyCode, areaCurrencyCode)
