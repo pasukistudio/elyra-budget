@@ -6,7 +6,7 @@
 -- budgets.spending_limit bleibt das Limit des laufenden Monats und aller
 -- späteren. limit_history hält fest, was vorher galt:
 --   „Monat:Limit;Monat:Limit“, aufsteigend, Betrag mit Punkt.
---   Monat = Jahr * 12 + Monat - 1 (wie paused_periods); 0 = von Anfang an.
+--   Monat = Jahr * 12 + Monat - 1 (gregorianisch); 0 = von Anfang an.
 --   Ein Eintrag gilt ab seinem Monat bis zum nächsten Eintrag.
 --   Monate vor dem ersten Eintrag: Das Budget gab es noch nicht (kein Limit).
 --   Leer: nichts aufgezeichnet, spending_limit gilt für alle Monate.
@@ -66,6 +66,14 @@ begin
         if new.name = '' and new.spending_limit = 0 then
             new.limit_history := '';
         end if;
+        return new;
+    end if;
+
+    -- Ein gelöschtes Budget kommt zurück (Sicherung, erneuter Import). Sein
+    -- altes Limit kann schon geleert sein und wäre sonst als „0:0“ das Limit
+    -- aller früheren Monate. Ohne Verlauf bleibt es deshalb dabei; ein
+    -- mitgeschickter Verlauf bleibt, ein noch vorhandener läuft unten weiter.
+    if old.deleted_at is not null and old.limit_history = '' then
         return new;
     end if;
 

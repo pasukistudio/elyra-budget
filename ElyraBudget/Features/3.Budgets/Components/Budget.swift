@@ -144,7 +144,7 @@ final class Budget {
     func changeLimit(to new: Decimal, on date: Date = .now, calendar: Calendar = .autoupdatingCurrent) {
         guard new != limit else { return }
         limitHistory = BudgetLimits.recording(
-            new, instead: limit, month: BudgetPauses.monthNumber(of: date, calendar: calendar), in: limitHistory
+            new, instead: limit, month: BudgetLimits.monthNumber(date, calendar), in: limitHistory
         )
         limit = new
     }

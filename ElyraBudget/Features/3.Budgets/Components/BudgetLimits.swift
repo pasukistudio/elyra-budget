@@ -1,7 +1,7 @@
 import Foundation
 
 /// The limits a budget had, kept as `from:limit;from:limit` with month numbers
-/// (year * 12 + month - 1, as in `BudgetPauses`) and amounts with a point. An
+/// (Gregorian year * 12 + month - 1) and amounts with a point. An
 /// entry goes from its month up to the next one; `0` as the first month means
 /// from the beginning. Without an entry for a month the budget did not exist
 /// yet. Empty: nothing recorded, the current limit goes for every month.
@@ -52,9 +52,13 @@ nonisolated enum BudgetLimits {
         return text(entries)
     }
 
-    /// Both histories in one. For a month both know, the server counts. What
-    /// went before the first change is known best by the side that recorded
-    /// the earlier one.
+    /// Both histories in one. For a month both know, the server counts.
+    ///
+    /// A history without a `0` comes from the app that made the budget, so if
+    /// one side has none, the result has none: the other side only took the
+    /// budget for an old one, as the server does if the first history did not
+    /// arrive before a change. Otherwise what went before the first change is
+    /// known best by the side that recorded the earlier one, or the server.
     static func merged(server: String, local: String) -> String {
         let theirs = entries(in: server)
         let ours = entries(in: local)
@@ -63,7 +67,8 @@ nonisolated enum BudgetLimits {
 
         let theirFirst = theirs.first { $0.from > 0 }?.from ?? .max
         let ourFirst = ours.first { $0.from > 0 }?.from ?? .max
-        let start = (ourFirst < theirFirst ? ours : theirs).filter { $0.from == 0 }
+        let isNew = theirs[0].from > 0 || ours[0].from > 0
+        let start = isNew ? [] : (ourFirst < theirFirst ? ours : theirs).filter { $0.from == 0 }
         let known = Set(theirs.map(\.from))
         let all = theirs.filter { $0.from > 0 } + ours.filter { $0.from > 0 && !known.contains($0.from) }
 
@@ -94,8 +99,12 @@ nonisolated enum BudgetLimits {
         return entries.last { $0.from <= number }?.limit ?? 0
     }
 
-    private static func monthNumber(_ date: Date, _ calendar: Calendar) -> Int {
-        let parts = calendar.dateComponents([.year, .month], from: date)
+    /// Always counted in the Gregorian calendar, as the server does, whatever
+    /// calendar the device shows. Only the time zone comes from `calendar`.
+    static func monthNumber(_ date: Date, _ calendar: Calendar = .autoupdatingCurrent) -> Int {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        let parts = gregorian.dateComponents([.year, .month], from: date)
         return (parts.year ?? 0) * 12 + (parts.month ?? 1) - 1
     }
 }

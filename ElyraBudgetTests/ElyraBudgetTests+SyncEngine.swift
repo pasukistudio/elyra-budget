@@ -267,7 +267,7 @@ final class FakeSyncServer: SyncBackend {
     }
 
     /// The month the server's clock shows, for the limits it records.
-    var limitMonth = BudgetPauses.monthNumber(of: .now)
+    var limitMonth = BudgetLimits.monthNumber(.now)
 
     func markDeleted(_ ids: [String], in table: SyncTable) async throws {
         beforeDeletion?()
@@ -301,7 +301,9 @@ final class FakeSyncServer: SyncBackend {
         }
         // As the trigger `zz_keep_budget_limit_history` does.
         if table == .budgets, supportsLimitHistory, let before = old?.decimal("spending_limit"),
-           let after = merged.decimal("spending_limit"), before != after, row["limit_history"] == nil {
+           let after = merged.decimal("spending_limit"), before != after, row["limit_history"] == nil,
+           merged.string("deleted_at") == nil,
+           old?.string("deleted_at") == nil || !(old?.string("limit_history") ?? "").isEmpty {
             merged["limit_history"] = .string(BudgetLimits.recording(
                 after, instead: before, month: limitMonth, in: old?.string("limit_history") ?? ""
             ))

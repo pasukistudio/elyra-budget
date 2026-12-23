@@ -67,7 +67,7 @@ struct SwiftDataBudgetRepository: BudgetRepository {
         if existing == nil {
             // It has no limit in the months before it was made.
             value.limitHistory = BudgetLimits.starting(
-                with: draft.limit, month: BudgetPauses.monthNumber(of: .now)
+                with: draft.limit, month: BudgetLimits.monthNumber(.now)
             )
             modelContext.insert(value)
         }

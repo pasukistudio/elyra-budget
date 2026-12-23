@@ -13,7 +13,7 @@ struct LimitverlaufTests {
         return calendar.date(byAdding: .month, value: offset, to: start)!.addingTimeInterval(12 * 3600)
     }
 
-    private func number(_ offset: Int) -> Int { BudgetPauses.monthNumber(of: month(offset)) }
+    private func number(_ offset: Int) -> Int { BudgetLimits.monthNumber(month(offset)) }
 
     private func limits(_ budget: Budget, _ offsets: [Int] = [-2, -1, 0, 1]) -> [Decimal] {
         offsets.map { budget.limit(in: month($0)) }
@@ -118,6 +118,13 @@ struct LimitverlaufTests {
         #expect(L.merged(server: "0:100;24000:100", local: "0:100;24000:150") == "0:100;24000:100")
         // Made in 24000, which the server did not know.
         #expect(L.merged(server: "0:50;24001:80", local: "24000:50") == "24000:50;24001:80")
+        // Made in 24000 here. The first history never arrived, so the server
+        // took the budget for an old one when it changed; also in its December.
+        #expect(L.merged(server: "0:80;24000:90", local: "24000:90") == "24000:90")
+        #expect(L.merged(server: "24000:90", local: "0:80;24000:90") == "24000:90")
+        #expect(L.merged(server: "0:80;23999:90", local: "24000:90") == "23999:90")
+        // Two old histories with the same first change: the server counts.
+        #expect(L.merged(server: "0:80;24000:90", local: "0:70;24000:90") == "0:80;24000:90")
         #expect(L.recording(Decimal(string: "12.5")!, instead: 7, month: 24000, in: "") == "0:7;24000:12.5")
         #expect(L.entries(in: "x;1:2;3").count == 1)
     }
@@ -255,5 +262,77 @@ struct LimitverlaufTests {
         #expect(server.limitHistoryWrites == 1)
         try await second.sync()
         #expect(server.tables[.budgets]?[SyncFormat.key(budget.id)]?.string("name") == "Lebensmittel")
+    }
+
+    /// The server empties deleted rows after a while. The zero it left is not
+    /// a limit the budget ever had.
+    @Test(arguments: [false, true])
+    func aBackupBringsBackAnEmptiedBudgetWithItsLimits(hasHistory: Bool) async throws {
+        let server = FakeSyncServer()
+        let (first, budget) = try device(server)
+        if hasHistory { budget.changeLimit(to: 120, on: month(-1)) }
+        try await first.sync()
+        let expected: [Decimal] = hasHistory ? [100, 120, 120, 120] : [100, 100, 100, 100]
+        let id = budget.id
+        let key = SyncFormat.key(id)
+        let data = try ElyraBudgetBackupService.exportData(from: first.context)
+        first.context.delete(budget)
+        try await first.sync()
+        #expect(server.tables[.budgets]?[key]?.isDeleted == true)
+        server.tables[.budgets]?[key]?["name"] = .string("")
+        server.tables[.budgets]?[key]?["spending_limit"] = .number(0)
+        server.tables[.budgets]?[key]?["limit_history"] = .string("")
+
+        try ElyraBudgetBackupService.importData(data, into: first.context)
+        first.state.noteImport(try SyncEngine.rowKeys(in: first.context), at: first.clock)
+        try await first.sync()
+        try await first.sync()
+        #expect(server.tables[.budgets]?[key]?.isDeleted == false)
+        let second = try FakeDevice(server: server)
+        try await second.sync()
+        for device in [first, second] {
+            let restored = try #require(device.all(Budget.self).first { $0.id == id })
+            #expect(limits(restored) == expected)
+        }
+    }
+
+    /// The server counts Gregorian years, whatever calendar the device shows.
+    @Test(arguments: [Calendar.Identifier.buddhist, .japanese, .gregorian])
+    func monthsAreCountedInTheGregorianCalendar(identifier: Calendar.Identifier) throws {
+        var device = Calendar(identifier: identifier)
+        device.timeZone = try #require(TimeZone(identifier: "Asia/Bangkok"))
+        let december = try #require(ISO8601DateFormatter().date(from: "2026-12-15T12:00:00Z"))
+        let november = try #require(ISO8601DateFormatter().date(from: "2026-11-15T12:00:00Z"))
+        let budget = Budget(name: "Essen", limit: 100)
+
+        budget.changeLimit(to: 150, on: december, calendar: device)
+        #expect(budget.limitHistory == "0:100;24323:150")
+        #expect(budget.limit(in: november, now: december, calendar: device) == 100)
+        #expect(budget.limit(in: december, now: december, calendar: device) == 150)
+        #expect(BudgetLimits.exists(in: november, history: "24322:5", now: december, calendar: device))
+        #expect(!BudgetLimits.exists(in: november, history: "24323:5", now: december, calendar: device))
+    }
+
+    /// The first history of a new budget got lost on the way and the limit
+    /// changes in the same month: the server writes "0:80" by itself.
+    @Test func aNewBudgetStaysNewIfItsFirstHistoryDidNotArrive() async throws {
+        let server = FakeSyncServer()
+        let (first, old) = try device(server)
+        let repository = SwiftDataBudgetRepository(modelContext: first.context)
+        try repository.save(draft(80, name: "Neu", group: old.group), to: nil)
+        let new = try #require(first.all(Budget.self).first { $0.name == "Neu" })
+        try await first.sync()
+        server.tables[.budgets]?[SyncFormat.key(new.id)]?["limit_history"] = .string("")
+
+        try repository.save(draft(90, name: "Neu", group: old.group), to: new)
+        try await first.sync()
+        let second = try FakeDevice(server: server)
+        try await second.sync()
+
+        #expect(serverHistory(new, server) == "\(number(0)):90")
+        for budget in [new, try copy(of: new, on: second)] {
+            #expect(!budget.countsTowardsLimit(in: month(-1)))
+            #expect(limits(budget) == [0, 0, 90, 90])
+        }
     }
 }

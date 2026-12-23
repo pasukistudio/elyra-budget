@@ -50,7 +50,7 @@ extension SyncEngine {
                 var history = BudgetLimits.merged(server: server, local: budget.limitHistory)
                 if let last = BudgetLimits.entries(in: history).last, last.limit != limit {
                     history = BudgetLimits.recording(
-                        limit, instead: last.limit, month: BudgetPauses.monthNumber(of: now()), in: history
+                        limit, instead: last.limit, month: BudgetLimits.monthNumber(now()), in: history
                     )
                 }
                 if budget.limitHistory != history {

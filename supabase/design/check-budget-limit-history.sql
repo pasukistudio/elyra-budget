@@ -1,6 +1,6 @@
 -- Prüft budget-limit-history.sql mit einem erfundenen Nutzer und bricht
 -- absichtlich ab, damit nichts davon bleibt. Erwartet: "ERGEBNIS" mit
--- zehnmal true.
+-- dreizehnmal true.
 do $$
 declare
     a uuid := gen_random_uuid();
@@ -68,6 +68,29 @@ begin
     update public.budgets set name = '', spending_limit = 0 where id = budget;
     select limit_history into value from public.budgets where id = budget;
     r := r || ' | 10 Leeren nimmt den Verlauf mit=' || (value = '');
+
+    -- Eine Sicherung holt das geleerte Budget zurück.
+    insert into public.budgets (id, household_id, name, spending_limit, deleted_at)
+    values (budget, area, 'B', 100, null)
+    on conflict (id) do update set name = excluded.name,
+        spending_limit = excluded.spending_limit, deleted_at = excluded.deleted_at;
+    select limit_history into value from public.budgets where id = budget;
+    r := r || ' | 11 zurückgeholt ohne Verlauf=' || (value = '');
+
+    -- Mit Verlauf im selben Schritt.
+    update public.budgets set deleted_at = now() where id = budget;
+    update public.budgets set name = '', spending_limit = 0 where id = budget;
+    update public.budgets set name = 'B', spending_limit = 100, deleted_at = null,
+        limit_history = '0:80;24300:100' where id = budget;
+    select limit_history into value from public.budgets where id = budget;
+    r := r || ' | 12 mitgeschickter Verlauf bleibt=' || (value = '0:80;24300:100');
+
+    -- Gelöscht, aber noch nicht geleert: Der Verlauf ist noch da.
+    update public.budgets set deleted_at = now() where id = budget;
+    update public.budgets set spending_limit = 120, deleted_at = null where id = budget;
+    select limit_history into value from public.budgets where id = budget;
+    r := r || ' | 13 vorhandener Verlauf läuft weiter='
+        || (value = '0:80;24300:100;' || month || ':120');
 
     raise exception 'ERGEBNIS%', r;
 end;
