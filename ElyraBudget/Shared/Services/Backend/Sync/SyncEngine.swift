@@ -269,7 +269,7 @@ struct SyncEngine {
     private func holdsAmounts(_ area: UUID, household: SyncRow?) async throws -> Bool {
         if (household?.decimal("standard_monthly_budget") ?? 0) != 0 { return true }
         let upTo = try await backend.sequence(of: area)
-        for table in [SyncTable.transactions, .budgets, .fixedCosts, .savingsGoals, .installmentPlans] {
+        for table in [SyncTable.transactions, .budgets, .allocations, .fixedCosts, .savingsGoals, .installmentPlans] {
             let rows: [SyncRow]
             do {
                 rows = try await backend.rows(table, household: area, after: 0, upTo: upTo)
@@ -277,10 +277,13 @@ struct SyncEngine {
                 continue
             }
             let live = rows.filter { $0.string("deleted_at") == nil }
-            // A budget without a limit holds no amount.
-            if table == .budgets ? live.contains(where: { ($0.decimal("spending_limit") ?? 0) != 0 }) : !live.isEmpty {
-                return true
+            // A budget without a limit holds no amount, nor does a month set to zero.
+            let holds = switch table {
+            case .budgets: live.contains { ($0.decimal("spending_limit") ?? 0) != 0 }
+            case .allocations: live.contains { ($0.decimal("amount") ?? 0) != 0 }
+            default: !live.isEmpty
             }
+            if holds { return true }
         }
         return false
     }

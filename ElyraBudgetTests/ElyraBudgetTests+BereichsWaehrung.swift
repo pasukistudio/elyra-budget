@@ -36,6 +36,28 @@ struct BereichsWaehrungKontoTests {
         #expect(account.currencyRawValue == expected)
     }
 
+    /// A budget for one month only is an amount too.
+    @Test func firstSignInKeepsTheCurrencyOfAnAreaWithOnlyAMonthlyBudget() async throws {
+        let server = FakeSyncServer()
+        let old = try FakeDevice(server: server)
+        let account = BudgetGroup.personal()
+        old.context.insert(account)
+        let allocation = BudgetGroupMonthlyAllocation(monthStart: .now, amount: 500)
+        old.context.insert(allocation)
+        allocation.group = account
+        try await old.sync()
+
+        let new = try FakeDevice(server: server)
+        let local = BudgetGroup.personal(currency: .chf)
+        new.context.insert(local)
+        try await new.sync()
+        try await new.sync()
+
+        #expect(local.id == account.id)
+        #expect(local.currencyRawValue == "EUR")
+        #expect(currency(server, account.id) == "EUR")
+    }
+
     /// A backup from before an area was made takes it off the device; fetched
     /// again it keeps its currency, order and archive state (#546).
     @Test(arguments: [false, true])
