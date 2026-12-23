@@ -187,14 +187,28 @@ class Repository(
 
     /** Ein Budget aus einer Vorlage der Einführung; es rechnet Fixkosten an wie auf iOS. */
     fun addTemplateBudget(household: String, name: String, icon: String, colorHex: String, limit: BigDecimal) =
-        saveBudget(null, household, name, icon, colorHex, limit, includesFixedCosts = true)
+        saveBudget(null, household, name, icon, colorHex, limit, includesFixedCosts = true, recordsStart = false)
 
     private fun nextBudgetPosition(household: String): Int =
         (store.all(Table.BUDGETS, household).mapNotNull { it.int("sort_order") }.maxOrNull() ?: -1) + 1
 
-    fun saveBudget(existing: Budget?, household: String, name: String, icon: String, colorHex: String, limit: BigDecimal, includesFixedCosts: Boolean) {
+    /**
+     * Ein geändertes Limit gilt ab dem laufenden Monat, frühere behalten ihres. Ein neues Budget aus dem Editor
+     * ([recordsStart]) hat in den Monaten davor keines; Vorlagen der Einführung gelten wie auf iOS für alle Monate.
+     */
+    fun saveBudget(
+        existing: Budget?, household: String, name: String, icon: String, colorHex: String, limit: BigDecimal, includesFixedCosts: Boolean,
+        recordsStart: Boolean = true,
+    ) {
         val id = existing?.id ?: newId()
         val old = store.get(Table.BUDGETS, id)
+        val month = BudgetPauses.number(YearMonth.now(zone()))
+        val saved = limit.setScale(2, java.math.RoundingMode.HALF_UP)
+        val history = when {
+            old != null -> BudgetLimits.changing(old.str(BudgetLimits.COLUMN).orEmpty(), old.dec("spending_limit") ?: BigDecimal.ZERO, saved, month)
+            recordsStart -> BudgetLimits.starting(saved, month)
+            else -> ""
+        }
         store.put(
             Table.BUDGETS,
             row(
@@ -206,6 +220,7 @@ class Repository(
                 "icon_name" to F.s(icon),
                 "icon_color_hex" to F.s(colorHex),
                 "spending_limit" to F.n(limit),
+                BudgetLimits.COLUMN to F.s(history),
                 "includes_fixed_costs" to F.b(includesFixedCosts),
                 "sort_order" to F.i(old?.int("sort_order") ?: nextBudgetPosition(household)),
                 "is_archived" to F.b(old?.bool("is_archived") ?: false),

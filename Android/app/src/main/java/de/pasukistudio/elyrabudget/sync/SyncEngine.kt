@@ -2,6 +2,7 @@ package de.pasukistudio.elyrabudget.sync
 
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
+import de.pasukistudio.elyrabudget.data.BudgetLimits
 import de.pasukistudio.elyrabudget.data.BudgetPauses
 import de.pasukistudio.elyrabudget.data.Currencies
 import de.pasukistudio.elyrabudget.data.F
@@ -11,6 +12,7 @@ import de.pasukistudio.elyrabudget.data.Skipped
 import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.bool
 import de.pasukistudio.elyrabudget.data.budgetArchiveStandIn
+import de.pasukistudio.elyrabudget.data.dec
 import de.pasukistudio.elyrabudget.data.id
 import de.pasukistudio.elyrabudget.data.int
 import de.pasukistudio.elyrabudget.data.isDeleted
@@ -20,8 +22,12 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.security.MessageDigest
 import java.time.Instant
+import java.time.YearMonth
+import java.time.ZoneId
 
 /**
  * Gleicht die lokalen Zeilen mit dem Server ab, so wie `SyncEngine` in der
@@ -155,6 +161,13 @@ class SyncEngine(
             throw error
         } catch (error: Exception) {
             report.problems += Texts.s(R.string.currency_problem_sync, error.message ?: error.javaClass.simpleName)
+        }
+        try {
+            syncLimitHistories(report.pausedAreas.keys)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            report.problems += Texts.s(R.string.sync_problem_limit_history, error.message ?: error.javaClass.simpleName)
         }
         try {
             syncSettings()
@@ -333,6 +346,8 @@ class SyncEngine(
                     }
                 }
             }
+            // Der Verlauf der Limits geht nie mit dem Budget, siehe `syncLimitHistories`.
+            if (table == Table.BUDGETS) outgoing.values.forEach { it.remove(BudgetLimits.COLUMN) }
             // Ein Sparziel kann auf dem Server nur auf eine Fixkoste zeigen, nicht auf eine Ratenzahlung.
             if (table == Table.SAVINGS_GOALS) {
                 outgoing.values.forEach { row ->
@@ -522,6 +537,7 @@ class SyncEngine(
                         for (column in BUDGET_END_COLUMNS) {
                             if (!row.containsKey(column)) clean = clean + (column to (before[table]?.get(row.id())?.get(column) ?: JsonNull))
                         }
+                        clean = clean + (BudgetLimits.COLUMN to F.s(historyAfterPull(before[table]?.get(row.id()), row)))
                     }
                     if (table == Table.HOUSEHOLDS) {
                         // Reihenfolge und Archiv bleiben, wie die Person sie hier gewählt hat; neu ist beides ungesetzt.
@@ -706,6 +722,68 @@ class SyncEngine(
         saveState(state)
     }
 
+    // MARK: - Limits früherer Monate
+
+    /**
+     * Den Verlauf des Servers nimmt erst [syncLimitHistories]. Hier bleibt der des Geräts; wurde das Limit anderswo
+     * geändert, behalten die Monate davor das alte.
+     */
+    private fun historyAfterPull(local: Row?, server: Row): String {
+        if (local == null) return ""
+        val changed = minOf(F.instant(server.str("updated_at")) ?: now(), now())
+        return BudgetLimits.changing(
+            local.str(BudgetLimits.COLUMN).orEmpty(), local.dec("spending_limit") ?: BigDecimal.ZERO,
+            server.dec("spending_limit") ?: BigDecimal.ZERO, monthNumber(changed),
+        )
+    }
+
+    private fun monthNumber(instant: Instant): Int = BudgetPauses.number(YearMonth.from(instant.atZone(ZoneId.systemDefault())))
+
+    /**
+     * Wie `syncLimitHistories` in iOS. Der Verlauf reist nicht mit den anderen Spalten eines Budgets: Ein Server ohne
+     * die Spalte darf deren Upload nicht stören, und er wird zusammengeführt, nicht vom letzten Schreiber ersetzt. Es
+     * wird nichts darüber gemerkt: Was das Gerät weiß und der Server nicht, fällt bei jedem Abgleich wieder auf und
+     * kommt so auch an, wenn die Spalte erst später dazukommt.
+     */
+    private suspend fun syncLimitHistories(paused: Set<String>) {
+        state.limitHistoryRetry?.let { if (now().toEpochMilli() < it) return }
+        val rows = backend.limitHistories()
+        if (rows == null) {
+            state.limitHistoryRetry = now().toEpochMilli() + LIMIT_HISTORY_PAUSE
+            saveState(state)
+            return
+        }
+        if (state.limitHistoryRetry != null) {
+            state.limitHistoryRetry = null
+            saveState(state)
+        }
+        val theirs = rows.associateBy { it.id() }
+
+        val outgoing = mutableListOf<Pair<String, String>>()
+        store.transaction {
+            for (budget in store.all(Table.BUDGETS)) {
+                val household = budget.str("household_id") ?: continue
+                val synced = state.households[household]
+                if (household in paused || synced == null || synced.detached || synced.pullFirst) continue
+                // Nur solange beide Seiten dasselbe Limit haben. Eine Änderung, die noch unterwegs ist, kommt erst
+                // an, sonst berichtigten sich zwei Geräte ohne Ende.
+                val row = theirs[budget.id()] ?: continue
+                val limit = row.dec("spending_limit") ?: continue
+                val mine = (budget.dec("spending_limit") ?: BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
+                if (limit.compareTo(mine) != 0) continue
+                val server = row.str(BudgetLimits.COLUMN).orEmpty()
+                val local = budget.str(BudgetLimits.COLUMN).orEmpty()
+                var history = BudgetLimits.merged(server, local)
+                BudgetLimits.entries(history).lastOrNull()?.let { last ->
+                    history = BudgetLimits.changing(history, last.limit, limit, monthNumber(now()))
+                }
+                if (local != history) store.put(Table.BUDGETS, budget + (BudgetLimits.COLUMN to F.s(history)))
+                if (server != history) outgoing += budget.id() to history
+            }
+        }
+        for ((budget, history) in outgoing) backend.saveLimitHistory(history, budget)
+    }
+
     // MARK: - Einstellungen
 
     private suspend fun syncSettings() {
@@ -796,6 +874,9 @@ class SyncEngine(
         /** Fehlt die Spalte der Währung auf dem Server, so lange keine neue Anfrage (eine Stunde). */
         const val AREA_CURRENCY_PAUSE = 3_600_000L
 
+        /** Ebenso für die Spalte der Limits früherer Monate. */
+        const val LIMIT_HISTORY_PAUSE = 3_600_000L
+
         fun holdsDeletions(count: Int, synced: Int, allowed: Int?): Boolean {
             if (!(count > 20 && count * 2 > synced)) return false
             return allowed == null || count > allowed
@@ -852,7 +933,8 @@ class SyncEngine(
             // Reihenfolge und Archiv eines Bereichs sind die Wahl der Person (user_area_prefs), nicht des Bereichs:
             // Sie gehören nicht zum Stand der Bereichszeile und lösen keinen Upload aus.
             // Die Währung hat ihren eigenen Abgleich und gehört auch nicht zum Stand der Zeile.
-            val sorted = JsonObject((if (isHouseholdRow(row)) row - PERSONAL_AREA_COLUMNS - CURRENCY_COLUMN else row).toSortedMap())
+            // Ebenso der Verlauf der Limits eines Budgets.
+            val sorted = JsonObject((if (isHouseholdRow(row)) row - PERSONAL_AREA_COLUMNS - CURRENCY_COLUMN else row - BudgetLimits.COLUMN).toSortedMap())
             val text = json.encodeToString(JsonObject.serializer(), sorted)
             return MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
                 .joinToString("") { "%02x".format(it) }

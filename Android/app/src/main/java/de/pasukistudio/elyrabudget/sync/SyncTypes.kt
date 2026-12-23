@@ -46,6 +46,15 @@ interface SyncBackend {
 
     /** Schreibt die Währung eines Bereichs; der Server erlaubt es nur dem Besitzer. */
     suspend fun saveAreaCurrency(code: String, household: String): AreaCurrencyWrite = AreaCurrencyWrite.UNAVAILABLE
+
+    /**
+     * `id`, `spending_limit` und `limit_history` der Budgets in den Bereichen des Kontos.
+     * Null, wenn der Server die Spalte des Verlaufs noch nicht hat.
+     */
+    suspend fun limitHistories(): List<Row>? = null
+
+    /** Schreibt nur diese Spalte eines Budgets. */
+    suspend fun saveLimitHistory(history: String, budget: String) {}
 }
 
 /** Was der Server zum Schreiben der Währung eines Bereichs sagte. */
@@ -91,6 +100,8 @@ data class SyncState(
     var areaCurrencies: MutableMap<String, String>? = null,
     /** Fehlt die Spalte auf dem Server, fragt der Abgleich erst danach wieder (Millisekunden). */
     var areaCurrencyRetry: Long? = null,
+    /** Fehlt die Spalte der Limits früherer Monate auf dem Server, fragt der Abgleich erst danach wieder (Millisekunden). */
+    var limitHistoryRetry: Long? = null,
 ) {
     @Serializable
     data class HouseholdState(

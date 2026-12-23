@@ -119,15 +119,18 @@ internal class OverviewFigures(
 
     fun status(budget: Budget): MonthlyBudgetStatus {
         val home = snapshot.household(budget.householdId)
-        return MonthlyBudgetStatus.resolve(usage(budget), budget.limit, (home?.greenThreshold ?: 70) / 100.0, (home?.orangeThreshold ?: 100) / 100.0)
+        return MonthlyBudgetStatus.resolve(usage(budget), limit(budget), (home?.greenThreshold ?: 70) / 100.0, (home?.orangeThreshold ?: 100) / 100.0)
     }
 
+    /** Das Limit, das der Monat hatte. */
+    fun limit(budget: Budget): BigDecimal = budget.limitIn(month, YearMonth.from(today))
+
     fun share(budget: Budget): Double =
-        if (budget.limit.signum() > 0) (usage(budget).toDouble() / budget.limit.toDouble()).coerceIn(0.0, 1.0) else 0.0
+        if (limit(budget).signum() > 0) (usage(budget).toDouble() / limit(budget).toDouble()).coerceIn(0.0, 1.0) else 0.0
 
     /** Die drei knappsten: aufgebrauchte zuerst, dann nach Anteil, Verbrauch und Reihenfolge. */
     val tightestBudgets: List<Budget> = budgets.sortedWith(
-        compareByDescending<Budget> { it.limit.signum() > 0 && usage(it) >= it.limit }
+        compareByDescending<Budget> { limit(it).signum() > 0 && usage(it) >= limit(it) }
             .thenByDescending { share(it) }.thenByDescending { usage(it) }.thenBy { it.sortOrder },
     ).take(3)
 
@@ -481,7 +484,7 @@ private fun BudgetsCard(figures: OverviewFigures, onOpen: () -> Unit, onBudget: 
 private fun BudgetLine(budget: Budget, figures: OverviewFigures, onClick: () -> Unit) {
     val status = figures.status(budget)
     val spent = figures.usage(budget)
-    val remaining = budget.limit - spent
+    val remaining = figures.limit(budget) - spent
     val text = when {
         status == MonthlyBudgetStatus.NO_LIMIT -> stringResource(R.string.overview_amount_spent, money(spent))
         remaining.signum() < 0 -> stringResource(R.string.overview_amount_over, money(remaining.abs()))

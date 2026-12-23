@@ -125,7 +125,7 @@ fun BudgetsScreen(
         item(key = "plan") { PlanCard(snapshot, selected, month, visible, spent, onEdit) }
         items(visible, key = { it.id }) { budget ->
             BudgetCard(
-                snapshot, budget, spent[budget.id] ?: BigDecimal.ZERO, showsArea = selected == null, onOpen = { onOpen(budget) },
+                snapshot, budget, budget.limitIn(month), spent[budget.id] ?: BigDecimal.ZERO, showsArea = selected == null, onOpen = { onOpen(budget) },
                 onEdit = { onEdit(Editor.BudgetItem(budget, null)) }, onArchive = { archiving = budget }, onDelete = { deleting = budget },
             )
         }
@@ -150,7 +150,7 @@ private fun PlanCard(
     // Nie über Währungen hinweg addieren.
     val figures = PlanFigures.of(
         budgets.filter { selected != null || snapshot.household(it.householdId)?.currency == currency }
-            .map { it.limit to (spent[it.id] ?: BigDecimal.ZERO) },
+            .map { it.limitIn(month) to (spent[it.id] ?: BigDecimal.ZERO) },
     )
     val planned = figures.planned.signum() > 0
     if (!planned && area == null) return
@@ -187,14 +187,16 @@ private fun PlanCard(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BudgetCard(
-    snapshot: Snapshot, budget: Budget, spent: BigDecimal, showsArea: Boolean,
+    snapshot: Snapshot, budget: Budget,
+    /** Das Limit des gezeigten Monats. */
+    limit: BigDecimal, spent: BigDecimal, showsArea: Boolean,
     onOpen: () -> Unit, onEdit: () -> Unit, onArchive: () -> Unit, onDelete: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
-    val limited = budget.limit.signum() > 0
-    val status = snapshot.statusOf(spent, budget.limit, budget.householdId)
-    val state = stringResource(R.string.budgets_spoken_state, usedPercent(spent, budget.limit), budgetStateText(status))
+    val limited = limit.signum() > 0
+    val status = snapshot.statusOf(spent, limit, budget.householdId)
+    val state = stringResource(R.string.budgets_spoken_state, usedPercent(spent, limit), budgetStateText(status))
     val editLabel = stringResource(R.string.budgets_edit)
     val archiveLabel = stringResource(R.string.budgets_archive)
     val deleteLabel = stringResource(R.string.budgets_delete)
@@ -219,12 +221,12 @@ private fun BudgetCard(
                             Text(budget.name, style = DesignType.body.copy(fontWeight = FontWeight.Medium))
                             if (showsArea) Text(snapshot.householdName(budget.householdId), style = DesignType.caption, color = grey)
                             Text(
-                                if (limited) stringResource(R.string.budgets_used_of, money(spent), money(budget.limit)) else stringResource(R.string.budgets_spent, money(spent)),
+                                if (limited) stringResource(R.string.budgets_used_of, money(spent), money(limit)) else stringResource(R.string.budgets_spent, money(spent)),
                                 style = DesignType.caption.mono, color = grey,
                             )
                         }
                         if (limited) {
-                            val rest = budget.limit - spent
+                            val rest = limit - spent
                             ShrinkingText(
                                 stringResource(if (rest.signum() >= 0) R.string.budgets_left else R.string.budgets_over, money(rest.abs())),
                                 DesignType.subheadline.copy(fontWeight = FontWeight.SemiBold).mono,
@@ -233,7 +235,7 @@ private fun BudgetCard(
                         } else Text(stringResource(R.string.budgets_no_limit), style = DesignType.subheadline, color = grey)
                     }
                 }
-                if (limited) ProgressBar(shareOf(spent, budget.limit), status.color)
+                if (limited) ProgressBar(shareOf(spent, limit), status.color)
             }
         }
         RemovalMenu(menu, { menu = false }, onEdit, onArchive.takeIf { !budget.isArchived }, onDelete)

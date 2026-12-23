@@ -25,7 +25,7 @@ class ArchiveDateTest {
 
     private fun Device.addBudget(): String {
         repo.ensureDefaultHousehold()
-        repo.saveBudget(null, repo.snapshot().households.single().id, "Essen", "cart.fill", "#FF9500", BigDecimal("200"), true)
+        repo.saveBudget(null, repo.snapshot().households.single().id, "Essen", "cart.fill", "#FF9500", BigDecimal("200"), true, recordsStart = false)
         return repo.snapshot().budgets.single().id
     }
 

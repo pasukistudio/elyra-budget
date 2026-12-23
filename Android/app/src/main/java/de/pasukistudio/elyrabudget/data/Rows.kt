@@ -40,6 +40,9 @@ enum class Table(val raw: String, val columns: List<String>) {
             // Lücken zwischen Beenden und Wiederherstellen (`BudgetPauses`) und „von der Person gelöscht“. Beide sind
             // auf dem Server `not null`: Leer heißt hier „noch nicht geholt“ und geht nie hoch, siehe `SyncEngine`.
             "paused_periods", "is_hidden",
+            // Die Limits früherer Monate (`BudgetLimits`). Steht nur auf dem Gerät in der Zeile: Zum Server geht sie
+            // in einem eigenen Schritt, siehe `SyncEngine.syncLimitHistories`.
+            BudgetLimits.COLUMN,
             "created_at",
         ),
     ),

@@ -2,6 +2,7 @@ package de.pasukistudio.elyrabudget.sync
 
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
+import de.pasukistudio.elyrabudget.data.BudgetLimits
 import de.pasukistudio.elyrabudget.data.Row
 import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.id
@@ -205,6 +206,41 @@ class SupabaseBackend(private val auth: AuthService) : SyncBackend {
             error.code == "P0001" || error.code == "23514" -> AreaCurrencyWrite.NOT_OWNER
             lacksColumn(SyncEngine.CURRENCY_COLUMN, error) || error.status == 403 || error.code == "42501" -> AreaCurrencyWrite.UNAVAILABLE
             else -> throw error
+        }
+    }
+
+    // MARK: - Limits früherer Monate
+
+    override suspend fun limitHistories(): List<Row>? {
+        val result = mutableListOf<Row>()
+        while (true) {
+            val page = try {
+                parseRows(
+                    call {
+                        Request.Builder().url(url("/rest/v1/${Table.BUDGETS.raw}") {
+                            addQueryParameter("select", "id,spending_limit,${BudgetLimits.COLUMN}")
+                            addQueryParameter("order", "id")
+                            addQueryParameter("offset", result.size.toString())
+                            addQueryParameter("limit", pageSize.toString())
+                        }).get().build()
+                    },
+                )
+            } catch (error: HttpFailure) {
+                // Die Spalte gibt es noch nicht.
+                if (lacksColumn(BudgetLimits.COLUMN, error)) return null
+                throw error
+            }
+            result += page
+            if (page.size < pageSize) return result
+        }
+    }
+
+    override suspend fun saveLimitHistory(history: String, budget: String) {
+        call {
+            Request.Builder().url(url("/rest/v1/${Table.BUDGETS.raw}") {
+                addQueryParameter("id", "eq.$budget")
+            }).header("Prefer", "return=minimal")
+                .patch(body(buildJsonObject { put(BudgetLimits.COLUMN, JsonPrimitive(history)) })).build()
         }
     }
 

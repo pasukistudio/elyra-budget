@@ -56,6 +56,14 @@ class FakeServer {
     /** Falsch: ein Server ohne `budgets.paused_periods` und `is_hidden`. */
     var supportsBudgetEnds = true
     var storageFull = false
+    /** Falsch: eine Datenbank ohne die Spalte `budgets.limit_history`. */
+    var supportsLimitHistory = true
+    var limitHistoryRequests = 0
+    var limitHistoryWrites = 0
+    /** Der Monat der Uhr des Servers für die Limits, die er selbst vermerkt. */
+    var limitMonth = de.pasukistudio.elyrabudget.data.BudgetPauses.number(java.time.YearMonth.now())
+    /** Bereiche, die für jedes Konto pausieren. */
+    val pausedHouseholds = mutableSetOf<String>()
     /** Die Uhr des Servers; `updated_at` jeder geschriebenen Zeile. */
     var clock: java.time.Instant = java.time.Instant.parse("2026-12-01T08:00:00Z")
 
@@ -68,7 +76,23 @@ class FakeServer {
         val wasArchived = merged["is_archived"] == JsonPrimitive(true)
         val isNew = merged.isEmpty()
         val dateBefore = merged["archived_at"]
+        val limitBefore = merged.str("spending_limit")?.toBigDecimal()
+        val historyBefore = merged.str("limit_history").orEmpty()
         merged.putAll(row)
+        if (table == Table.BUDGETS) {
+            if (!supportsLimitHistory) {
+                merged.remove("limit_history")
+            } else {
+                if (merged["limit_history"] == null) merged["limit_history"] = JsonPrimitive("")
+                // Wie der Trigger `zz_keep_budget_limit_history`.
+                val limit = merged.str("spending_limit")?.toBigDecimal()
+                if (limitBefore != null && limit != null && limitBefore.compareTo(limit) != 0 && row["limit_history"] == null) {
+                    merged["limit_history"] = JsonPrimitive(
+                        de.pasukistudio.elyrabudget.data.BudgetLimits.recording(limit, limitBefore, limitMonth, historyBefore),
+                    )
+                }
+            }
+        }
         if (table == Table.BUDGETS) {
             for ((column, default) in mapOf("paused_periods" to JsonPrimitive(""), "is_hidden" to JsonPrimitive(false))) {
                 // Der echte Zugriff lässt sie ohne die Spalten weg (`SupabaseBackend.upsert`).
@@ -155,6 +179,28 @@ class FakeServer {
             tables.getValue(Table.HOUSEHOLDS)[household]?.set("currency", JsonPrimitive(code))
             areaCurrencyWrites++
             return AreaCurrencyWrite.SAVED
+        }
+        override suspend fun limitHistories(): List<Row>? {
+            limitHistoryRequests++
+            if (!supportsLimitHistory) return null
+            return tables.getValue(Table.BUDGETS).values.filter {
+                val household = it.str("household_id").orEmpty()
+                user in members[household].orEmpty() && household !in pausedHouseholds
+            }.map { row ->
+                row.filterKeys { it == "id" || it == "spending_limit" } + ("limit_history" to (row["limit_history"] ?: JsonPrimitive("")))
+            }
+        }
+
+        /** Wie der Trigger: `updated_at` bleibt, der Zähler geht weiter. */
+        override suspend fun saveLimitHistory(history: String, budget: String) {
+            val row = tables.getValue(Table.BUDGETS)[budget] ?: return
+            val household = row.str("household_id") ?: return
+            if (!supportsLimitHistory || user !in members[household].orEmpty() || household in pausedHouseholds) return
+            val seq = (counters[household] ?: 0) + 1
+            counters[household] = seq
+            row["limit_history"] = JsonPrimitive(history)
+            row["change_seq"] = JsonPrimitive(seq)
+            limitHistoryWrites++
         }
         override suspend fun accountRow(table: AccountTable): Row? =
             account["$user/${table.raw}"]?.mapValues { JsonPrimitive(it.value) }

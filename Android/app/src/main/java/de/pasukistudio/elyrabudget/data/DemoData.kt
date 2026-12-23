@@ -36,7 +36,7 @@ object DemoData {
         for (back in 0L..3L) repo.setMonthlyBudget(home, month.minusMonths(back), BigDecimal(2600))
 
         fun budget(name: String, icon: String, color: String, limit: Int): String {
-            repo.saveBudget(null, home, name, icon, color, BigDecimal(limit), true)
+            repo.addTemplateBudget(home, name, icon, color, BigDecimal(limit))
             return repo.snapshot().budgets.first { it.householdId == home && it.name == name }.id
         }
         val living = budget(Texts.s(R.string.data_demo_housing), "house.fill", "#0F8B8D", 1100)
@@ -97,7 +97,7 @@ object DemoData {
     private fun seedPound(repo: Repository, date: (Int, Long) -> LocalDate, wholeMonth: Boolean) {
         val trip = repo.saveHousehold(null, POUND_AREA, "airplane", "#007AFF", BigDecimal(900), currency = "GBP")
         fun budget(name: String, icon: String, color: String, limit: Int): String {
-            repo.saveBudget(null, trip, name, icon, color, BigDecimal(limit), true)
+            repo.addTemplateBudget(trip, name, icon, color, BigDecimal(limit))
             return repo.snapshot().budgets.first { it.householdId == trip && it.name == name }.id
         }
         val hotel = budget(Texts.s(R.string.currencyui_demo_hotel), "bed.double.fill", "#AF52DE", 600)
