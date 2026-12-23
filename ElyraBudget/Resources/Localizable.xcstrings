@@ -2984,6 +2984,22 @@
         }
       }
     },
+    "Nicht gebuchte Termine aus der Pause und davor werden nicht nachgeholt." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht gebuchte Termine aus der Pause und davor werden nicht nachgeholt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbooked dates from the pause and before it will not be caught up."
+          }
+        }
+      }
+    },
     "Nächstes Jahr" : {
       "localizations" : {
         "de" : {

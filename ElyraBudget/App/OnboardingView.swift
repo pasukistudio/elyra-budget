@@ -112,7 +112,7 @@ struct OnboardingView: View {
                             .buttonStyle(.bordered)
                     }
 
-                    Spacer()
+                    Spacer(minLength: 0)
 
                     Button(isLastPage ? String(localized: "Los geht's") : String(localized: "Weiter")) {
                         focusedField = nil
@@ -125,6 +125,10 @@ struct OnboardingView: View {
                     }
                     .buttonStyle(.borderedProminent)
                 }
+                // Both stay side by side with their words whole.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .padding()
             }
             .navigationTitle("Willkommen bei Elyra Budget")

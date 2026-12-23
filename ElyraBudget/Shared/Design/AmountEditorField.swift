@@ -20,6 +20,8 @@ struct AmountEditorField: View {
 
     @State private var amountText: String
     @State private var resetToken = 0
+    /// A form makes the row again after scrolling; the field asks only once.
+    @State private var hasAskedForFocus = false
     /// Grows with the text size.
     @ScaledMetric(relativeTo: .largeTitle) private var baseSize = 34.0
     @ScaledMetric(relativeTo: .body) private var rowSize = 17.0
@@ -68,9 +70,10 @@ struct AmountEditorField: View {
             allowsEmpty: style == .row,
             resetToken: resetToken,
             decimalSeparator: decimalSeparator,
-            focusOnAppear: focusOnAppear,
+            focusOnAppear: focusOnAppear && !hasAskedForFocus,
             accessibilityText: String(localized: label)
         )
+        .onAppear { hasAskedForFocus = true }
         .onChange(of: amountText) { _, newValue in
             amount = Self.parsed(newValue, separator: decimalSeparator)
         }
