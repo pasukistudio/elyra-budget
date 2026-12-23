@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import SwiftData
 import SwiftUI
@@ -123,29 +124,28 @@ extension ContentView {
     func rescheduleAppNotifications() {
         // Never asks for permission: that happens where a person switches a
         // reminder on. Without it, nothing is scheduled.
-        AppNotificationScheduler.enqueue {
-            var currentBudgets = budgets
-            var currentTransactions = transactions
-            do {
-                currentBudgets = try modelContext.fetch(
-                    FetchDescriptor<Budget>(sortBy: [SortDescriptor(\.sortOrder)])
-                )
-                currentTransactions = try modelContext.fetch(
-                    FetchDescriptor<Transaction>(sortBy: [SortDescriptor(\.date)])
-                )
-            } catch {
-                AppLogger.persistence.error(
-                    "Aktuelle Daten für Benachrichtigungen konnten nicht geladen werden: \(error)"
-                )
-            }
-            await AppNotificationScheduler.reschedule(
-                fixedCosts: fixedCosts,
-                savingsGoals: savingsGoals,
-                budgets: currentBudgets,
-                transactions: currentTransactions,
-                settings: userSettings.first,
-                includesForecasts: proAccess.hasPro
-            )
+        Task {
+            await AppNotificationScheduler.replan(from: modelContext, includesForecasts: proAccess.hasPro)
         }
+    }
+}
+
+/// Runs `action` shortly after the store was saved; saves in quick succession
+/// give one run.
+struct AfterSaving: ViewModifier {
+    let action: () -> Void
+    @State private var saves = 0
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(
+                NotificationCenter.default.publisher(for: ModelContext.didSave)
+                    .receive(on: RunLoop.main)
+            ) { _ in saves += 1 }
+            .task(id: saves) {
+                guard saves > 0 else { return }
+                try? await Task.sleep(for: .milliseconds(500))
+                if !Task.isCancelled { action() }
+            }
     }
 }

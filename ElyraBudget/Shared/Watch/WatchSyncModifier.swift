@@ -51,6 +51,7 @@ final class WatchSyncModel {
     private let context: ModelContext?
     private let defaults: UserDefaults
     private let checkPro: @MainActor () async -> Bool
+    private let replanNotifications: @MainActor (ModelContext) async -> Void
     private var interfaceHasPro: Bool?
     private var pending: Task<Void, Never>?
     private var waitingExpenses: [(WatchExpenseRequest, (WatchExpenseReply) -> Void)] = []
@@ -66,12 +67,17 @@ final class WatchSyncModel {
             let access = ProAccessManager()
             await access.refreshEntitlement()
             return access.hasPro
+        },
+        replanNotifications: @escaping @MainActor (ModelContext) async -> Void = {
+            // Prognosen kommen mit der Oberfläche, sie kennt den Pro-Stand.
+            await AppNotificationScheduler.replan(from: $0, includesForecasts: false)
         }
     ) {
         self.context = context
         self.transport = transport ?? WCSessionTransport()
         self.defaults = defaults
         self.checkPro = checkPro
+        self.replanNotifications = replanNotifications
     }
 
     func start() {
@@ -81,7 +87,7 @@ final class WatchSyncModel {
             waitingExpenses.append((request, answer))
             // Ohne Oberfläche meldet niemand das Speichern: der neue Stand
             // geht von hier aus raus.
-            if bookWaitingExpenses() { answerWatch() }
+            if bookWaitingExpenses() { answerWatch(replanning: true) }
         }
         transport.start()
         // Neuer Tag oder Monat: die Uhr bekommt den Stand auch dann, wenn
@@ -109,7 +115,8 @@ final class WatchSyncModel {
 
     /// Die Uhr wartet: den Stand auf jeden Fall senden. iOS hält die App so
     /// lange wach, bis er raus ist.
-    private func answerWatch() {
+    /// Mit `replanning` werden auch die Mitteilungen neu geplant.
+    private func answerWatch(replanning: Bool = false) {
         var background = UIBackgroundTaskIdentifier.invalid
         let end: @MainActor () -> Void = {
             guard background != .invalid else { return }
@@ -119,6 +126,9 @@ final class WatchSyncModel {
         background = UIApplication.shared.beginBackgroundTask { end() }
         answering = Task { [weak self] in
             await self?.sendCurrent()
+            if replanning, let self, let context = readyContext {
+                await replanNotifications(context)
+            }
             end()
         }
     }

@@ -188,6 +188,9 @@ enum FixedCostNotificationScheduler {
             return nil
         }
 
-        return date > now ? quietHours.deliveryDate(for: date, calendar: calendar) : nil
+        // Waiting for the end of the quiet hours it is still to come, also
+        // when nine has passed.
+        let delivery = quietHours.deliveryDate(for: date, calendar: calendar)
+        return delivery > now ? delivery : nil
     }
 }

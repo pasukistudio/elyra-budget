@@ -312,6 +312,10 @@ extension ElyraBudgetTests {
         let defaults: UserDefaults
         let model: WatchSyncModel
         let food: Budget
+        /// Die Buchungen bei jedem neuen Planen der Mitteilungen.
+        let replans = Replans()
+
+        final class Replans { var bookings: [Int] = [] }
 
         init(container: ModelContainer, pro: Bool) throws {
             self.container = container
@@ -330,7 +334,10 @@ extension ElyraBudgetTests {
             defaults.set(second.id.uuidString, forKey: WatchSyncModel.areaKey)
             model = WatchSyncModel(
                 context: context, transport: transport, defaults: defaults,
-                checkPro: { pro }
+                checkPro: { pro },
+                replanNotifications: { [replans] context in
+                    replans.bookings.append((try? context.fetchCount(FetchDescriptor<Transaction>())) ?? -1)
+                }
             )
             model.start()
         }
@@ -1096,6 +1103,15 @@ extension ElyraBudgetTests {
         phone.transport.onExpense?(request) { _ in }
         await phone.model.answering?.value
         #expect(phone.transport.lastSnapshot?.bookedExpenseIDs == [request.id])
+    }
+
+    @Test @MainActor func aWatchExpensePlansTheNotificationsAgain() async throws {
+        let phone = try Background(container: try watchContainer(), pro: true)
+        await phone.ask()
+        #expect(phone.replans.bookings.isEmpty)
+        phone.transport.onExpense?(WatchExpenseRequest(amount: 12, budgetID: phone.food.id)) { _ in }
+        await phone.model.answering?.value
+        #expect(phone.replans.bookings == [1])
     }
 }
 
