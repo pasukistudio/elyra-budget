@@ -315,12 +315,6 @@ data class FixedCost(
     fun nextOpenDue(booked: Set<LocalDate>): LocalDate? =
         nextDue(maxOf(anchorDate, effectiveDate ?: anchorDate), booked)
 
-    /** Gibt es vor [today] fällige, noch nicht gebuchte Termine? Eine Pause lässt sie entfallen. */
-    fun hasOverdue(transactions: List<Tx>, today: LocalDate): Boolean {
-        val booked = transactions.filter { it.fixedCostId.equals(id, ignoreCase = true) }.mapNotNull { it.fixedCostOccurrence }.toSet()
-        return plannedPayments(today.minusDays(1), transactions).any { it.date !in booked }
-    }
-
     /**
      * Geht die Termine durch, die weder gebucht noch übersprungen noch pausiert sind, früheste zuerst,
      * bis [body] false liefert. Bei einer Pause ohne Ende gibt es keinen.

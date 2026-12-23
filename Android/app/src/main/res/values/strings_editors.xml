@@ -81,7 +81,7 @@
     <string name="editors_pause_plan">Pause Installment Plan</string>
     <string name="editors_pause_fixed">Pause Fixed Cost</string>
     <string name="editors_paused_until">Paused Until</string>
-    <string name="editors_pause_drops_overdue">Overdue dates that haven’t been booked are dropped by pausing.</string>
+    <string name="editors_pause_no_catch_up">Unbooked dates from the pause and before it will not be caught up.</string>
     <string name="editors_pause_plan_footer">After this date, installments are due again. The end date moves later.</string>
     <string name="editors_pause_fixed_footer">After this date, the fixed cost is due again.</string>
     <string name="editors_reserve">Reserve</string>
