@@ -7,6 +7,7 @@ import java.math.RoundingMode
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
+import java.text.Collator
 import java.text.Normalizer
 import java.time.Instant
 import java.time.LocalDate
@@ -45,6 +46,9 @@ data class CsvImportRow(
 
 /** Ergebnis des Einlesens: die erkannten Zeilen und die Zahl der nicht erkannten, wie `CSVImportResult`. */
 data class CsvImportResult(val rows: List<CsvImportRow>, val skippedCount: Int)
+
+/** Ein Bereich, in den der Import schreibt, mit der Zahl seiner Buchungen. */
+data class CsvImportTarget(val householdId: String, val name: String, val isArchived: Boolean, val count: Int)
 
 class CsvImportException(message: String) : Exception(message) {
     companion object {
@@ -182,7 +186,7 @@ object TransactionCsv {
         if (value.length >= 2 && value[0] == '\'' && value[1] in "=+-@\t\r") value.substring(1) else value
 
     fun escape(value: String, separator: Char = ';'): String {
-        if (!value.contains(separator) && !value.contains('"') && !value.contains('\n')) return value
+        if (!value.contains(separator) && !value.contains('"') && !value.contains('\n') && !value.contains('\r')) return value
         return "\"" + value.replace("\"", "\"\"") + "\""
     }
 
@@ -263,13 +267,35 @@ object TransactionCsv {
 
     /**
      * Der Bereich, in den eine Zeile kommt: der aus der Spalte, sonst `fallbackHousehold`. Wie bei [drafts].
+     * Gibt es den Namen mehrfach, geht ein aktiver Bereich vor einem archivierten.
      */
     fun targetHousehold(row: CsvImportRow, snapshot: Snapshot, fallbackHousehold: String?): String? =
         row.areaName?.let { name ->
-            snapshot.households.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id
+            snapshot.households.filter { it.name.equals(name, ignoreCase = true) }
+                .let { matches -> matches.firstOrNull { !it.isArchived } ?: matches.firstOrNull() }?.id
                 // „Persönlich“ aus einer deutschen Datei und „Personal“ aus einer englischen sind derselbe Bereich.
                 ?: if (Household.isPersonalName(name)) snapshot.households.let { all -> all.firstOrNull { it.isPersonal(all) && !it.isArchived } }?.id else null
         } ?: fallbackHousehold
+
+    /**
+     * Der Bereich für Zeilen ohne eigenen: der gewählte, solange er nicht archiviert ist, sonst der erste aktive.
+     * Null, wenn es keinen aktiven gibt.
+     */
+    fun importFallback(snapshot: Snapshot, selected: String?): String? =
+        snapshot.household(selected)?.takeUnless { it.isArchived }?.id ?: snapshot.households.firstOrNull { !it.isArchived }?.id
+
+    /**
+     * Die Bereiche, in die die Zeilen außer `leftOut` kommen, je mit ihrer Zahl und nach Name sortiert; für die
+     * Vorschau.
+     */
+    fun importTargets(rows: List<CsvImportRow>, leftOut: Set<Int>, snapshot: Snapshot, fallbackHousehold: String?): List<CsvImportTarget> {
+        val counts = rows.filterIndexed { index, _ -> index !in leftOut }
+            .mapNotNull { targetHousehold(it, snapshot, fallbackHousehold) }
+            .groupingBy { it }.eachCount()
+        val collator = Collator.getInstance(Texts.locale).apply { strength = Collator.SECONDARY }
+        return counts.mapNotNull { (id, count) -> snapshot.household(id)?.let { CsvImportTarget(it.id, it.name, it.isArchived, count) } }
+            .sortedWith { a, b -> collator.compare(a.name, b.name) }
+    }
 
     /** Wie [rowsInOtherCurrency], mit den Bereichen eines Standes; ohne Bereich zählt `fallbackCurrency`. */
     fun rowsInOtherCurrency(rows: List<CsvImportRow>, snapshot: Snapshot, fallbackHousehold: String?, fallbackCurrency: String): Set<Int> =
@@ -319,8 +345,12 @@ object TransactionCsv {
         return best(total) ?: ','
     }
 
-    /** Zerlegt die Datei in Zeilen und Felder. Anführungszeichen schützen Trenner und Zeilenenden. */
-    fun parseCsv(text: String): List<List<String>> {
+    /**
+     * Zerlegt die Datei in Zeilen und Felder. Anführungszeichen schützen Trenner und Zeilenenden. CRLF und ein
+     * einzelnes CR gelten als Zeilenende.
+     */
+    fun parseCsv(source: String): List<List<String>> {
+        val text = source.replace("\r\n", "\n").replace('\r', '\n')
         val separator = detectSeparator(text)
         val rows = mutableListOf<List<String>>()
         var row = mutableListOf<String>()
@@ -334,23 +364,51 @@ object TransactionCsv {
                 if (quoted && index + 1 < characters.size && characters[index + 1] == '"') {
                     field.append('"')
                     index++
+                } else if (quoted) {
+                    quoted = false
+                } else if (field.isBlank() && closesQuotedField(characters, index, separator)) {
+                    quoted = true
                 } else {
-                    quoted = !quoted
+                    // Ein einzelnes Anführungszeichen wie in 12" Pizza gehört zum Text. Als öffnendes gelesen,
+                    // verschluckte es die folgenden Zeilen.
+                    field.append('"')
                 }
             } else if (c == separator && !quoted) {
                 row += field.toString()
                 field.setLength(0)
             } else if (c == '\n' && !quoted) {
-                row += field.toString().trim('\n', '\r')
+                row += field.toString().trim('\n')
                 rows += row
                 row = mutableListOf()
                 field.setLength(0)
-            } else if (c != '\r') {
+            } else {
                 field.append(c)
             }
             index++
         }
         return rows
+    }
+
+    /**
+     * Ein Anführungszeichen öffnet ein Feld nur, wenn das nächste einzelne es auch beendet: danach nur Leerraum bis
+     * zum Trenner, Zeilenende oder Dateiende.
+     */
+    private fun closesQuotedField(characters: CharArray, start: Int, separator: Char): Boolean {
+        var index = start + 1
+        while (index < characters.size) {
+            if (characters[index] != '"') {
+                index++
+                continue
+            }
+            var next = index + 1
+            if (next < characters.size && characters[next] == '"') {
+                index += 2
+                continue
+            }
+            while (next < characters.size && characters[next] != separator && characters[next] != '\n' && characters[next].isWhitespace()) next++
+            return next == characters.size || characters[next] == separator || characters[next] == '\n'
+        }
+        return false
     }
 
     /** Klein, ohne Akzente und Leerraum, damit "Währung" und "waehrung"-artige Köpfe gleich gelten. */

@@ -164,6 +164,8 @@
     <string name="system_import_no_area">Lege zuerst einen Bereich an.</string>
     <string name="system_import_save_failed">Die Buchungen konnten nicht gespeichert werden.</string>
     <string name="system_import_title">CSV importieren</string>
+    <string name="system_import_target">Zielbereich</string>
+    <string name="system_import_target_archived">Archiviert</string>
     <plurals name="system_import_summary">
         <item quantity="one">%1$d Buchung wird importiert. Bestehende Buchungen bleiben unverändert.</item>
         <item quantity="other">%1$d Buchungen werden importiert. Bestehende Buchungen bleiben unverändert.</item>
