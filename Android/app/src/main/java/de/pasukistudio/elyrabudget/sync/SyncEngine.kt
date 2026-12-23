@@ -6,6 +6,7 @@ import de.pasukistudio.elyrabudget.data.BudgetLimits
 import de.pasukistudio.elyrabudget.data.BudgetPauses
 import de.pasukistudio.elyrabudget.data.Currencies
 import de.pasukistudio.elyrabudget.data.F
+import de.pasukistudio.elyrabudget.data.Household
 import de.pasukistudio.elyrabudget.data.Row
 import de.pasukistudio.elyrabudget.data.RowStore
 import de.pasukistudio.elyrabudget.data.Skipped
@@ -62,11 +63,18 @@ class SyncEngine(
         // Vor jedem Netzzugriff, damit eine Änderung ohne Verbindung datiert ist.
         runCatching { noteChanges() }
         val remote = backend.householdIds()
+        adoptAccountPersonalAfterImport(remote)
         val local = store.all(Table.HOUSEHOLDS).map { it.id() }
 
         for (id in (local.toSet() + remote.toSet())) {
             val isLocal = id in local
             var known = state.households[id]
+            // Ein neu geholter Bereich kommt mit Standardwerten für Reihenfolge und Währung an. Was früher gemerkt
+            // wurde, ließe sie wie eine Änderung hier aussehen und schickte sie an alle (#546).
+            if (!isLocal && id in remote && (known == null || known.pullFirst)) {
+                state.areaPrefs?.remove(id)
+                state.areaCurrencies?.remove(id)
+            }
             if (known?.detached == true) {
                 // Behalten, aber nicht abgeglichen; kehrt der Bereich ins Konto zurück, beginnt es von vorn.
                 if (id !in remote) continue
@@ -352,6 +360,10 @@ class SyncEngine(
                         row.remove(ARCHIVE_DATE)
                     }
                 }
+            }
+            // Nur Budgets, die der Server schon hat: Bei einem neuen kommt kein Trigger zuvor.
+            if (table == Table.BUDGETS) {
+                sendHistoriesOfNewLimits(changed.filterKeys { known.fingerprints["${table.raw}/$it"] != null }.values)
             }
             // Der Verlauf der Limits geht nie mit dem Budget, siehe `syncLimitHistories`.
             if (table == Table.BUDGETS) outgoing.values.forEach { it.remove(BudgetLimits.COLUMN) }
@@ -764,6 +776,54 @@ class SyncEngine(
      * wird nichts darüber gemerkt: Was das Gerät weiß und der Server nicht, fällt bei jedem Abgleich wieder auf und
      * kommt so auch an, wenn die Spalte erst später dazukommt.
      */
+    /**
+     * Schickt den Verlauf der Budgets, deren neues Limit gleich hochgeht, vor dem Limit (#538). Der Trigger des
+     * Servers zählt den Monat in seiner Zeitzone: Östlich davon gälte eine Änderung am Ersten sonst schon für den
+     * eben beendeten Monat. Nennt der Verlauf das neue Limit schon, hat der Trigger nichts zu ergänzen.
+     */
+    private suspend fun sendHistoriesOfNewLimits(budgets: Collection<Row>) {
+        val changed = budgets.filter { !it.str(BudgetLimits.COLUMN).isNullOrEmpty() }
+        if (changed.isEmpty()) return
+        state.limitHistoryRetry?.let { if (now().toEpochMilli() < it) return }
+        val theirs = backend.limitHistories()?.associateBy { it.id() } ?: return
+        for (budget in changed) {
+            val limit = (budget.dec("spending_limit") ?: BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
+            val row = theirs[budget.id()] ?: continue
+            if (row.dec("spending_limit")?.compareTo(limit) == 0) continue
+            val server = row.str(BudgetLimits.COLUMN).orEmpty()
+            val local = budget.str(BudgetLimits.COLUMN).orEmpty()
+            var history = BudgetLimits.merged(server, local)
+            val last = BudgetLimits.entries(history).lastOrNull()
+            if (last != null && last.limit.compareTo(limit) != 0) {
+                // Ab dem Monat, in dem dieses Gerät die Änderung vermerkt hat, auch wenn sie erst später hochgeht.
+                val noted = BudgetLimits.entries(local).lastOrNull()
+                val month = if (noted != null && noted.limit.compareTo(limit) == 0) noted.from else monthNumber(now())
+                history = BudgetLimits.recording(limit, last.limit, month, history)
+            }
+            if (server != history) backend.saveLimitHistory(history, budget.id())
+        }
+    }
+
+    /**
+     * Eine Sicherung von vor der Anmeldung bringt ihr eigenes „Persönlich“ mit und nimmt das des Kontos vom Gerät.
+     * Beide werden wieder eins (#539). Läuft bei jedem Abgleich, also auch nach einem Import ohne Verbindung.
+     */
+    private suspend fun adoptAccountPersonalAfterImport(remote: List<String>) {
+        if (state.households.isEmpty()) return
+        val areas = store.all(Table.HOUSEHOLDS).map(Household::of)
+        val local = areas.map { it.id }.toSet()
+        // Vom Gerät genommen und noch nicht neu geholt.
+        val removed = remote.filter { it !in local && state.households[it]?.pullFirst == true }
+        // Nur für einen Bereich, den das Konto nie gesehen hat.
+        val unknown = Household.personalAreas(areas).filter { !it.isArchived && state.households[it.id] == null }
+        if (removed.isEmpty() || unknown.size != 1) return
+        val target = mergeLocalPersonalIntoAccount(store, backend, files, removed) ?: return
+        state.households.remove(target)
+        state.areaPrefs?.remove(target)
+        state.areaCurrencies?.remove(target)
+        saveState(state)
+    }
+
     private suspend fun syncLimitHistories(paused: Set<String>) {
         state.limitHistoryRetry?.let { if (now().toEpochMilli() < it) return }
         val rows = backend.limitHistories()
