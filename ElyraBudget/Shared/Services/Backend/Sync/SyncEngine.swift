@@ -233,6 +233,7 @@ struct SyncEngine {
         let mine = BudgetGroup.personalAreas(in: all).filter { !$0.isArchived }
         guard mine.count == 1, let group = mine.first, !remote.contains(group.id) else { return }
         var candidates: [UUID] = []
+        var households: [UUID: SyncRow] = [:]
         for id in areas ?? remote {
             let rows: [SyncRow]
             do {
@@ -250,6 +251,7 @@ struct SyncEngine {
             // that happens to be called "Personal" belongs to its owner.
             guard let status = (try? await backend.sharingStatus(of: id)) ?? nil, !status.shared else { continue }
             candidates.append(id)
+            households[id] = row
         }
         guard candidates.count == 1, let target = candidates.first else { return }
         // A copy made by "Daten übernehmen" takes another ID here: noted, so
@@ -257,9 +259,41 @@ struct SyncEngine {
         if let account, origins.load().values.contains(group.id) {
             try origins.record([group.id: target], account: account)
         }
+        // The device's area only has the currency of its region, never chosen
+        // for the account: amounts already there say what the account uses.
+        // An area with nothing in it takes the device's, as a new one would.
+        if let currency = households[target]?.string(SyncMapping.currencyColumn),
+           AppCurrency(rawValue: currency) != nil, currency != group.currencyRawValue,
+           try await holdsAmounts(target, household: households[target]) {
+            group.currencyRawValue = currency
+        }
         try willTake(target)
         group.id = target
         try context.save()
+    }
+
+    /// Whether the area on the server has anything an amount was entered for,
+    /// as `BudgetGroup.hasCurrencyContent` asks of a local one.
+    private func holdsAmounts(_ area: UUID, household: SyncRow?) async throws -> Bool {
+        if (household?.decimal("standard_monthly_budget") ?? 0) != 0 { return true }
+        let upTo = try await backend.sequence(of: area)
+        for table in [SyncTable.transactions, .budgets, .allocations, .fixedCosts, .savingsGoals, .installmentPlans] {
+            let rows: [SyncRow]
+            do {
+                rows = try await backend.rows(table, household: area, after: 0, upTo: upTo)
+            } catch SyncError.tableMissing where table == .installmentPlans {
+                continue
+            }
+            let live = rows.filter { $0.string("deleted_at") == nil }
+            // A budget without a limit holds no amount, nor does a month set to zero.
+            let holds = switch table {
+            case .budgets: live.contains { ($0.decimal("spending_limit") ?? 0) != 0 }
+            case .allocations: live.contains { ($0.decimal("amount") ?? 0) != 0 }
+            default: !live.isEmpty
+            }
+            if holds { return true }
+        }
+        return false
     }
 
     /// A backup from before the sign-in brings its own "Persönlich" and takes
@@ -340,6 +374,13 @@ struct SyncEngine {
                 restarting = known
             }
             if !isLocal && state.households[key] != nil { continue }
+            // An area fetched anew arrives with default order and currency. What
+            // was noted before would make those look like changes made here and
+            // send them to everyone.
+            if !isLocal && remote.contains(id) && state.households[key] == nil {
+                state.areaPrefs?[key] = nil
+                state.areaCurrencies?[key] = nil
+            }
             if state.households[key] != nil && !remote.contains(id) {
                 let name = try mapping.groups().first { $0.id == id }?.name ?? String(localized: "Unbekannt")
                 report.lostAreas.append(SyncLostArea(id: id, name: name))
