@@ -63,6 +63,10 @@ nonisolated struct WatchExpenseReply: Codable, Equatable {
         case duplicate
         /// Betrag ungültig oder Budget/Bereich unbekannt.
         case rejected
+        /// Gerade nicht speicherbar: die Uhr behält die Ausgabe und sendet
+        /// sie wieder. Eine ältere Uhr-App versteht die Antwort nicht und
+        /// wartet damit ebenso.
+        case later
     }
 
     var id: UUID
@@ -204,14 +208,16 @@ struct WatchExpenseQueue: Codable, Equatable {
         return true
     }
 
-    /// Antwort des Telefons: bei jedem Ergebnis wird nicht mehr gesendet.
+    /// Antwort des Telefons: außer bei „später“ wird nicht mehr gesendet.
     /// Gebuchtes bleibt abgezogen, bis ein Stand es enthält.
     @discardableResult
     mutating func apply(_ reply: WatchExpenseReply, at date: Date = Date()) -> Bool {
-        guard let index = entries.firstIndex(where: { $0.id == reply.id }) else { return false }
+        guard reply.outcome != .later,
+              let index = entries.firstIndex(where: { $0.id == reply.id }) else { return false }
         var entry = entries.remove(at: index)
         if reply.outcome == .rejected {
-            rejected = Array((rejectedEntries + [entry]).suffix(5))
+            // Keine Obergrenze: jede bleibt, bis sie weggetippt ist.
+            rejected = rejectedEntries + [entry]
         } else {
             entry.answeredAt = date
             confirmed = Array((confirmedEntries + [entry]).suffix(30))

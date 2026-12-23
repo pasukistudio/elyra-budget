@@ -261,8 +261,15 @@ enum NotificationPlanning {
 
     /// The bookings of `interval`. Unlike `DateInterval.contains` without its
     /// end: midnight of the 1st belongs to the new month only.
-    static func transactions(_ transactions: [Transaction], in interval: DateInterval) -> [Transaction] {
-        transactions.filter { $0.date >= interval.start && $0.date < interval.end }
+    static func transactions(
+        _ transactions: [Transaction],
+        in interval: DateInterval,
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> [Transaction] {
+        transactions.filter {
+            let date = $0.localDate(in: calendar)
+            return date >= interval.start && date < interval.end
+        }
     }
 
     /// Spending minus refunds, as the overview counts it.
@@ -323,7 +330,7 @@ enum NotificationPlanning {
             let percentile = history[min(Int(Double(history.count) * 0.9), history.count - 1)]
             let threshold = max(average * 2, percentile)
 
-            return Self.transactions(group.transactions, in: month).filter {
+            return Self.transactions(group.transactions, in: month, calendar: calendar).filter {
                 $0.createdAt >= recent
                     && $0.notificationMagnitude > threshold
             }

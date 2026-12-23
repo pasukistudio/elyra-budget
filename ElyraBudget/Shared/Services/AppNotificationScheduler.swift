@@ -410,7 +410,7 @@ enum AppNotificationScheduler {
             return
         }
 
-        let previousTransactions = NotificationPlanning.transactions(transactions, in: interval)
+        let previousTransactions = NotificationPlanning.transactions(transactions, in: interval, calendar: calendar)
         guard !previousTransactions.isEmpty else { return }
         let monthKey = dayKey(for: interval.start, calendar: calendar)
         let key = "elyraBudget.notification.monthly-summary.\(monthKey)"
@@ -589,7 +589,7 @@ enum AppNotificationScheduler {
         calendar: Calendar,
         quietHours: QuietHours
     ) async {
-        let todayTransactions = transactions.filter { calendar.isDate($0.date, inSameDayAs: now) }
+        let todayTransactions = transactions.filter { calendar.isDate($0.localDate(in: calendar), inSameDayAs: now) }
         guard !todayTransactions.isEmpty,
               let deliveryDate = NotificationPlanning.dailyDigestDate(
                 now: now,

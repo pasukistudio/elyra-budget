@@ -24,6 +24,20 @@ extension ElyraBudgetTests {
         #expect(found.map(\.title) == ["A"])
     }
 
+    /// Booked in Berlin at midnight of the 1st, read on a device in London:
+    /// the monthly summary counts it where the overview does.
+    @Test func monthlySummaryCountsAnAutomaticBookingOnItsOccurrenceDay() {
+        var london = Calendar(identifier: .gregorian)
+        london.timeZone = TimeZone(identifier: "Europe/London")!
+        var berlin = london
+        berlin.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        let midnight = berlin.date(from: DateComponents(year: 2026, month: 11, day: 1))!
+        let rent = Transaction(title: "Miete", amount: 800, date: midnight, type: .expense)
+        rent.fixedCostOccurrenceDate = midnight
+        let november = london.dateInterval(of: .month, for: at(2026, 11, 15, 12))!
+        #expect(NotificationPlanning.transactions([rent], in: november, calendar: london).count == 1)
+    }
+
     @Test func anExpenseAtMidnightOfNextMonthIsNotUnusualThisMonth() {
         let history = (1...12).map {
             Transaction(title: "Alt", amount: 20, date: at(2026, 10, $0), type: .expense)
