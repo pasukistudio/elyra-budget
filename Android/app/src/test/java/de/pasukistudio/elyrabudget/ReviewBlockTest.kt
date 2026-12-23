@@ -59,6 +59,28 @@ class ReviewBlockTest {
         assertEquals("EUR", server.tables.getValue(Table.HOUSEHOLDS).values.single().str("currency") ?: "EUR")
     }
 
+    /** Auch nur ein Monatsbudget für einen einzelnen Monat ist ein Betrag des Kontos. */
+    @Test
+    fun aSingleMonthlyBudgetKeepsTheAccountsCurrency() = runTest {
+        val server = FakeServer()
+        val first = Device(server, "anna")
+        first.repo.ensureDefaultHousehold()
+        first.setCurrency("EUR")
+        val id = "22222222-2222-2222-2222-222222222222"
+        first.store.put(
+            Table.ALLOCATIONS,
+            mapOf("id" to F.s(id), "household_id" to F.s(area(first).id), "month" to F.day(day), "amount" to F.n(BigDecimal("500"))),
+        )
+        first.sync()
+
+        val second = Device(server, "anna")
+        second.repo.ensureDefaultHousehold()
+        second.setCurrency("CHF")
+        de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount(second.repo, server.backend("anna"), second.receiptFiles)
+
+        assertEquals("EUR", area(second).currency)
+    }
+
     /** Die Sicherung von vor der Anmeldung bringt ihr eigenes „Persönlich“, ohne dass die App zusammenführt (offline). */
     @Test
     fun anImportedPersonalAreaBecomesTheAccountsAtTheNextSync() = runTest {

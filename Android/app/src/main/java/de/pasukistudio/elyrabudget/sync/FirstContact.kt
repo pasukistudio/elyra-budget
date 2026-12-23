@@ -94,9 +94,14 @@ internal suspend fun mergeLocalPersonalIntoAccount(store: RowStore, backend: Syn
 private suspend fun holdsAmounts(backend: SyncBackend, area: String, household: Row): Boolean {
     if ((household.dec("standard_monthly_budget")?.signum() ?: 0) != 0) return true
     val upTo = backend.sequence(area)
-    return listOf(Table.TRANSACTIONS, Table.BUDGETS, Table.FIXED_COSTS, Table.SAVINGS_GOALS, Table.INSTALLMENT_PLANS).any { table ->
+    return listOf(Table.ALLOCATIONS, Table.TRANSACTIONS, Table.BUDGETS, Table.FIXED_COSTS, Table.SAVINGS_GOALS, Table.INSTALLMENT_PLANS).any { table ->
         val live = backend.rows(table, area, 0, upTo).filter { it.str("deleted_at") == null }
         // Ein Budget ohne Limit trägt keinen Betrag.
-        if (table == Table.BUDGETS) live.any { (it.dec("spending_limit")?.signum() ?: 0) != 0 } else live.isNotEmpty()
+        // Ein Monatsbudget eines einzelnen Monats zählt nur mit Betrag.
+        when (table) {
+            Table.BUDGETS -> live.any { (it.dec("spending_limit")?.signum() ?: 0) != 0 }
+            Table.ALLOCATIONS -> live.any { (it.dec("amount")?.signum() ?: 0) != 0 }
+            else -> live.isNotEmpty()
+        }
     }
 }
