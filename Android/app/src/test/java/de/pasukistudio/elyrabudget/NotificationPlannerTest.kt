@@ -538,4 +538,13 @@ class NotificationPlannerTest {
         assertEquals("1 Buchung", NotificationPlanner.bookingCount(1))
         assertEquals("3 Buchungen", NotificationPlanner.bookingCount(3))
     }
+
+    /** Eine Buchung am Ersten um 00:00 gehört nicht in die Zusammenfassung des Vormonats (#492). */
+    @Test fun aBookingAtMidnightOfTheFirstIsNotInTheLastMonthsSummary() {
+        val booking = tx("t", 20, LocalDate.of(2026, 12, 1)).copy(
+            bookedAt = LocalDate.of(2026, 12, 1).atStartOfDay(zone).toInstant(),
+        )
+        val s = Snapshot(households = listOf(area), transactions = listOf(booking))
+        assertTrue(plan(s, at(2026, 12, 1, 12)).titled("Dein Monatsüberblick").isEmpty())
+    }
 }

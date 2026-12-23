@@ -82,7 +82,8 @@ class SavingsForecastTest {
         val same = SavingsForecast.calculate(goal(targetDate = LocalDate.of(2026, 12, 31)), today)
         assertEquals(BigDecimal("1000.00"), same.requiredMonthlyAmount)
         val thirds = SavingsForecast.calculate(goal(target = 100, targetDate = LocalDate.of(2027, 3, 15)), today)
-        assertEquals(BigDecimal("33.33"), thirds.requiredMonthlyAmount)
+        // Aufgerundet: Dreimal 33,33 ergäbe nur 99,99.
+        assertEquals(BigDecimal("33.34"), thirds.requiredMonthlyAmount)
     }
 
     @Test fun pastTargetDate() {
@@ -139,5 +140,17 @@ class SavingsForecastTest {
         val deposits = listOf(contribution(50, LocalDate.of(2026, 10, 5)), contribution(25, LocalDate.of(2026, 11, 5)), contribution(25, today))
         val f = SavingsForecast.calculate(goal(target = 200, contributions = deposits), today)
         assertTrue("Fertig spätestens im März 2027, war: ${f.estimatedCompletionDate}", f.estimatedCompletionDate!! <= LocalDate.of(2027, 3, 1))
+    }
+
+    /** In Berlin gebuchte Termine werden auch in New York nicht noch einmal eingeplant (#505). */
+    @Test fun bookedDatesStayBookedInAnotherZone() {
+        val berlin = ZoneId.of("Europe/Berlin")
+        val newYork = ZoneId.of("America/New_York")
+        val due = LocalDate.of(2026, 12, 1)
+        val booked = Contribution("b", "h", "g", BigDecimal(100), due.atStartOfDay(berlin).toInstant(), "", true, due)
+        val plan = goal(target = 300, contributions = listOf(booked), automatic = true, amount = 100)
+        val f = SavingsForecast.calculate(plan, due, newYork)
+        // Offen 200: Januar und Februar.
+        assertEquals(LocalDate.of(2027, 2, 1), f.estimatedCompletionDate)
     }
 }

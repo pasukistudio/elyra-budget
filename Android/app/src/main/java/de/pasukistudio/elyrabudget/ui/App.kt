@@ -152,7 +152,7 @@ fun ElyraApp(vm: AppViewModel) {
                                 val today = java.time.LocalDate.now()
                                 val lastMonth = java.time.YearMonth.from(today).minusMonths(1)
                                 val lastMonthHasData = snapshot.transactions.any {
-                                    java.time.YearMonth.from(it.bookedAt.atZone(java.time.ZoneId.systemDefault())) == lastMonth
+                                    java.time.YearMonth.from(it.date) == lastMonth
                                 }
                                 val reviewKey = de.pasukistudio.elyrabudget.pro.ProMoments.monthReviewKey(today, dismissed, pro, lastMonthHasData)
                                 Box(Modifier.fillMaxSize().monthSwipe { vm.showMonth(month.plusMonths(it.toLong())) }) {

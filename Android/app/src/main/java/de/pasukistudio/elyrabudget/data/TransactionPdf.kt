@@ -45,7 +45,7 @@ object TransactionPdf {
         )
         for (t in transactions.sortedBy { it.bookedAt }) {
             val code = CurrencyTotals.code(t, currency, currencyOf)
-            val date = TransactionCsv.exportDate(t.bookedAt.atZone(zone).toLocalDate())
+            val date = TransactionCsv.exportDate(t.date(zone))
             entries += Triple(bookingLine("$date   ", t.title, "   ${t.type.title}   ${amount(t.amount, code)}", measure), false, BOOKING_SIZE)
         }
         val pages = mutableListOf<MutableList<PdfLine>>(mutableListOf())

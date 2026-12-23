@@ -81,7 +81,7 @@ class DayBudget private constructor(
         ): DayBudget {
             val days = mutableMapOf<Int, Day>()
             for (t in snapshot.transactions) {
-                val date = t.bookedAt.localDate(zone)
+                val date = t.date(zone)
                 if (t.householdId !in households || YearMonth.from(date) != month) continue
                 val impact = snapshot.impact(t)
                 val old = days[date.dayOfMonth] ?: Day()
@@ -111,14 +111,16 @@ class DayBudget private constructor(
         private fun openFixedCosts(snapshot: Snapshot, households: Set<String>, month: YearMonth, zone: ZoneId): BigDecimal {
             var total = BigDecimal.ZERO
             for (cost in snapshot.fixedCosts) {
-                if (cost.householdId !in households || snapshot.budget(cost.budgetId)?.includesFixedCosts == false) continue
+                // Auf ein beendetes Budget wird ohne Budget gebucht, dort zählt der Betrag voll.
+                val budget = snapshot.budget(cost.budgetId)?.takeIf { !it.isArchived }
+                if (cost.householdId !in households || budget?.includesFixedCosts == false) continue
                 val booked = snapshot.transactions.filter { it.fixedCostId.equals(cost.id, ignoreCase = true) }
                     .mapNotNull { it.fixedCostOccurrence }.toSet()
                 val goal = snapshot.goals.firstOrNull { !it.isArchived && !it.isReserve && it.fixedCostId == cost.id }
                 var used = BigDecimal.ZERO
                 for (payment in cost.plannedPayments(month.atEndOfMonth(), snapshot.transactions, month.atDay(1))) {
                     if (payment.date in booked) continue
-                    val saved = (goal?.saved(payment.date, zone) ?: BigDecimal.ZERO) - used
+                    val saved = (goal?.coverable(payment.date, zone) ?: BigDecimal.ZERO) - used
                     val covered = saved.max(BigDecimal.ZERO).min(payment.amount)
                     used += covered
                     total += payment.amount - covered

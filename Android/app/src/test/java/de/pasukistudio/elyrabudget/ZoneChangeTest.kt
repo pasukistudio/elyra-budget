@@ -14,6 +14,12 @@ import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import de.pasukistudio.elyrabudget.data.Contribution
+import de.pasukistudio.elyrabudget.data.DayBudget
+import de.pasukistudio.elyrabudget.data.Repository
+import de.pasukistudio.elyrabudget.data.TransactionCsv
+import java.time.YearMonth
+import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -102,5 +108,92 @@ class ZoneChangeTest {
             assertEquals("$from -> $to", "2026-03-15", goalRow.str("anchor_date"))
             assertEquals("$from -> $to", 15, goalRow["day_of_month"].toString().toInt())
         }
+    }
+
+    // MARK: Lesetag von Buchungen
+
+    private val london = ZoneId.of("Europe/London")
+    private val november = YearMonth.of(2026, 11)
+    private val first = LocalDate.of(2026, 11, 1)
+
+    /** Fixkoste und Sparplan am 1.11. in Berlin gebucht. */
+    private fun bookedInBerlin(store: MemoryStore): Repository {
+        val repo = Repository(store) { berlin }
+        repo.ensureDefaultHousehold()
+        val household = repo.snapshot().households.single().id
+        repo.saveBudget(null, household, "Wohnen", "house.fill", "#FF9500", BigDecimal("1000"), true)
+        val budget = repo.snapshot().budgets.single().id
+        repo.saveFixedCost(null, household, budget, "Miete", BigDecimal("700"), Frequency.MONTHLY, Schedule.FIXED_DAY, first, true, "")
+        repo.saveGoal(
+            null, household, "Urlaub", false, BigDecimal("500"), null, BigDecimal("50"), "airplane", "#34C759",
+            true, first, Frequency.MONTHLY, Schedule.FIXED_DAY, budgetId = budget, setBudget = true,
+        )
+        repo.processAutomaticBookings(first)
+        return repo
+    }
+
+    /** Führt [block] mit [zone] als Zone des Geräts aus. */
+    private fun <T> inZone(zone: ZoneId, block: () -> T): T {
+        val before = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone(zone))
+        try {
+            return block()
+        } finally {
+            TimeZone.setDefault(before)
+        }
+    }
+
+    @Test
+    fun automaticBookingsStayInTheirMonthFurtherWest() {
+        for (zone in listOf(london, newYork)) inZone(zone) {
+            val store = MemoryStore()
+            bookedInBerlin(store)
+            val snapshot = Repository(store) { zone }.snapshot()
+            val household = snapshot.households.single().id
+            // Das Speichern bucht bis zum echten Heute, geprüft werden die Termine vom 1.11.
+            val booked = snapshot.transactions.filter { it.fixedCostOccurrence == first || it.savingsGoalOccurrence == first }
+            assertEquals(listOf(first, first), booked.map { it.date })
+            assertEquals(0, BigDecimal("750").compareTo(snapshot.used(household, november)))
+            assertEquals(0, BigDecimal("750").compareTo(snapshot.budgetUsage(snapshot.budgets.single().id, november)))
+            assertEquals(0, BigDecimal.ZERO.compareTo(snapshot.goals.single().saved(first.minusDays(1), zone)))
+            assertEquals(0, BigDecimal("50").compareTo(snapshot.goals.single().saved(first, zone)))
+            val day = DayBudget.of(snapshot, setOf(household), november, BigDecimal("1000"), first, zone)
+            assertEquals(0, BigDecimal("700").compareTo(day.bookedFixed))
+            assertEquals(0, BigDecimal("50").compareTo(day.savings))
+            val csv = TransactionCsv.export(snapshot.transactions, snapshot, zone)
+            assertEquals(csv, false, csv.contains("31.10") || csv.contains("10/31") || csv.contains("2026-10-31"))
+        }
+    }
+
+    @Test
+    fun savingAnUnchangedBookingKeepsItsRowInAnotherZone() = inZone(london) {
+        val store = MemoryStore()
+        bookedInBerlin(store)
+        val repo = Repository(store) { london }
+        val tx = repo.snapshot().transactions.single { it.fixedCostOccurrence == first }
+        val before = store.get(Table.TRANSACTIONS, tx.id)!!
+        repo.saveTransaction(tx, tx.householdId, tx.budgetId, tx.title, tx.amount, first, tx.note, tx.type)
+        val after = store.get(Table.TRANSACTIONS, tx.id)!!
+        assertEquals(before.str("booked_at"), after.str("booked_at"))
+        assertEquals("2026-11-01", after.str("fixed_cost_occurrence_date"))
+    }
+
+    @Test
+    fun aRoundUpInTheEveningKeepsItsDay() {
+        val at = Instant.parse("2026-10-31T18:00:00Z")
+        val contribution = Contribution("c", "h", "g", BigDecimal.ONE, at, "", true, LocalDate.of(2026, 10, 31))
+        assertEquals(LocalDate.of(2026, 10, 31), contribution.date(utc))
+    }
+
+    @Test
+    fun aDepositByHandIsStoredLikeABooking() {
+        val store = MemoryStore()
+        val repo = bookedInBerlin(store)
+        val day = LocalDate.of(2026, 11, 3)
+        repo.addContribution(repo.snapshot().goals.single(), BigDecimal("10"), day, "")
+        val noon = day.atTime(12, 0).atZone(berlin).toInstant()
+        val contribution = store.all(Table.CONTRIBUTIONS).single { it.str("occurrence_date") == null }
+        assertEquals(noon, F.instant(contribution.str("booked_at")))
+        assertEquals(noon, F.instant(store.get(Table.TRANSACTIONS, contribution.str("transaction_id")!!)!!.str("booked_at")))
     }
 }

@@ -143,7 +143,7 @@ object TransactionCsv {
         val rows = mutableListOf(dialect.header.joinToString(dialect.separator.toString()))
         rows += transactions.sortedBy { it.bookedAt }.map { t ->
             listOf(
-                exportDate(t.bookedAt.atZone(zone).toLocalDate(), dialect),
+                exportDate(t.date(zone), dialect),
                 protectFromFormulaInjection(t.title),
                 protectFromFormulaInjection(t.type.title),
                 exportAmount(t.amount, dialect),
@@ -282,15 +282,16 @@ object TransactionCsv {
      * und Akzente), gleicher Betrag und gleiche Art. Liefert die Positionen in `rows`.
      */
     fun likelyDuplicates(rows: List<CsvImportRow>, existing: List<Tx>, zone: ZoneId = ZoneId.systemDefault()): Set<Int> {
-        fun key(bookedAt: Instant, title: String, amount: BigDecimal, type: TransactionType): String {
+        fun key(day: LocalDate, title: String, amount: BigDecimal, type: TransactionType): String {
             val value = amount.abs().let { if (it.signum() == 0) "0" else it.stripTrailingZeros().toPlainString() }
-            return "${bookedAt.atZone(zone).toLocalDate()}|${normalize(title)}|$value|${type.raw}"
+            return "$day|${normalize(title)}|$value|${type.raw}"
         }
         // Eine aufgerundete Buchung ist auch unter dem Betrag bekannt, der eingetippt wurde (wie iOS).
         val known = existing.flatMap { tx ->
-            listOfNotNull(key(tx.bookedAt, tx.title, tx.amount, tx.type), tx.roundUpOriginal?.let { key(tx.bookedAt, tx.title, it, tx.type) })
+            val day = tx.date(zone)
+            listOfNotNull(key(day, tx.title, tx.amount, tx.type), tx.roundUpOriginal?.let { key(day, tx.title, it, tx.type) })
         }.toSet()
-        return rows.indices.filter { key(rows[it].bookedAt, rows[it].title, rows[it].amount, rows[it].type) in known }.toSet()
+        return rows.indices.filter { key(rows[it].date(zone), rows[it].title, rows[it].amount, rows[it].type) in known }.toSet()
     }
 
     /**

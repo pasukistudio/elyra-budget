@@ -7,7 +7,6 @@ import de.pasukistudio.elyrabudget.data.Goal
 import de.pasukistudio.elyrabudget.data.Recurrence
 import de.pasukistudio.elyrabudget.data.Skipped
 import de.pasukistudio.elyrabudget.data.Tx
-import de.pasukistudio.elyrabudget.data.localDate
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -38,7 +37,7 @@ data class SavingsForecast(
             zone: ZoneId = ZoneId.systemDefault(),
             bookedOccurrences: Set<LocalDate> = emptySet(),
         ): SavingsForecast {
-            val saved = goal.saved(asOf)
+            val saved = goal.saved(asOf, zone)
             val rate = monthlyRate(goal, asOf, zone)
             val target = goal.targetAmount?.takeIf { it.signum() > 0 }
                 ?: return SavingsForecast(rate, null, null, null, Texts.s(R.string.system_forecast_no_target))
@@ -86,11 +85,11 @@ data class SavingsForecast(
                     Frequency.YEARLY -> amount.over(12)
                 }
             }
-            val contributions = goal.contributions.filter { it.bookedAt.localDate(zone) <= asOf }
+            val contributions = goal.contributions.filter { it.date(zone) <= asOf }
             if (contributions.isEmpty()) return null
             val total = contributions.fold(BigDecimal.ZERO) { sum, c -> sum + c.amount }
             if (total.signum() <= 0) return null
-            val months = contributions.map { YearMonth.from(it.bookedAt.localDate(zone)) }.toSet()
+            val months = contributions.map { YearMonth.from(it.date(zone)) }.toSet()
             return total.over(months.size)
         }
 
@@ -99,7 +98,8 @@ data class SavingsForecast(
             val months = maxOf(
                 java.time.temporal.ChronoUnit.MONTHS.between(YearMonth.from(asOf), YearMonth.from(targetDate)).toInt(), 1,
             )
-            return remaining.over(months).setScale(2, RoundingMode.HALF_UP)
+            // Aufgerundet, sonst fehlt am Ende ein Cent.
+            return remaining.over(months).setScale(2, RoundingMode.CEILING)
         }
 
         /** Monatsanfang, in dem der Rest erreicht wird. Der laufende Monat zählt, solange noch nichts eingezahlt wurde. */
@@ -129,7 +129,7 @@ data class SavingsForecast(
         private fun hasDeposit(goal: Goal, asOf: LocalDate, zone: ZoneId): Boolean {
             val month = YearMonth.from(asOf)
             return goal.contributions.any {
-                val day = it.bookedAt.localDate(zone)
+                val day = it.date(zone)
                 it.amount.signum() > 0 && YearMonth.from(day) == month && day <= asOf
             }
         }

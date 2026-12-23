@@ -38,7 +38,7 @@ object SavingsPlan {
         var saved = BigDecimal.ZERO
         var full = false
         var resume: LocalDate? = null
-        for ((day, contributions) in goal.contributions.groupBy { it.bookedAt.localDate(zone) }.toSortedMap()) {
+        for ((day, contributions) in goal.contributions.groupBy { it.date(zone) }.toSortedMap()) {
             if (day > today) break
             saved = contributions.fold(saved) { sum, c -> sum + c.amount }
             if (full && saved < target) resume = day

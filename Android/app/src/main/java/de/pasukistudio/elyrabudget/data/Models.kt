@@ -185,7 +185,10 @@ data class Tx(
     val hasReceipt: Boolean get() = receiptPath != null
     /** Hängt eine Einzahlung in ein Sparziel oder in die Aufrundungs-Rücklage an dieser Buchung? */
     val hasLinkedContribution: Boolean get() = savingsContributionId != null || roundUpContributionId != null
-    val date: LocalDate get() = bookedAt.localDate()
+    val date: LocalDate get() = date(ZoneId.systemDefault())
+
+    /** Der Tag der Buchung in [zone], siehe [OccurrenceDay.ofBooking]. */
+    fun date(zone: ZoneId): LocalDate = OccurrenceDay.ofBooking(bookedAt, zone, fixedCostOccurrence, savingsGoalOccurrence)
     private val absolute: BigDecimal get() = amount.abs()
 
     /** Vorzeichen für die Anzeige: Ausgaben negativ. */
@@ -312,6 +315,12 @@ data class FixedCost(
     fun nextOpenDue(booked: Set<LocalDate>): LocalDate? =
         nextDue(maxOf(anchorDate, effectiveDate ?: anchorDate), booked)
 
+    /** Gibt es vor [today] fällige, noch nicht gebuchte Termine? Eine Pause lässt sie entfallen. */
+    fun hasOverdue(transactions: List<Tx>, today: LocalDate): Boolean {
+        val booked = transactions.filter { it.fixedCostId.equals(id, ignoreCase = true) }.mapNotNull { it.fixedCostOccurrence }.toSet()
+        return plannedPayments(today.minusDays(1), transactions).any { it.date !in booked }
+    }
+
     /**
      * Geht die Termine durch, die weder gebucht noch übersprungen noch pausiert sind, früheste zuerst,
      * bis [body] false liefert. Bei einer Pause ohne Ende gibt es keinen.
@@ -365,6 +374,9 @@ data class Contribution(
     /** Der Termin des Sparplans, den die Einzahlung deckt (`occurrence_date`); null bei einer freien Einzahlung. */
     val occurrenceDate: LocalDate? = null,
 ) {
+    /** Der Tag der Einzahlung in [zone], siehe [OccurrenceDay.ofBooking]. */
+    fun date(zone: ZoneId = ZoneId.systemDefault()): LocalDate = OccurrenceDay.ofBooking(bookedAt, zone, occurrenceDate)
+
     companion object {
         fun of(row: Row) = Contribution(
             id = row.id(),
@@ -405,7 +417,15 @@ data class Goal(
     val saved: BigDecimal get() = contributions.fold(BigDecimal.ZERO) { sum, c -> sum + c.amount }
 
     fun saved(asOf: LocalDate, zone: ZoneId = ZoneId.systemDefault()): BigDecimal =
-        contributions.filter { it.bookedAt.localDate(zone) <= asOf }.fold(BigDecimal.ZERO) { sum, c -> sum + c.amount }
+        contributions.filter { it.date(zone) <= asOf }.fold(BigDecimal.ZERO) { sum, c -> sum + c.amount }
+
+    /**
+     * Was von diesem Sparziel eine Fixkoste zum Termin [due] decken kann: der Stand am Termin, höchstens der heutige
+     * Gesamtstand, nie unter null. So macht eine nachträgliche Buchung das Ziel nicht negativ, wenn inzwischen
+     * ausgezahlt wurde.
+     */
+    fun coverable(due: LocalDate, zone: ZoneId = ZoneId.systemDefault()): BigDecimal =
+        saved(due, zone).min(saved).max(BigDecimal.ZERO)
 
     val progress: Double
         get() = targetAmount?.takeIf { it.signum() > 0 }?.let { (saved.toDouble() / it.toDouble()).coerceIn(0.0, 1.0) } ?: 0.0
@@ -478,7 +498,7 @@ data class Snapshot(
 
     /** Hat das Budget Buchungen in diesem Monat? Davon hängt ab, ab wann ein beendetes fehlt. */
     fun hasBookings(budgetId: String, month: YearMonth, zone: ZoneId = ZoneId.systemDefault()): Boolean =
-        transactions.any { it.budgetId == budgetId && YearMonth.from(it.bookedAt.atZone(zone)) == month }
+        transactions.any { it.budgetId == budgetId && YearMonth.from(it.date(zone)) == month }
 
     /** Zeigt eine Buchung, Fixkoste, Ratenzahlung oder ein Sparziel auf das Budget? Nur ein unbenutztes wird ganz gelöscht. */
     fun isBudgetUsed(budgetId: String): Boolean =

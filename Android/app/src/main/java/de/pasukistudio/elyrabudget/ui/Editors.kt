@@ -367,6 +367,9 @@ fun FixedCostEditor(editor: Editor.Fixed, snapshot: Snapshot, repo: Repository, 
                 FormDivider()
                 FormRow(stringResource(R.string.editors_paused_until)) { DatePill(pauseUntil) { pauseUntil = it } }
                 FormNote(stringResource(if (isPlan) R.string.editors_pause_plan_footer else R.string.editors_pause_fixed_footer))
+                if (existing != null && existing.hasOverdue(snapshot.transactions, today)) {
+                    FormNote(stringResource(R.string.editors_pause_drops_overdue))
+                }
             }
         }
     }

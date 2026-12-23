@@ -74,6 +74,11 @@ class Repository(
 
     private fun startOfDay(day: LocalDate): Instant = day.atStartOfDay(zone()).toInstant()
 
+    /** Der Zeitpunkt einer von Hand eingetragenen Buchung: heute mit Uhrzeit, sonst mittags. */
+    private fun bookingInstant(day: LocalDate): Instant =
+        if (day == LocalDate.now(zone())) day.atTime(java.time.LocalTime.now(zone())).atZone(zone()).toInstant()
+        else day.atTime(12, 0).atZone(zone()).toInstant()
+
     // MARK: - Bereiche
 
     /** Der erste Start: ein Bereich „Persönlich“ bzw. „Personal“ (Gerätesprache). Gibt es schon einen, geschieht nichts. */
@@ -235,7 +240,7 @@ class Repository(
         if (old.bool("is_archived") == true) return
         val month = YearMonth.from(now.atZone(zone()))
         val bookedThisMonth = store.all(Table.TRANSACTIONS).any { row ->
-            row.str("budget_id") == id && F.instant(row.str("booked_at"))?.let { YearMonth.from(it.atZone(zone())) } == month
+            row.str("budget_id") == id && YearMonth.from(Tx.of(row).date(zone())) == month
         }
         // Ohne Buchung zählt es schon in diesem Monat nicht mehr. Die Mitte des Vormonats bleibt in jeder Zone im selben Monat.
         val end = if (bookedThisMonth) now else startOfDay(month.minusMonths(1).atDay(15))
@@ -339,9 +344,7 @@ class Repository(
         // wieder der echte Betrag (wie iOS `move`); der neue Bereich rundet nach seinen Regeln neu.
         val storedAmount = stored?.dec("round_up_original_amount")
             ?.takeIf { moved && stored.dec("amount")?.compareTo(amount.abs()) == 0 } ?: amount.abs()
-        val bookedAt = if (existing != null && existing.date == date) existing.bookedAt else
-            date.atTime(java.time.LocalTime.now(zone())).atZone(zone()).toInstant().takeIf { date == LocalDate.now(zone()) }
-                ?: date.atTime(12, 0).atZone(zone()).toInstant()
+        val bookedAt = if (existing != null && existing.date(zone()) == date) existing.bookedAt else bookingInstant(date)
         store.transaction {
         if (moved && stored != null) {
             stored.str("round_up_contribution_id")?.let { store.delete(Table.CONTRIBUTIONS, it.lowercase()) }
@@ -397,7 +400,7 @@ class Repository(
     /**
      * Was eine Änderung an Betrag, Datum oder Art mit den Verknüpfungen einer Buchung tut (iOS
      * `TransactionRepository.update`): Die Einzahlung folgt Betrag und Datum (bei Fixkosten-Deckung
-     * höchstens der neue Betrag). Ändert sich die Art, geht die Einzahlung samt den Marken des Sparziels;
+     * höchstens der neue Betrag, und der Termin der Fixkosten bleibt). Ändert sich die Art, geht die Einzahlung samt den Marken des Sparziels;
      * ist es keine Ausgabe, werden auch die der Fixkosten gelöst. Ein Termin, den die Buchung nicht mehr belegt, wird bei
      * Automatik übersprungen, sonst bucht der Start ihn gleich wieder. Gibt die Verknüpfungsfelder zurück.
      */
@@ -408,7 +411,7 @@ class Repository(
         )
         if (old == null) return emptyMap()
         var links: Row = keys.associateWith { old[it] ?: F.nul }
-        val oldDate = old.str("booked_at")?.let { runCatching { java.time.Instant.parse(it).atZone(zone()).toLocalDate() }.getOrNull() }
+        val oldDate = old.str("booked_at")?.let { Tx.of(old).date(zone()) }
         val changed = (old.dec("amount") ?: BigDecimal.ZERO).compareTo(amount) != 0 || oldDate != date
         val contributionId = links.str("savings_contribution_id")?.lowercase()
         val contribution = contributionId?.let { store.get(Table.CONTRIBUTIONS, it) }
@@ -425,11 +428,12 @@ class Repository(
             store.put(
                 Table.CONTRIBUTIONS,
                 contribution + ("amount" to F.n(linked * sign)) + ("booked_at" to F.timestamp(bookedAt)) +
-                    (if (contribution.str("occurrence_date") != null) mapOf("occurrence_date" to F.day(date)) else emptyMap()),
+                    // Die Entnahme für Fixkosten behält ihren Termin, wie die Buchung.
+                    (if (links.str("fixed_cost_id") == null && contribution.str("occurrence_date") != null) mapOf("occurrence_date" to F.day(date)) else emptyMap()),
             )
             if (links.str("fixed_cost_id") != null) {
-                links = links + ("savings_goal_covered_amount" to (if (linked.signum() > 0) F.n(linked) else F.nul)) +
-                    ("fixed_cost_occurrence_date" to F.day(date))
+                // Der Termin bleibt der gebuchte: Sonst wäre er wieder offen und würde ein zweites Mal gebucht.
+                links = links + ("savings_goal_covered_amount" to (if (linked.signum() > 0) F.n(linked) else F.nul))
             } else if (links.str("savings_goal_occurrence_date") != null) {
                 links = links + ("savings_goal_occurrence_date" to F.day(date))
             }
@@ -745,8 +749,7 @@ class Repository(
         require(plan != null && open != null && amount.signum() > 0 && amount <= open) {
             Texts.s(R.string.data_special_payment_invalid)
         }
-        val at = date.atTime(java.time.LocalTime.now(zone())).atZone(zone()).toInstant().takeIf { date == LocalDate.now(zone()) }
-            ?: date.atTime(12, 0).atZone(zone()).toInstant()
+        val at = bookingInstant(date)
         store.put(
             Table.TRANSACTIONS,
             transactionRow(
@@ -918,6 +921,7 @@ class Repository(
         budgetId: String? = null, booking: Boolean = true,
     ) = store.transaction {
         skipPassedOccurrences(goal.id)
+        val at = bookingInstant(date)
         val id = newId()
         val bookingId = if (booking) newId() else null
         store.put(
@@ -928,7 +932,7 @@ class Repository(
                 "household_id" to F.s(goal.householdId),
                 "savings_goal_id" to F.s(goal.id),
                 "amount" to F.n(amount),
-                "booked_at" to F.timestamp(startOfDay(date)),
+                "booked_at" to F.timestamp(at),
                 "note" to F.s(note.trim()),
                 "automatic" to F.b(false),
                 "occurrence_date" to F.nul,
@@ -940,7 +944,7 @@ class Repository(
                 Table.TRANSACTIONS,
                 transactionRow(
                     bookingId, goal.householdId, budgetId?.takeIf { budgetBelongs(it, goal.householdId) }, goal.name,
-                    amount.abs(), startOfDay(date), note.trim().ifEmpty { goal.note },
+                    amount.abs(), at, note.trim().ifEmpty { goal.note },
                     "type" to F.s(if (amount.signum() >= 0) "expense" else "refund"),
                     "savings_goal_id" to F.s(goal.id),
                     "savings_contribution_id" to F.s(id),
@@ -1115,10 +1119,9 @@ class Repository(
             it.str("fixed_cost_id") == cost.id && it.bool("is_archived") != true && it.str("type") != "reserve"
         }
         val available = linked?.let { goal ->
-            contributions.filter { it.goalId == goal.id() && it.bookedAt.localDate() <= due }
-                .fold(BigDecimal.ZERO) { sum, c -> sum + c.amount }
+            Goal.of(goal, contributions.filter { it.goalId == goal.id() }).coverable(due, zone())
         } ?: BigDecimal.ZERO
-        val covered = available.max(BigDecimal.ZERO).min(amount)
+        val covered = available.min(amount)
 
         val bookingId = DeterministicId.uuid("fixedcost-booking|$key").toString().lowercase()
         var redemptionId: String? = null

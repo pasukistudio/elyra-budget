@@ -65,7 +65,7 @@ data class AnalyticsMonth(val month: YearMonth, val spent: BigDecimal, val incom
             snapshot: Snapshot, transactions: List<Tx>, endingAt: YearMonth, count: Int = 4, zone: ZoneId = ZoneId.systemDefault(),
         ): List<AnalyticsMonth> {
             val months = (count - 1 downTo 0).map { endingAt.minusMonths(it.toLong()) }
-            val byMonth = transactions.groupBy { YearMonth.from(it.bookedAt.atZone(zone)) }
+            val byMonth = transactions.groupBy { YearMonth.from(it.date(zone)) }
             return months.map { month ->
                 val summary = AnalyticsSummary.of(snapshot, byMonth[month].orEmpty())
                 AnalyticsMonth(month, summary.spent, summary.income)

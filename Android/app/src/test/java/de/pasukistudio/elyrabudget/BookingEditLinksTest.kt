@@ -158,4 +158,41 @@ class BookingEditLinksTest {
         assertEquals(0, BigDecimal.ZERO.compareTo(saved()))
         assertNull(store.all(Table.TRANSACTIONS).single().str("savings_contribution_id"))
     }
+
+    /** Fixkoste von Hand mit Sparziel: 80 gespart, der Termin am 1.11. über 50 gebucht. */
+    private fun coveredByHand(): Tx {
+        repo.saveFixedCost(null, household, null, "Miete", BigDecimal("50"), Frequency.MONTHLY, Schedule.FIXED_DAY, start, false, "")
+        val cost = repo.snapshot().fixedCosts.single()
+        repo.saveGoal(
+            null, household, "Miete sparen", false, BigDecimal("600"), null, BigDecimal.ZERO, "banknote", "#34C759",
+            false, start, Frequency.MONTHLY, Schedule.FIXED_DAY, cost.id, setFixedCost = true,
+        )
+        repo.addContribution(repo.snapshot().goals.single(), BigDecimal("80"), start.minusDays(5), "", booking = false)
+        repo.bookFixedCostNow(cost, start)
+        return booking()
+    }
+
+    private fun assertOccurrenceStillBooked(savedAfter: String) {
+        assertEquals(emptyList<Any>(), repo.pendingManualBookings(start.plusDays(10)))
+        assertEquals(1, store.all(Table.CONTRIBUTIONS).count { it.dec("amount")!!.signum() < 0 })
+        assertEquals(0, BigDecimal(savedAfter).compareTo(saved()))
+        assertEquals("2026-11-01", store.all(Table.TRANSACTIONS).single().str("fixed_cost_occurrence_date"))
+        assertEquals("2026-11-01", store.all(Table.CONTRIBUTIONS).single { it.dec("amount")!!.signum() < 0 }.str("occurrence_date"))
+    }
+
+    @Test
+    fun movingACoveredFixedCostBookingKeepsItsOccurrence() {
+        val tx = coveredByHand()
+        edit(tx, "50", date = start.plusDays(3))
+        assertEquals(start.plusDays(3), booking().date)
+        assertOccurrenceStillBooked("30")
+    }
+
+    @Test
+    fun changingTheAmountOfAMovedCoveredBookingKeepsItsOccurrence() {
+        val tx = coveredByHand()
+        edit(tx, "50", date = start.plusDays(3))
+        edit(booking(), "40")
+        assertOccurrenceStillBooked("40")
+    }
 }

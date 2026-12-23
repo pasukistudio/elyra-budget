@@ -90,4 +90,18 @@ class EndedBudgetBookingTest {
         repo.processAutomaticBookings()
         assertEquals(listOf(budget, budget), repo.snapshot().transactions.map { it.budgetId })
     }
+
+    /** Was noch offen ist, zählt im Tagesbudget so viel wie nach dem Buchen, auch ohne Anrechnung am beendeten Budget. */
+    @Test
+    fun anOpenFixedCostOfAnEndedBudgetAlreadyCounts() {
+        repo.saveBudget(repo.snapshot().budgets.single(), household, "Wohnen", "house.fill", "#FF9500", BigDecimal("900"), false)
+        cost(automatic = false)
+        repo.archiveBudget(budget, true)
+        fun day() = de.pasukistudio.elyrabudget.data.DayBudget.of(
+            repo.snapshot(), setOf(household), java.time.YearMonth.from(today), BigDecimal("900"), today, zone,
+        )
+        assertEquals(0, BigDecimal("100").compareTo(day().openFixed))
+        repo.bookFixedCostNow(repo.snapshot().fixedCosts.single(), today)
+        assertEquals(0, BigDecimal("100").compareTo(day().bookedFixed))
+    }
 }
