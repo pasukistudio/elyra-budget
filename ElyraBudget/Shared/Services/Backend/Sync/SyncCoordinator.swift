@@ -29,6 +29,8 @@ final class SyncCoordinator {
     private var plan = SyncRunPlan()
     /// Whether the last finished run reached the server and sent everything.
     private var lastRunSucceeded = false
+    /// The areas that did not get through in that run although it succeeded.
+    private var failedAreas: Set<UUID> = []
     /// Changes made here that gave way to a newer version in the account. Stays
     /// over later syncs until the person has seen it.
     private(set) var superseded = 0
@@ -124,6 +126,12 @@ final class SyncCoordinator {
         return lastRunSucceeded
     }
 
+    /// As `syncAndWait`, and also false when this one area did not get through:
+    /// a run with problems in single areas succeeds as a whole.
+    func syncAndWait(_ context: ModelContext, sending area: UUID) async -> Bool {
+        await syncAndWait(context) && !failedAreas.contains(area)
+    }
+
     /// The area stays here as it is and is no longer synced or reported.
     func keepOnThisDevice(_ area: UUID) async throws {
         try await changeState { store in
@@ -189,6 +197,7 @@ final class SyncCoordinator {
             runAgain = false
             let full = plan.take()
             lastRunSucceeded = false
+            failedAreas = []
             do {
                 let user = try await BackendClient.shared.auth.session.user.id
                 showResults(of: user)
@@ -214,6 +223,7 @@ final class SyncCoordinator {
                 if SyncRunPlan.needsRetry(report) { plan.retry() }
                 lastSuccess = .now
                 lastRunSucceeded = true
+                failedAreas = report.failedAreas
                 UserDefaults.standard.set(lastSuccess, forKey: Self.lastSuccessKey)
                 superseded += report.supersededLocally
                 let replaced = Self.supersededNote(report.supersededLocally)

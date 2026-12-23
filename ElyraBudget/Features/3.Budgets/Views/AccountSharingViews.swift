@@ -256,7 +256,7 @@ struct AccountSharingView: View {
             try await AreaMembers.leave(
                 me.id,
                 area: group.id,
-                sync: { await SyncCoordinator.shared.syncAndWait(modelContext) },
+                sync: { await SyncCoordinator.shared.syncAndWait(modelContext, sending: group.id) },
                 remove: { try await AreaMembers.remove($0, from: $1) }
             )
             onLeft()

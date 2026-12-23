@@ -83,8 +83,8 @@ struct SyncState: Codable, Equatable {
         var imported: Set<String>?
         var importedAt: Date?
         /// The area was taken off this device by a switch to another account
-        /// ("Gerät zurücksetzen", "Daten übernehmen"), not by the person
-        /// removing it: it is fetched again.
+        /// ("Gerät zurücksetzen", "Daten übernehmen") or by importing a backup
+        /// without it, not by the person removing it: it is fetched again.
         var removedHere: Bool?
     }
 
@@ -140,6 +140,9 @@ struct SyncReport: Equatable {
     /// Shared areas that are paused for this account and were left as they
     /// are. Not a problem: the next sync after the pause catches up.
     var pausedAreas: [UUID: SharingStatus] = [:]
+    /// Areas whose run failed or was held back, so changes made here may not
+    /// have reached the server. The run as a whole still counts as done.
+    var failedAreas: Set<UUID> = []
 }
 
 /// Decides whom a change made here loses against: the server's newer version.
@@ -212,12 +215,18 @@ struct SyncEngine {
     /// one takes the account's id instead, so its content joins the account's
     /// area and nothing is lost. If it is not clear (several of that name on
     /// either side), both stay as they are.
-    private func adoptAccountPersonal(remote: [UUID]) async throws {
+    ///
+    /// `areas` are the ones looked at: all of the account, or after an imported
+    /// backup those it took off the device. `willTake` runs before the ID changes.
+    private func adoptAccountPersonal(
+        remote: [UUID], among areas: [UUID]? = nil, willTake: (UUID) throws -> Void = { _ in }
+    ) async throws {
         let all = try mapping.groups()
         let mine = BudgetGroup.personalAreas(in: all).filter { !$0.isArchived }
         guard mine.count == 1, let group = mine.first, !remote.contains(group.id) else { return }
         var candidates: [UUID] = []
-        for id in remote {
+        var households: [UUID: SyncRow] = [:]
+        for id in areas ?? remote {
             let rows: [SyncRow]
             do {
                 rows = try await backend.rows(.households, household: id, after: 0, upTo: try await backend.sequence(of: id))
@@ -234,6 +243,7 @@ struct SyncEngine {
             // that happens to be called "Personal" belongs to its owner.
             guard let status = (try? await backend.sharingStatus(of: id)) ?? nil, !status.shared else { continue }
             candidates.append(id)
+            households[id] = row
         }
         guard candidates.count == 1, let target = candidates.first else { return }
         // A copy made by "Daten übernehmen" takes another ID here: noted, so
@@ -241,8 +251,62 @@ struct SyncEngine {
         if let account, origins.load().values.contains(group.id) {
             try origins.record([group.id: target], account: account)
         }
+        // The device's area only has the currency of its region, never chosen
+        // for the account: amounts already there say what the account uses.
+        // An area with nothing in it takes the device's, as a new one would.
+        if let currency = households[target]?.string(SyncMapping.currencyColumn),
+           AppCurrency(rawValue: currency) != nil, currency != group.currencyRawValue,
+           try await holdsAmounts(target, household: households[target]) {
+            group.currencyRawValue = currency
+        }
+        try willTake(target)
         group.id = target
         try context.save()
+    }
+
+    /// Whether the area on the server has anything an amount was entered for,
+    /// as `BudgetGroup.hasCurrencyContent` asks of a local one.
+    private func holdsAmounts(_ area: UUID, household: SyncRow?) async throws -> Bool {
+        if (household?.decimal("standard_monthly_budget") ?? 0) != 0 { return true }
+        let upTo = try await backend.sequence(of: area)
+        for table in [SyncTable.transactions, .budgets, .allocations, .fixedCosts, .savingsGoals, .installmentPlans] {
+            let rows: [SyncRow]
+            do {
+                rows = try await backend.rows(table, household: area, after: 0, upTo: upTo)
+            } catch SyncError.tableMissing where table == .installmentPlans {
+                continue
+            }
+            let live = rows.filter { $0.string("deleted_at") == nil }
+            // A budget without a limit holds no amount, nor does a month set to zero.
+            let holds = switch table {
+            case .budgets: live.contains { ($0.decimal("spending_limit") ?? 0) != 0 }
+            case .allocations: live.contains { ($0.decimal("amount") ?? 0) != 0 }
+            default: !live.isEmpty
+            }
+            if holds { return true }
+        }
+        return false
+    }
+
+    /// A backup from before the sign-in brings its own "Persönlich" and takes
+    /// the account's off the device. The two become one again, as at the first
+    /// sync: the account's area is fetched into the imported one.
+    private func adoptAccountPersonalAfterImport(remote: [UUID], state: inout SyncState) async throws {
+        let removed = remote.filter { state.households[SyncFormat.key($0)]?.removedHere == true }
+        // Only for an area the account has never seen.
+        let unknown = BudgetGroup.personalAreas(in: try mapping.groups())
+            .filter { !$0.isArchived && state.households[SyncFormat.key($0.id)] == nil }
+        guard !removed.isEmpty, unknown.count == 1 else { return }
+        try await adoptAccountPersonal(remote: remote, among: removed) { target in
+            let key = SyncFormat.key(target)
+            state.households[key] = nil
+            // What was noted about the area is not about the imported one.
+            state.areaPrefs?[key] = nil
+            state.areaCurrencies?[key] = nil
+            // Stored before the ID changes: should the run end here, the old
+            // memory would read the account's rows as deleted on this device.
+            try saveState(state)
+        }
     }
 
     /// The status of the area if this error comes from its pause. Only the
@@ -266,6 +330,8 @@ struct SyncEngine {
         let remote = try await backend.householdIDs()
         if state.households.isEmpty {
             try await adoptAccountPersonal(remote: remote)
+        } else {
+            try await adoptAccountPersonalAfterImport(remote: remote, state: &state)
         }
         let local = try mapping.groups().map(\.id)
         let others = otherStates()
@@ -300,6 +366,13 @@ struct SyncEngine {
                 restarting = known
             }
             if !isLocal && state.households[key] != nil { continue }
+            // An area fetched anew arrives with default order and currency. What
+            // was noted before would make those look like changes made here and
+            // send them to everyone.
+            if !isLocal && remote.contains(id) && state.households[key] == nil {
+                state.areaPrefs?[key] = nil
+                state.areaCurrencies?[key] = nil
+            }
             if state.households[key] != nil && !remote.contains(id) {
                 let name = try mapping.groups().first { $0.id == id }?.name ?? String(localized: "Unbekannt")
                 report.lostAreas.append(SyncLostArea(id: id, name: name))
@@ -332,6 +405,7 @@ struct SyncEngine {
             } catch let error as CancellationError {
                 throw error
             } catch SyncError.tooManyDeletions(let name, let count) {
+                report.failedAreas.insert(id)
                 report.heldDeletions.append(SyncHeldDeletions(id: id, name: name, count: count))
                 report.problems.append(SyncError.tooManyDeletions(household: name, count: count).errorDescription ?? "")
             } catch {
@@ -339,6 +413,7 @@ struct SyncEngine {
                     report.pausedAreas[id] = status
                 } else {
                     // One failing area must not keep the others from syncing.
+                    report.failedAreas.insert(id)
                     let name = (try? mapping.groups().first { $0.id == id }?.name) ?? String(localized: "Unbekannt")
                     report.problems.append(String(localized: "„\(name)“: \(ServerMessage.german(error))"))
                 }

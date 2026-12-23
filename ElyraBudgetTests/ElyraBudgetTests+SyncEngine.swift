@@ -62,6 +62,7 @@ final class FakeSyncServer: SyncBackend {
 
     /// The list of areas arrives, their rows do not.
     var failDownloads = false
+    var offlineWhen: (() throws -> Bool)?
 
     /// Households the signed-in person has left.
     var left: Set<String> = []
@@ -85,6 +86,7 @@ final class FakeSyncServer: SyncBackend {
     func rows(_ table: SyncTable, household: UUID, after: Int, upTo: Int) async throws -> [SyncRow] {
         duringDownload?()
         duringDownload = nil
+        if try offlineWhen?() == true { throw Offline() }
         if failDownloads { throw Offline() }
         if lacksPlans && table == .installmentPlans { throw SyncError.tableMissing }
         if paused.contains(SyncFormat.key(household)) { return [] }

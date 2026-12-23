@@ -167,8 +167,9 @@ final class AccountService {
 
     func signOut() async {
         let done = await perform {
-            // Until the next sign-in the data is only on this device.
-            try await client.auth.signOut()
+            // Until the next sign-in the data is only on this device. Other
+            // devices stay signed in; without a scope all would be signed out.
+            try await client.auth.signOut(scope: .local)
         }
         // What the last sync said belongs to this account, not the next one.
         if done { SyncCoordinator.shared.forgetLastRun() }
@@ -222,7 +223,12 @@ final class AccountService {
     func join(code: String, context: ModelContext) async -> Bool {
         let joined = await perform {
             try await Self.redeem(
+                ownArea: { try await HouseholdInvitation.ownArea(of: code) },
+                memberships: { try await SupabaseSyncBackend().householdIDs() },
                 accept: { try await HouseholdInvitation.accept(code) },
+                isHere: { id in
+                    try context.fetchCount(FetchDescriptor<BudgetGroup>(predicate: #Predicate { $0.id == id })) > 0
+                },
                 memory: { SyncStateStore(user: try await client.auth.session.user.id) }
             )
         }
@@ -236,13 +242,28 @@ final class AccountService {
     /// someone who was a member before gets it anew. No sync runs meanwhile.
     /// One running would write its older memory back, one starting in between
     /// would take the old memory for deletions made here.
+    ///
+    /// Someone who is a member and has the area here keeps the memory: without
+    /// it the next sync would take the account's rows over unsent changes. The
+    /// owner's own code (`ownArea`) is not redeemed, it is for someone else.
     static func redeem(
+        ownArea: () async throws -> UUID?,
+        memberships: () async throws -> [UUID],
         accept: () async throws -> UUID,
+        isHere: (UUID) throws -> Bool,
         memory: () async throws -> SyncStateStore,
         coordinator: SyncCoordinator? = nil
     ) async throws {
         try await (coordinator ?? .shared).exclusively {
-            let household = try await accept()
+            let before = try await memberships()
+            let household: UUID
+            if let own = try await ownArea() {
+                guard try !isHere(own) else { throw InvitationError.ownInvitation }
+                household = own
+            } else {
+                household = try await accept()
+                if before.contains(household), try isHere(household) { throw InvitationError.alreadyMember }
+            }
             let store = try await memory()
             var state = store.load()
             state.households[SyncFormat.key(household)] = nil

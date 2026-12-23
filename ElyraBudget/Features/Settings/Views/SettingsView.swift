@@ -659,9 +659,10 @@ struct SettingsView: View {
             do {
                 // A running sync would write its memory back without the note.
                 try await SyncCoordinator.shared.exclusively {
+                    let areas = try SyncEngine.areaKeys(in: modelContext)
                     try ElyraBudgetBackupService.importData(data, into: modelContext)
                     do {
-                        try SyncEngine.noteImport(in: modelContext)
+                        try SyncEngine.noteImport(in: modelContext, replacing: areas)
                     } catch {
                         // The import itself went through.
                         AppLogger.persistence.error("Import nicht für den Abgleich vermerkt: \(error.localizedDescription)")
