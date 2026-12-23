@@ -18,10 +18,10 @@ struct BudgetTransactionRowView: View {
     }
 
     private var subtitle: String {
-        let isThisYear = Calendar.current.isDate(transaction.date, equalTo: .now, toGranularity: .year)
+        let isThisYear = Calendar.current.isDate(transaction.localDate(), equalTo: .now, toGranularity: .year)
         var first = isThisYear
-            ? transaction.date.formatted(.dateTime.day().month(.abbreviated))
-            : transaction.date.formatted(.dateTime.day().month(.abbreviated).year())
+            ? transaction.localDate().formatted(.dateTime.day().month(.abbreviated))
+            : transaction.localDate().formatted(.dateTime.day().month(.abbreviated).year())
         if transaction.type != .expense {
             first = "\(transaction.type.title) · \(first)"
         }

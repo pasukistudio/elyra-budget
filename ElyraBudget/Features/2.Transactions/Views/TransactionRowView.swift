@@ -18,10 +18,10 @@ struct TransactionRowView: View {
 
     /// Budget and date; rounded up bookings add the original amount.
     private var subtitle: String {
-        let isThisYear = Calendar.current.isDate(transaction.date, equalTo: .now, toGranularity: .year)
+        let isThisYear = Calendar.current.isDate(transaction.localDate(), equalTo: .now, toGranularity: .year)
         let date = isThisYear
-            ? transaction.date.formatted(.dateTime.day().month(.abbreviated))
-            : transaction.date.formatted(.dateTime.day().month(.abbreviated).year())
+            ? transaction.localDate().formatted(.dateTime.day().month(.abbreviated))
+            : transaction.localDate().formatted(.dateTime.day().month(.abbreviated).year())
         var lines = ["\(transaction.budget?.name ?? transaction.type.title) · \(date)"]
         if let original = transaction.roundUpOriginalAmount {
             let style = Decimal.FormatStyle.Currency(code: currencyCode)

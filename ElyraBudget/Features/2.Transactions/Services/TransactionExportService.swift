@@ -119,7 +119,7 @@ enum TransactionExportService {
             .sorted { $0.date < $1.date }
             .map { transaction in
                 [
-                    exportDate(transaction.date, dialect: dialect),
+                    exportDate(transaction.localDate(), dialect: dialect),
                     protectFromFormulaInjection(transaction.title),
                     protectFromFormulaInjection(transaction.type.title),
                     exportAmount(transaction.amount, dialect: dialect),
@@ -234,7 +234,7 @@ enum TransactionExportService {
 
         for transaction in transactions.sorted(by: { $0.date < $1.date }) {
             draw(
-                date: exportDate(transaction.date),
+                date: exportDate(transaction.localDate()),
                 title: transaction.title,
                 type: transaction.type.title,
                 amount: formatAmount(transaction.amount, currencyCode: CurrencyTotals.code(of: transaction, fallback: currencyCode))

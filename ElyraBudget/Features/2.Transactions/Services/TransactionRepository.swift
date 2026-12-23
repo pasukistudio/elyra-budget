@@ -84,6 +84,13 @@ struct SwiftDataTransactionRepository: TransactionRepository {
             removeReceiptFileIfUnused(previousReceipt, keeping: draft.receiptFilename)
             return
         }
+        var draft = draft
+        draft.date = OccurrenceDay.storedDate(
+            choosing: draft.date,
+            insteadOf: transaction.date,
+            occurrence: transaction.fixedCostOccurrenceDate ?? transaction.savingsGoalOccurrenceDate,
+            calendar: .autoupdatingCurrent
+        )
         let receiptChanged = transaction.receiptFilename != draft.receiptFilename
             || transaction.receiptData != draft.receiptData
         let amountChanged = transaction.amount != draft.amount
@@ -140,12 +147,14 @@ struct SwiftDataTransactionRepository: TransactionRepository {
             contribution.amount = linkedAmount * sign
             contribution.date = draft.date
             contribution.updatedAt = .now
-            if contribution.occurrenceDate != nil {
+            // A fixed cost paid from the goal stays the booking of its due
+            // date, whatever day it is moved to. Otherwise that date would be
+            // due again and could be paid from the goal a second time.
+            if transaction.fixedCostID == nil, contribution.occurrenceDate != nil {
                 contribution.occurrenceDate = draft.date
             }
             if transaction.fixedCostID != nil {
                 transaction.savingsGoalCoveredAmount = linkedAmount > 0 ? linkedAmount : nil
-                transaction.fixedCostOccurrenceDate = draft.date
             } else if transaction.savingsGoalOccurrenceDate != nil {
                 transaction.savingsGoalOccurrenceDate = draft.date
             }

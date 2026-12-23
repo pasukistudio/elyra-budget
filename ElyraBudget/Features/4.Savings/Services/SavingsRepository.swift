@@ -239,7 +239,7 @@ struct SwiftDataSavingsRepository: SavingsRepository {
 
     /// The first scheduled date on or after today (and after `anchor`), so a
     /// changed plan continues from the next due date without backdating.
-    nonisolated static func nextAnchor(
+    static func nextAnchor(
         from anchor: Date,
         frequency: SavingsFrequency,
         schedule: SavingsSchedule,
