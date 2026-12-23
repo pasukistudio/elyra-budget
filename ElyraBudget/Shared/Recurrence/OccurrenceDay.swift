@@ -14,13 +14,24 @@ import Foundation
 /// to the east lands there and is already correct) and dates with minutes
 /// (an edited booking time). Keys, and the IDs derived from them, do not
 /// change for any of these.
+///
+/// Years, months and days are Gregorian on every device, also where the
+/// device counts them differently (Buddhist, Japanese, Islamic): the keys
+/// travel between devices.
 nonisolated enum OccurrenceDay {
     /// Midnight of the day a stored occurrence or anchor belongs to, in the
     /// given calendar. For dates created in this zone this is `startOfDay`.
     static func start(of date: Date, calendar: Calendar) -> Date {
         let day = components(for: date, calendar: calendar)
-        return calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day))
+        return gregorian(calendar).date(from: DateComponents(year: day.year, month: day.month, day: day.day))
             ?? calendar.startOfDay(for: date)
+    }
+
+    static func gregorian(_ calendar: Calendar) -> Calendar {
+        guard calendar.identifier != .gregorian else { return calendar }
+        var result = Calendar(identifier: .gregorian)
+        result.timeZone = calendar.timeZone
+        return result
     }
 
     /// The date a booking counts and is shown with. Automatic bookings carry
@@ -50,7 +61,8 @@ nonisolated enum OccurrenceDay {
     /// UTC+13, New Zealand in summer. Only a few islands are further east.
     private static let easternmostOffset = 13 * 3600
 
-    static func components(for date: Date, calendar: Calendar) -> (year: Int, month: Int, day: Int) {
+    static func components(for date: Date, calendar device: Calendar) -> (year: Int, month: Int, day: Int) {
+        let calendar = gregorian(device)
         let parts = calendar.dateComponents(
             [.year, .month, .day, .hour, .minute, .second, .nanosecond],
             from: date
@@ -73,6 +85,13 @@ nonisolated enum OccurrenceDay {
     /// stored in bookings and feeds `DeterministicID`, so it must not change.
     static func marker(id: UUID, date: Date, calendar: Calendar) -> String {
         "\(id.uuidString)-\(dayKey(for: date, calendar: calendar))"
+    }
+
+    /// The marker as earlier versions wrote it, counted in the device's own
+    /// calendar. IDs of bookings made back then follow from it.
+    static func legacyMarker(id: UUID, date: Date, calendar: Calendar) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: start(of: date, calendar: calendar))
+        return "\(id.uuidString)-\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)"
     }
 
     /// `<year>-<month>-<day>` of the day an occurrence belongs to.
