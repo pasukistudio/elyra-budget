@@ -6,7 +6,8 @@ enum AllocationMonthKey {
     /// creator's calendar determines the logical month once; that key then
     /// travels in the payload and is used by every receiving device.
     static func monthKey(for date: Date, calendar: Calendar = .autoupdatingCurrent) -> String {
-        let components = calendar.dateComponents([.year, .month], from: date)
+        // `canonicalMonthStart` reads the year as Gregorian.
+        let components = SyncFormat.gregorian(calendar).dateComponents([.year, .month], from: date)
         return String(format: "%04d-%02d", components.year ?? 0, components.month ?? 0)
     }
 

@@ -8520,6 +8520,22 @@
         }
       }
     },
+    "Diese Einladung ist von dir. Gib sie der Person, die beitreten soll; sie gilt weiter." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Einladung ist von dir. Gib sie der Person, die beitreten soll; sie gilt weiter."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This invitation is yours. Give it to the person who should join; it’s still valid."
+          }
+        }
+      }
+    },
     "Diese Sicherungsdatei benötigt eine neuere App-Version (Version %lld)." : {
       "localizations" : {
         "de" : {
@@ -8692,6 +8708,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You’re no longer signed in. Please sign in again."
+          }
+        }
+      }
+    },
+    "Du bist schon in diesem Bereich." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist schon in diesem Bereich."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’re already in this area."
           }
         }
       }

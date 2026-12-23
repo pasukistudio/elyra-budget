@@ -11,7 +11,7 @@ struct SyncMapping {
 
     /// Allocations have no ID of their own; two devices must derive the same.
     static func allocationID(household: UUID, month: Date, calendar: Calendar = .autoupdatingCurrent) -> UUID {
-        let parts = calendar.dateComponents([.year, .month], from: month)
+        let parts = SyncFormat.gregorian(calendar).dateComponents([.year, .month], from: month)
         return DeterministicID.uuid(
             for: "allocation|\(SyncFormat.key(household))|\(parts.year ?? 0)-\(parts.month ?? 0)"
         )
