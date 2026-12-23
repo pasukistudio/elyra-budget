@@ -308,6 +308,7 @@ struct TransactionEditorView: View {
                 showsCancel: captureClose == nil,
                 values: editorValues,
                 holdsOpen: payment != nil,
+                closeWarning: closeWarning,
                 onConfirm: {
                 if moveNeedsConfirmation {
                     confirmingMove = true
@@ -806,6 +807,14 @@ struct TransactionEditorView: View {
     // MARK: - Speichern
 
     /// In the capture sheet the whole sheet closes, not only the pushed page.
+    /// Closing drops a payment or a shared receipt for good.
+    private var closeWarning: LocalizedStringKey? {
+        guard let payment else { return nil }
+        return payment.receipt == nil
+            ? "Die vorgemerkte Zahlung wird nicht gebucht."
+            : "Der geteilte Beleg wird nicht gespeichert."
+    }
+
     private func close() {
         if let captureClose { captureClose.action() } else { dismiss() }
     }

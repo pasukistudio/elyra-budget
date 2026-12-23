@@ -60,9 +60,26 @@ extension TransactionsView {
 
     /// The area a row goes into: the one it names, otherwise the one on screen.
     func importTarget(of row: CSVImportRow) -> BudgetGroup? {
-        row.groupName.flatMap { name in
-            budgetGroups.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
-        } ?? selectedGroup
+        TransactionImportService.targetGroup(named: row.groupName, in: budgetGroups, fallback: selectedGroup)
+    }
+
+    private func importBudget(of row: CSVImportRow, in group: BudgetGroup?) -> Budget? {
+        row.budgetName.flatMap { name in
+            budgets.first {
+                $0.name.caseInsensitiveCompare(name) == .orderedSame
+                    && (group == nil || $0.group === group)
+            }
+        }
+    }
+
+    /// Where each row ends up, so the preview can name it.
+    var importTargets: [UUID: CSVImportTarget] {
+        Dictionary(uniqueKeysWithValues: importRows.map { row in
+            let group = importTarget(of: row)
+            // Without an area of its own, the booking follows its budget.
+            let area = group ?? importBudget(of: row, in: group)?.group
+            return (row.id, CSVImportTarget(areaID: area?.id, name: area?.name, isArchived: area?.isArchived ?? false))
+        })
     }
 
     /// Rows in a currency other than their area's; the preview says so and they are not imported.
@@ -74,12 +91,7 @@ extension TransactionsView {
         let leftOut = excluded.union(importRowsInOtherCurrency)
         let drafts = importRows.filter { !leftOut.contains($0.id) }.map { row in
             let group = importTarget(of: row)
-            let budget = row.budgetName.flatMap { name in
-                budgets.first {
-                    $0.name.caseInsensitiveCompare(name) == .orderedSame
-                        && (group == nil || $0.group === group)
-                }
-            }
+            let budget = importBudget(of: row, in: group)
             return TransactionDraft(
                 title: row.title,
                 amount: row.amount,
