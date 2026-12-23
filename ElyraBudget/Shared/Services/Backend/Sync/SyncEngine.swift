@@ -215,12 +215,16 @@ struct SyncEngine {
     /// one takes the account's id instead, so its content joins the account's
     /// area and nothing is lost. If it is not clear (several of that name on
     /// either side), both stay as they are.
-    private func adoptAccountPersonal(remote: [UUID]) async throws {
+    ///
+    /// `areas` are the ones looked at: all of the account, or after an imported
+    /// backup those it took off the device. Returns the ID taken.
+    @discardableResult
+    private func adoptAccountPersonal(remote: [UUID], among areas: [UUID]? = nil) async throws -> UUID? {
         let all = try mapping.groups()
         let mine = BudgetGroup.personalAreas(in: all).filter { !$0.isArchived }
-        guard mine.count == 1, let group = mine.first, !remote.contains(group.id) else { return }
+        guard mine.count == 1, let group = mine.first, !remote.contains(group.id) else { return nil }
         var candidates: [UUID] = []
-        for id in remote {
+        for id in areas ?? remote {
             let rows: [SyncRow]
             do {
                 rows = try await backend.rows(.households, household: id, after: 0, upTo: try await backend.sequence(of: id))
@@ -238,7 +242,7 @@ struct SyncEngine {
             guard let status = (try? await backend.sharingStatus(of: id)) ?? nil, !status.shared else { continue }
             candidates.append(id)
         }
-        guard candidates.count == 1, let target = candidates.first else { return }
+        guard candidates.count == 1, let target = candidates.first else { return nil }
         // A copy made by "Daten übernehmen" takes another ID here: noted, so
         // the way back to the original is still known.
         if let account, origins.load().values.contains(group.id) {
@@ -246,6 +250,24 @@ struct SyncEngine {
         }
         group.id = target
         try context.save()
+        return target
+    }
+
+    /// A backup from before the sign-in brings its own "Persönlich" and takes
+    /// the account's off the device. The two become one again, as at the first
+    /// sync: the account's area is fetched into the imported one.
+    private func adoptAccountPersonalAfterImport(remote: [UUID], state: inout SyncState) async throws {
+        let removed = remote.filter { state.households[SyncFormat.key($0)]?.removedHere == true }
+        // Only for an area the account has never seen.
+        let unknown = BudgetGroup.personalAreas(in: try mapping.groups())
+            .filter { !$0.isArchived && state.households[SyncFormat.key($0.id)] == nil }
+        guard !removed.isEmpty, unknown.count == 1,
+              let target = try await adoptAccountPersonal(remote: remote, among: removed) else { return }
+        let key = SyncFormat.key(target)
+        state.households[key] = nil
+        // What was noted about the area is not about the imported one.
+        state.areaPrefs?[key] = nil
+        state.areaCurrencies?[key] = nil
     }
 
     /// The status of the area if this error comes from its pause. Only the
@@ -269,6 +291,8 @@ struct SyncEngine {
         let remote = try await backend.householdIDs()
         if state.households.isEmpty {
             try await adoptAccountPersonal(remote: remote)
+        } else {
+            try await adoptAccountPersonalAfterImport(remote: remote, state: &state)
         }
         let local = try mapping.groups().map(\.id)
         let others = otherStates()
