@@ -150,6 +150,7 @@ final class SyncCoordinator {
     func syncAutomatically(_ context: ModelContext) async {
         guard UserDefaults.standard.bool(forKey: Self.automaticKey),
               (try? await BackendClient.shared.auth.session) != nil else { return }
+        #if os(iOS)
         // Leaving the app must not cut off the last upload. When iOS ends the
         // extra time early, the sync stops (each finished step is remembered)
         // and the time is handed back, or iOS would end the app.
@@ -160,6 +161,10 @@ final class SyncCoordinator {
             end: { UIApplication.shared.endBackgroundTask(UIBackgroundTaskIdentifier(rawValue: $0)) },
             work: { await self.sync(context) }
         )
+        #else
+        // The Mac does not suspend an app that is left.
+        await sync(context)
+        #endif
     }
 
     /// Runs `operation` while no sync does, and keeps one from starting.

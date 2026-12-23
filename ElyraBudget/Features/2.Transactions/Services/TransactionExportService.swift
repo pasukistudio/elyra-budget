@@ -2,7 +2,9 @@ import Foundation
 import CoreGraphics
 import CoreText
 
+#if canImport(UIKit)
 import UIKit
+#endif
 
 enum TransactionExportFormat {
     case csv
@@ -91,12 +93,17 @@ enum TransactionExportService {
             }
             try data.write(to: url, options: .atomic)
         case .pdf:
+            #if canImport(UIKit)
             let data = pdf(
                 transactions: transactions,
                 monthTitle: monthTitle,
                 currencyCode: currencyCode
             )
             try data.write(to: url, options: .atomic)
+            #else
+            // Der Mac schreibt bisher nur CSV.
+            throw ExportError.fileWriteFailed
+            #endif
         }
 
         var isDirectory: ObjCBool = false
@@ -135,6 +142,7 @@ enum TransactionExportService {
         return rows.joined(separator: "\n") + "\n"
     }
 
+    #if canImport(UIKit)
     private static func pdf(
         transactions: [Transaction],
         monthTitle: String,
@@ -248,6 +256,7 @@ enum TransactionExportService {
         context.closePDF()
         return data as Data
     }
+    #endif
 
     /// What the report states as income and expenses. Expenses are what the
     /// bookings take from their budgets, like the overview shows: refunds

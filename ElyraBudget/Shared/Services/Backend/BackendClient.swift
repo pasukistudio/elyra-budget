@@ -16,14 +16,18 @@ enum BackendClient {
     // Unit tests run inside the app. They must neither use the session of a
     // signed-in simulator nor reach the real server.
     #if DEBUG
+    private static var isOffline: Bool {
+        AppRuntimeConfiguration.isRunningUnderXCTest() || AppRuntimeConfiguration.isOfflineDemo()
+    }
+
     static var url: URL {
-        AppRuntimeConfiguration.isRunningUnderXCTest()
+        isOffline
             ? URL(string: "https://tests.invalid")!
             : projectURL
     }
 
     private static var options: SupabaseClientOptions {
-        AppRuntimeConfiguration.isRunningUnderXCTest()
+        isOffline
             ? SupabaseClientOptions(auth: .init(storage: NoSessionStorage()))
             : SupabaseClientOptions()
     }

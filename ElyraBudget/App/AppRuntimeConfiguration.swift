@@ -11,6 +11,14 @@ enum AppRuntimeConfiguration {
             || NSClassFromString("XCTestCase") != nil
     }
 
+    /// The demo and snapshot starts of the Mac app: made-up data in memory,
+    /// which must never meet a real account.
+    static func isOfflineDemo(
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> Bool {
+        environment["ELYRA_MAC_DEMO"] != nil || environment["ELYRA_MAC_SNAPSHOT"] != nil
+    }
+
     /// Whether the app keeps its data in the persistent store on disk. A test
     /// run uses a temporary store in memory instead.
     static func usesPersistentStore(
