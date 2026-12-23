@@ -271,4 +271,41 @@ class BackupReviveTest {
         assertTrue(phone.repo.snapshot().households.any { it.id == club })
         assertEquals(listOf("Beitrag", "Einkauf", "Vom zweiten Gerät"), phone.titles())
     }
+
+    /**
+     * Zweimal abgemeldet eingespielt, erst ohne den Bereich, dann mit ihm: Was die Person danach ändert oder
+     * löscht, gilt. Der Bereich ist wieder hier und darf nicht mehr zuerst aus dem Konto kommen.
+     */
+    @Test
+    fun aSecondImportKeepsLaterEditsOfTheAreaThatIsBack() = runTest {
+        val server = FakeServer()
+        val phone = filled(server)
+        val without = phone.backup()
+        val club = phone.repo.saveHousehold(null, "Verein", "house.fill", "#007AFF", BigDecimal.ZERO)
+        for (title in listOf("Beitrag", "Spende")) {
+            phone.repo.saveTransaction(null, club, null, title, BigDecimal("5"), LocalDate.of(2026, 12, 1), "", TransactionType.EXPENSE)
+        }
+        phone.sync()
+        val with = phone.backup()
+
+        suspend fun restoreSignedOut(data: ByteArray) {
+            BackupCodec.apply(BackupCodec.parse(data, zone), phone.store)
+            settleRestore(
+                phone.store, listOf("anna"), load = { phone.state }, save = { _, state -> phone.state = state },
+                at = phone.clock.toEpochMilli(), merge = {},
+            )
+        }
+        restoreSignedOut(without)
+        restoreSignedOut(with)
+        val fee = phone.repo.snapshot().transactions.single { it.title == "Beitrag" }
+        phone.repo.saveTransaction(fee, club, null, "Jahresbeitrag", BigDecimal("5"), LocalDate.of(2026, 12, 1), "", TransactionType.EXPENSE)
+        phone.remove("Spende")
+
+        val report = phone.sync()
+        assertTrue(report.problems.toString(), report.problems.isEmpty())
+        assertEquals(listOf("Einkauf", "Jahresbeitrag"), phone.titles())
+        val other = Device(server, "anna")
+        other.sync()
+        assertEquals(listOf("Einkauf", "Jahresbeitrag"), other.titles())
+    }
 }

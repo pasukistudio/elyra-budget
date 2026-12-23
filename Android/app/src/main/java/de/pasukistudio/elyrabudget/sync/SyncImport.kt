@@ -86,7 +86,15 @@ suspend fun settleRestore(
             .onFailure { android.util.Log.e("Backup", "Import nicht für den Abgleich vermerkt", it) }
     }
     val local = store.all(Table.HOUSEHOLDS).map { it.id() }.toSet()
-    update { AccountTakeover.forgetting(it, local) }
+    update { state ->
+        AccountTakeover.forgetting(state, local).also { next ->
+            // Ein früherer Import ohne den Bereich hat ihn zum Holen vorgemerkt. Ist er wieder hier, gölte sonst
+            // beim Abgleich der Server vor dem Gerät, und spätere Änderungen und Löschungen gingen verloren.
+            // Nach einem Kontowechsel (`switched`) oder ohne Stand bleibt die Vormerkung.
+            next.households.filter { (id, known) -> id in local && known.switched == null && known.fingerprints.isNotEmpty() }
+                .values.forEach { it.pullFirst = false }
+        }
+    }
     merge()
     update { it.apply { noteImport(store, at) } }
 }
