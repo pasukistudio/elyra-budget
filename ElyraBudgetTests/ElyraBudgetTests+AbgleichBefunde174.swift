@@ -156,7 +156,8 @@ extension ElyraBudgetTests {
 /// A backup from before the sign-in and the account (#539).
 @MainActor
 struct SicherungOhneKontoTests {
-    @Test func importingItKeepsOnePersonalArea() async throws {
+    @Test(arguments: [false, true])
+    func importingItKeepsOnePersonalArea(connectionLost: Bool) async throws {
         let server = FakeSyncServer()
         let other = try FakeDevice(server: server)
         let account = BudgetGroup.personal()
@@ -175,6 +176,19 @@ struct SicherungOhneKontoTests {
         let areas = try SyncEngine.areaKeys(in: device.context)
         try ElyraBudgetBackupService.importData(data, into: device.context)
         device.state.noteImport(try SyncEngine.rowKeys(in: device.context), replacing: areas, at: device.clock)
+        if connectionLost {
+            // The app ends right after the two areas became one: what was
+            // stored by then is all the next run knows.
+            var stored: SyncState?
+            server.offlineWhen = {
+                guard try device.all(BudgetGroup.self).map(\.id) == [account.id] else { return false }
+                if stored == nil { stored = device.state }
+                return true
+            }
+            _ = try? await device.sync()
+            server.offlineWhen = nil
+            device.state = try #require(stored)
+        }
         let report = try await device.sync()
         try await device.sync()
 
