@@ -97,6 +97,57 @@ struct GeldSparenTests {
         #expect(october.apply(to: [booking], calendar: here).count == 1)
     }
 
+    /// A booking moved to a day here is read on that day in other zones too,
+    /// also next to its occurrence and at the edge of a month.
+    @Test(arguments: [-9, -1, 0, 1, 9])
+    func movedBookingKeepsItsDayInOtherZones(hours: Int) throws {
+        let container = try container()
+        let context = container.mainContext
+        let here = Calendar.current
+        let due = day(here, 2026, 11, 1)
+        let booking = Transaction(title: "Miete", amount: 800, date: due)
+        booking.fixedCostID = UUID()
+        booking.fixedCostOccurrenceDate = due
+        context.insert(booking)
+        var there = here
+        there.timeZone = try #require(TimeZone(secondsFromGMT: here.timeZone.secondsFromGMT(for: due) + hours * 3600))
+        func move(to date: Date) throws -> DateComponents {
+            try SwiftDataTransactionRepository(modelContext: context).update(
+                booking,
+                with: TransactionDraft(
+                    title: "Miete", amount: 800, date: date, note: "", type: .expense, budget: nil, group: nil
+                ),
+                roundUp: RoundUpContext(savingsGoals: [], contributions: [])
+            )
+            return there.dateComponents([.month, .day], from: booking.localDate(in: there))
+        }
+
+        #expect(try move(to: due) == DateComponents(month: 11, day: 1))
+        #expect(booking.date == due, "saved without another day, nothing changes")
+        #expect(try move(to: day(here, 2026, 10, 31)) == DateComponents(month: 10, day: 31))
+        #expect(try move(to: day(here, 2026, 12, 1)) == DateComponents(month: 12, day: 1))
+        #expect(try move(to: day(here, 2026, 11, 1)) == DateComponents(month: 11, day: 1))
+        #expect(booking.fixedCostOccurrenceDate == due)
+    }
+
+    /// Noon to the second is a full hour in the zones east of it, which reads
+    /// as a midnight. That is why a chosen day is stored a second later.
+    @Test func dayBeforeTheOccurrenceIsNotStoredAsNoon() {
+        let london = calendar("Europe/London")
+        let berlin = calendar("Europe/Berlin")
+        let due = day(berlin, 2026, 11, 1)
+        let dueInLondon = day(london, 2026, 11, 1)
+        let stored = OccurrenceDay.storedDate(
+            choosing: day(london, 2026, 10, 31, 12), insteadOf: dueInLondon,
+            occurrence: dueInLondon, calendar: london
+        )
+        func read(_ date: Date) -> Date {
+            berlin.startOfDay(for: OccurrenceDay.bookingDate(date, occurrence: due, calendar: berlin))
+        }
+        #expect(stored == day(london, 2026, 10, 31, 12).addingTimeInterval(1))
+        #expect(read(stored) == day(berlin, 2026, 10, 31))
+    }
+
     // MARK: #492 Monatsende
 
     @Test func bookingAtMidnightOfTheFirstDoesNotCountForTheMonthBefore() throws {
@@ -175,10 +226,11 @@ struct GeldSparenTests {
             )
         )
 
-        #expect(booking.date == moved)
+        let stored = moved.addingTimeInterval(12 * 3_600 + 1)
+        #expect(booking.date == stored)
         #expect(try pending(item, context).isEmpty)
         let redemption = try #require(item.goal.contributions?.first { $0.amount < 0 })
-        #expect(redemption.date == moved)
+        #expect(redemption.date == stored)
         #expect(redemption.occurrenceDate == item.due)
         #expect(item.goal.savedAmount == 0)
     }

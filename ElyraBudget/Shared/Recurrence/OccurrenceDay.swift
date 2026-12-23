@@ -33,6 +33,18 @@ nonisolated enum OccurrenceDay {
         return day
     }
 
+    /// The date to store when the day of a booking with an occurrence was
+    /// chosen by hand. The same day keeps the stored date. Another day is
+    /// stored as one second past noon: it stays that day up to eleven hours
+    /// east or west, and unlike midnight or noon it is a full hour in no zone,
+    /// so `bookingDate` never takes it for an occurrence. Android does the same.
+    static func storedDate(choosing day: Date, insteadOf date: Date, occurrence: Date?, calendar: Calendar) -> Date {
+        guard let occurrence else { return day }
+        let shown = bookingDate(date, occurrence: occurrence, calendar: calendar)
+        if calendar.isDate(day, inSameDayAs: shown) { return date }
+        return calendar.date(bySettingHour: 12, minute: 0, second: 1, of: day) ?? day
+    }
+
     static func components(for date: Date, calendar: Calendar) -> (year: Int, month: Int, day: Int) {
         let parts = calendar.dateComponents(
             [.year, .month, .day, .hour, .minute, .second, .nanosecond],
