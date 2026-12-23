@@ -547,4 +547,60 @@ class NotificationPlannerTest {
         val s = Snapshot(households = listOf(area), transactions = listOf(booking))
         assertTrue(plan(s, at(2026, 12, 1, 12)).titled("Dein Monatsüberblick").isEmpty())
     }
+
+    // MARK: Ruhezeit um 9 Uhr
+
+    private val late = all.copy(quietStart = 22, quietEnd = 10)
+
+    private fun reminded(c: NotifyConfig, now: LocalDateTime) = plan(
+        Snapshot(
+            households = listOf(area), fixedCosts = listOf(cost()),
+            goals = listOf(goal(target = null, automatic = true, amount = 50, anchor = LocalDate.of(2026, 12, 15))),
+        ),
+        now, c,
+    ).filter { it.at.toLocalDate() == now.toLocalDate() && (it.id.startsWith("fixed-cost-due") || it.id.startsWith("savings-contribution")) }
+
+    @Test fun remindersWaitingForTheEndOfTheQuietHoursStayPlanned() {
+        assertEquals(listOf(at(2026, 12, 15, 10), at(2026, 12, 15, 10)), reminded(late, at(2026, 12, 15, 9, 30)).map { it.at })
+        // Danach sind sie gezeigt.
+        assertTrue(reminded(late, at(2026, 12, 15, 10, 30)).isEmpty())
+    }
+
+    @Test fun theMonthStartWaitingForTheEndOfTheQuietHoursStaysPlanned() {
+        assertEquals(at(2026, 12, 1, 10), plan(Snapshot(), at(2026, 12, 1, 9, 30), late).titled("Neuer Monat, neues Budget").single().at)
+        assertEquals(at(2027, 1, 1, 10), plan(Snapshot(), at(2026, 12, 1, 10, 30), late).titled("Neuer Monat, neues Budget").single().at)
+    }
+
+    @Test fun aReminderPushedToTheNextMorningStaysPlanned() {
+        val c = all.copy(quietStart = 8, quietEnd = 7)
+        val s = Snapshot(households = listOf(area), fixedCosts = listOf(cost()))
+        assertEquals(at(2026, 12, 16, 7), plan(s, at(2026, 12, 16, 6), c).titled("Fixkosten fällig").first().at)
+        assertEquals(at(2027, 1, 2, 7), plan(Snapshot(), at(2027, 1, 2, 6), c).titled("Neuer Monat, neues Budget").single().at)
+    }
+
+    // MARK: Währungen
+
+    private val yen = Household("y", "Japan", "person.fill", "#000000", 1, false, BigDecimal.ZERO, 70, 100, currency = "JPY")
+
+    private fun history(household: String, amount: Int, count: Int) =
+        (1..count).map { tx("$household$it", amount, LocalDate.of(2026, 10, it), budgetId = null).copy(householdId = household) }
+
+    private fun unusual(history: List<Tx>, vararg recent: Tx): List<String> {
+        val s = Snapshot(households = listOf(area, yen), transactions = history + recent)
+        return plan(s, at(2026, 12, 4)).titled("Ungewöhnlich hohe Ausgabe").flatMap { it.allKeys }
+    }
+
+    private fun spent(id: String, household: String, amount: Int) =
+        tx(id, amount, LocalDate.of(2026, 12, 4), budgetId = null).copy(householdId = household)
+
+    @Test fun unusualExpensesCompareWithinOneCurrency() {
+        val both = history("h", 10, 10) + history("y", 1000, 10)
+        assertTrue(unusual(both, spent("a", "y", 1100)).isEmpty())
+        assertEquals(listOf("unusual-expense.b"), unusual(both, spent("b", "h", 50)))
+        assertEquals(listOf("unusual-expense.c", "unusual-expense.d"), unusual(both, spent("c", "y", 9000), spent("d", "h", 30)))
+    }
+
+    @Test fun aCurrencyWithTooLittleHistoryDoesNotWarn() {
+        assertTrue(unusual(history("h", 10, 10) + history("y", 1000, 9), spent("a", "y", 9000)).isEmpty())
+    }
 }
