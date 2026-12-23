@@ -22,8 +22,9 @@ extension ElyraBudgetTests {
     }
 
     private func restore(_ data: Data, on device: FakeDevice) throws {
+        let areas = try SyncEngine.areaKeys(in: device.context)
         try ElyraBudgetBackupService.importData(data, into: device.context)
-        device.state.noteImport(try SyncEngine.rowKeys(in: device.context), at: device.clock)
+        device.state.noteImport(try SyncEngine.rowKeys(in: device.context), replacing: areas, at: device.clock)
     }
 
     @Test func anImportBringsBackWhatWasDeletedSince() async throws {
@@ -123,5 +124,45 @@ extension ElyraBudgetTests {
         server.account = "b"
         try await other.sync()
         #expect(try other.all(Transaction.self).map(\.title) == ["Einkauf"])
+    }
+
+    /// An area made after the backup is gone here after the import, but not by
+    /// choice: it comes back from the account.
+    @Test func anAreaMissingInTheBackupComesBackFromTheAccount() async throws {
+        let server = FakeSyncServer()
+        let device = try FakeDevice(server: server)
+        try device.fill()
+        try await device.sync()
+        let data = try ElyraBudgetBackupService.exportData(from: device.context)
+        let newer = BudgetGroup(name: "Verein")
+        device.context.insert(newer)
+        device.context.insert(Transaction(title: "Beitrag", amount: 20, group: newer))
+        try await device.sync()
+
+        try restore(data, on: device)
+        #expect(try device.all(BudgetGroup.self).map(\.name) == ["Haushalt"])
+        let report = try await device.sync()
+        #expect(report.problems.isEmpty)
+        #expect(try Set(device.all(BudgetGroup.self).map(\.name)) == ["Haushalt", "Verein"])
+        #expect(try Set(device.all(Transaction.self).map(\.title)) == ["Einkauf", "Beitrag"])
+        #expect(server.tables[.transactions]?.values.contains(where: \.isDeleted) == false)
+    }
+
+    /// An area the person took off this device before the import stays off.
+    @Test func anAreaRemovedBeforeTheImportStaysAway() async throws {
+        let server = FakeSyncServer()
+        let device = try FakeDevice(server: server)
+        try device.fill()
+        try await device.sync()
+        let data = try ElyraBudgetBackupService.exportData(from: device.context)
+        let newer = BudgetGroup(name: "Verein")
+        device.context.insert(newer)
+        try await device.sync()
+        device.context.delete(newer)
+        try await device.sync()
+
+        try restore(data, on: device)
+        try await device.sync()
+        #expect(try device.all(BudgetGroup.self).map(\.name) == ["Haushalt"])
     }
 }

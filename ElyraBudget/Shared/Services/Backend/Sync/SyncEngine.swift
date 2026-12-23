@@ -83,8 +83,8 @@ struct SyncState: Codable, Equatable {
         var imported: Set<String>?
         var importedAt: Date?
         /// The area was taken off this device by a switch to another account
-        /// ("Gerät zurücksetzen", "Daten übernehmen"), not by the person
-        /// removing it: it is fetched again.
+        /// ("Gerät zurücksetzen", "Daten übernehmen") or by importing a backup
+        /// without it, not by the person removing it: it is fetched again.
         var removedHere: Bool?
     }
 
@@ -140,6 +140,9 @@ struct SyncReport: Equatable {
     /// Shared areas that are paused for this account and were left as they
     /// are. Not a problem: the next sync after the pause catches up.
     var pausedAreas: [UUID: SharingStatus] = [:]
+    /// Areas whose run failed or was held back, so changes made here may not
+    /// have reached the server. The run as a whole still counts as done.
+    var failedAreas: Set<UUID> = []
 }
 
 /// Decides whom a change made here loses against: the server's newer version.
@@ -332,6 +335,7 @@ struct SyncEngine {
             } catch let error as CancellationError {
                 throw error
             } catch SyncError.tooManyDeletions(let name, let count) {
+                report.failedAreas.insert(id)
                 report.heldDeletions.append(SyncHeldDeletions(id: id, name: name, count: count))
                 report.problems.append(SyncError.tooManyDeletions(household: name, count: count).errorDescription ?? "")
             } catch {
@@ -339,6 +343,7 @@ struct SyncEngine {
                     report.pausedAreas[id] = status
                 } else {
                     // One failing area must not keep the others from syncing.
+                    report.failedAreas.insert(id)
                     let name = (try? mapping.groups().first { $0.id == id }?.name) ?? String(localized: "Unbekannt")
                     report.problems.append(String(localized: "„\(name)“: \(ServerMessage.german(error))"))
                 }

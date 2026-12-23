@@ -36,10 +36,13 @@ extension ElyraBudgetTests {
         }
         while !coordinator.isRunning { await Task.yield() }
         try await AccountService.redeem(
+            ownArea: { nil },
+            memberships: { [other] },
             accept: {
                 order.append("accept")
                 return household
             },
+            isHere: { _ in true },
             memory: { store },
             coordinator: coordinator
         )

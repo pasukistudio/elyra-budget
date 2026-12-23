@@ -55,24 +55,40 @@ struct SupabaseSyncBackend: SyncBackend {
     }
 
     func rows(_ table: SyncTable, household: UUID, after: Int, upTo: Int) async throws -> [SyncRow] {
-        var result: [SyncRow] = []
-        while true {
-            let page: [SyncRow]
+        try await Self.allRows(after: after, pageSize: pageSize) { last in
             do {
-                page = try await client.from(table.rawValue)
+                return try await client.from(table.rawValue)
                     .select()
                     .eq(table.householdColumn, value: SyncFormat.key(household))
-                    .gt("change_seq", value: after)
+                    .gt("change_seq", value: last)
                     .lte("change_seq", value: upTo)
                     .order("change_seq")
-                    .range(from: result.count, to: result.count + pageSize - 1)
+                    .limit(pageSize)
                     .execute()
                     .value
             } catch let error as PostgrestError where Self.lacksTable(error) {
                 throw SyncError.tableMissing
             }
-            result += page
-            if page.count < pageSize { return result }
+        }
+    }
+
+    /// Collects the pages of rows sorted by `change_seq`. Each page starts after
+    /// the last number of the one before, not at a position: a row changed
+    /// meanwhile gets a new number and leaves the range, and with positions the
+    /// rows behind it would move up and one be skipped. The number is unique
+    /// within an area.
+    static func allRows(
+        after: Int,
+        pageSize: Int,
+        page: (_ after: Int) async throws -> [SyncRow]
+    ) async throws -> [SyncRow] {
+        var result: [SyncRow] = []
+        var last = after
+        while true {
+            let rows = try await page(last)
+            result += rows
+            guard rows.count >= pageSize, let next = rows.last?.int("change_seq"), next > last else { return result }
+            last = next
         }
     }
 
