@@ -32,6 +32,7 @@
     <string name="sync_area_taken">Dieser Bereich wurde schon von jemand anderem angelegt. Lass dir einen Einladungscode geben und tritt bei.</string>
     <string name="sync_problem_area">„%1$s“: %2$s</string>
     <string name="sync_problem_area_order">Reihenfolge der Bereiche: %1$s</string>
+    <string name="sync_problem_limit_history">Limits früherer Monate: %1$s</string>
     <string name="sync_problem_settings">Einstellungen: %1$s</string>
     <string name="sync_unknown">Unbekannt</string>
     <string name="sync_backup_dir_failed">Der Ordner für die Sicherung lässt sich nicht anlegen.</string>

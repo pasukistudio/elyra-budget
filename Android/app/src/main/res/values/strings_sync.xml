@@ -32,6 +32,7 @@
     <string name="sync_area_taken">Someone else has already created this area. Ask for an invitation code and join.</string>
     <string name="sync_problem_area">“%1$s”: %2$s</string>
     <string name="sync_problem_area_order">Area order: %1$s</string>
+    <string name="sync_problem_limit_history">Limits of earlier months: %1$s</string>
     <string name="sync_problem_settings">Settings: %1$s</string>
     <string name="sync_unknown">Unknown</string>
     <string name="sync_backup_dir_failed">The folder for the backup can’t be created.</string>

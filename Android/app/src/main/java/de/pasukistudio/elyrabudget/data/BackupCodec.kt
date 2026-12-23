@@ -242,6 +242,7 @@ object BackupCodec {
                         "archivedAt" to stamp(r.str("archived_at")),
                         "pausedPeriods" to r.str("paused_periods")?.let(::JsonPrimitive),
                         "isHidden" to r.bool("is_hidden")?.let(::JsonPrimitive),
+                        "limitHistory" to JsonPrimitive(r.str(BudgetLimits.COLUMN).orEmpty()),
                     )
                 },
             ),
@@ -451,6 +452,7 @@ object BackupCodec {
                 // Ebenso; leer heißt „unbekannt“, dann behält der Server seine Werte.
                 "paused_periods" to F.s(item.text("pausedPeriods")),
                 "is_hidden" to F.b(item.flag("isHidden")),
+                BudgetLimits.COLUMN to F.s(item.text("limitHistory").orEmpty()),
                 "created_at" to F.s(item.timestamp("createdAt")?.toString()),
             )
         }

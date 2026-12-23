@@ -52,7 +52,7 @@
     <string name="editors_expenses_preview">Expenses: %1$s</string>
     <string name="editors_limit">Limit</string>
     <string name="editors_no_limit">No Limit</string>
-    <string name="editors_limit_footer">The limit is optional. Without a limit, the budget only serves as a category for your transactions.</string>
+    <string name="editors_limit_footer">The limit is optional. Without a limit, the budget only serves as a category for your transactions. A new limit applies from this month on; earlier months stay as they are.</string>
     <string name="editors_name">Name</string>
     <string name="editors_assignment">Assignment</string>
     <string name="editors_appearance">Appearance</string>

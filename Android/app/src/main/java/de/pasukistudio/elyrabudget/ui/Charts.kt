@@ -132,8 +132,8 @@ private fun DrawScope.drawSector(sector: DonutSector, color: Color) {
 
 data class ChartBar(val value: Double, val color: Color)
 
-/** Ein Monat: ein Balken oder mehrere nebeneinander. */
-data class BarGroup(val label: String, val bars: List<ChartBar>) {
+/** Ein Monat: ein Balken oder mehrere nebeneinander; [mark] ist ein kurzer Strich nur über diesem Monat. */
+data class BarGroup(val label: String, val bars: List<ChartBar>, val mark: Double? = null) {
     constructor(label: String, value: Double, color: Color) : this(label, listOf(ChartBar(value, color)))
 }
 
@@ -184,7 +184,7 @@ fun BarChart(
     val system = LocalDensity.current
     val textDensity = Density(system.density, system.fontScale.coerceAtMost(1.6f))
     val style: TextStyle = DesignType.caption2.copy(color = grey)
-    val ticks = axisTicks(groups.flatMap { group -> group.bars.map { it.value } } + listOfNotNull(line?.value))
+    val ticks = axisTicks(groups.flatMap { group -> group.bars.map { it.value } + listOfNotNull(group.mark) } + listOfNotNull(line?.value))
     Canvas(modifier.fillMaxWidth().height(height).chartDescription(description)) {
         if (groups.isEmpty()) return@Canvas
         fun text(value: String, maxWidth: Int = Constraints.Infinity): TextLayoutResult = measurer.measure(
@@ -223,6 +223,9 @@ fun BarChart(
                         Offset(column * index + (column - area) / 2 + position * (width + gap), from), Size(width, tall), CornerRadius(radius),
                     )
                 }
+            }
+            group.mark?.let {
+                drawRect(grey, Offset(column * index + column * 0.1f, y(it) - 1.dp.toPx()), Size(column * 0.8f, 2.dp.toPx()))
             }
             val label = labels[index]
             drawText(label, topLeft = Offset(column * index + (column - label.size.width) / 2, size.height - label.size.height))

@@ -102,7 +102,13 @@ data class Budget(
      * damit frühere Monate es zeigen wie zuvor.
      */
     val isHidden: Boolean = false,
+    /** Die Limits früherer Monate, siehe [BudgetLimits]; leer, solange nichts aufgezeichnet ist. */
+    val limitHistory: String = "",
 ) {
+    /** Das Limit, das in [month] galt. Der laufende Monat und spätere haben das heutige [limit]. */
+    fun limitIn(month: YearMonth, now: YearMonth = YearMonth.now()): BigDecimal =
+        BudgetLimits.limit(month, limitHistory, limit, now)
+
     companion object {
         fun of(row: Row) = Budget(
             id = row.id(),
@@ -117,6 +123,7 @@ data class Budget(
             archivedAt = F.instant(row.str("archived_at")),
             pausedPeriods = row.str("paused_periods").orEmpty(),
             isHidden = row.bool("is_hidden") ?: false,
+            limitHistory = row.str(BudgetLimits.COLUMN).orEmpty(),
         )
     }
 }
@@ -474,19 +481,21 @@ data class Snapshot(
         val configured = monthlyBudget(household, month)
         if (configured.signum() > 0) return configured
         return budgets.filter { it.householdId == household.id && countsTowardsLimit(it, month) }
-            .fold(BigDecimal.ZERO) { sum, b -> sum + b.limit }
+            .fold(BigDecimal.ZERO) { sum, b -> sum + b.limitIn(month) }
     }
 
     /**
      * Ob das Limit eines Budgets in den Monat zählt. Das Beenden ändert die Vergangenheit nicht: Es zählt in Monaten
      * mit eigenen Buchungen, sonst bis zu dem Monat, in dem es beendet wurde, und nach dem Wiederherstellen nicht in
-     * der Lücke dazwischen. Ohne Archivdatum zählen nur die Buchungen.
+     * der Lücke dazwischen. Ohne Archivdatum zählen nur die Buchungen. Ein neues zählt ab dem Monat, in dem es
+     * angelegt wurde.
      */
     fun countsTowardsLimit(budget: Budget, month: YearMonth, zone: ZoneId = ZoneId.systemDefault()): Boolean {
         val paused = BudgetPauses.contains(budget.pausedPeriods, month)
-        if (!budget.isArchived && !paused) return true
         if (hasBookings(budget.id, month, zone)) return true
         if (paused) return false
+        if (!BudgetLimits.exists(month, budget.limitHistory, YearMonth.now(zone))) return false
+        if (!budget.isArchived) return true
         return budget.archivedAt?.let { month <= YearMonth.from(it.atZone(zone)) } == true
     }
 

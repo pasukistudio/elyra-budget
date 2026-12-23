@@ -38,7 +38,8 @@ class BudgetEndTest {
     private val food = phone.add("Lebensmittel")
 
     private fun Device.add(name: String): String {
-        repo.saveBudget(null, area, name, "cart.fill", "#FF9500", BigDecimal("400"), true)
+        // Ohne Anfang im Verlauf: ein Budget, das es in den geprüften Monaten schon gab.
+        repo.saveBudget(null, area, name, "cart.fill", "#FF9500", BigDecimal("400"), true, recordsStart = false)
         return repo.snapshot().budgets.single { it.name == name }.id
     }
     private fun Device.budget(id: String = food): Budget = repo.snapshot().budget(id)!!

@@ -102,7 +102,7 @@ fun BudgetDetailScreen(
             if (month != YearMonth.now()) item {
                 Text(monthTitle(month), Modifier.designContentWidth(), style = DesignType.subheadline, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            item { SummaryCard(snapshot, budget, BudgetMonthFigures.of(budget, rows)) }
+            item { SummaryCard(snapshot, budget, budget.limitIn(month), BudgetMonthFigures.of(budget, rows)) }
             item { HistoryCard(snapshot, budget, month) }
             item {
                 Column(Modifier.designContentWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -129,23 +129,23 @@ fun BudgetDetailScreen(
 
 /** Ring mit dem Rest, der Stand in Worten und die Zahlen dahinter. */
 @Composable
-private fun SummaryCard(snapshot: Snapshot, budget: Budget, figures: BudgetMonthFigures) {
+private fun SummaryCard(snapshot: Snapshot, budget: Budget, limit: BigDecimal, figures: BudgetMonthFigures) {
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     val used = figures.occupied
-    val status = snapshot.statusOf(used, budget.limit, budget.householdId)
+    val status = snapshot.statusOf(used, limit, budget.householdId)
     DesignCard {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (budget.limit.signum() > 0) {
-                val rest = budget.limit - used
+            if (limit.signum() > 0) {
+                val rest = limit - used
                 val side = (190.dp * LocalDensity.current.fontScale).coerceIn(160.dp, 260.dp)
-                ProgressRing(shareOf(used, budget.limit), status.color, Modifier.size(side).semantics(mergeDescendants = true) {}, lineWidth = 16.dp) {
+                ProgressRing(shareOf(used, limit), status.color, Modifier.size(side).semantics(mergeDescendants = true) {}, lineWidth = 16.dp) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         ShrinkingText(money(rest.abs()), DesignType.title2.copy(fontWeight = FontWeight.Bold).mono)
                         ShrinkingText(stringResource(if (rest.signum() >= 0) R.string.budgets_ring_left else R.string.budgets_ring_over), DesignType.caption, color = grey)
                     }
                 }
                 Text(
-                    stringResource(R.string.budgets_used_of_long, money(used), money(budget.limit)),
+                    stringResource(R.string.budgets_used_of_long, money(used), money(limit)),
                     style = DesignType.subheadline.mono, color = grey, textAlign = TextAlign.Center,
                 )
             }
@@ -166,28 +166,42 @@ private fun SummaryCard(snapshot: Snapshot, budget: Budget, figures: BudgetMonth
     }
 }
 
-/** Balken der Monate bis zum gewählten, mit dem heutigen Limit als Linie. */
+/** Balken der Monate bis zum gewählten, mit dem Limit jedes Monats als Linie. */
 @Composable
 private fun HistoryCard(snapshot: Snapshot, budget: Budget, month: YearMonth) {
     val history = remember(snapshot, budget, month) { budgetHistory(budget, snapshot.transactions, month) }
-    val limited = budget.limit.signum() > 0
+    val limits = history.map { (each, _) -> budget.limitIn(each) }
+    val common = commonLimit(limits)
     val accent = MaterialTheme.colorScheme.primary
     val format = Texts.formatter(R.string.shell_fmt_month_short)
     val height = (160.dp * LocalDensity.current.fontScale).coerceIn(160.dp, 260.dp)
-    val spoken = history.map { (each, used) -> stringResource(R.string.budgets_chart_month, monthTitle(each), money(used)) }.joinToString(", ")
+    val limitLabel = stringResource(R.string.budgets_limit)
+    val spoken = history.mapIndexed { index, (each, used) ->
+        val line = stringResource(R.string.budgets_chart_month, monthTitle(each), money(used))
+        // Verschiedene Limits stehen je Monat dabei.
+        if (common == null && limits[index].signum() > 0) "$line, $limitLabel: ${money(limits[index])}" else line
+    }.joinToString(", ")
     DesignCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.budgets_recent_months), Modifier.semantics { heading() }, style = DesignType.headline)
             BarChart(
-                history.map { (each, used) ->
-                    BarGroup(format.format(each), used.toDouble().coerceAtLeast(0.0), if (limited) snapshot.statusOf(used, budget.limit, budget.householdId).color else accent)
+                history.mapIndexed { index, (each, used) ->
+                    val limit = limits[index]
+                    BarGroup(
+                        format.format(each), used.toDouble().coerceAtLeast(0.0),
+                        if (limit.signum() > 0) snapshot.statusOf(used, limit, budget.householdId).color else accent,
+                    ).copy(mark = limit.takeIf { common == null && it.signum() > 0 }?.toDouble())
                 },
                 height, description = spoken, barShare = 0.45f, showsAxis = true,
-                line = if (limited) ChartLine(budget.limit.toDouble(), stringResource(R.string.budgets_limit)) else null,
+                line = common?.let { ChartLine(it.toDouble(), limitLabel) },
             )
         }
     }
 }
+
+/** Das Limit, wenn jeder gezeigte Monat dasselbe hat; sonst zeigt jeder seines. */
+internal fun commonLimit(limits: List<BigDecimal>): BigDecimal? =
+    limits.firstOrNull()?.takeIf { first -> first.signum() > 0 && limits.all { it.compareTo(first) == 0 } }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
