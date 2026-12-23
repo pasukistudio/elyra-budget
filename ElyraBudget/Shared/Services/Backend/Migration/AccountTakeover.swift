@@ -565,6 +565,12 @@ enum AccountCopy {
             group.roundUpReserveID = renewed(group.roundUpReserveID)
         }
 
+        // What the watch may still name: areas and budgets.
+        let watched = groups.flatMap { [$0.id] + ($0.budgets ?? []).map(\.id) }
+        RenamedIDs(defaults: defaults).record(
+            Dictionary(watched.compactMap { id in map[id].map { (id, $0) } }, uniquingKeysWith: { _, last in last })
+        )
+
         // The IDs themselves.
         for group in groups {
             for budget in group.budgets ?? [] { budget.id = map[budget.id] ?? budget.id }

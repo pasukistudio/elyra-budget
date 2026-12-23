@@ -54,6 +54,13 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
         /// after taking off expenses that still wait for the phone.
         var greenPercent: Int?
         var orangePercent: Int?
+        /// IDs the area went by before (first sign-in on the phone).
+        var formerIDs: [UUID]?
+
+        func matches(_ id: UUID?) -> Bool {
+            guard let id else { return false }
+            return self.id == id || formerIDs?.contains(id) == true
+        }
     }
 
     /// Platz im Application Context ist knapp (rund 65 KB).
@@ -87,7 +94,7 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
     /// ohne Pro oder wenn es den Bereich nicht mehr gibt, bleibt es beim
     /// Bereich des Telefons.
     func showing(areaID selected: UUID?) -> WatchSnapshot {
-        guard hasPro, let selected, let area = areas.first(where: { $0.id == selected }) else {
+        guard hasPro, let selected, let area = areas.first(where: { $0.matches(selected) }) else {
             return self
         }
         var copy = self
@@ -108,7 +115,7 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
     /// Die Wahl der Uhr verfällt erst, wenn das Telefon eine Liste der
     /// Bereiche schickt, in der sie fehlt (gelöscht oder archiviert).
     func dropsSelection(_ selected: UUID) -> Bool {
-        hasPro && !areas.isEmpty && !areas.contains { $0.id == selected }
+        hasPro && !areas.isEmpty && !areas.contains { $0.matches(selected) }
     }
 
     /// Passt in den Application Context: bei sehr vielen Budgets fallen
@@ -220,7 +227,7 @@ nonisolated struct WatchSnapshot: Codable, Equatable {
 nonisolated extension WatchSnapshot.Area {
     enum CodingKeys: String, CodingKey {
         case id, name, limit, spent, remaining, status, budgets, currencyCode
-        case iconName, colorHex, freeForDays, greenPercent, orangePercent
+        case iconName, colorHex, freeForDays, greenPercent, orangePercent, formerIDs
     }
 
     init(from decoder: Decoder) throws {
@@ -238,6 +245,7 @@ nonisolated extension WatchSnapshot.Area {
         freeForDays = try c.decodeDecimalIfPresent(.freeForDays)
         greenPercent = try c.decodeIfPresent(Int.self, forKey: .greenPercent)
         orangePercent = try c.decodeIfPresent(Int.self, forKey: .orangePercent)
+        formerIDs = try c.decodeIfPresent([UUID].self, forKey: .formerIDs)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -255,6 +263,7 @@ nonisolated extension WatchSnapshot.Area {
         try c.encodeDecimalIfPresent(freeForDays, forKey: .freeForDays)
         try c.encodeIfPresent(greenPercent, forKey: .greenPercent)
         try c.encodeIfPresent(orangePercent, forKey: .orangePercent)
+        try c.encodeIfPresent(formerIDs, forKey: .formerIDs)
     }
 }
 
