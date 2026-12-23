@@ -5,15 +5,17 @@ import Testing
 @MainActor
 struct EinfuehrungTests {
     /// The example says "100 € monthly": the goal must save that by itself,
-    /// look like the example and book nothing before the next first.
-    @Test func savingsExampleKeepsItsRateAndLook() throws {
+    /// look like the example and book nothing before next month, even when it
+    /// is set up on a first.
+    @Test(arguments: [1, 23])
+    func savingsExampleKeepsItsRateAndLook(day: Int) throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .autoupdatingCurrent
-        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 23, hour: 12)))
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: 12)))
         let first = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 1)))
 
         for example in OnboardingView.savingsExamples {
-            let goal = OnboardingView.savingsGoal(for: example, group: BudgetGroup.personal(), now: now)
+            let goal = OnboardingView.savingsGoal(for: example, group: BudgetGroup.personal(), now: now, calendar: calendar)
 
             #expect(goal.automaticBooking)
             #expect(goal.contributionAmount == example.amount)

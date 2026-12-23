@@ -94,9 +94,16 @@ extension OnboardingView {
         }
     }
 
-    static func savingsGoal(for example: StarterExample, group: BudgetGroup, now: Date = .now) -> SavingsGoal {
-        // Automatic, as only such a goal has a rate. Like the fixed cost
-        // examples it books on the next first of a month.
+    static func savingsGoal(
+        for example: StarterExample,
+        group: BudgetGroup,
+        now: Date = .now,
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> SavingsGoal {
+        // Automatic, as only such a goal has a rate. It starts next month, so
+        // nothing is booked on the day of the setup, not even on a first.
+        let nextMonth = calendar.dateInterval(of: .month, for: now)?.end ?? now
+        let start = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: nextMonth) ?? nextMonth
         let goal = SavingsGoal(
             name: example.title,
             type: .goal,
@@ -104,7 +111,7 @@ extension OnboardingView {
             contributionAmount: example.amount,
             frequency: .monthly,
             schedule: .firstDayOfMonth,
-            anchorDate: now,
+            anchorDate: start,
             automaticBooking: true,
             group: group
         )
