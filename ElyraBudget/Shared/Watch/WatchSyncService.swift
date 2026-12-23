@@ -74,6 +74,7 @@ extension WatchSyncService {
         context: ModelContext,
         hasPro: Bool,
         persistedAreaID: String,
+        renamed: RenamedIDs = .standard,
         now: Date = Date(),
         calendar: Calendar = .autoupdatingCurrent
     ) throws -> WatchSnapshot {
@@ -122,7 +123,8 @@ extension WatchSyncService {
                 currencyCode: group.currencyRawValue,
                 iconName: group.iconName, colorHex: group.iconColorHex,
                 freeForDays: own.freeForDays,
-                greenPercent: own.greenPercent, orangePercent: own.orangePercent
+                greenPercent: own.greenPercent, orangePercent: own.orangePercent,
+                formerIDs: renamed.former(of: group.id).nilIfEmpty
             )
         }
         return snapshot.fitting()
@@ -211,4 +213,8 @@ final class WCSessionTransport: NSObject, WatchSessionTransport, WCSessionDelega
         }
         replyHandler([:])
     }
+}
+
+private extension Array {
+    var nilIfEmpty: Self? { isEmpty ? nil : self }
 }

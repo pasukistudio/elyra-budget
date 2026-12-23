@@ -416,6 +416,60 @@ extension ElyraBudgetTests {
         #expect(phone.transport.lastSnapshot?.remaining == 288)
     }
 
+    @Test @MainActor func watchStateCountsDueBookingsWithoutInterface() async throws {
+        let phone = try Background(container: try watchContainer(), pro: true)
+        let context = phone.container.mainContext
+        let rent = FixedCost(
+            title: "Miete", amount: 100, anchorDate: Calendar.autoupdatingCurrent.startOfDay(for: .now),
+            dayOfMonth: Calendar.autoupdatingCurrent.component(.day, from: .now),
+            budget: phone.food, group: phone.food.group
+        )
+        context.insert(rent)
+        try context.save()
+
+        await phone.ask()
+        await phone.ask()
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 1)
+        #expect(phone.transport.lastSnapshot?.remaining == 200)
+    }
+
+    @Test @MainActor func watchExpenseFollowsAreaAndBudgetToTheirNewIDs() async throws {
+        let phone = try Background(container: try watchContainer(), pro: true)
+        let area = try #require(phone.food.group)
+        let (oldArea, oldBudget) = (area.id, phone.food.id)
+        let request = WatchExpenseRequest(amount: 12, budgetID: oldBudget, areaID: oldArea)
+        // The first sign-in and a copy into another account both rename.
+        area.id = UUID()
+        phone.food.id = UUID()
+        let renamed = RenamedIDs(defaults: phone.defaults)
+        renamed.record([oldArea: area.id, oldBudget: phone.food.id])
+        phone.defaults.set(area.id.uuidString, forKey: WatchSyncModel.areaKey)
+        try phone.container.mainContext.save()
+
+        var outcomes: [WatchExpenseReply.Outcome] = []
+        phone.transport.onExpense?(request) { outcomes.append($0.outcome) }
+        await phone.model.answering?.value
+
+        #expect(outcomes == [.booked])
+        let snapshot = try #require(phone.transport.lastSnapshot)
+        #expect(snapshot.remaining == 288)
+        // The choice made on the watch stays with the renamed area.
+        #expect(!snapshot.dropsSelection(oldArea))
+        #expect(snapshot.showing(areaID: oldArea).areaID == area.id)
+        let decoded = try WatchSnapshot.decode(from: try snapshot.jsonData())
+        #expect(decoded.areas.first { $0.id == area.id }?.formerIDs == [oldArea])
+    }
+
+    @Test func renamedIDsFollowAWayBack() throws {
+        let renamed = RenamedIDs(defaults: try #require(UserDefaults(suiteName: "renamed-\(UUID())")))
+        let (first, second) = (UUID(), UUID())
+        renamed.record([first: second])
+        renamed.record([second: first])
+        #expect(renamed.current(second) == first)
+        #expect(renamed.current(first) == first)
+        #expect(renamed.former(of: first) == [second])
+    }
+
     private func sampleSnapshot(
         remaining: Decimal = 100, at date: Date? = nil
     ) -> WatchSnapshot {
