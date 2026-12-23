@@ -186,8 +186,9 @@ object NotificationScheduler {
             coveredKeys = intent.getStringArrayExtra("covered")?.toList().orEmpty(),
         )
         show(context, item)
-        if (item.repeatsMonthly && NotificationPrefs(context).values.value.budget) {
-            setAlarm(context, item.copy(at = NotificationPlanner.nextMonthStart(LocalDateTime.now())))
+        val config = NotificationPrefs(context).values.value
+        if (item.repeatsMonthly && config.budget) {
+            setAlarm(context, item.copy(at = NotificationPlanner.nextMonthReminder(LocalDateTime.now(), config)))
         }
     }
 }
