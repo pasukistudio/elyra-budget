@@ -78,7 +78,6 @@ class SharedCasesTest {
 
     @Test
     fun everySharedFileHasATest() {
-        // "daily-budget" bekommt seinen Test mit der Tagesansicht auf Android.
         val covered = setOf("booking-scenarios", "daily-budget", "fixed-costs", "installments", "occurrence-markers", "roundup", "roundup-fixed-costs", "roundup-ids", "savings")
         val files = directory.listFiles { file -> file.extension == "json" }.orEmpty().map { it.nameWithoutExtension }.toSet()
         assertTrue(files.isNotEmpty())
@@ -360,10 +359,8 @@ class SharedCasesTest {
             val scenario = Scenario()
             for (step in case.input.getValue("steps").jsonArray) scenario.run(step.jsonObject)
             var want = case.expected.jsonObject
-            // BEKANNTER UNTERSCHIED: Beim Bereichswechsel legt iOS die Buchung unter neuer ID an, Android
-            // behält die alte. Fällt weg, sobald Android das angleicht.
-            if ("movedBookingKeptID" in want) {
-                assertEquals("${case.name}: Android behält die ID noch", true, scenario.movedBookingKeptId())
+            want["movedBookingKeptID"]?.let { kept ->
+                assertEquals("${case.name}: ID der verschobenen Buchung", kept.jsonPrimitive.boolean, scenario.movedBookingKeptId())
                 want = JsonObject(want - "movedBookingKeptID")
             }
             assertEquals(case.name, canonical(want), canonical(scenario.state()))
@@ -477,6 +474,74 @@ class SharedCasesTest {
                 )
             }
             return JsonObject(mapOf("bookings" to JsonArray(bookings), "goals" to JsonArray(goals), "costs" to JsonArray(costs)))
+        }
+    }
+
+    // MARK: Tagesbudget
+
+    @Test
+    fun dailyBudget() {
+        for (case in load("daily-budget")) {
+            val i = case.input
+            val zone = ZoneId.of(i.text("zone")!!)
+            val month = java.time.YearMonth.parse(i.text("month")!!)
+            fun objects(key: String) = (i[key] as? JsonArray).orEmpty().map { it.jsonObject }
+            val budgets = objects("budgets").map {
+                de.pasukistudio.elyrabudget.data.Budget(
+                    it.text("key")!!, "h", it.text("key")!!, "cart.fill", "#FF9500", BigDecimal.ZERO,
+                    it["includesFixedCosts"]!!.jsonPrimitive.boolean, 0, false,
+                )
+            }
+            val costs = objects("fixedCosts").map {
+                val anchor = day(it.text("anchor")!!)
+                FixedCost(
+                    it.text("key")!!, "h", it.text("budget"), it.text("key")!!, BigDecimal(it.text("amount")!!),
+                    Frequency.from(it.text("frequency")), Schedule.FIXED_DAY, anchor, null, it.text("dayOfMonth")!!.toInt(), false,
+                    it["paused"]?.jsonPrimitive?.boolean == true, null, "", it.texts("skipped").joinToString(","),
+                    installmentTotal = it.text("total")?.let(::BigDecimal),
+                )
+            }
+            val transactions = objects("bookings").mapIndexed { index, it ->
+                val date = day(it.text("day")!!)
+                val saving = it.text("savings")
+                Tx(
+                    "t$index", "h", it.text("budget"), "Buchung", BigDecimal(it.text("amount")!!),
+                    date.atTime(12, 0).atZone(zone).toInstant(), "", TransactionType.from(it.text("type")),
+                    it.text("fixedCost"), date.takeIf { _ -> it.text("fixedCost") != null && it["special"]?.jsonPrimitive?.boolean != true },
+                    null, it.text("covered")?.let(::BigDecimal), null,
+                    savingsGoalId = saving?.let { "ziel" }, savingsGoalOccurrence = date.takeIf { saving == "automatic" },
+                )
+            }
+            val goals = listOfNotNull(i["savingsGoal"]?.jsonObject).map {
+                val saved = Contribution("c", "h", "g", BigDecimal(it.text("saved")!!), day(it.text("date")!!).atTime(12, 0).atZone(zone).toInstant(), "", false)
+                Goal(
+                    "g", "h", null, it.text("fixedCost"), "Ziel", false, BigDecimal("1000"), null, BigDecimal.ZERO, false,
+                    Frequency.MONTHLY, day(it.text("date")!!), "banknote", "#34C759", 0, false, listOf(saved),
+                )
+            }
+            val area = de.pasukistudio.elyrabudget.data.Household("h", "Haushalt", "house", "#000000", 0, false, BigDecimal(i.text("monthlyBudget")!!), 70, 100)
+            val snapshot = de.pasukistudio.elyrabudget.data.Snapshot(listOf(area), budgets, costs, goals, transactions)
+            val today = day(i.text("today")!!)
+            val got = de.pasukistudio.elyrabudget.data.DayBudget.of(
+                snapshot, setOf("h"), month, snapshot.effectiveMonthlyBudget(area, month), today, zone,
+            )
+            val want = case.expected.jsonObject
+            assertAmount("${case.name} Limit", want["limit"], got.limit)
+            assertAmount("${case.name} gebucht", want["bookedFixed"], got.bookedFixed)
+            assertAmount("${case.name} offen", want["openFixed"], got.openFixed)
+            assertAmount("${case.name} Sparen", want["savings"], got.savings)
+            assertAmount("${case.name} Tagesbudget", want["allowance"], got.allowance)
+            assertAmount("${case.name} je Resttag", want["perRemainingDay"], got.perRemainingDay(today))
+            val days = want.getValue("days").jsonObject
+            for (number in 1..got.dayCount) {
+                val expected = days[number.toString()]?.jsonObject
+                val actual = got.day(number)
+                assertEquals("${case.name} Tag $number gebucht", expected != null, actual.bookingCount > 0)
+                if (expected == null) continue
+                assertAmount("${case.name} Tag $number", expected["spent"], actual.spent)
+                assertAmount("${case.name} Tag $number variabel", expected["variable"], actual.variable)
+                assertAmount("${case.name} Tag $number Einnahmen", expected["income"], actual.income)
+            }
         }
     }
 

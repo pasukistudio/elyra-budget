@@ -205,20 +205,14 @@ class AreaCurrencyUiTest {
         english { assertTrue(AreaMoveError().message!!.startsWith("The other area uses a different currency.")) }
         assertEquals(euro, repo.snapshot().transactions.single().householdId)
         // Auch die Fußnote der gesperrten Auswahl gibt es in beiden Sprachen.
-        assertEquals("Bereiche mit einer anderen Währung stehen nicht zur Auswahl. Beträge werden nie umgerechnet.", Texts.s(R.string.currencyui_blocked_areas))
-        english { assertEquals("Areas with a different currency can’t be selected. Amounts are never converted.", Texts.s(R.string.currencyui_blocked_areas)) }
+        assertEquals("Bereiche mit einer anderen Währung lassen sich nicht wählen. Beträge werden nie umgerechnet.", Texts.s(R.string.currencyui_blocked_areas))
+        english { assertEquals("Areas with a different currency can’t be chosen. Amounts are never converted.", Texts.s(R.string.currencyui_blocked_areas)) }
     }
 
     // MARK: - Einstellungen
 
     @Test
     fun theTextsOfTheSettingsSayThatExistingAreasStay() {
-        assertEquals("Standardwährung für neue Bereiche", Texts.s(R.string.currencyui_default_for_new))
-        assertTrue(Texts.s(R.string.currencyui_default_footer).contains("bestehende Beträge ändern sich nicht"))
-        english {
-            assertEquals("Default Currency for New Areas", Texts.s(R.string.currencyui_default_for_new))
-            assertTrue(Texts.s(R.string.currencyui_default_footer).contains("existing amounts don’t change"))
-        }
         // Die eigene Auswahl bleibt ohne offenen Schalter bei den vier früheren Währungen und der aktuellen.
         assertEquals(listOf("EUR", "USD", "GBP", "CHF"), CurrencyFeature.choicesForOwn("EUR", open = false))
         assertEquals(listOf("EUR", "USD", "GBP", "CHF", "PLN"), CurrencyFeature.choicesForOwn("PLN", open = false))

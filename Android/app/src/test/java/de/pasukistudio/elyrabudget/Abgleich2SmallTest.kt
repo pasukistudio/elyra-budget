@@ -82,14 +82,14 @@ class Abgleich2SmallTest {
     }
 
     @Test
-    fun theNextDueDateCountsSkippedAndBookedDatesLikeIos() {
+    fun theNextDueDateLeavesOutSkippedDatesLikeIos() {
         val d = Device(FakeServer(), "anna")
         d.repo.ensureDefaultHousehold()
         val household = d.repo.snapshot().households.single().id
         val anchor = LocalDate.of(2027, 1, 1)
         d.repo.saveFixedCost(null, household, null, "Miete", BigDecimal("800"), Frequency.MONTHLY, Schedule.FIXED_DAY, anchor, false, "")
         val cost = d.repo.snapshot().fixedCosts.single().copy(skipped = "2027-01-01")
-        assertEquals(LocalDate.of(2027, 1, 1), cost.nextDueDate(LocalDate.of(2026, 12, 15)))
+        assertEquals(LocalDate.of(2027, 2, 1), cost.nextDueDate(LocalDate.of(2026, 12, 15)))
         assertEquals(LocalDate.of(2027, 2, 1), cost.nextDue(LocalDate.of(2026, 12, 15)))
     }
 

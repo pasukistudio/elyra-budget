@@ -17,33 +17,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Autorenew
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.TableChart
-import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -53,7 +35,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -74,10 +55,8 @@ import de.pasukistudio.elyrabudget.data.CsvImportException
 import de.pasukistudio.elyrabudget.data.CsvImportResult
 import de.pasukistudio.elyrabudget.data.CsvImportRow
 import de.pasukistudio.elyrabudget.data.CurrencyTotals
-import de.pasukistudio.elyrabudget.data.Frequency
 import de.pasukistudio.elyrabudget.data.RecurringCandidate
 import de.pasukistudio.elyrabudget.data.RecurringDetector
-import de.pasukistudio.elyrabudget.data.Schedule
 import de.pasukistudio.elyrabudget.data.Snapshot
 import de.pasukistudio.elyrabudget.data.TransactionCsv
 import de.pasukistudio.elyrabudget.data.TransactionPdf
@@ -136,11 +115,11 @@ private fun MessageDialog(title: String, text: String, onClose: () -> Unit) {
 // MARK: - Menü der Buchungen
 
 /**
- * Das Menü oben in der Liste der Buchungen: neue Buchung, Export und Import (CSV, PDF),
- * wiederkehrende Buchungen. Exportiert wird, was die Liste gerade zeigt: Bereich und Monat.
+ * Das Menü „…“ der Buchungen: Import und Export (CSV, PDF). Exportiert wird immer der ganze Monat des Bereichs,
+ * unabhängig von Tag, Suche und Filtern der Liste.
  */
 @Composable
-fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @Composable (open: () -> Unit) -> Unit) {
+fun TransactionsMenu(vm: AppViewModel, trigger: @Composable (open: () -> Unit) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snapshot by vm.snapshot.collectAsState()
@@ -148,7 +127,6 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
     val month by vm.month.collectAsState()
     var open by remember { mutableStateOf(false) }
     var importResult by remember { mutableStateOf<CsvImportResult?>(null) }
-    var showRecurring by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val currencyCode = LocalCurrency.current
@@ -194,26 +172,12 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
     Box {
         trigger { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.system_menu_new_transaction)) }, leadingIcon = { Icon(Icons.Filled.AddCircle, null, tint = MaterialTheme.colorScheme.primary) },
-                onClick = { open = false; onNewTransaction() },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.system_menu_export_csv)) }, leadingIcon = { Icon(Icons.Filled.TableChart, null, tint = MaterialTheme.colorScheme.primary) },
-                onClick = { open = false; export(pdf = false) },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.system_menu_export_pdf)) }, leadingIcon = { Icon(Icons.Filled.PictureAsPdf, null, tint = MaterialTheme.colorScheme.primary) },
-                onClick = { open = false; export(pdf = true) },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.system_menu_import_csv)) }, leadingIcon = { Icon(Icons.Filled.FileDownload, null, tint = MaterialTheme.colorScheme.primary) },
-                onClick = { open = false; vm.requirePro(Texts.s(R.string.system_feature_csv_import)) { picker.launch(arrayOf("*/*")) } },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.system_menu_recurring)) }, leadingIcon = { Icon(Icons.Filled.Autorenew, null, tint = MaterialTheme.colorScheme.primary) },
-                onClick = { open = false; vm.requirePro(Texts.s(R.string.system_feature_recurring)) { showRecurring = true } },
-            )
+            MenuAction(stringResource(R.string.system_menu_import_csv), "square.and.arrow.down") {
+                open = false
+                vm.requirePro(Texts.s(R.string.system_feature_csv_import)) { picker.launch(arrayOf("*/*")) }
+            }
+            MenuAction(stringResource(R.string.system_menu_export_csv), "tablecells") { open = false; export(pdf = false) }
+            MenuAction(stringResource(R.string.system_menu_export_pdf), "doc.richtext") { open = false; export(pdf = true) }
         }
     }
 
@@ -245,7 +209,6 @@ fun TransactionsMenu(vm: AppViewModel, onNewTransaction: () -> Unit, trigger: @C
             },
         )
     }
-    if (showRecurring) RecurringTransactionsDialog(vm, snapshot, selected) { showRecurring = false }
     failure?.let { (title, text) -> MessageDialog(title, text) { failure = null } }
 }
 
@@ -266,18 +229,13 @@ private fun CsvImportPreview(
     val left = if (skipDuplicates) duplicates + otherCurrency else otherCurrency
     val importCount = rows.size - left.size
     Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-        val dark = LocalDark.current
-        androidx.compose.runtime.SideEffect {
-            window?.let { androidx.core.view.WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = !dark }
-        }
+        SheetWindow()
         androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    BarPill(stringResource(R.string.system_cancel), true, onCancel, Modifier.align(Alignment.CenterStart))
-                    Text(stringResource(R.string.system_import_title), style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                    BarPill(stringResource(R.string.system_import), importCount > 0, { onImport(skipDuplicates) }, Modifier.align(Alignment.CenterEnd))
-                }
+                SheetHeader(
+                    stringResource(R.string.system_import_title), onCancel, closeTitle = stringResource(R.string.system_cancel),
+                    onConfirm = { onImport(skipDuplicates) }, confirmTitle = stringResource(R.string.system_import), confirmEnabled = importCount > 0,
+                )
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 17.dp).padding(top = 18.dp, bottom = 44.dp),
                     verticalArrangement = Arrangement.spacedBy(26.dp),
@@ -302,16 +260,10 @@ private fun CsvImportPreview(
                                 )
                             }
                             if (otherCurrency.isNotEmpty()) {
-                                Text(
-                                    pluralStringResource(R.plurals.currencysum_import_other_currency, otherCurrency.size, otherCurrency.size),
-                                    style = MaterialTheme.typography.bodySmall, color = Ios.orange(),
-                                )
+                                ImportWarning(pluralStringResource(R.plurals.currencysum_import_other_currency, otherCurrency.size, otherCurrency.size))
                             }
                             if (skippedCount > 0) {
-                                Text(
-                                    pluralStringResource(R.plurals.system_import_skipped_rows, skippedCount, skippedCount),
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
-                                )
+                                ImportWarning(pluralStringResource(R.plurals.system_import_skipped_rows, skippedCount, skippedCount))
                             }
                         }
                     }
@@ -327,7 +279,10 @@ private fun CsvImportPreview(
                                     Text(day(row.date(zone)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 if (index in duplicates) {
-                                    Text(stringResource(R.string.system_import_duplicate_flag), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(end = 8.dp))
+                                    Icon(
+                                        Icons2.of("doc.on.doc"), stringResource(R.string.transactions_possible_duplicate),
+                                        Modifier.padding(end = 8.dp).size(18.dp), tint = DesignColor.warn,
+                                    )
                                 }
                                 Text(
                                     CurrencyTotals.format(row.amount, row.currencyCode ?: fallbackCurrency),
@@ -340,6 +295,16 @@ private fun CsvImportPreview(
                 }
             }
         }
+    }
+}
+
+/** Zeilen, die nicht mitkommen: orange mit Warnzeichen. */
+@Composable
+private fun ImportWarning(text: String) {
+    val tint = DesignColor.warn.readable()
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(Icons2.of("exclamationmark.triangle"), null, Modifier.size(18.dp), tint = tint)
+        Text(text, style = DesignType.footnote, color = tint)
     }
 }
 
@@ -364,17 +329,10 @@ private fun RecurringTransactionsDialog(vm: AppViewModel, snapshot: Snapshot, se
     var failure by remember { mutableStateOf<String?>(null) }
     failure?.let { MessageDialog(stringResource(R.string.system_recurring_failed_title), it) { failure = null } }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-        val dark = LocalDark.current
-        androidx.compose.runtime.SideEffect {
-            window?.let { androidx.core.view.WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = !dark }
-        }
+        SheetWindow()
         androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    BarPill(stringResource(R.string.system_close), true, onClose, Modifier.align(Alignment.CenterStart))
-                    Text(stringResource(R.string.system_recurring_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 100.dp))
-                }
+                SheetHeader(stringResource(R.string.system_recurring_title), onClose, closeTitle = stringResource(R.string.system_close))
                 if (candidates.isEmpty()) {
                     Column(Modifier.weight(1f).fillMaxWidth().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Filled.Autorenew, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(40.dp))
@@ -450,14 +408,17 @@ private fun addFixedCost(vm: AppViewModel, candidate: RecurringCandidate) {
 
 // MARK: - Daten übertragen (Einstellungen)
 
-/** Abschnitt „Daten übertragen“: Sicherung als JSON-Datei, kompatibel mit der iPhone-App. */
+/** Die Zeilen des Abschnitts „Daten“: Sicherung (JSON, kompatibel mit der iPhone-App), Archive und Wiederkehrendes. */
 @Composable
-fun DataTransferSection(vm: AppViewModel) {
+fun DataTransferSection(vm: AppViewModel, onArchive: (budgetsOnly: Boolean) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val service = remember { BackupService(vm.store, vm.receipts, vm.settings) }
     var pending by remember { mutableStateOf<BackupPlan?>(null) }
     var failure by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var showRecurring by remember { mutableStateOf(false) }
+    val snapshot by vm.snapshot.collectAsState()
+    val selected by vm.selectedHousehold.collectAsState()
 
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -484,16 +445,25 @@ fun DataTransferSection(vm: AppViewModel) {
     }
 
     Column {
-        SettingsAction(Icons.Filled.FileUpload, stringResource(R.string.system_backup_export)) { saver.launch(BackupCodec.DEFAULT_FILENAME) }
+        SettingsRow("square.and.arrow.up", stringResource(R.string.system_backup_export)) { saver.launch(BackupCodec.DEFAULT_FILENAME) }
         FormDivider()
-        SettingsAction(Icons.Filled.FileDownload, stringResource(R.string.system_backup_import)) { opener.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) }
+        SettingsRow("square.and.arrow.down", stringResource(R.string.system_backup_import)) { opener.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) }
         // Die Sicherung vor dem Zurücksetzen (Kontowechsel) bleibt auf dem Gerät und lässt sich hier noch einmal ablegen.
         val latest = remember { AccountSwitch.latestBackup(File(context.filesDir, "Sicherungen")) }
         if (latest != null) {
             FormDivider()
-            SettingsAction(Icons.Filled.FileUpload, stringResource(R.string.system_backup_share_latest)) { shareBackup(context, latest) }
+            SettingsRow("square.and.arrow.up", stringResource(R.string.system_backup_share_latest)) { shareBackup(context, latest) }
+        }
+        FormDivider()
+        SettingsRow("archivebox", stringResource(R.string.shell_archived_budgets)) { onArchive(true) }
+        FormDivider()
+        SettingsRow("archivebox", stringResource(R.string.settings_archived_goals)) { onArchive(false) }
+        FormDivider()
+        SettingsRow("arrow.triangle.2.circlepath", stringResource(R.string.system_menu_recurring)) {
+            vm.requirePro(Texts.s(R.string.system_feature_recurring)) { showRecurring = true }
         }
     }
+    if (showRecurring) RecurringTransactionsDialog(vm, snapshot, selected) { showRecurring = false }
 
     pending?.let { plan ->
         AlertDialog(

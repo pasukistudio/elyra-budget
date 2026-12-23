@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="budgets_planned">Allocated to Budgets</string>
+    <string name="budgets_planned_used">Used So Far</string>
+    <string name="budgets_adjust_monthly">Adjust monthly budget</string>
+    <string name="budgets_set_monthly">Set Monthly Budget</string>
+    <string name="budgets_change_order">Change Order</string>
+    <string name="budgets_used_of">%1$s of %2$s</string>
+    <string name="budgets_spent">%1$s spent</string>
+    <string name="budgets_left">%1$s left</string>
+    <string name="budgets_over">%1$s over</string>
+    <string name="budgets_no_limit">No Limit</string>
+    <string name="budgets_empty_text">Create budgets for groceries, housing, transportation, and more.</string>
+    <string name="budgets_manage_empty_text">Create a budget first to manage it here.</string>
+    <string name="budgets_manage_footer">Drag the handle on the right to reorder your budgets.</string>
+    <string name="budgets_move_named">Move %1$s</string>
+    <string name="budgets_spoken_state">%1$d%% used, %2$s</string>
+    <string name="budgets_edit">Edit Budget</string>
+    <string name="budgets_archive">Archive Budget</string>
+    <string name="budgets_delete">Delete Budget</string>
+    <string name="budgets_archive_title">Archive Budget?</string>
+    <string name="budgets_ring_left">left</string>
+    <string name="budgets_ring_over">over</string>
+    <string name="budgets_used_of_long">%1$s of %2$s used</string>
+    <string name="budgets_used">Used</string>
+    <string name="budgets_recent_months">Recent Months</string>
+    <string name="budgets_chart_month">%1$s: %2$s</string>
+    <string name="budgets_limit">Limit</string>
+    <string name="budgets_delete_unused">The budget “%1$s” was never used: it has no transactions, fixed costs or savings goals. It will be permanently deleted. This cannot be undone.</string>
+    <string name="budgets_delete_used_booked">“%1$s” will be deleted. It still counts until the end of this month and is gone from next month on. In earlier months it stays visible and unchanged, and its transactions keep it. The budget cannot be restored. In shared areas this applies to all members.</string>
+    <string name="budgets_delete_used">“%1$s” will be deleted and is gone right away, also from this month. In earlier months it stays visible and unchanged, and its transactions keep it. The budget cannot be restored. In shared areas this applies to all members.</string>
+    <string name="budgets_end_booked">“%1$s” still counts until the end of this month and is gone from next month on. Earlier months stay unchanged, including their transactions, limits and reports. You can find the budget under “Archived Budgets” and restore it later. In shared areas this applies to all members.</string>
+    <string name="budgets_end">“%1$s” is gone right away, also from this month. Earlier months stay unchanged, including their transactions, limits and reports. You can find the budget under “Archived Budgets” and restore it later. In shared areas this applies to all members.</string>
+    <string name="budgets_areas_title">Areas</string>
+    <string name="budgets_areas_footer">The currency is chosen for each area.</string>
+    <string name="budgets_new_area">New Area</string>
+    <string name="budgets_no_archived_areas">No Archived Areas</string>
+    <string name="budgets_per_month">per month</string>
+    <string name="budgets_shared_with">Shared with %1$d</string>
+    <string name="budgets_shared">Shared</string>
+    <string name="budgets_only_you">Only you</string>
+    <string name="budgets_area_hint">Opens the area’s settings</string>
+</resources>

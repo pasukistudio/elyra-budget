@@ -2,19 +2,13 @@ package de.pasukistudio.elyrabudget.ui
 
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
+import de.pasukistudio.elyrabudget.data.Budget
+import de.pasukistudio.elyrabudget.data.MonthlyBudgetStatus
+import de.pasukistudio.elyrabudget.data.Snapshot
+import de.pasukistudio.elyrabudget.sync.AccountAreaStatus
+import java.time.YearMonth
 
 /** Texte, die von Zahl oder Art abhängen; sie stehen hier, damit sie sich testen lassen. */
-
-/** Begrüßung nach Tageszeit. Nachts ein „Hallo“, denn „Gute Nacht“ verabschiedet, wie in der iOS-App. */
-internal fun greetingPeriod(hour: Int): String = when (hour) {
-    in 5..10 -> Texts.s(R.string.editors_greeting_morning)
-    in 11..13 -> Texts.s(R.string.editors_greeting_noon)
-    in 14..17 -> Texts.s(R.string.editors_greeting_afternoon)
-    in 18..22 -> Texts.s(R.string.editors_greeting_evening)
-    else -> Texts.s(R.string.editors_greeting_night)
-}
-
-internal fun importSummary(count: Int): String = Texts.n(R.plurals.editors_import_summary, count)
 
 /** „ihre“ für die freie Rücklage, „seine“ für das Sparziel. */
 internal fun goalDeletionText(name: String, reserve: Boolean): String =
@@ -35,9 +29,47 @@ internal fun transactionDeletionText(title: String, hasReceipt: Boolean, hasLink
     return text
 }
 
-/** Löschhinweis für ein Budget (iOS `DeletionMessage.budget`). */
-internal fun budgetDeletionText(name: String): String =
-    Texts.s(R.string.editors_budget_deletion, name)
+/**
+ * Löschhinweis für ein Budget (iOS `DeletionMessage.budget` und `deleteUsedBudget`): Nur ein nie benutztes geht ganz,
+ * ein benutztes bleibt in früheren Monaten.
+ */
+internal fun budgetDeletionText(name: String, used: Boolean, bookedThisMonth: Boolean): String = Texts.s(
+    when {
+        !used -> R.string.budgets_delete_unused
+        bookedThisMonth -> R.string.budgets_delete_used_booked
+        else -> R.string.budgets_delete_used
+    },
+    name,
+)
+
+internal fun budgetDeletionText(snapshot: Snapshot, budget: Budget): String =
+    budgetDeletionText(budget.name, snapshot.isBudgetUsed(budget.id), snapshot.hasBookings(budget.id, YearMonth.now()))
+
+/** Hinweis vor dem Archivieren (iOS `DeletionMessage.endBudget`): ab wann das Budget fehlt. */
+internal fun budgetArchiveText(name: String, bookedThisMonth: Boolean): String =
+    Texts.s(if (bookedThisMonth) R.string.budgets_end_booked else R.string.budgets_end, name)
+
+internal fun budgetArchiveText(snapshot: Snapshot, budget: Budget): String =
+    budgetArchiveText(budget.name, snapshot.hasBookings(budget.id, YearMonth.now()))
+
+/** Was die Farbe eines Budgets in Worten sagt (iOS `budgetTitle`). */
+internal fun budgetStateText(status: MonthlyBudgetStatus): String = Texts.s(
+    when (status) {
+        MonthlyBudgetStatus.NO_LIMIT -> R.string.budgets_no_limit
+        MonthlyBudgetStatus.GREEN -> R.string.shell_status_green
+        MonthlyBudgetStatus.ORANGE, MonthlyBudgetStatus.WARNING -> R.string.shell_status_warning
+        MonthlyBudgetStatus.EXHAUSTED -> R.string.shell_status_exhausted
+        MonthlyBudgetStatus.EXCEEDED -> R.string.shell_status_exceeded
+    },
+)
+
+/** Wer einen Bereich sieht (iOS `AreaSharingSubtitle`); null, solange das Konto es nicht sagen kann. */
+internal fun areaSharingText(status: AccountAreaStatus): String? = when (status) {
+    is AccountAreaStatus.Owner -> if (status.others > 0) Texts.s(R.string.budgets_shared_with, status.others) else Texts.s(R.string.budgets_only_you)
+    AccountAreaStatus.SignedOut, AccountAreaStatus.NotInAccount -> Texts.s(R.string.budgets_only_you)
+    AccountAreaStatus.Member -> Texts.s(R.string.budgets_shared)
+    AccountAreaStatus.Checking, AccountAreaStatus.Unknown -> null
+}
 
 /** Zeile unter einer aufgerundeten Buchung: „Original 12,30 € · 0,70 € gespart“. */
 internal fun roundUpLine(original: java.math.BigDecimal, amount: java.math.BigDecimal, format: (java.math.BigDecimal) -> String): String =
@@ -49,12 +81,6 @@ internal object ReceiptTexts {
     val REMOVE: String get() = Texts.s(R.string.editors_receipt_remove)
     val REMOVE_TITLE: String get() = Texts.s(R.string.editors_receipt_remove_title)
     val REMOVE_MESSAGE: String get() = Texts.s(R.string.editors_receipt_remove_message)
-
-    fun buttonTitle(hasReceipt: Boolean, pro: Boolean): String = when {
-        hasReceipt -> REMOVE
-        pro -> Texts.s(R.string.editors_receipt_add)
-        else -> Texts.s(R.string.editors_receipt_add_pro)
-    }
 }
 
 /** Texte der Statistik und des Teasers wie in der iOS-App (`ProAnalyticsView`). */
@@ -72,10 +98,6 @@ internal object StatisticsTexts {
     val REPORT_ERROR_TITLE: String get() = Texts.s(R.string.editors_report_error_title)
     val REPORT_ERROR: String get() = Texts.s(R.string.editors_report_error)
 }
-
-/** Länge eines Balkens von 0 bis 1 im Verhältnis zum größten Betrag. */
-internal fun barFraction(amount: Double, largest: Double): Float =
-    if (largest <= 0.0) 0f else (amount / largest).coerceIn(0.0, 1.0).toFloat()
 /** Löschhinweis für Fixkosten (iOS `DeletionMessage.fixedCost`). */
 internal fun fixedCostDeletionText(title: String): String =
     Texts.s(R.string.editors_fixed_deletion, title)
@@ -90,22 +112,6 @@ internal fun dueLine(date: java.time.LocalDate, today: java.time.LocalDate = jav
     val overdue = date.isBefore(today)
     val text = dueDateText(date, today)
     return (if (overdue) Texts.s(R.string.editors_overdue_line, text) else text) to overdue
-}
-
-/** Dialoge zu Abmelden und Konto löschen im Wortlaut der iOS-App (`AccountView`). */
-internal object AccountDialogs {
-    val SIGN_OUT_TITLE: String get() = Texts.s(R.string.editors_sign_out_title)
-    val SIGN_OUT_CONFIRM: String get() = Texts.s(R.string.editors_sign_out_confirm)
-    val SIGN_OUT_MESSAGE: String get() = Texts.s(R.string.editors_sign_out_message)
-
-    /** Wie iOS: die Einleitung für Abgemeldete. */
-    val SIGNED_OUT_INTRO: String get() = Texts.s(R.string.editors_signed_out_intro)
-
-    val DELETE_TITLE: String get() = Texts.s(R.string.editors_delete_account_title)
-    val DELETE_CONFIRM: String get() = Texts.s(R.string.editors_delete_account_confirm)
-    /** Wie iOS, ohne den Satz zu Apple (hier gibt es keine Anmeldung mit Apple). */
-    val DELETE_MESSAGE: String get() = Texts.s(R.string.editors_delete_account_message)
-    val DELETE_FOOTER: String get() = Texts.s(R.string.editors_delete_account_footer)
 }
 
 /**
@@ -160,8 +166,6 @@ internal object MonthlyBudgetPrompt {
 internal object ScreenTexts {
     val ROUND_UP_FOOTNOTE: String get() = Texts.s(R.string.editors_round_up_footnote)
     fun budgetStatusFootnote(green: Int, orange: Int) = Texts.s(R.string.editors_budget_status_footnote, green, orange)
-    val EXPORT_ERROR_TITLE: String get() = Texts.s(R.string.editors_export_error_title)
-    val IMPORT_ERROR_TITLE: String get() = Texts.s(R.string.editors_import_error_title)
     fun versionLine(version: String, build: Long) = "$version (Build $build)"
     /** Titel des Sparziel-Editors: iOS nennt Neu und Bearbeiten gleich. */
     fun goalEditorTitle(reserve: Boolean) = Texts.s(if (reserve) R.string.editors_reserve else R.string.editors_savings_goal)

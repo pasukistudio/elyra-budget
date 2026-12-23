@@ -14,7 +14,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonUnquotedLiteral
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 import java.util.Base64
 
@@ -213,7 +215,7 @@ object BackupCodec {
             "allocations" to JsonArray(
                 rows(Table.ALLOCATIONS).mapNotNull { r ->
                     val household = r.str("household_id")?.takeIf { it in householdIds } ?: return@mapNotNull null
-                    val month = dayValue(r.str("month")) ?: return@mapNotNull null
+                    val month = F.date(r.str("month"))?.let { instant(StoredMonth.instant(it)) } ?: return@mapNotNull null
                     obj(
                         "groupID" to uuid(household),
                         "monthStart" to month,
@@ -238,6 +240,8 @@ object BackupCodec {
                         "createdAt" to (stamp(r.str("created_at")) ?: exported),
                         "updatedAt" to exported,
                         "archivedAt" to stamp(r.str("archived_at")),
+                        "pausedPeriods" to r.str("paused_periods")?.let(::JsonPrimitive),
+                        "isHidden" to r.bool("is_hidden")?.let(::JsonPrimitive),
                     )
                 },
             ),
@@ -373,8 +377,7 @@ object BackupCodec {
         for (item in allocations) {
             val group = item.uuid("groupID") ?: throw BackupException.invalidFile()
             if (group !in groupIds) throw BackupException.invalidFile()
-            val month = (item.timestamp("monthStart") ?: throw BackupException.invalidFile())
-                .atZone(zone).toLocalDate().withDayOfMonth(1)
+            val month = StoredMonth.firstDay(item.timestamp("monthStart") ?: throw BackupException.invalidFile())
             val id = DeterministicId.allocation(group, month)
             if (allocationRows.containsKey(id)) throw BackupException.invalidFile()
             allocationRows[id] = row(
@@ -445,6 +448,9 @@ object BackupCodec {
                 "is_archived" to F.b(item.flag("isArchived") ?: false),
                 // Fehlt in älteren Sicherungen.
                 "archived_at" to F.s(item.timestamp("archivedAt")?.toString()),
+                // Ebenso; leer heißt „unbekannt“, dann behält der Server seine Werte.
+                "paused_periods" to F.s(item.text("pausedPeriods")),
+                "is_hidden" to F.b(item.flag("isHidden")),
                 "created_at" to F.s(item.timestamp("createdAt")?.toString()),
             )
         }
@@ -704,3 +710,15 @@ object BackupCodec {
 /** Ein Belegname ohne Pfadanteil: nicht leer, ohne `/` und NUL, nicht `.` oder `..`. */
 internal fun isSafeReceiptName(name: String): Boolean =
     name.isNotEmpty() && name != "." && name != ".." && '/' !in name && '\u0000' !in name
+
+/**
+ * Der Monat eines Monatsbudgets als Zeitpunkt, in jeder Zone derselbe (iOS `AllocationMonthKey`).
+ * Geschrieben wird 12 Uhr UTC am Ersten. Ältere Sicherungen nennen Mitternacht am Ersten in der Zone des
+ * Geräts von damals; das liegt zwischen 10 Uhr UTC am Tag davor (UTC+14) und 12 Uhr UTC am Ersten (UTC-12).
+ * 14 Stunden später ist es in UTC also immer der richtige Monat.
+ */
+internal object StoredMonth {
+    fun instant(day: LocalDate): Instant = day.withDayOfMonth(1).atTime(12, 0).toInstant(ZoneOffset.UTC)
+
+    fun firstDay(stored: Instant): LocalDate = stored.plus(14, ChronoUnit.HOURS).atZone(ZoneOffset.UTC).toLocalDate().withDayOfMonth(1)
+}

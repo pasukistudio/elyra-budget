@@ -57,8 +57,16 @@ sealed interface AccountAreaStatus {
 
 /** Die Wörter der Datenbank in verständliches Deutsch (`AccountSharingText.problem`). */
 object SharingText {
+    /** In einer Pause gehen die letzten Änderungen eines Mitglieds vor dem Verlassen nicht mehr hinaus. */
+    fun leaving(area: String, status: SharingStatus?): String {
+        val base = Texts.s(R.string.sharing_leave_message, area)
+        if (status == null || !status.enforced || status.canSync) return base
+        return base + " " + Texts.s(R.string.settings_leave_while_paused)
+    }
+
     fun invitation(area: String, code: String): String =
-        Texts.s(R.string.sync_invitation, area, code)
+        // Der Code bleibt im Text, falls der Link die App nicht öffnet.
+        Texts.s(R.string.capture_invitation, area, InvitationLink.url(code), code)
 
     fun problem(message: String): String = when {
         message.contains("row-level security") -> Texts.s(R.string.sync_problem_invite_owner)

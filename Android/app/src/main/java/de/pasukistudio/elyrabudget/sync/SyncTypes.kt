@@ -11,6 +11,8 @@ interface SyncBackend {
     suspend fun householdIds(): List<String>
     /** Bereiche des Kontos mit weiteren Mitgliedern. */
     suspend fun sharedHouseholds(): Set<String> = emptySet()
+    /** Ob das Teilen dieses Bereichs läuft; null für jemanden, der kein Mitglied ist. */
+    suspend fun sharingStatus(household: String): SharingStatus? = null
     suspend fun sequence(household: String): Long
     suspend fun rows(table: Table, household: String, after: Long, upTo: Long): List<Row>
     suspend fun createHousehold(row: Row)
@@ -120,10 +122,18 @@ data class SyncState(
         var switchedReceipts: MutableMap<String, String>? = null,
         /** Die Archivdaten der Budgets sind einmal von vorn geholt; vorher stand der Zähler schon dahinter. */
         var hasArchiveDates: Boolean = false,
+        /** `paused_periods` und `is_hidden` der Budgets sind da; vorher fehlen sie an Zeilen hinter dem Zähler. */
+        var hasBudgetEnds: Boolean = false,
         /** Ebenso die Ratenzahlungen. */
         var hasPlans: Boolean = false,
         /** Die Person hat bestätigt, dass bis zu so viele Löschungen auf einmal zum Server dürfen; der nächste Upload verbraucht es. */
         var allowedDeletions: Int? = null,
+        /**
+         * Nach einem Backup-Import: was die Sicherung enthielt ("tabelle/zeile") und wann (Millisekunden). Was
+         * davon das Konto vorher gelöscht hat, kommt mit dem nächsten Upload zurück.
+         */
+        var imported: Set<String>? = null,
+        var importedAt: Long? = null,
     )
 }
 
@@ -143,6 +153,8 @@ data class SyncReport(
     var skippedReceipts: Int = 0,
     /** Lokale Änderungen, die nicht hochgeladen wurden, weil der Server eine neuere Fassung hat. */
     var supersededLocally: Int = 0,
+    /** Geteilte Bereiche, die für dieses Konto pausieren und so bleiben, wie sie sind. Kein Fehler: Der Abgleich nach der Pause holt es nach. */
+    val pausedAreas: MutableMap<String, SharingStatus> = mutableMapOf(),
 )
 
 /** Der Server nimmt diese Datei nicht, etwa weil der Bereich keinen Platz für Belege mehr hat. */

@@ -53,6 +53,8 @@ class FakeServer {
         val found = invitations[code] ?: return "[]"
         return """[{"name":"${found.first}","currency":"${found.second}"}]"""
     }
+    /** Falsch: ein Server ohne `budgets.paused_periods` und `is_hidden`. */
+    var supportsBudgetEnds = true
     var storageFull = false
     /** Die Uhr des Servers; `updated_at` jeder geschriebenen Zeile. */
     var clock: java.time.Instant = java.time.Instant.parse("2026-12-01T08:00:00Z")
@@ -67,6 +69,14 @@ class FakeServer {
         val isNew = merged.isEmpty()
         val dateBefore = merged["archived_at"]
         merged.putAll(row)
+        if (table == Table.BUDGETS) {
+            for ((column, default) in mapOf("paused_periods" to JsonPrimitive(""), "is_hidden" to JsonPrimitive(false))) {
+                // Der echte Zugriff lässt sie ohne die Spalten weg (`SupabaseBackend.upsert`).
+                if (!supportsBudgetEnds) { merged.remove(column); continue }
+                check(row[column] !is JsonNull) { "null value in column $column violates not-null constraint" }
+                if (merged[column] == null) merged[column] = default
+            }
+        }
         // Wie der Trigger `stamp_budget_archive` aus budget-archived-at.sql.
         if (table == Table.BUDGETS) {
             if (merged["is_archived"] != JsonPrimitive(true)) {
@@ -113,7 +123,7 @@ class FakeServer {
         override suspend fun markDeleted(ids: List<String>, table: Table) {
             for (id in ids) {
                 val existing = tables.getValue(table)[id] ?: continue
-                stamp(table, mapOf("id" to JsonPrimitive(id), "deleted_at" to JsonPrimitive("2026-12-02T10:00:00Z")), existing.str(table.householdColumn)!!)
+                stamp(table, mapOf("id" to JsonPrimitive(id), "deleted_at" to JsonPrimitive(clock.toString())), existing.str(table.householdColumn)!!)
                     .also { }
             }
         }
@@ -173,15 +183,15 @@ class Device(val server: FakeServer, val user: String) {
     /** Die Belegdateien dieses Geräts, auch zum Schreiben. */
     val receiptFiles: de.pasukistudio.elyrabudget.sync.AccountTakeover.ReceiptWriter get() = fileSource
     val store = MemoryStore()
-    val repo = de.pasukistudio.elyrabudget.data.Repository(store) { java.time.ZoneId.of("Europe/Berlin") }
+    val repo = de.pasukistudio.elyrabudget.data.Repository(store, receipts = fileSource) { java.time.ZoneId.of("Europe/Berlin") }
     val settings = FakeSettings()
     var state = SyncState()
     /** Die Uhr dieses Geräts; wann eine lokale Änderung entstand. */
     var clock: java.time.Instant = java.time.Instant.parse("2026-12-01T08:00:00Z")
-    private fun engine() = SyncEngine(store, server.backend(user), settings, fileSource, state, { clock }) { state = it }
+    private fun engine(backend: SyncBackend = server.backend(user)) = SyncEngine(store, backend, settings, fileSource, state, { clock }) { state = it }
     /** Datiert Änderungen ohne Abgleich, wie bei ausgeschaltetem „Automatisch abgleichen“. */
     fun noteChanges() = engine().let { it.noteChanges(); state = it.currentState }
-    suspend fun sync() = engine().let { engine ->
+    suspend fun sync(backend: SyncBackend = server.backend(user)) = engine(backend).let { engine ->
         engine.sync().also { state = engine.currentState }
     }
 }

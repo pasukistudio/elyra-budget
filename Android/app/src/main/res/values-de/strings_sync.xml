@@ -6,7 +6,6 @@
     <string name="sync_archived_not_shareable">Ein archivierter Bereich lässt sich nicht teilen oder einladen. Hole ihn zuerst zurück.</string>
     <string name="sync_no_name">Ohne Namen</string>
     <string name="sync_member_you">%1$s (du)</string>
-    <string name="sync_invitation">Ich lade dich in Elyra Budget zum Bereich „%1$s“ ein. Öffne in der App die Budgetbereiche, tippe auf „Bereich beitreten“ und gib diesen Code ein: %2$s (sieben Tage gültig).</string>
     <string name="sync_problem_invite_owner">Einladen kann nur, wer den Bereich verwaltet.</string>
     <string name="sync_problem_server_missing">Das kann der Server noch nicht.</string>
     <string name="sync_problem_code_invalid">Der Code stimmt nicht oder ist abgelaufen. Lass dir einen neuen geben.</string>

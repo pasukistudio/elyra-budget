@@ -7,7 +7,6 @@ import de.pasukistudio.elyrabudget.data.Row
 import de.pasukistudio.elyrabudget.data.RowStore
 import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.id
-import de.pasukistudio.elyrabudget.data.str
 import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter

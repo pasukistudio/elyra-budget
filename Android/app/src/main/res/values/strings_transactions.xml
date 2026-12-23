@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transactions_search_all_months">Search All Months</string>
+    <string name="transactions_clear_search">Close search</string>
+    <string name="transactions_results">Results in All Months</string>
+    <string name="transactions_all">All</string>
+    <string name="transactions_edit_hint">Edit Transaction</string>
+    <string name="transactions_add_on">Add transaction on %1$s</string>
+    <string name="transactions_nothing_booked">Nothing booked</string>
+    <string name="transactions_nothing_booked_text">There is no transaction on %1$s yet.</string>
+    <string name="transactions_possible_duplicate">Possible duplicate transaction</string>
+    <string name="transactions_choose_date">Choose Date</string>
+    <string name="transactions_whole_month">Whole Month</string>
+    <string name="transactions_legend">Number: spending in %1$s · Dot: bookings without spending</string>
+    <string name="transactions_legend_large">Dot: day with transactions</string>
+    <string name="transactions_legend_tinted">Tinted: over the daily budget</string>
+    <string name="transactions_day_spent">%1$s spent</string>
+    <string name="transactions_day_received">%1$s received</string>
+    <string name="transactions_day_over">Over the daily budget</string>
+    <string name="transactions_fmt_group">EEE, MMMM d</string>
+    <string name="transactions_fmt_group_year">EEE, MMMM d, yyyy</string>
+    <string name="transactions_fmt_day_long">MMMM d</string>
+</resources>

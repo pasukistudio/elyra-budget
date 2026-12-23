@@ -2,6 +2,7 @@ package de.pasukistudio.elyrabudget.sync
 
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
+import de.pasukistudio.elyrabudget.data.BudgetPauses
 import de.pasukistudio.elyrabudget.data.Currencies
 import de.pasukistudio.elyrabudget.data.F
 import de.pasukistudio.elyrabudget.data.Row
@@ -9,6 +10,7 @@ import de.pasukistudio.elyrabudget.data.RowStore
 import de.pasukistudio.elyrabudget.data.Skipped
 import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.bool
+import de.pasukistudio.elyrabudget.data.budgetArchiveStandIn
 import de.pasukistudio.elyrabudget.data.id
 import de.pasukistudio.elyrabudget.data.int
 import de.pasukistudio.elyrabudget.data.isDeleted
@@ -93,13 +95,29 @@ class SyncEngine(
                     // Erster Kontakt: erst die Zeilen des Servers holen, damit ein
                     // veralteter lokaler Stand sie nicht überschreibt.
                     if (id in remote) {
-                        restarting?.let { state.households[id] = it }
-                        pull(id, report, afterSwitch = restarting != null)
+                        // Ein Import vor diesem Holen gilt weiter, sonst nähme es Zurückgeholtes gleich wieder weg.
+                        val start = restarting ?: before?.imported?.let { SyncState.HouseholdState() }
+                        start?.let {
+                            it.imported = before?.imported
+                            it.importedAt = before?.importedAt
+                            state.households[id] = it
+                        }
+                        val revived = start?.let { reviveImported(id, it, rowsOf(id), backend) }.orEmpty()
+                        pull(id, report, afterSwitch = restarting != null, spared = revived)
                         fetched = true
+                        push(id, true, report, revived)
+                    } else {
+                        push(id, false, report)
                     }
-                    push(id, id in remote, report)
                 } else {
-                    push(id, true, report)
+                    fetchBudgetEnds(id, known)
+                    push(id, true, report, reviveImported(id, known, rowsOf(id), backend))
+                }
+                // Gesendet; ab jetzt zählt eine Löschung wieder.
+                state.households[id]?.takeIf { it.imported != null }?.let {
+                    it.imported = null
+                    it.importedAt = null
+                    saveState(state)
                 }
                 pull(id, report)
                 // Wie in iOS kommen die Belege mit dem Abgleich aufs Gerät, nicht erst beim Öffnen.
@@ -112,6 +130,11 @@ class SyncEngine(
                 report.problems += error.message ?: ""
             } catch (error: Exception) {
                 if (before != null && !fetched) keep(id, before)
+                val paused = pauseBehind(error, id)
+                if (paused != null) {
+                    report.pausedAreas[id] = paused
+                    continue
+                }
                 // Ein fehlschlagender Bereich hält die anderen nicht auf.
                 val name = store.get(Table.HOUSEHOLDS, id)?.str("name") ?: Texts.s(R.string.sync_unknown)
                 report.problems += Texts.s(R.string.sync_problem_area, name, error.message ?: error.javaClass.simpleName)
@@ -139,6 +162,21 @@ class SyncEngine(
             report.problems += Texts.s(R.string.sync_problem_settings, error.message ?: error.javaClass.simpleName)
         }
         return report
+    }
+
+    /**
+     * Der Stand des Bereichs, wenn dieser Fehler von seiner Pause kommt. Das weiß nur der Server: Eine
+     * Ablehnung, obwohl das Konto abgleichen darf, ist ein echter Fehler.
+     */
+    private suspend fun pauseBehind(error: Exception, household: String): SharingStatus? {
+        if (!error.isAccessRefusal) return null
+        return try {
+            backend.sharingStatus(household)?.takeIf { !it.canSync }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            null
+        }
     }
 
     private fun keep(household: String, before: SyncState.HouseholdState) {
@@ -196,11 +234,8 @@ class SyncEngine(
      * seine Anlagezeit. Fehlt beides, ein Datum vor allem anderen; so zählt es wie bisher nur in Monaten
      * mit Buchungen.
      */
-    private fun archiveStandIn(budget: Row, transactions: Collection<Row>): Instant {
-        val lastBooking = transactions.filter { it.str("budget_id") == budget.id() }
-            .mapNotNull { F.instant(it.str("booked_at")) }.maxOrNull()
-        return (lastBooking ?: F.instant(budget.str("created_at")) ?: Instant.EPOCH).coerceAtMost(now())
-    }
+    private fun archiveStandIn(budget: Row, transactions: Collection<Row>): Instant =
+        budgetArchiveStandIn(budget, transactions, now())
 
     private fun rowsOf(household: String): Map<Table, Map<String, Row>> =
         Table.entries.associateWith { table ->
@@ -211,7 +246,35 @@ class SyncEngine(
             }.associateBy { it.id() }
         }
 
-    private suspend fun push(household: String, existsRemotely: Boolean, report: SyncReport) {
+    /**
+     * Holt [BUDGET_END_COLUMNS] einmal für alle Budgets, die vor diesen Spalten abgeglichen wurden: Der Zähler steht
+     * schon hinter ihnen. Vor dem Hochladen, damit eine Änderung hier die Lücken anderer Geräte ergänzt statt ersetzt.
+     * Nur diese Spalten; alles andere regelt der gewöhnliche Abgleich.
+     */
+    private suspend fun fetchBudgetEnds(household: String, known: SyncState.HouseholdState) {
+        if (known.hasBudgetEnds) return
+        val rows = backend.rows(Table.BUDGETS, household, 0, backend.sequence(household))
+        // Ohne die Spalten auf dem Server beim nächsten Mal wieder fragen.
+        if (!rows.all { row -> BUDGET_END_COLUMNS.all(row::containsKey) }) return
+        store.transaction {
+            for (row in rows) {
+                if (row.isDeleted()) continue
+                val local = store.get(Table.BUDGETS, row.id()) ?: continue
+                val key = "${Table.BUDGETS.raw}/${row.id()}"
+                val synced = known.fingerprints[key] == fingerprint(local)
+                val full = local +
+                    (PAUSED_PERIODS to F.s(BudgetPauses.merging(row.str(PAUSED_PERIODS).orEmpty(), local.str(PAUSED_PERIODS).orEmpty()))) +
+                    (IS_HIDDEN to F.b(local.bool(IS_HIDDEN) ?: row.bool(IS_HIDDEN) ?: false))
+                store.put(Table.BUDGETS, full)
+                if (synced) known.fingerprints[key] = fingerprint(full)
+            }
+        }
+        known.hasBudgetEnds = true
+        saveState(state)
+    }
+
+    /** [revived]: Zeilen ("tabelle/zeile"), die ein Backup-Import zurückholt, siehe [reviveImported]. */
+    private suspend fun push(household: String, existsRemotely: Boolean, report: SyncReport, revived: Set<String> = emptySet()) {
         val current = rowsOf(household)
         val known = state.households.getOrPut(household) { SyncState.HouseholdState() }
 
@@ -256,6 +319,8 @@ class SyncEngine(
             // Ausnahme: Ein Budget, das der Server noch nicht kennt und das ohne Datum archiviert wurde (vor dem
             // Update), bekäme dort „jetzt“ und zählte in allen Monaten bis heute. Es geht mit einem Ersatz hoch.
             if (table == Table.BUDGETS) {
+                // Beide sind auf dem Server `not null`; was hier noch nicht geholt ist, geht nicht mit.
+                for (row in outgoing.values) BUDGET_END_COLUMNS.forEach { if (row[it] == null || row[it] == JsonNull) row.remove(it) }
                 for ((rowKey, row) in outgoing) {
                     val archived = row.bool("is_archived") == true
                     if (archived && row.str(ARCHIVE_DATE) != null) continue
@@ -291,7 +356,7 @@ class SyncEngine(
             // macht, muss das sagen, sonst bleibt es auf dem Server gelöscht.
             for (rowKey in outgoing.keys.toList()) {
                 if (known.fingerprints["${table.raw}/$rowKey"] != null) continue
-                if (!isMadeByHand(rowKey, table, current)) continue
+                if ("${table.raw}/$rowKey" !in revived && !isMadeByHand(rowKey, table, current)) continue
                 outgoing.getValue(rowKey)["deleted_at"] = JsonNull
                 // Die alte Datei ging mit der Löschung.
                 if (table == Table.TRANSACTIONS && !outgoing.getValue(rowKey).containsKey(ReceiptPath.COLUMN)) {
@@ -407,7 +472,8 @@ class SyncEngine(
 
     // MARK: - Herunterladen
 
-    private suspend fun pull(household: String, report: SyncReport, afterSwitch: Boolean = false) {
+    /** [spared]: Zeilen, deren Löschung hier nicht mehr gilt, weil der folgende Upload sie zurückholt. */
+    private suspend fun pull(household: String, report: SyncReport, afterSwitch: Boolean = false, spared: Set<String> = emptySet()) {
         val known = state.households.getOrPut(household) { SyncState.HouseholdState() }
         val upTo = backend.sequence(household)
         val lacksArchiveDates = !known.hasArchiveDates
@@ -418,6 +484,7 @@ class SyncEngine(
         val incoming = Table.entries.associateWith {
             val fromStart = (it == Table.BUDGETS && lacksArchiveDates) || (it == Table.INSTALLMENT_PLANS && lacksPlans)
             backend.rows(it, household, if (fromStart) 0 else known.cursor, upTo)
+                .filterNot { row -> row.isDeleted() && "${it.raw}/${row.id()}" in spared }
         }
 
         // Lokal geänderte oder gelöschte Zeilen überschreibt der Abgleich nicht, der
@@ -447,6 +514,12 @@ class SyncEngine(
                     var clean = clean(table, row)
                     if (table.keepsCreationLocal) {
                         before[table]?.get(row.id())?.get("created_at")?.takeIf { it != JsonNull }?.let { clean = clean + ("created_at" to it) }
+                    }
+                    if (table == Table.BUDGETS) {
+                        // Ein Server ohne die Spalten: Es bleibt, was das Gerät hat.
+                        for (column in BUDGET_END_COLUMNS) {
+                            if (!row.containsKey(column)) clean = clean + (column to (before[table]?.get(row.id())?.get(column) ?: JsonNull))
+                        }
                     }
                     if (table == Table.HOUSEHOLDS) {
                         // Reihenfolge und Archiv bleiben, wie die Person sie hier gewählt hat; neu ist beides ungesetzt.
@@ -505,6 +578,8 @@ class SyncEngine(
         // Ohne die Spalte auf dem Server beim nächsten Mal wieder fragen.
         known.hasArchiveDates = incoming.getValue(Table.BUDGETS).all { it.containsKey(ARCHIVE_DATE) }
         known.hasPlans = true
+        // Beim ersten Kontakt kommen alle Budgets, da braucht es kein eigenes Holen mehr.
+        if (known.cursor == 0L) known.hasBudgetEnds = incoming.getValue(Table.BUDGETS).all { row -> BUDGET_END_COLUMNS.all(row::containsKey) }
         known.cursor = upTo
         saveState(state)
     }
@@ -750,13 +825,22 @@ class SyncEngine(
             // Von vorn, damit auch lange abgeglichene Zeilen wieder geladen werden.
             known.cursor = 0
             known.allowedDeletions = null
+            // Gewollt ist der Stand des Kontos: Ein früherer Import holt nichts mehr zurück.
+            known.imported = null
+            known.importedAt = null
         }
 
-        /** Spalten einer Bereichszeile, die jede Person für sich wählt. */
         const val ARCHIVE_DATE = "archived_at"
+        const val PAUSED_PERIODS = "paused_periods"
+        const val IS_HIDDEN = "is_hidden"
+
+        /** Wie ein Budget endete; auf dem Server `not null`, hier leer, solange es nicht geholt ist. */
+        val BUDGET_END_COLUMNS = setOf(PAUSED_PERIODS, IS_HIDDEN)
 
         /** Gehört nicht zu den Spalten eines Bereichs: siehe `syncAreaCurrencies`. */
         const val CURRENCY_COLUMN = "currency"
+
+        /** Spalten einer Bereichszeile, die jede Person für sich wählt. */
         val PERSONAL_AREA_COLUMNS = setOf("sort_order", "is_archived")
 
         private fun isHouseholdRow(row: Row) = row.containsKey("green_budget_threshold")
