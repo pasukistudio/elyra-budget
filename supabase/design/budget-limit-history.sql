@@ -1,7 +1,8 @@
 -- Limits früherer Monate (#502).
 --
--- !!! NOCH NICHT AUSGEFÜHRT !!! Rein ergänzend und beliebig oft ausführbar.
--- Danach check-budget-limit-history.sql (bricht absichtlich ab).
+-- Am 23.12.2026 auf dem Produktionsserver eingespielt und mit
+-- check-budget-limit-history.sql geprüft. Rein ergänzend und beliebig oft
+-- ausführbar.
 --
 -- budgets.spending_limit bleibt das Limit des laufenden Monats und aller
 -- späteren. limit_history hält fest, was vorher galt:

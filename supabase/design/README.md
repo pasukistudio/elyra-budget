@@ -38,8 +38,8 @@
 - Ratenzahlungen (`installment-plans.sql`, `check-installment-plans.sql`):
   seit dem 08.12.2026 angelegt, 11 Prüffälle erfüllt.
 - Limits früherer Monate (`budget-limit-history.sql`,
-  `check-budget-limit-history.sql`): **noch nicht ausgeführt**, siehe Kopf der
-  Datei.
+  `check-budget-limit-history.sql`, neue Spalte `budgets.limit_history`): seit
+  dem 23.12.2026 angelegt, 13 Prüffälle erfüllt.
 - Archivdatum der Budgets (`budget-archived-at.sql`,
   `check-budget-archived-at.sql`): seit dem 08.12.2026 angelegt, 6 Prüffälle
   erfüllt.
