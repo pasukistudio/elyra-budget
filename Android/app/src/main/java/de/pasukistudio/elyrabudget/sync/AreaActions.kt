@@ -4,12 +4,15 @@ import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
 import de.pasukistudio.elyrabudget.AppViewModel
 import de.pasukistudio.elyrabudget.data.Household
+import de.pasukistudio.elyrabudget.data.RowStore
 import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.contentsOf
 import de.pasukistudio.elyrabudget.data.isPermanentArea
 import de.pasukistudio.elyrabudget.data.removeHousehold
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
@@ -62,9 +65,27 @@ class AreaActions(private val vm: AppViewModel) {
 
     /** Bereich verlassen: erst senden, was noch offen ist, dann austreten, dann vom Gerät nehmen. */
     suspend fun leave(me: AreaMember, household: String) = withContext(Dispatchers.IO) {
-        vm.syncNow()
-        api.remove(me.id, household)
-        forget(household)
+        val user = vm.auth.session?.userId ?: throw SyncException(Texts.s(R.string.sync_not_signed_in))
+        leaveArea(
+            household, vm.syncLock,
+            sync = { vm.syncNow() },
+            unsent = { AccountSwitch.unsentIn(vm.store, vm.loadState(user).households[household], household) },
+            paused = { isPaused(household) },
+            remove = {
+                api.remove(me.id, household)
+                forgetLocked(household)
+            },
+        )
+        dropFromReport(household)
+    }
+
+    /** Ob das Teilen für dieses Konto pausiert; ohne Antwort gilt es als laufend. */
+    private suspend fun isPaused(household: String): Boolean = try {
+        vm.backend.sharingStatus(household)?.canSync == false
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        false
     }
 
     /** Löscht den Bereich für alle (im Konto) und danach auf dem Gerät. */
@@ -105,18 +126,21 @@ class AreaActions(private val vm: AppViewModel) {
 
     /** Nimmt den Bereich und sein Gedächtnis vom Gerät, im Gleichschritt, damit nichts als gelöscht gilt. */
     private suspend fun forget(household: String) {
-        val user = me
-        vm.syncLock.withLock {
-            val paths = vm.repo.removeHousehold(household)
-            paths.forEach { vm.receipts.remove(it) }
-            if (user != null) {
-                val state = vm.loadState(user)
-                state.households.remove(household)
-                vm.saveState(user, state)
-            }
-            vm.repo.ensureDefaultHousehold()
-        }
+        vm.syncLock.withLock { forgetLocked(household) }
         dropFromReport(household)
+    }
+
+    /** Der Aufrufer hält die Abgleich-Sperre. */
+    private fun forgetLocked(household: String) {
+        val user = me
+        val paths = vm.repo.removeHousehold(household)
+        paths.forEach { vm.receipts.remove(it) }
+        if (user != null) {
+            val state = vm.loadState(user)
+            state.households.remove(household)
+            vm.saveState(user, state)
+        }
+        vm.repo.ensureDefaultHousehold()
     }
 
     private fun dropFromReport(household: String) {
@@ -149,4 +173,49 @@ suspend fun unlessProIsNeeded(create: suspend () -> String, status: suspend () -
         null
     }
     if (known?.refusesInvitations() == true) null else throw refusal
+}
+
+/**
+ * Verlässt den Bereich nur, wenn alles aus ihm im Konto ist: Mit dem Austritt geht die Kopie vom Gerät, und
+ * Ungesendetes wäre verloren. Ausnahme ist eine Pause des Teilens, dort lässt sich nichts senden, und der
+ * Dialog sagt es. [remove] läuft unter [lock], damit kein Abgleich dazwischenkommt.
+ */
+suspend fun leaveArea(
+    household: String,
+    lock: Mutex,
+    sync: suspend () -> SyncReport?,
+    unsent: () -> Boolean,
+    paused: suspend () -> Boolean,
+    remove: suspend () -> Unit,
+) {
+    val report = sync()
+    lock.withLock {
+        val sent = report != null && household !in report.failedAreas &&
+            report.heldDeletions.none { it.id == household } && !unsent()
+        if (!sent && report?.pausedAreas?.containsKey(household) != true && !paused()) {
+            throw SyncException(Texts.s(R.string.sync_leave_unsent))
+        }
+        remove()
+    }
+}
+
+/**
+ * Folgt einer Einladung. Wer den Bereich schon hier hat, behält den Abgleichstand: Sonst gälte der nächste
+ * Abgleich als erster Kontakt und überschriebe Ungesendetes. Allen anderen wird er neu geholt.
+ */
+suspend fun joinArea(
+    lock: Mutex,
+    store: RowStore,
+    memberships: suspend () -> List<String>,
+    accept: suspend () -> String,
+    load: () -> SyncState,
+    save: (SyncState) -> Unit,
+) = lock.withLock {
+    val before = memberships().map { it.lowercase() }
+    val household = accept().lowercase()
+    val state = load()
+    if (household in before && household in state.households && store.get(Table.HOUSEHOLDS, household) != null) {
+        throw SyncException(Texts.s(R.string.sync_already_member))
+    }
+    save(state.forgettingHousehold(household))
 }

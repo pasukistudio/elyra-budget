@@ -14,6 +14,7 @@ import de.pasukistudio.elyrabudget.sync.SyncEngine
 import de.pasukistudio.elyrabudget.sync.SyncState
 import de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount
 import de.pasukistudio.elyrabudget.sync.noteImport
+import de.pasukistudio.elyrabudget.sync.settleRestore
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertArrayEquals
@@ -241,5 +242,33 @@ class BackupReviveTest {
         assertTrue(report.problems.toString(), report.problems.isEmpty())
         assertEquals(listOf("Einkauf", "Kaffee"), phone.titles())
         assertEquals(0, server.deleted())
+    }
+
+    /** Abgemeldet eingespielt: Ein vorher entfernter Bereich kommt nach dem Anmelden zurück (#499). */
+    @Test
+    fun importWhileSignedOutBringsBackARemovedArea() = runTest {
+        val server = FakeServer()
+        val phone = filled(server)
+        val data = phone.backup()
+        // Der Bereich kommt erst nach der Sicherung dazu: Das Einspielen nimmt ihn vom Gerät.
+        val club = phone.repo.saveHousehold(null, "Verein", "house.fill", "#007AFF", BigDecimal.ZERO)
+        phone.repo.saveTransaction(null, club, null, "Beitrag", BigDecimal("5"), LocalDate.of(2026, 12, 1), "", TransactionType.EXPENSE)
+        phone.sync()
+
+        BackupCodec.apply(BackupCodec.parse(data, zone), phone.store)
+        assertFalse(phone.repo.snapshot().households.any { it.id == club })
+        settleRestore(
+            phone.store, listOf("anna"), load = { phone.state }, save = { _, state -> phone.state = state },
+            at = phone.clock.toEpochMilli(), merge = {},
+        )
+        val other = Device(server, "anna")
+        other.sync()
+        other.repo.saveTransaction(null, club, null, "Vom zweiten Gerät", BigDecimal("1"), LocalDate.of(2026, 12, 2), "", TransactionType.EXPENSE)
+        other.sync()
+
+        val report = phone.sync()
+        assertTrue(report.problems.toString(), report.problems.isEmpty())
+        assertTrue(phone.repo.snapshot().households.any { it.id == club })
+        assertEquals(listOf("Beitrag", "Einkauf", "Vom zweiten Gerät"), phone.titles())
     }
 }

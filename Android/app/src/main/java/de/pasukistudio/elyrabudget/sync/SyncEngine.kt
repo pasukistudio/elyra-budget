@@ -127,6 +127,7 @@ class SyncEngine(
                 throw error
             } catch (error: TooManyDeletions) {
                 report.heldDeletions += HeldDeletions(id, error.name, error.count)
+                report.failedAreas += id
                 report.problems += error.message ?: ""
             } catch (error: Exception) {
                 if (before != null && !fetched) keep(id, before)
@@ -136,6 +137,7 @@ class SyncEngine(
                     continue
                 }
                 // Ein fehlschlagender Bereich hält die anderen nicht auf.
+                report.failedAreas += id
                 val name = store.get(Table.HOUSEHOLDS, id)?.str("name") ?: Texts.s(R.string.sync_unknown)
                 report.problems += Texts.s(R.string.sync_problem_area, name, error.message ?: error.javaClass.simpleName)
             }

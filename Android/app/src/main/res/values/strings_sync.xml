@@ -37,4 +37,7 @@
     <string name="sync_backup_dir_failed">The folder for the backup can’t be created.</string>
     <string name="sync_backup_write_failed">The backup couldn’t be written.</string>
     <string name="sync_backup_incomplete">The backup is incomplete.</string>
+    <string name="sync_leave_unsent">Your changes couldn’t be sent yet. Check your internet connection and try again. The area stays as it is.</string>
+    <string name="sync_already_member">You’re already in this area.</string>
+    <string name="sync_download_incomplete">The download from your account is incomplete. Please try again.</string>
 </resources>

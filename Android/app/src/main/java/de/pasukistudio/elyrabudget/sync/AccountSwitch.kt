@@ -91,6 +91,17 @@ object AccountSwitch {
         return count
     }
 
+    /** Liegt in diesem Bereich etwas, das noch nicht gesendet ist? */
+    fun unsentIn(store: RowStore, known: SyncState.HouseholdState?, household: String): Boolean {
+        val current = Table.entries.flatMap { table ->
+            val rows = if (table == Table.HOUSEHOLDS) listOfNotNull(store.get(table, household)) else store.all(table, household)
+            rows.map { "${table.raw}/${it.id()}" to it }
+        }.toMap()
+        val synced = known?.fingerprints.orEmpty()
+        // Geändert oder neu, und was das Konto noch hat, hier aber gelöscht ist.
+        return current.any { (key, row) -> synced[key] != SyncEngine.fingerprint(row) } || synced.keys.any { it !in current }
+    }
+
     /** So viele Sicherungen vor dem Zurücksetzen bleiben liegen (wie in iOS). */
     const val BACKUPS_KEPT = 5
 
