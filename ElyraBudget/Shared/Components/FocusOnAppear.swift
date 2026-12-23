@@ -10,6 +10,9 @@ enum InitialFocus {
     static let attempts = 25
     /// Checks in a row that must find the field focused.
     static let settled = 3
+    /// The same as a time. A field that had the focus this long and loses it
+    /// was closed or left, however few checks a busy main thread got to.
+    static let settleTime = Duration.seconds(interval * Double(settled))
 
     enum Step: Equatable {
         /// The field has the focus: count it and look again.
@@ -56,6 +59,25 @@ extension UIResponder {
 /// A text field that opens the keyboard by itself once it is on screen.
 final class FocusingTextField: UITextField {
     var focusesOnAppear = false
+    private var focusedSince: ContinuousClock.Instant?
+    /// The focus stayed long enough; nothing is asked for any more.
+    private var isRequestOver = false
+
+    override func becomeFirstResponder() -> Bool {
+        let became = super.becomeFirstResponder()
+        if became, focusedSince == nil { focusedSince = .now }
+        return became
+    }
+
+    override func resignFirstResponder() -> Bool {
+        let had = isFirstResponder
+        let resigned = super.resignFirstResponder()
+        if had, resigned, let focusedSince {
+            if focusedSince.duration(to: .now) >= InitialFocus.settleTime { isRequestOver = true }
+            self.focusedSince = nil
+        }
+        return resigned
+    }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
@@ -65,9 +87,9 @@ final class FocusingTextField: UITextField {
     }
 
     private func takeFocus(attemptsLeft: Int, held: Int, initial: UIResponder?) {
-        guard attemptsLeft > 0, held < InitialFocus.settled else { return }
+        guard attemptsLeft > 0, held < InitialFocus.settled, !isRequestOver else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + InitialFocus.interval) { [weak self] in
-            guard let self else { return }
+            guard let self, !isRequestOver else { return }
             // Off screen for a moment: nothing to ask for until it is back.
             let step = window.map {
                 InitialFocus.step(
@@ -79,7 +101,7 @@ final class FocusingTextField: UITextField {
             } ?? .wait
             switch step {
             case .stop: return
-            case .ask: becomeFirstResponder()
+            case .ask: _ = becomeFirstResponder()
             case .hold, .wait: break
             }
             takeFocus(attemptsLeft: attemptsLeft - 1, held: step == .hold ? held + 1 : 0, initial: initial)
@@ -107,6 +129,7 @@ private struct FocusOnAppear: ViewModifier {
         /// Only once: not again after a sheet above the field was closed, and
         /// not after the person went to another field.
         var isOver = false
+        private var ownSince: ContinuousClock.Instant?
 
         func editingBegan(in field: AnyObject) {
             if asked, own == nil {
@@ -114,6 +137,13 @@ private struct FocusOnAppear: ViewModifier {
             } else if field !== own {
                 isOver = true
             }
+            if field === own { ownSince = .now }
+        }
+
+        func editingEnded(in field: AnyObject) {
+            guard field === own, let ownSince else { return }
+            if ownSince.duration(to: .now) >= InitialFocus.settleTime { isOver = true }
+            self.ownSince = nil
         }
     }
 
@@ -122,6 +152,9 @@ private struct FocusOnAppear: ViewModifier {
             .focused($isFocused)
             .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) {
                 if wanted, let field = $0.object as AnyObject? { request.editingBegan(in: field) }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidEndEditingNotification)) {
+                if wanted, let field = $0.object as AnyObject? { request.editingEnded(in: field) }
             }
             .task {
                 guard wanted, !request.isOver else { return }
