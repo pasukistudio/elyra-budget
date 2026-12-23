@@ -152,23 +152,76 @@ enum TransactionExportService {
         context.beginPDFPage(nil)
 
         var y: CGFloat = 800
+        let left: CGFloat = 40
+        let right: CGFloat = 555
 
-        func draw(_ text: String, bold: Bool = false, size: CGFloat = 10) {
-            context.textPosition = CGPoint(x: 40, y: y)
+        func attributed(_ text: String, bold: Bool = false, size: CGFloat = 10) -> NSAttributedString {
             let fontName = bold ? "Helvetica-Bold" : "Helvetica"
             let font = CTFontCreateWithName(fontName as CFString, size, nil)
-            let attributedText = NSAttributedString(
-                string: text,
-                attributes: [.font: font]
-            )
-            CTLineDraw(CTLineCreateWithAttributedString(attributedText), context)
-            y -= size + 10
+            return NSAttributedString(string: text, attributes: [.font: font])
+        }
+
+        /// The text broken into lines no wider than `width`.
+        func wrap(_ text: NSAttributedString, width: CGFloat) -> [CTLine] {
+            let typesetter = CTTypesetterCreateWithAttributedString(text)
+            var lines: [CTLine] = []
+            var start = 0
+            while start < text.length {
+                let count = max(1, CTTypesetterSuggestLineBreak(typesetter, start, Double(width)))
+                lines.append(CTTypesetterCreateLine(typesetter, CFRange(location: start, length: count)))
+                start += count
+            }
+            return lines
+        }
+
+        func place(_ line: CTLine, x: CGFloat) {
+            context.textPosition = CGPoint(x: x, y: y)
+            CTLineDraw(line, context)
         }
 
         func beginNextPage() {
             context.endPDFPage()
             context.beginPDFPage(nil)
             y = 800
+        }
+
+        func draw(_ text: String, bold: Bool = false, size: CGFloat = 10) {
+            let lines = wrap(attributed(text, bold: bold, size: size), width: right - left)
+            for (index, line) in lines.enumerated() {
+                place(line, x: left)
+                y -= index == lines.count - 1 ? size + 10 : size + 4
+            }
+        }
+
+        /// One booking in columns. A long title wraps inside its own column,
+        /// so type and amount stay on the page.
+        func draw(date: String, title: String, type: String, amount: String) {
+            let titleX: CGFloat = 105
+            let gap: CGFloat = 8
+            let amountLine = CTLineCreateWithAttributedString(attributed(amount))
+            let amountX = right - CGFloat(CTLineGetTypographicBounds(amountLine, nil, nil, nil))
+            // A very wide amount moves the type column, not off the page.
+            let typeX = min(378, amountX - gap - 80)
+            let titleLines = wrap(attributed(title), width: typeX - gap - titleX)
+
+            // A wrapped booking stays on one page as long as it fits on one.
+            let height = CGFloat(max(titleLines.count - 1, 0)) * 14
+            if y - height < 42, y < 800 {
+                beginNextPage()
+            }
+            place(CTLineCreateWithAttributedString(attributed(date)), x: left)
+            place(CTLineCreateWithAttributedString(attributed(type)), x: typeX)
+            place(amountLine, x: amountX)
+            for (index, line) in titleLines.enumerated() {
+                if index > 0 {
+                    y -= 14
+                    if y < 42 {
+                        beginNextPage()
+                    }
+                }
+                place(line, x: titleX)
+            }
+            y -= 20
         }
 
         draw(String(localized: "Elyra Budget – Buchungen"), bold: true, size: 20)
@@ -180,11 +233,12 @@ enum TransactionExportService {
         draw(String(localized: "Einnahmen: \(incomeText)    Ausgaben: \(expensesText)"), bold: true)
 
         for transaction in transactions.sorted(by: { $0.date < $1.date }) {
-            if y < 42 {
-                beginNextPage()
-            }
-            let line = "\(exportDate(transaction.date))   \(transaction.title)   \(transaction.type.title)   \(formatAmount(transaction.amount, currencyCode: CurrencyTotals.code(of: transaction, fallback: currencyCode)))"
-            draw(line)
+            draw(
+                date: exportDate(transaction.date),
+                title: transaction.title,
+                type: transaction.type.title,
+                amount: formatAmount(transaction.amount, currencyCode: CurrencyTotals.code(of: transaction, fallback: currencyCode))
+            )
         }
 
         // The file is only complete after the last page is ended and the PDF is

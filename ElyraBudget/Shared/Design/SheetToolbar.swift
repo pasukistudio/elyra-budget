@@ -11,6 +11,8 @@ extension View {
     ///   - values: the fields of an editor. Once they differ from those it
     ///     opened with, closing asks first: by button, back or swipe.
     ///   - holdsOpen: a swipe closes nothing, even without a change.
+    ///   - closeWarning: what closing throws away besides the input. With it
+    ///     the close button asks even without a change. Needs `values`.
     ///   - onCancel: replaces the plain dismiss.
     ///   - onConfirm: without it there is no checkmark.
     func sheetToolbar(
@@ -20,6 +22,7 @@ extension View {
         showsCancel: Bool = true,
         values: EditorValues? = nil,
         holdsOpen: Bool = false,
+        closeWarning: LocalizedStringKey? = nil,
         onCancel: (() -> Void)? = nil,
         onConfirm: (() -> Void)? = nil
     ) -> some View {
@@ -30,6 +33,7 @@ extension View {
             showsCancel: showsCancel,
             values: values,
             holdsOpen: holdsOpen,
+            closeWarning: closeWarning,
             onCancel: onCancel,
             onConfirm: onConfirm
         ))
@@ -43,6 +47,7 @@ private struct SheetToolbar: ViewModifier {
     let showsCancel: Bool
     let values: EditorValues?
     let holdsOpen: Bool
+    let closeWarning: LocalizedStringKey?
     let onCancel: (() -> Void)?
     let onConfirm: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
@@ -66,6 +71,7 @@ private struct SheetToolbar: ViewModifier {
         showsCancel: Bool,
         values: EditorValues?,
         holdsOpen: Bool,
+        closeWarning: LocalizedStringKey?,
         onCancel: (() -> Void)?,
         onConfirm: (() -> Void)?
     ) {
@@ -75,6 +81,7 @@ private struct SheetToolbar: ViewModifier {
         self.showsCancel = showsCancel
         self.values = values
         self.holdsOpen = holdsOpen
+        self.closeWarning = closeWarning
         self.onCancel = onCancel
         self.onConfirm = onConfirm
         _opened = State(initialValue: values)
@@ -100,12 +107,16 @@ private struct SheetToolbar: ViewModifier {
                     if hasChanges { closing = .sheet }
                 }
                 .alert(
-                    "Änderungen verwerfen?",
+                    closeWarning == nil ? Text("Änderungen verwerfen?") : Text("Verwerfen?"),
                     isPresented: Binding(get: { closing != nil }, set: { if !$0 { closing = nil } }),
                     presenting: closing
                 ) { closing in
                     Button("Verwerfen", role: .destructive) { discard(closing) }
                     Button("Weiter bearbeiten", role: .cancel) {}
+                } message: { _ in
+                    if let closeWarning {
+                        Text(closeWarning)
+                    }
                 }
         }
     }
@@ -115,7 +126,7 @@ private struct SheetToolbar: ViewModifier {
             if showsCancel {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(cancelTitle, systemImage: "xmark") {
-                        if hasChanges {
+                        if hasChanges || closeWarning != nil {
                             closing = .page
                         } else {
                             close()

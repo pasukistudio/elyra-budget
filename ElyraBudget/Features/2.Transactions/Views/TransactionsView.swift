@@ -13,6 +13,7 @@ struct TransactionsView: View {
     let onNewTransaction: () -> Void
     @Environment(\.appCurrencyCode) var currencyCode
     @Environment(ProAccessManager.self) var proAccess
+    @Environment(BookingUndo.self) var bookingUndo: BookingUndo?
     @ScaledMetric(relativeTo: .largeTitle) private var exportIconSize: CGFloat = 44
     @Environment(\.modelContext)
     var modelContext
@@ -219,6 +220,7 @@ struct TransactionsView: View {
                 skippedCount: importSkippedCount,
                 duplicateIDs: TransactionImportService.likelyDuplicates(importRows, existing: transactions),
                 otherCurrencyIDs: importRowsInOtherCurrency,
+                targets: importTargets,
                 onImport: importRowsIntoStore(excluding:),
                 onCancel: { showingImportPreview = false }
             )

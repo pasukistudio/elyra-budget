@@ -83,3 +83,37 @@ extension ElyraBudgetTests {
         #expect(TransactionImportService.detectSeparator(in: "Datum,Titel\r\n1;2;3\r\n") == ",")
     }
 }
+
+@MainActor
+extension ElyraBudgetTests {
+    /// 12" Pizza, written without quotes: the single quote used to open a
+    /// quoted field that swallowed every row after it.
+    @Test func csvImportKeepsRowsAfterALoneQuote() throws {
+        let text = "Datum;Titel;Betrag\n05.01.2026;12\" Pizza;-9\n06.01.2026;\"Offen;-5\n07.01.2026;\"Zoll\" Adapter;-7\n08.01.2026;Kino;-12\n"
+        let result = try TransactionImportService.parse(data: Data(text.utf8))
+        #expect(result.rows.map(\.title) == ["12\" Pizza", "\"Offen", "\"Zoll\" Adapter", "Kino"])
+        #expect(result.skippedCount == 0)
+    }
+
+    @Test func csvImportStillReadsQuotedFields() throws {
+        let text = "Datum,Titel,Betrag,Notiz\n05.01.2026, \"Kaffee, \"\"groß\"\"\" ,-9,\"\"\n06.01.2026,\"\"\"\",-5,\"a\nb\"\n"
+        let result = try TransactionImportService.parse(data: Data(text.utf8))
+        #expect(result.rows.map(\.title) == ["Kaffee, \"groß\"", "\""])
+        #expect(result.rows.map(\.note) == ["", "a\nb"])
+    }
+
+    @Test func csvImportPrefersTheActiveAreaOfAName() throws {
+        let archived = BudgetGroup(name: "Haushalt")
+        archived.isArchived = true
+        let active = BudgetGroup(name: "Haushalt")
+        let open = BudgetGroup(name: "Privat")
+        func target(_ name: String?, _ groups: [BudgetGroup]) -> BudgetGroup? {
+            TransactionImportService.targetGroup(named: name, in: groups, fallback: open)
+        }
+
+        #expect(target("haushalt", [archived, active, open]) === active)
+        #expect(target("Haushalt", [archived, open]) === archived)
+        #expect(target("Urlaub", [active, open]) === open)
+        #expect(target(nil, [active, open]) === open)
+    }
+}

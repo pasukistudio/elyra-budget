@@ -7,15 +7,31 @@ struct CSVImportPreviewView: View {
     var duplicateIDs: Set<UUID> = []
     /// Rows in another currency than their area. They are not imported.
     var otherCurrencyIDs: Set<UUID> = []
+    /// The area each row goes into.
+    var targets: [UUID: CSVImportTarget] = [:]
     /// Receives the rows to leave out.
     let onImport: (Set<UUID>) -> Void
     let onCancel: () -> Void
     @Environment(\.appCurrencyCode) private var currencyCode
     @State private var skipDuplicates = true
 
-    private var importCount: Int {
+    private var importedRows: [CSVImportRow] {
         let skipped = skipDuplicates ? duplicateIDs.union(otherCurrencyIDs) : otherCurrencyIDs
-        return rows.count - skipped.count
+        return rows.filter { !skipped.contains($0.id) }
+    }
+
+    private var importCount: Int { importedRows.count }
+
+    /// The areas the imported rows go into, with how many each gets.
+    private var targetCounts: [(target: CSVImportTarget, count: Int)] {
+        let counts = importedRows.reduce(into: [CSVImportTarget: Int]()) { counts, row in
+            if let target = targets[row.id] { counts[target, default: 0] += 1 }
+        }
+        // Without any area there is nothing to tell apart.
+        guard counts.keys.contains(where: { $0.name != nil }) else { return [] }
+        return counts
+            .map { (target: $0.key, count: $0.value) }
+            .sorted { ($0.target.name ?? "").localizedCaseInsensitiveCompare($1.target.name ?? "") == .orderedAscending }
     }
 
     var body: some View {
@@ -50,6 +66,27 @@ struct CSVImportPreviewView: View {
                         }
                         .font(.footnote)
                         .foregroundStyle(.orange)
+                    }
+                }
+
+                if !targetCounts.isEmpty {
+                    Section("Zielbereich") {
+                        ForEach(targetCounts, id: \.target) { entry in
+                            LabeledContent {
+                                Text(entry.count, format: .number)
+                            } label: {
+                                if let name = entry.target.name {
+                                    Text(verbatim: name)
+                                } else {
+                                    Text("Ohne Bereich")
+                                }
+                                if entry.target.isArchived {
+                                    Label("Archiviert", systemImage: "archivebox")
+                                        .foregroundStyle(.orange)
+                                }
+                            }
+                            .accessibilityIdentifier("csv-import-target")
+                        }
                     }
                 }
 
