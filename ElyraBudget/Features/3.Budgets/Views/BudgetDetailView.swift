@@ -121,10 +121,10 @@ struct BudgetDetailView: View {
         let figures = BudgetMonthFigures(budget: budget, transactions: monthTransactions)
 
         return BudgetSummaryView(
-            limit: budget.limit,
+            limit: budget.limit(in: selectedMonth),
             currencyCode: currencyCode,
             figures: figures,
-            status: status(used: figures.occupied)
+            status: status(used: figures.occupied, month: selectedMonth)
         )
     }
 
@@ -135,15 +135,14 @@ struct BudgetDetailView: View {
                 transactions: transactions,
                 endingAt: selectedMonth
             ),
-            limit: budget.limit,
             currencyCode: currencyCode,
-            status: status(used:),
+            status: { status(used: $0.used, month: $0.month) },
             accent: effectiveAccentColor
         )
     }
 
-    private func status(used: Decimal) -> MonthlyBudgetStatus {
-        MonthlyBudgetStatus.of(budget, spent: used, settings: userSettings.first)
+    private func status(used: Decimal, month: Date) -> MonthlyBudgetStatus {
+        MonthlyBudgetStatus.of(budget, spent: used, month: month, settings: userSettings.first)
     }
 
     // MARK: - Buchungen

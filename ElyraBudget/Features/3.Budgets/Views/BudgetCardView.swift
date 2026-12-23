@@ -3,6 +3,8 @@ import SwiftUI
 struct BudgetCardView: View {
     let budget: Budget
     let currencyCode: String
+    /// The limit of the month shown.
+    let limit: Decimal
     let spent: Decimal
     let status: MonthlyBudgetStatus
     let showsGroupContext: Bool
@@ -26,8 +28,8 @@ struct BudgetCardView: View {
                             .layoutPriority(1)
                     }
                 }
-                if budget.limit > 0 {
-                    ProgressBar(progress: spent.progress(of: budget.limit), color: status.color)
+                if limit > 0 {
+                    ProgressBar(progress: spent.progress(of: limit), color: status.color)
                 }
             }
         }
@@ -49,7 +51,7 @@ struct BudgetCardView: View {
     }
 
     @ViewBuilder private var trailing: some View {
-        if budget.limit > 0 {
+        if limit > 0 {
             Text(remainingText)
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .foregroundStyle(status.rowTextColor)
@@ -61,14 +63,14 @@ struct BudgetCardView: View {
     }
 
     private var usageText: String {
-        guard budget.limit > 0 else {
+        guard limit > 0 else {
             return String(localized: "\(money(spent)) ausgegeben")
         }
-        return String(localized: "\(money(spent)) von \(money(budget.limit))")
+        return String(localized: "\(money(spent)) von \(money(limit))")
     }
 
     private var remainingText: String {
-        let remaining = budget.limit - spent
+        let remaining = limit - spent
         return remaining >= 0
             ? String(localized: "\(money(remaining)) frei")
             : String(localized: "\(money(-remaining)) drüber")

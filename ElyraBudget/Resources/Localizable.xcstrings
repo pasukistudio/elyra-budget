@@ -6560,18 +6560,18 @@
         }
       }
     },
-    "Das Limit ist optional. Ohne Limit dient das Budget nur als Kategorie für deine Buchungen." : {
+    "Das Limit ist optional. Ohne Limit dient das Budget nur als Kategorie für deine Buchungen. Ein neues Limit gilt ab diesem Monat, frühere Monate bleiben unverändert." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Limit ist optional. Ohne Limit dient das Budget nur als Kategorie für deine Buchungen."
+            "value" : "Das Limit ist optional. Ohne Limit dient das Budget nur als Kategorie für deine Buchungen. Ein neues Limit gilt ab diesem Monat, frühere Monate bleiben unverändert."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The limit is optional. Without a limit, the budget only serves as a category for your transactions."
+            "value" : "The limit is optional. Without a limit, the budget only serves as a category for your transactions. A new limit applies from this month on; earlier months stay as they are."
           }
         }
       }
@@ -12234,6 +12234,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Limit per month"
+          }
+        }
+      }
+    },
+    "Limits früherer Monate: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limits früherer Monate: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limits of earlier months: %@"
           }
         }
       }

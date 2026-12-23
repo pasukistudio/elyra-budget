@@ -175,7 +175,7 @@ struct BudgetEditorView: View {
             Text("Limit je Monat")
         } footer: {
             Text(
-                "Das Limit ist optional. Ohne Limit dient das Budget nur als Kategorie für deine Buchungen."
+                "Das Limit ist optional. Ohne Limit dient das Budget nur als Kategorie für deine Buchungen. Ein neues Limit gilt ab diesem Monat, frühere Monate bleiben unverändert."
             )
         }
     }

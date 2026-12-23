@@ -41,14 +41,14 @@ enum WatchSnapshotBuilder {
             guard configured <= 0 else { return configured }
             return limitBudgets
                 .filter { $0.group === group }
-                .reduce(into: Decimal.zero) { $0 += $1.limit }
+                .reduce(into: Decimal.zero) { $0 += $1.limit(in: month, now: now, calendar: calendar) }
         }
         let limit: Decimal
         if let area {
             limit = effectiveLimit(of: area)
         } else {
             limit = areas.reduce(into: Decimal.zero) { $0 += effectiveLimit(of: $1) }
-                + limitBudgets.filter { $0.group == nil }.reduce(into: Decimal.zero) { $0 += $1.limit }
+                + limitBudgets.filter { $0.group == nil }.reduce(into: Decimal.zero) { $0 += $1.limit(in: month, now: now, calendar: calendar) }
         }
 
         let spent = inMonth.reduce(into: Decimal.zero) { result, transaction in
@@ -59,16 +59,17 @@ enum WatchSnapshotBuilder {
             let used = inMonth
                 .filter { $0.budget === budget }
                 .reduce(into: Decimal.zero) { $0 += budget.budgetImpact(for: $1) }
+            let limit = budget.limit(in: month, now: now, calendar: calendar)
             return WatchSnapshot.BudgetLine(
                 id: budget.id,
                 name: budget.name,
                 iconName: budget.iconName,
                 colorHex: budget.iconColorHex,
-                limit: budget.limit,
+                limit: limit,
                 spent: used,
-                remaining: budget.limit > 0 ? budget.limit - used : 0,
+                remaining: limit > 0 ? limit - used : 0,
                 status: status(
-                    used: used, limit: budget.limit,
+                    used: used, limit: limit,
                     green: Double(budget.group?.greenBudgetThreshold ?? greenThreshold) / 100,
                     orange: Double(budget.group?.orangeBudgetThreshold ?? orangeThreshold) / 100
                 ),
