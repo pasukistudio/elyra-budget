@@ -155,6 +155,8 @@ data class SyncReport(
     var supersededLocally: Int = 0,
     /** Geteilte Bereiche, die für dieses Konto pausieren und so bleiben, wie sie sind. Kein Fehler: Der Abgleich nach der Pause holt es nach. */
     val pausedAreas: MutableMap<String, SharingStatus> = mutableMapOf(),
+    /** Bereiche, deren Abgleich in diesem Durchgang gescheitert ist. */
+    val failedAreas: MutableSet<String> = mutableSetOf(),
 )
 
 /** Der Server nimmt diese Datei nicht, etwa weil der Bereich keinen Platz für Belege mehr hat. */

@@ -111,21 +111,26 @@ class SupabaseBackend(private val auth: AuthService) : SyncBackend {
 
     override suspend fun rows(table: Table, household: String, after: Long, upTo: Long): List<Row> {
         val result = mutableListOf<Row>()
+        // Jede Seite beginnt hinter der letzten Nummer der vorigen. Mit `offset` rückte alles vor, sobald
+        // jemand währenddessen eine schon geladene Zeile ändert, und eine Zeile fiele heraus.
+        var seen = after
         while (true) {
             val text = call {
                 Request.Builder().url(url("/rest/v1/${table.raw}") {
                     addQueryParameter("select", "*")
                     addQueryParameter(table.householdColumn, "eq.$household")
-                    addQueryParameter("change_seq", "gt.$after")
+                    addQueryParameter("change_seq", "gt.$seen")
                     addQueryParameter("and", "(change_seq.lte.$upTo)")
                     addQueryParameter("order", "change_seq")
-                    addQueryParameter("offset", result.size.toString())
                     addQueryParameter("limit", pageSize.toString())
                 }).get().build()
             }
             val page = parseRows(text)
             result += page
             if (page.size < pageSize) return result
+            val last = page.last().str("change_seq")?.toLongOrNull()
+            if (last == null || last <= seen) throw SyncException(Texts.s(R.string.sync_download_incomplete))
+            seen = last
         }
     }
 

@@ -156,7 +156,7 @@ private class RoundUpRun(val repo: Repository, val householdId: String) {
                 Table.CONTRIBUTIONS.complete(
                     "id" to F.s(id), "household_id" to F.s(householdId), "savings_goal_id" to F.s(reserveKey),
                     "amount" to F.n(difference), "booked_at" to (tx["booked_at"] ?: F.nul), "note" to F.s(note),
-                    "automatic" to F.b(true), "occurrence_date" to F.day(tx.str("booked_at")?.let { runCatching { java.time.Instant.parse(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }.getOrNull() }),
+                    "automatic" to F.b(true), "occurrence_date" to F.day(tx.str("booked_at")?.let { Tx.of(tx).date(java.time.ZoneId.systemDefault()) }),
                     "transaction_id" to F.s(tx.id()),
                 ),
             )

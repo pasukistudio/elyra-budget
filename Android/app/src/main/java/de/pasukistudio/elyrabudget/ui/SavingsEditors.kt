@@ -253,5 +253,6 @@ fun recommendedContribution(cost: FixedCost, today: LocalDate = LocalDate.now())
     val months = java.time.temporal.ChronoUnit.MONTHS.between(
         java.time.YearMonth.from(today), java.time.YearMonth.from(due),
     ).toInt().coerceAtLeast(1)
-    return cost.amount.divide(BigDecimal(months), 2, java.math.RoundingMode.HALF_UP)
+    // Aufgerundet, sonst fehlt am Termin ein Cent; die letzte Rate bucht nur den Rest.
+    return cost.amount.divide(BigDecimal(months), 2, java.math.RoundingMode.CEILING)
 }

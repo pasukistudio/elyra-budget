@@ -132,10 +132,14 @@ object NotificationPlanner {
         onceKey: String? = null,
     ) = PlannedNotification(id, channel, title, body, deliveryTime(now, config), onceKey)
 
-    /** Der nächste Monatserste um 9 Uhr nach `now`. */
-    fun nextMonthStart(now: LocalDateTime): LocalDateTime {
+    /**
+     * Wann nach `now` das nächste Mal zum Monatsanfang erinnert wird: am Ersten um 9 Uhr, in den Ruhezeiten erst an
+     * deren Ende. Eine Erinnerung, die auf das Ende der Ruhezeit wartet, bleibt die nächste.
+     */
+    fun nextMonthReminder(now: LocalDateTime, config: NotifyConfig): LocalDateTime {
         val thisMonth = now.toLocalDate().withDayOfMonth(1).atTime(REMINDER_HOUR, 0)
-        return if (thisMonth > now) thisMonth else thisMonth.plusMonths(1)
+        val delivery = deliveryTime(thisMonth, config)
+        return if (delivery > now) delivery else deliveryTime(thisMonth.plusMonths(1), config)
     }
 
     fun plan(
@@ -166,7 +170,7 @@ object NotificationPlanner {
     private fun monthlyBudgetReminder(config: NotifyConfig, now: LocalDateTime) = listOf(
         PlannedNotification(
             "monthly-budget-reminder-recurring", Channel.BUDGET, Texts.s(R.string.system_notify_month_title),
-            Texts.s(R.string.system_notify_month_body), deliveryTime(nextMonthStart(now), config),
+            Texts.s(R.string.system_notify_month_body), nextMonthReminder(now, config),
             repeatsMonthly = true,
         ),
     )
@@ -357,23 +361,29 @@ object NotificationPlanner {
 
     /**
      * Wie `unusualExpenses` in iOS: mindestens zehn Ausgaben in den sechs Monaten vor diesem Monat,
-     * Schwelle max(2 × Durchschnitt, 90-%-Perzentil), nur Buchungen der letzten drei Tage.
+     * Schwelle max(2 × Durchschnitt, 90-%-Perzentil), nur Buchungen der letzten drei Tage. Verglichen wird nur
+     * innerhalb einer Währung; die Mindestzahl gilt je Währung.
      */
     private fun unusualExpenses(snapshot: Snapshot, config: NotifyConfig, now: LocalDateTime, isDone: (String) -> Boolean): List<PlannedNotification> {
         val month = YearMonth.from(now)
         val historyStart = month.minusMonths(6)
         fun regular(t: Tx) = t.type == TransactionType.EXPENSE && t.fixedCostId == null && t.savingsGoalId == null
-        val history = snapshot.transactions
+        fun code(t: Tx) = CurrencyTotals.code(t, snapshot, config.currency)
+        val thresholds = snapshot.transactions
             .filter { regular(it) && YearMonth.from(it.date) >= historyStart && YearMonth.from(it.date) < month }
-            .map { absolute(it) }.sorted()
-        if (history.size < 10) return emptyList()
-        val average = history.fold(BigDecimal.ZERO) { s, v -> s + v }.divide(BigDecimal(history.size), 10, RoundingMode.HALF_UP)
-        val percentile = history[minOf(history.size * 9 / 10, history.size - 1)]
-        val threshold = (average * BigDecimal(2)).max(percentile)
+            .groupBy(::code)
+            .filterValues { it.size >= 10 }
+            .mapValues { (_, earlier) ->
+                val amounts = earlier.map { absolute(it) }.sorted()
+                val average = amounts.fold(BigDecimal.ZERO) { s, v -> s + v }.divide(BigDecimal(amounts.size), 10, RoundingMode.HALF_UP)
+                val percentile = amounts[minOf(amounts.size * 9 / 10, amounts.size - 1)]
+                (average * BigDecimal(2)).max(percentile)
+            }
+        if (thresholds.isEmpty()) return emptyList()
         val recent = now.minusDays(3).atZone(ZoneId.systemDefault()).toInstant()
         val due = snapshot.transactions
             // Der Abgleich bringt kein Anlegedatum mit: Dann gilt der Buchungstag, sonst löst jede Altbuchung aus.
-            .filter { regular(it) && YearMonth.from(it.date) == month && (it.createdAt ?: it.bookedAt) >= recent && absolute(it) > threshold && !isDone("unusual-expense.${it.id}") }
+            .filter { regular(it) && YearMonth.from(it.date) == month && (it.createdAt ?: it.bookedAt) >= recent && thresholds[code(it)]?.let { limit -> absolute(it) > limit } == true && !isDone("unusual-expense.${it.id}") }
         val first = due.firstOrNull() ?: return emptyList()
         // Mehrere ergeben eine Meldung (wie iOS).
         return listOf(
@@ -411,7 +421,8 @@ object NotificationPlanner {
         val result = mutableListOf<PlannedNotification>()
         for (cost in snapshot.fixedCosts) {
             if (cost.automatic || !cost.reminderEnabled) continue
-            for ((occurrence, _) in cost.plannedPayments(horizon, snapshot.transactions, today)) {
+            // Ab gestern: Endet die Ruhezeit erst am Folgetag, steht die Erinnerung von gestern noch aus.
+            for ((occurrence, _) in cost.plannedPayments(horizon, snapshot.transactions, today.minusDays(1))) {
                 if (DeterministicId.marker(cost.id, occurrence) in booked) continue
                 val at = reminderDate(occurrence, now, config) ?: continue
                 result += PlannedNotification(
@@ -424,7 +435,7 @@ object NotificationPlanner {
         return result.sortedBy { it.at }.take(MAX_SCHEDULED)
     }
 
-    /** 9 Uhr am Tag des Termins, nur wenn das noch bevorsteht; in den Ruhezeiten erst an deren Ende. */
+    /** 9 Uhr am Tag des Termins, in den Ruhezeiten erst an deren Ende; null, wenn auch das vorbei ist. */
     fun reminderDate(occurrence: LocalDate, now: LocalDateTime, config: NotifyConfig = NotifyConfig(quietEnabled = false)): LocalDateTime? =
-        occurrence.atTime(REMINDER_HOUR, 0).takeIf { it > now }?.let { deliveryTime(it, config) }
+        deliveryTime(occurrence.atTime(REMINDER_HOUR, 0), config).takeIf { it > now }
 }

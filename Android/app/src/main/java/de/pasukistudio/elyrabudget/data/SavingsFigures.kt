@@ -36,7 +36,7 @@ object SavingsFigures {
      * eine Linie gibt. Der laufende Monat zählt wie der Sparstand selbst jede Einzahlung.
      */
     fun history(goal: Goal, now: YearMonth, months: Int = 6, zone: ZoneId = ZoneId.systemDefault()): List<Point> {
-        val entries = goal.contributions.map { YearMonth.from(it.bookedAt.localDate(zone)) to it.amount }
+        val entries = goal.contributions.map { YearMonth.from(it.date(zone)) to it.amount }
         val first = entries.minOfOrNull { it.first } ?: return emptyList()
         val start = maxOf(minOf(first, now).minusMonths(1), now.minusMonths(months - 1L))
         return generateSequence(start) { it.plusMonths(1) }.takeWhile { it <= now }.map { month ->

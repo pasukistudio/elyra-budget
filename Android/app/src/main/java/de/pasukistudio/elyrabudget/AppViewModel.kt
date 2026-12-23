@@ -27,9 +27,9 @@ import de.pasukistudio.elyrabudget.sync.SyncEngine
 import de.pasukistudio.elyrabudget.sync.SyncReport
 import de.pasukistudio.elyrabudget.sync.SyncState
 import de.pasukistudio.elyrabudget.sync.deleteAccountWithFiles
-import de.pasukistudio.elyrabudget.sync.forgettingHousehold
+import de.pasukistudio.elyrabudget.sync.joinArea
 import de.pasukistudio.elyrabudget.sync.leaveDeletedAccount
-import de.pasukistudio.elyrabudget.sync.noteImport
+import de.pasukistudio.elyrabudget.sync.settleRestore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
@@ -353,29 +353,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Nach „Backup importieren“ bei angemeldetem Konto (der Aufrufer hält [syncLock]). Bereiche des Kontos, die
-     * die Sicherung nicht enthält, gelten sonst als „hier gelöscht“ und kämen nie zurück; sie kommen aus dem Konto
-     * neu (wie beim Übernehmen). Stammt die Sicherung aus einem anderen Konto, hat sie ein eigenes „Persönlich“,
-     * und das Konto hat schon eins: Beide werden eins, sonst läge danach ein zweites im Konto.
-     * Danach wird der Import vermerkt, damit der nächste Abgleich auch Gelöschtes zurückholt; für jedes Konto, das
-     * dieses Gerät kennt, denn auch abgemeldet lässt sich eine Sicherung einspielen.
+     * Nach „Backup importieren“ (der Aufrufer hält [syncLock]), siehe [settleRestore]. Stammt die Sicherung aus
+     * einem anderen Konto, hat sie ein eigenes „Persönlich“, und das angemeldete Konto hat schon eins: Beide
+     * werden eins, sonst läge danach ein zweites im Konto.
      */
     internal suspend fun settleAfterRestore() {
-        auth.session?.userId?.let { joinRestoredAreas(it) }
-        val now = System.currentTimeMillis()
-        for (account in syncedAccounts()) {
-            // Der Import selbst ist gelungen, ein Fehler hier meldet ihn nicht als gescheitert.
-            runCatching { saveState(account, loadState(account).apply { noteImport(store, now) }) }
-                .onFailure { android.util.Log.e("Backup", "Import nicht für den Abgleich vermerkt", it) }
+        settleRestore(store, syncedAccounts(), ::loadState, ::saveState, System.currentTimeMillis()) {
+            if (auth.session != null) {
+                runCatching { de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount(repo, backend, receipts) }
+            }
         }
-    }
-
-    private suspend fun joinRestoredAreas(user: String) {
-        if (stateFile(user).exists()) {
-            val local = store.all(Table.HOUSEHOLDS).map { it.str("id").orEmpty() }.toSet()
-            saveState(user, de.pasukistudio.elyrabudget.sync.AccountTakeover.forgetting(loadState(user), local))
-        }
-        runCatching { de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount(repo, backend, receipts) }
     }
 
     /** Offene Frage nach einem Kontowechsel mit ungesendeten Daten; der Abgleich wartet darauf. */
@@ -654,9 +641,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun joinWithCode(code: String, done: (Result<Unit>) -> Unit) {
         viewModelScope.launch {
             val result = runCatching {
-                val household = backend.acceptInvitation(code)
-                // Wer vorher Mitglied war, bekommt den Bereich neu.
-                auth.session?.userId?.let { user -> saveState(user, loadState(user).forgettingHousehold(household)) }
+                val user = auth.session?.userId ?: throw de.pasukistudio.elyrabudget.sync.SyncException(Texts.s(R.string.sync_not_signed_in))
+                withContext(Dispatchers.IO) {
+                    joinArea(
+                        syncLock, store,
+                        memberships = { backend.householdIds() },
+                        accept = { backend.acceptInvitation(code) },
+                        load = { loadState(user) },
+                        save = { saveState(user, it) },
+                    )
+                }
             }.map { }.mapFailure()
             if (result.isSuccess) syncNow()
             done(result)

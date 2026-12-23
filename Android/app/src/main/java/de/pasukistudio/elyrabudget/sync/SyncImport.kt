@@ -63,3 +63,38 @@ internal suspend fun reviveImported(
     }
     return revived
 }
+
+/**
+ * Nach einem Backup-Import den Abgleichstand aller Konten dieses Geräts nachziehen, denn auch abgemeldet lässt
+ * sich eine Sicherung einspielen.
+ *
+ * Bereiche, die ein Konto kennt, die hier aber fehlen, gälten sonst als „hier gelöscht“ und kämen nie zurück;
+ * sie kommen aus dem Konto neu (wie beim Übernehmen). Das muss vor [merge] geschehen, das „Persönlich“
+ * umbenennt. Danach wird der Import vermerkt, damit der nächste Abgleich auch Gelöschtes zurückholt.
+ * Ein Fehler hier meldet den Import nicht als gescheitert, er ist gelungen.
+ */
+suspend fun settleRestore(
+    store: RowStore,
+    accounts: List<String>,
+    load: (String) -> SyncState,
+    save: (String, SyncState) -> Unit,
+    at: Long,
+    merge: suspend () -> Unit,
+) {
+    fun update(change: (SyncState) -> SyncState) = accounts.forEach { account ->
+        runCatching { save(account, change(load(account))) }
+            .onFailure { android.util.Log.e("Backup", "Import nicht für den Abgleich vermerkt", it) }
+    }
+    val local = store.all(Table.HOUSEHOLDS).map { it.id() }.toSet()
+    update { state ->
+        AccountTakeover.forgetting(state, local).also { next ->
+            // Ein früherer Import ohne den Bereich hat ihn zum Holen vorgemerkt. Ist er wieder hier, gölte sonst
+            // beim Abgleich der Server vor dem Gerät, und spätere Änderungen und Löschungen gingen verloren.
+            // Nach einem Kontowechsel (`switched`) oder ohne Stand bleibt die Vormerkung.
+            next.households.filter { (id, known) -> id in local && known.switched == null && known.fingerprints.isNotEmpty() }
+                .values.forEach { it.pullFirst = false }
+        }
+    }
+    merge()
+    update { it.apply { noteImport(store, at) } }
+}

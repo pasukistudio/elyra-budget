@@ -6,10 +6,8 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material3.AlertDialog
@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -47,28 +48,30 @@ import de.pasukistudio.elyrabudget.AppViewModel
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
 import de.pasukistudio.elyrabudget.data.AreaScope
-import de.pasukistudio.elyrabudget.data.BackupException
 import de.pasukistudio.elyrabudget.data.BackupCodec
+import de.pasukistudio.elyrabudget.data.BackupException
 import de.pasukistudio.elyrabudget.data.BackupPlan
 import de.pasukistudio.elyrabudget.data.BackupService
 import de.pasukistudio.elyrabudget.data.CsvImportException
 import de.pasukistudio.elyrabudget.data.CsvImportResult
 import de.pasukistudio.elyrabudget.data.CsvImportRow
+import de.pasukistudio.elyrabudget.data.CsvImportTarget
 import de.pasukistudio.elyrabudget.data.CurrencyTotals
 import de.pasukistudio.elyrabudget.data.RecurringCandidate
 import de.pasukistudio.elyrabudget.data.RecurringDetector
 import de.pasukistudio.elyrabudget.data.Snapshot
 import de.pasukistudio.elyrabudget.data.TransactionCsv
 import de.pasukistudio.elyrabudget.data.TransactionPdf
+import de.pasukistudio.elyrabudget.sync.AccountSwitch
+import java.io.File
+import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import de.pasukistudio.elyrabudget.sync.AccountSwitch
-import java.io.File
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.ZoneId
 
 // MARK: - Dateien weitergeben
 
@@ -183,7 +186,7 @@ fun TransactionsMenu(vm: AppViewModel, trigger: @Composable (open: () -> Unit) -
 
     importResult?.let { parsed ->
         val duplicates = remember(parsed, snapshot) { TransactionCsv.likelyDuplicates(parsed.rows, snapshot.transactions) }
-        val target = selected ?: snapshot.households.firstOrNull { !it.isArchived }?.id
+        val target = TransactionCsv.importFallback(snapshot, selected)
         // Zeilen in einer anderen Währung als ihr Bereich kommen nie hinein; es wird nicht umgerechnet.
         val otherCurrency = remember(parsed, snapshot, target, currencyCode) {
             TransactionCsv.rowsInOtherCurrency(parsed.rows, snapshot, target, currencyCode)
@@ -194,6 +197,7 @@ fun TransactionsMenu(vm: AppViewModel, trigger: @Composable (open: () -> Unit) -
             duplicates = duplicates,
             otherCurrency = otherCurrency,
             fallbackCurrency = currencyCode,
+            targets = { leftOut -> TransactionCsv.importTargets(parsed.rows, leftOut, snapshot, target) },
             onCancel = { importResult = null },
             onImport = { skipDuplicates ->
                 val rows = parsed.rows.filterIndexed { index, _ -> index !in otherCurrency && !(skipDuplicates && index in duplicates) }
@@ -221,6 +225,7 @@ private fun CsvImportPreview(
     duplicates: Set<Int>,
     otherCurrency: Set<Int>,
     fallbackCurrency: String,
+    targets: (leftOut: Set<Int>) -> List<CsvImportTarget>,
     onCancel: () -> Unit,
     onImport: (skipDuplicates: Boolean) -> Unit,
 ) {
@@ -267,6 +272,15 @@ private fun CsvImportPreview(
                             }
                         }
                     }
+                    val areas = targets(left)
+                    if (areas.isNotEmpty()) {
+                        FormSection(stringResource(R.string.system_import_target)) {
+                            areas.forEachIndexed { index, area ->
+                                ImportTargetRow(area)
+                                if (index < areas.lastIndex) FormDivider()
+                            }
+                        }
+                    }
                     FormSection(stringResource(R.string.system_import_preview)) {
                         val shown = rows.take(50)
                         shown.forEachIndexed { index, row ->
@@ -295,6 +309,27 @@ private fun CsvImportPreview(
                 }
             }
         }
+    }
+}
+
+/** Ein Zielbereich: Name, bei Bedarf „Archiviert“, rechts die Zahl der Buchungen. */
+@Composable
+private fun ImportTargetRow(area: CsvImportTarget) {
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = 17.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(area.name)
+            if (area.isArchived) {
+                val tint = DesignColor.warn.readable()
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(Icons2.of("archivebox"), null, Modifier.size(16.dp), tint = tint)
+                    Text(stringResource(R.string.system_import_target_archived), style = DesignType.footnote, color = tint)
+                }
+            }
+        }
+        Text(NumberFormat.getIntegerInstance(Texts.locale).format(area.count), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

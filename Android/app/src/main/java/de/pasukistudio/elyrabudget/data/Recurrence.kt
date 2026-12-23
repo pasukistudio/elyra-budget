@@ -109,4 +109,15 @@ object OccurrenceDay {
         val wholeHour = local.minute == 0 && local.second == 0 && local.nano < 1_000_000
         return if (local.hour >= 13 && wholeHour) local.toLocalDate().plusDays(1) else local.toLocalDate()
     }
+
+    /**
+     * Der Tag, unter dem eine Buchung oder Einzahlung zählt: der Termin [occurrences], wenn [bookedAt] nach [of]
+     * genau auf ihn fällt, sonst der Tag von [bookedAt] in [zone]. So bleibt eine automatische Buchung nach einem
+     * Zonenwechsel in ihrem Monat. Der Vergleich ist nötig: Aufrundungen tragen ebenfalls einen Termin-Tag, aber
+     * die echte Uhrzeit, und nach einer Datumsänderung kann der Termin ein anderer Tag sein.
+     */
+    fun ofBooking(bookedAt: java.time.Instant, zone: java.time.ZoneId, vararg occurrences: LocalDate?): LocalDate {
+        val day = of(bookedAt, zone)
+        return if (day in occurrences) day else bookedAt.atZone(zone).toLocalDate()
+    }
 }

@@ -56,7 +56,6 @@ import de.pasukistudio.elyrabudget.data.Contribution
 import de.pasukistudio.elyrabudget.data.Goal
 import de.pasukistudio.elyrabudget.data.SavingsFigures
 import de.pasukistudio.elyrabudget.data.Snapshot
-import de.pasukistudio.elyrabudget.data.localDate
 import de.pasukistudio.elyrabudget.notify.SavingsForecast
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -224,7 +223,7 @@ private fun EntryRow(entry: Contribution, modifier: Modifier = Modifier) {
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     AdaptiveStack(modifier.semantics(mergeDescendants = true) {}, spacing = 8.dp) {
         Column(Modifier.fill(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(Texts.formatter(R.string.shell_fmt_date_long_year).format(entry.bookedAt.localDate()), style = DesignType.subheadline, color = grey)
+            Text(Texts.formatter(R.string.shell_fmt_date_long_year).format(entry.date()), style = DesignType.subheadline, color = grey)
             if (entry.automatic && entry.amount.signum() >= 0) Text(stringResource(R.string.shell_automatic_deposit), style = DesignType.caption, color = grey)
             if (entry.note.isNotBlank()) Text(entry.note, style = DesignType.caption, color = grey)
         }
