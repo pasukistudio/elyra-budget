@@ -37,4 +37,7 @@
     <string name="sync_backup_dir_failed">Der Ordner für die Sicherung lässt sich nicht anlegen.</string>
     <string name="sync_backup_write_failed">Die Sicherung konnte nicht geschrieben werden.</string>
     <string name="sync_backup_incomplete">Die Sicherung ist unvollständig.</string>
+    <string name="sync_leave_unsent">Deine Änderungen konnten noch nicht gesendet werden. Prüfe die Internetverbindung und versuche es noch einmal. Der Bereich bleibt, wie er ist.</string>
+    <string name="sync_already_member">Du bist schon in diesem Bereich.</string>
+    <string name="sync_download_incomplete">Der Abruf aus dem Konto ist unvollständig. Versuche es noch einmal.</string>
 </resources>
