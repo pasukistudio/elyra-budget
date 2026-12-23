@@ -124,8 +124,13 @@ bleiben iCloud-Fähigkeit und Container bewusst eingeschaltet (Rückweg).
 - [ ] Ob ein Bereich über das Konto geteilt ist, weiß die App nicht; nach der
       Umstellung fragt sie deshalb bei jedem Verschieben nach.
 - [ ] Dass "Persönlich" privat bleibt, prüft nur die App, nicht der Server.
-- [ ] Ein eingespieltes Backup holt gelöschte Einträge nur auf dem Gerät
-      zurück; im Konto bleiben sie gelöscht, ohne Hinweis. Ein Gerät ohne
+- [ ] Ein eingespieltes Backup holt Gelöschtes auch in geteilten Bereichen für
+      alle zurück (Entscheidung 22.12.2026). Nicht aber bei der ersten
+      Anmeldung eines Geräts in einem Konto. Android holt es nicht zurück.
+- [ ] Wer vor 1.7.3 nach einem leeren zweiten Konto schon "Gerät zurücksetzen"
+      gewählt hat, bekommt die Bereiche des ersten Kontos erst nach einer
+      Neuinstallation wieder.
+- [ ] Ein Gerät ohne
       Gedächtnis des Abgleichs (etwa nach dem Einspielen eines Backups) legt
       einen gelöschten Bereich im Konto neu an.
 - [ ] Neues iPhone ohne iCloud-Schlüsselbund und ohne Backup: "Willkommen
@@ -197,3 +202,13 @@ Plus-Menü der Übersicht, "Persönlich" nicht teilbar und Name gesperrt,
 "Teilen & Mitglieder", Ausgabenverteilung, "Nächste Fixkosten", Einführung auf
 vier Seiten, neues Icon und Store-Bilder, Grün der Website als Standardfarbe,
 Bereichsmenü mit Haken.
+
+## Abgleich nach 1.7.3 (Restpunkte)
+
+- [ ] Wer mit einer älteren Version „neu angefangen“, sich danach bewusst
+      angemeldet und nie „Jetzt abgleichen“ getippt hat, bleibt ohne
+      automatischen Abgleich (nicht von einer übrig gebliebenen Anmeldung zu
+      unterscheiden). Besser: einmal nachfragen.
+- [ ] Backup-Import: Wurde eine Buchung nach der Sicherung in einen später
+      angelegten Bereich verschoben, steht sie danach auf anderen Geräten in
+      beiden Bereichen.

@@ -59,6 +59,22 @@ enum AccountTakeover {
         if trimmed.households.count != state.households.count { try store.save(trimmed) }
     }
 
+    /// Marks, in the memories of the other accounts, the areas that are not on
+    /// this device any more after a switch. Without the mark their sync takes
+    /// the absence for a removal and never fetches them again. The memory
+    /// itself stays: it still tells whose areas these are.
+    static func noteRemoved(besides user: UUID, local: Set<UUID>) throws {
+        for store in SyncStateStore.all() where store.url != SyncStateStore(user: user).url {
+            var state = store.load()
+            var changed = false
+            for key in state.households.keys where !local.contains(UUID(uuidString: key) ?? UUID()) {
+                state.households[key]?.removedHere = true
+                changed = true
+            }
+            if changed { try store.save(state) }
+        }
+    }
+
     /// Whether the areas here belong to another account than `user`.
     static func hasForeignAreas(besides user: UUID, context: ModelContext) throws -> Bool {
         let own = Set(SyncStateStore(user: user).load().households.keys.compactMap(UUID.init(uuidString:)))
@@ -182,6 +198,7 @@ enum AccountTakeover {
         // An account the device knew: its own areas are not here any more (they
         // were copied away earlier) and come back with the next sync.
         try forgetMissingAreas(of: user, in: context)
+        try noteRemoved(besides: user, local: try localAreaIDs(context))
         defaults.removeObject(forKey: pendingKey)
     }
 
@@ -289,7 +306,10 @@ enum AccountTakeover {
         try resetDevice(context, defaults: defaults)
         // Whatever this account synced before is fetched again.
         // Nothing is left here, so nothing needs to be read for that.
-        if let user { try forgetMissingAreas(of: user, in: context, local: []) }
+        if let user {
+            try forgetMissingAreas(of: user, in: context, local: [])
+            try noteRemoved(besides: user, local: [])
+        }
         return backup
     }
 

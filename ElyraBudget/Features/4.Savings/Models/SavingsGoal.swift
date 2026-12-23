@@ -128,15 +128,58 @@ final class SavingsGoal {
             .filter { $0 >= start }
     }
 
-    /// The dates through `endDate` that are neither skipped nor booked.
+    /// The dates through `endDate` that are neither skipped nor booked, nor
+    /// passed while the goal was full. `asOf` is today for a look ahead.
     func openOccurrenceDates(
         through endDate: Date,
+        asOf today: Date? = nil,
         calendar: Calendar = .autoupdatingCurrent,
         isBooked: (Date) -> Bool
     ) -> [Date] {
-        occurrenceDates(through: endDate, calendar: calendar).filter {
-            !isBooked($0) && !SkippedOccurrences.contains($0, in: skippedOccurrences, calendar: calendar)
+        let resume = resumeDate(asOf: today ?? endDate, calendar: calendar)
+        return occurrenceDates(through: endDate, calendar: calendar).filter {
+            if let resume, $0 < resume { return false }
+            return !isBooked($0) && !SkippedOccurrences.contains($0, in: skippedOccurrences, calendar: calendar)
         }
+    }
+
+    /// Dates before this one are never booked any more, because the goal was
+    /// full after them: today while it is full, else the day it last fell
+    /// below the target. Nil if it was never full.
+    func resumeDate(asOf date: Date, calendar: Calendar = .autoupdatingCurrent) -> Date? {
+        guard type == .goal, let targetAmount, targetAmount > 0 else { return nil }
+        let today = calendar.startOfDay(for: date)
+        let days = Dictionary(grouping: (contributions ?? []).filter { !$0.isDeleted }) {
+            calendar.startOfDay(for: $0.date)
+        }
+        var saved = Decimal.zero
+        var isFull = false
+        var resume: Date?
+        for day in days.keys.sorted() where day <= today {
+            saved += days[day, default: []].reduce(.zero) { $0 + $1.amount }
+            if isFull && saved < targetAmount { resume = day }
+            isFull = saved >= targetAmount
+        }
+        return isFull ? today : resume
+    }
+
+    /// Writes down the dates `resumeDate` rules out. Call it before the target
+    /// or the savings history changes: afterwards they could look open again.
+    func skipPassedOccurrences(asOf date: Date = .now, calendar: Calendar = .autoupdatingCurrent) {
+        guard let resume = resumeDate(asOf: date, calendar: calendar) else { return }
+        let booked = Set(
+            (contributions ?? []).filter { $0.amount > 0 }.compactMap { contribution in
+                contribution.occurrenceDate.map(calendar.startOfDay(for:))
+            }
+        )
+        var skipped = skippedOccurrences
+        for occurrence in occurrenceDates(through: resume, calendar: calendar)
+        where occurrence < resume && !booked.contains(occurrence) {
+            skipped = SkippedOccurrences.adding(occurrence, to: skipped, calendar: calendar)
+        }
+        guard skipped != skippedOccurrences else { return }
+        skippedOccurrences = skipped
+        updatedAt = .now
     }
 
     func occurrences(calendar: Calendar) -> RecurrenceCalendar.Occurrences {

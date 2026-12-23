@@ -52,6 +52,7 @@ struct ContentView: View {
 
     @Environment(\.colorScheme)
     var systemColorScheme
+    @AppStorage(WhatsNew.seenKey) private var whatsNewSeenVersion = ""
     @Environment(\.scenePhase)
     var scenePhase
     @Environment(\.requestReview)
@@ -221,6 +222,14 @@ struct ContentView: View {
                 && !showingMonthlyBudgetPrompt,
             isSetUp: !userSettings.isEmpty
         ))
+        .ageAssurance(
+            ready: hasCompletedInitialStartup
+                && !showingOnboarding
+                && !showingReturningUserOnboardingPrompt
+                && !showingMonthlyBudgetPrompt
+                // After "Neu in Elyra Budget".
+                && !WhatsNew.shouldShow(seenVersion: whatsNewSeenVersion, isSetUp: !userSettings.isEmpty)
+        )
         // The first area of a new user is only created by the onboarding.
         .onChange(of: budgetGroups.map(\.persistentModelID)) { _, _ in
             if hasCompletedInitialStartup { restoreSelectedBudgetGroup() }

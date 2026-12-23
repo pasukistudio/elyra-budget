@@ -148,14 +148,16 @@ enum TransactionExportService {
         monthTitle: String,
         currencyCode: String
     ) -> Data {
-        let pageRect = CGRect(x: 0, y: 0, width: 595, height: 842)
+        // A4. Die Größe gilt für jede Seite; im Seiten-Wörterbuch würde ein
+        // CGRect ignoriert und die Seite 612 × 792 (US Letter) groß.
+        var pageRect = CGRect(x: 0, y: 0, width: 595, height: 842)
         let data = NSMutableData()
         guard let consumer = CGDataConsumer(data: data as CFMutableData),
-              let context = CGContext(consumer: consumer, mediaBox: nil, nil) else {
+              let context = CGContext(consumer: consumer, mediaBox: &pageRect, nil) else {
             return Data()
         }
 
-        context.beginPDFPage([kCGPDFContextMediaBox as String: pageRect] as CFDictionary)
+        context.beginPDFPage(nil)
 
         var y: CGFloat = 800
 
@@ -173,7 +175,7 @@ enum TransactionExportService {
 
         func beginNextPage() {
             context.endPDFPage()
-            context.beginPDFPage([kCGPDFContextMediaBox as String: pageRect] as CFDictionary)
+            context.beginPDFPage(nil)
             y = 800
         }
 

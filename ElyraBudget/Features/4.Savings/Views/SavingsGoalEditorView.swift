@@ -216,6 +216,9 @@ struct SavingsGoalEditorView: View {
     private var intervalSection: some View {
         Section {
             Toggle("Automatisch sparen", isOn: $automaticBooking)
+                .onChange(of: automaticBooking) { _, isOn in
+                    if isOn { suggestNextStart() }
+                }
             if automaticBooking {
                 HStack {
                     Text("Sparbetrag")
@@ -234,6 +237,19 @@ struct SavingsGoalEditorView: View {
         } header: {
             Text("Intervall")
         }
+    }
+
+    /// Switching the automation of an existing goal on saves from now on: show
+    /// the date it will book first instead of the old start.
+    private func suggestNextStart() {
+        let calendar = Calendar.autoupdatingCurrent
+        guard let goal, !goal.automaticBooking, anchorDate < calendar.startOfDay(for: .now) else { return }
+        anchorDate = SwiftDataSavingsRepository.nextAnchor(
+            from: anchorDate,
+            frequency: frequency,
+            schedule: schedule,
+            dayOfMonth: goal.dayOfMonth
+        )
     }
 
     private var assignmentSection: some View {

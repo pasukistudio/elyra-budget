@@ -77,6 +77,15 @@ struct SyncState: Codable, Equatable {
         /// Set once the archive dates of budgets were downloaded, for the same
         /// reason as `hasPlans`.
         var hasArchiveDates: Bool?
+        /// Set after a backup import: what the backup held ("table/rowKey")
+        /// and when. Of these, what the account holds as deleted comes back
+        /// with the next upload.
+        var imported: Set<String>?
+        var importedAt: Date?
+        /// The area was taken off this device by a switch to another account
+        /// ("Gerät zurücksetzen", "Daten übernehmen"), not by the person
+        /// removing it: it is fetched again.
+        var removedHere: Bool?
     }
 
     var households: [String: Household] = [:]
@@ -273,6 +282,13 @@ struct SyncEngine {
                 // Back in the account: start over, taking its rows first.
                 state.households[key] = nil
             }
+            if state.households[key]?.removedHere == true {
+                if isLocal {
+                    state.households[key]?.removedHere = nil
+                } else if remote.contains(id) {
+                    state.households[key] = nil
+                }
+            }
             // Changes made since a switch back are told apart from the copy's.
             var restarting: SyncState.Household?
             if isLocal, let switched = parked?.switched {
@@ -291,6 +307,7 @@ struct SyncEngine {
             }
             // Only an area synced before and untouched here can skip the upload.
             let listensOnly = !localChanges && isLocal && parked == nil && state.households[key] != nil
+                && state.households[key]?.imported == nil
             do {
                 // First contact: take the server's rows first, so a stale
                 // local copy cannot overwrite them.
@@ -302,7 +319,14 @@ struct SyncEngine {
                     try await renewForeignIDs(in: id, remote: remote, others: others, state: &state)
                 }
                 if !listensOnly {
-                    try await push(id, existsRemotely: remote.contains(id), state: &state, report: &report)
+                    let revived = remote.contains(id) ? try await reviveImported(in: id, state: &state) : []
+                    try await push(id, existsRemotely: remote.contains(id), revived: revived, state: &state, report: &report)
+                    // Sent; a deletion from now on counts again.
+                    if state.households[key]?.imported != nil {
+                        state.households[key]?.imported = nil
+                        state.households[key]?.importedAt = nil
+                        try saveState(state)
+                    }
                 }
                 try await pull(id, state: &state, report: &report)
             } catch let error as CancellationError {
@@ -379,6 +403,11 @@ struct SyncEngine {
         // From the start, so the rows synced long ago are downloaded too.
         known.cursor = 0
         known.allowedDeletions = nil
+        // The account's state is wanted: an import noted before no longer
+        // brings anything back, or a deleted entry could return next to the
+        // one that replaced it.
+        known.imported = nil
+        known.importedAt = nil
         state.households[key] = known
         try saveState(state)
     }
@@ -438,6 +467,7 @@ struct SyncEngine {
     private func push(
         _ household: UUID,
         existsRemotely: Bool,
+        revived: Set<String>,
         state: inout SyncState,
         report: inout SyncReport
     ) async throws {
@@ -521,7 +551,8 @@ struct SyncEngine {
             // The same ID may have been deleted before. What the person makes
             // again has to say so, or the server keeps it deleted.
             for rowKey in outgoing.keys where known.fingerprints["\(table.rawValue)/\(rowKey)"] == nil {
-                guard Self.isMadeByHand(rowKey, table: table, in: current) else { continue }
+                guard revived.contains("\(table.rawValue)/\(rowKey)")
+                    || Self.isMadeByHand(rowKey, table: table, in: current) else { continue }
                 outgoing[rowKey]?["deleted_at"] = .null
                 // The old file went with the deletion.
                 if table == .transactions, outgoing[rowKey]?[SyncReceipt.column] == nil {
