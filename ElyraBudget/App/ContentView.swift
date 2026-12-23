@@ -194,6 +194,10 @@ struct ContentView: View {
             // What the onboarding set up is planned once it is closed.
             if !isShowing, hasCompletedInitialStartup { rescheduleAppNotifications() }
         }
+        // A new booking counts for the daily digest and the budget warnings.
+        .modifier(AfterSaving {
+            if hasCompletedInitialStartup, !showingOnboarding { rescheduleAppNotifications() }
+        })
         .onChange(of: scenePhase) { _, newPhase in
             handleScenePhaseChange(newPhase)
         }
