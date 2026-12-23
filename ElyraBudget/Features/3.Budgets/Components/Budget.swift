@@ -128,8 +128,8 @@ final class Budget {
     func countsTowardsLimit(in month: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
         guard let monthInterval = calendar.dateInterval(of: .month, for: month) else { return false }
         if (transactions ?? []).contains(where: { monthInterval.contains($0.date) }) { return true }
-        if !BudgetLimits.exists(in: month, history: limitHistory, calendar: calendar) { return false }
         if BudgetPauses.contains(monthStart: monthInterval.start, in: pausedPeriods, calendar: calendar) { return false }
+        if !BudgetLimits.exists(in: month, history: limitHistory, calendar: calendar) { return false }
         guard isArchived else { return true }
         return monthInterval.start <= (archivedAt ?? updatedAt)
     }
