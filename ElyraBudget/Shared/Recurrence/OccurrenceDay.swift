@@ -21,6 +21,18 @@ nonisolated enum OccurrenceDay {
             ?? calendar.startOfDay(for: date)
     }
 
+    /// The date a booking counts and is shown with. Automatic bookings carry
+    /// the midnight of their occurrence, which west of the zone they were made
+    /// in is the evening before, for the first of a month even the month
+    /// before. `date` is moved to its occurrence's day only if it is that
+    /// midnight; a day someone chose stays as it is.
+    static func bookingDate(_ date: Date, occurrence: Date?, calendar: Calendar) -> Date {
+        guard let occurrence else { return date }
+        let day = start(of: date, calendar: calendar)
+        guard day > date, day == start(of: occurrence, calendar: calendar) else { return date }
+        return day
+    }
+
     static func components(for date: Date, calendar: Calendar) -> (year: Int, month: Int, day: Int) {
         let parts = calendar.dateComponents(
             [.year, .month, .day, .hour, .minute, .second, .nanosecond],

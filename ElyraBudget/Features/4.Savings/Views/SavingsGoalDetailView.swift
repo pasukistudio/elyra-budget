@@ -284,7 +284,7 @@ struct SavingsGoalDetailView: View {
     private func entryRow(_ contribution: SavingsContribution) -> some View {
         AdaptiveStack(spacing: 2) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(contribution.date, format: .dateTime.day().month(.wide).year())
+                Text(contribution.localDate(), format: .dateTime.day().month(.wide).year())
                     .foregroundStyle(.secondary)
                 // The sign tells deposits and withdrawals apart; that a
                 // deposit ran by itself it does not.

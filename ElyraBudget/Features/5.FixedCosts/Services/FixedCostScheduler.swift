@@ -156,8 +156,8 @@ enum FixedCostScheduler {
         let linkedGoal = savingsGoals.first {
             !$0.isArchived && $0.type == .goal && $0.fixedCost === fixedCost
         }
-        let availableAmount = linkedGoal?.savedAmount(asOf: dueDate) ?? 0
-        let coveredAmount = min(max(availableAmount, 0), amount)
+        let availableAmount = linkedGoal?.availableAmount(on: dueDate, calendar: calendar) ?? 0
+        let coveredAmount = min(availableAmount, amount)
 
         var redemption: SavingsContribution?
         if let linkedGoal, coveredAmount > 0 {

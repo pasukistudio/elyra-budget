@@ -140,12 +140,14 @@ struct SwiftDataTransactionRepository: TransactionRepository {
             contribution.amount = linkedAmount * sign
             contribution.date = draft.date
             contribution.updatedAt = .now
-            if contribution.occurrenceDate != nil {
+            // A fixed cost paid from the goal stays the booking of its due
+            // date, whatever day it is moved to. Otherwise that date would be
+            // due again and could be paid from the goal a second time.
+            if transaction.fixedCostID == nil, contribution.occurrenceDate != nil {
                 contribution.occurrenceDate = draft.date
             }
             if transaction.fixedCostID != nil {
                 transaction.savingsGoalCoveredAmount = linkedAmount > 0 ? linkedAmount : nil
-                transaction.fixedCostOccurrenceDate = draft.date
             } else if transaction.savingsGoalOccurrenceDate != nil {
                 transaction.savingsGoalOccurrenceDate = draft.date
             }

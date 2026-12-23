@@ -131,7 +131,7 @@ struct TransactionEditorView: View {
         )
 
         _date = State(
-            initialValue: transaction?.date ?? payment?.date ?? initialDate
+            initialValue: transaction?.localDate() ?? payment?.date ?? initialDate
         )
 
         _note = State(

@@ -122,7 +122,7 @@ struct SavingsGoalForecast {
         guard total > 0 else { return nil }
 
         let contributionMonths = Set(
-            contributions.compactMap { calendar.dateInterval(of: .month, for: $0.date)?.start }
+            contributions.compactMap { calendar.dateInterval(of: .month, for: $0.localDate(in: calendar))?.start }
         )
         guard !contributionMonths.isEmpty else { return nil }
         return total / Decimal(contributionMonths.count)
@@ -141,7 +141,8 @@ struct SavingsGoalForecast {
             calendar.dateComponents([.month], from: currentMonth, to: targetMonth).month ?? 0,
             1
         )
-        return rounded(remainingAmount / Decimal(months))
+        // Rounded up, like the suggested amount: a cent too little is too late.
+        return InstallmentSchedule.rate(total: remainingAmount, count: months)
     }
 
     /// Start of the month in which the remaining amount is reached. The
@@ -176,7 +177,7 @@ struct SavingsGoalForecast {
         let today = calendar.startOfDay(for: date)
         let bookedDays = Set(
             (goal.contributions ?? []).compactMap { contribution -> Date? in
-                contribution.occurrenceDate.map(calendar.startOfDay(for:))
+                contribution.occurrenceDate.map { OccurrenceDay.start(of: $0, calendar: calendar) }
             }
         )
         let installmentsNeeded = Int(
@@ -199,14 +200,7 @@ struct SavingsGoalForecast {
     private static func hasDeposit(in goal: SavingsGoal, monthOf date: Date, calendar: Calendar) -> Bool {
         guard let month = calendar.dateInterval(of: .month, for: date) else { return false }
         return (goal.contributions ?? []).contains {
-            $0.amount > 0 && month.contains($0.date) && $0.date <= date
+            $0.amount > 0 && month.contains($0.localDate(in: calendar)) && $0.date <= date
         }
-    }
-
-    private static func rounded(_ value: Decimal) -> Decimal {
-        var value = value
-        var roundedValue = Decimal.zero
-        NSDecimalRound(&roundedValue, &value, 2, .plain)
-        return roundedValue
     }
 }

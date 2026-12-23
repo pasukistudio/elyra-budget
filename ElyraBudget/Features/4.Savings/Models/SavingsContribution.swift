@@ -31,4 +31,9 @@ final class SavingsContribution {
         self.goal = goal
         self.transactionID = nil
     }
+
+    /// See `OccurrenceDay.bookingDate`.
+    func localDate(in calendar: Calendar = .autoupdatingCurrent) -> Date {
+        OccurrenceDay.bookingDate(date, occurrence: occurrenceDate, calendar: calendar)
+    }
 }
