@@ -1,5 +1,6 @@
 -- Einladung nicht verbrauchen, wenn sie jemand öffnet, der schon im Bereich ist
--- (Issue 497). Ersetzt accept_invitation aus schema.sql. NOCH NICHT AUSGEFÜHRT.
+-- (Issue 497). Ersetzt accept_invitation aus schema.sql. Am 23.12.2026 auf dem
+-- Produktionsserver eingespielt und mit check-invitation-member.sql geprüft.
 --
 -- Bisher wurde der Code auch dann als angenommen vermerkt; die eingeladene
 -- Person kam damit nicht mehr hinein. Jetzt antwortet die Funktion Mitgliedern
