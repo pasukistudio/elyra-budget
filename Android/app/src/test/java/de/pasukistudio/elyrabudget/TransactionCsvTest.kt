@@ -386,4 +386,80 @@ class TransactionCsvTest {
         val english = TransactionCsv.parse("Date,Title,Amount,Area\n2026-12-01,A,1,Personal\n".toByteArray(), zone)
         assertEquals(listOf("h1"), TransactionCsv.drafts(english, german, "h2").map { it.household })
     }
+
+    // MARK: - Einzelne Anführungszeichen und Zeilenenden
+
+    @Test
+    fun aLoneQuoteDoesNotSwallowTheFollowingRows() {
+        val text = "Datum;Titel;Betrag\n05.01.2026;12\" Pizza;-9\n06.01.2026;\"Offen;-5\n07.01.2026;\"Zoll\" Adapter;-7\n08.01.2026;Kino;-12\n"
+        val result = TransactionCsv.parseResult(text.toByteArray(), zone)
+        assertEquals(listOf("12\" Pizza", "\"Offen", "\"Zoll\" Adapter", "Kino"), result.rows.map { it.title })
+        assertEquals(listOf("9", "5", "7", "12"), result.rows.map { it.amount.toPlainString() })
+        assertEquals(0, result.skippedCount)
+    }
+
+    @Test
+    fun twoLoneQuotesDoNotMergeTheRowsBetween() {
+        val text = "Datum;Titel;Betrag\n05.01.2026;Rohr 3\" lang;-9\n06.01.2026;Brot;-5\n07.01.2026;Rohr 5\" kurz;-7\n"
+        assertEquals(listOf("Rohr 3\" lang", "Brot", "Rohr 5\" kurz"), TransactionCsv.parse(text.toByteArray(), zone).map { it.title })
+    }
+
+    @Test
+    fun quotedFieldsStillReadAsBefore() {
+        val text = "Datum,Titel,Betrag,Notiz\n05.01.2026, \"Kaffee, \"\"groß\"\"\" ,-9,\"\"\n06.01.2026,\"\"\"\",-5,\"a\nb\"\n"
+        val rows = TransactionCsv.parse(text.toByteArray(), zone)
+        assertEquals(listOf("Kaffee, \"groß\"", "\""), rows.map { it.title })
+        assertEquals(listOf("", "a\nb"), rows.map { it.note })
+    }
+
+    @Test
+    fun aFileWithOnlyCarriageReturnsHasSeveralRows() {
+        val cr = "Datum;Titel;Betrag\r05.01.2026;A;-1\r06.01.2026;B;-2\r"
+        assertEquals(listOf("A", "B"), TransactionCsv.parse(cr.toByteArray(), zone).map { it.title })
+        val crlf = "Datum;Titel;Betrag;Notiz\r\n05.01.2026;A;-1;\"x\r\ny\"\r\n"
+        assertEquals("x\ny", TransactionCsv.parse(crlf.toByteArray(), zone).single().note)
+    }
+
+    @Test
+    fun aCarriageReturnInATextSurvivesTheRoundTrip() {
+        assertEquals("\"a\rb\"", TransactionCsv.escape("a\rb"))
+    }
+
+    // MARK: - Zielbereich
+
+    @Test
+    fun anActiveAreaGoesBeforeAnArchivedOneOfTheSameName() {
+        fun household(id: String, name: String, archived: Boolean) = Household(id, name, "person.fill", "#000000", 0, archived, BigDecimal.ZERO, 70, 100)
+        val row = TransactionCsv.parse("Datum;Titel;Betrag;Bereich\n01.12.2026;A;1;haushalt\n".toByteArray(), zone).single()
+        val both = Snapshot(households = listOf(household("old", "Haushalt", true), household("new", "Haushalt", false)))
+        assertEquals("new", TransactionCsv.targetHousehold(row, both, "x"))
+        val only = Snapshot(households = listOf(household("old", "Haushalt", true)))
+        assertEquals("old", TransactionCsv.targetHousehold(row, only, "x"))
+    }
+
+    @Test
+    fun thePreviewNamesTheAreasAndHowManyRowsEachGets() {
+        fun household(id: String, name: String, archived: Boolean = false) = Household(id, name, "person.fill", "#000000", 0, archived, BigDecimal.ZERO, 70, 100)
+        val snapshot = Snapshot(households = listOf(household("p", "Privat"), household("a", "Ärger", archived = true), household("z", "Zuhause")))
+        val rows = TransactionCsv.parse(
+            "Datum;Titel;Betrag;Bereich\n01.12.2026;A;1;Zuhause\n01.12.2026;B;2;ärger\n01.12.2026;C;3;Urlaub\n01.12.2026;D;4;\n".toByteArray(), zone,
+        )
+        val all = TransactionCsv.importTargets(rows, emptySet(), snapshot, "p")
+        assertEquals(listOf("Ärger", "Privat", "Zuhause"), all.map { it.name })
+        assertEquals(listOf(true, false, false), all.map { it.isArchived })
+        // Unbekannte und fehlende Namen kommen in den offenen Bereich.
+        assertEquals(listOf(1, 2, 1), all.map { it.count })
+        // Übersprungene Zeilen zählen nicht.
+        assertEquals(listOf("Privat" to 1), TransactionCsv.importTargets(rows, setOf(0, 1, 3), snapshot, "p").map { it.name to it.count })
+    }
+
+    @Test
+    fun anArchivedAreaOnScreenIsNotTheFallback() {
+        fun household(id: String, archived: Boolean) = Household(id, id, "person.fill", "#000000", 0, archived, BigDecimal.ZERO, 70, 100)
+        val snapshot = Snapshot(households = listOf(household("old", true), household("a", false), household("b", false)))
+        assertEquals("b", TransactionCsv.importFallback(snapshot, "b"))
+        assertEquals("a", TransactionCsv.importFallback(snapshot, "old"))
+        assertEquals("a", TransactionCsv.importFallback(snapshot, null))
+        assertNull(TransactionCsv.importFallback(Snapshot(households = listOf(household("old", true))), "old"))
+    }
 }

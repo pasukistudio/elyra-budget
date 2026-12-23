@@ -196,4 +196,22 @@ class ZoneChangeTest {
         assertEquals(noon, F.instant(contribution.str("booked_at")))
         assertEquals(noon, F.instant(store.get(Table.TRANSACTIONS, contribution.str("transaction_id")!!)!!.str("booked_at")))
     }
+
+    /** Weiter östlich gelesen ist der Mittag eine volle Stunde am Nachmittag; der Tag von Hand bleibt trotzdem. */
+    @Test
+    fun aBookingMovedToTheDayBeforeItsDueDateKeepsThatDayFurtherEast() = inZone(london) {
+        val store = MemoryStore()
+        bookedInBerlin(store)
+        val repo = Repository(store) { london }
+        val eve = first.minusDays(1)
+        val tx = repo.snapshot().transactions.single { it.fixedCostOccurrence == first }
+        repo.saveTransaction(tx, tx.householdId, tx.budgetId, tx.title, tx.amount, eve, tx.note, tx.type)
+        val saved = repo.snapshot().transactions.single { it.id == tx.id }
+        assertEquals(first, saved.fixedCostOccurrence)
+        assertEquals(eve, saved.date(berlin))
+        // Die Sekunde übersteht auch die Sicherung, die Bruchteile weglässt.
+        val data = BackupCodec.export(store, { null }, profile, london, now)
+        val restored = BackupCodec.parse(data, berlin).rows.getValue(Table.TRANSACTIONS).single { it.str("id") == tx.id }
+        assertEquals(saved.bookedAt, F.instant(restored.str("booked_at")))
+    }
 }

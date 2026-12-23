@@ -437,6 +437,32 @@ fun AdaptiveStack(modifier: Modifier = Modifier, spacing: Dp = 12.dp, content: @
     }
 }
 
+/**
+ * Zwei gleich breite Knöpfe nebeneinander; untereinander bei sehr großer Schrift oder wenn in der halben Breite
+ * ein Wort mitten getrennt würde.
+ */
+@Composable
+fun ButtonPair(modifier: Modifier = Modifier, spacing: Dp = 12.dp, content: @Composable () -> Unit) {
+    val large = isLargeType()
+    Layout(content, modifier.fillMaxWidth()) { buttons, constraints ->
+        val gap = spacing.roundToPx()
+        val width = constraints.maxWidth
+        val half = (width - gap) / 2
+        // Die kleinste Breite eines Knopfs ist die seines längsten Worts samt Symbol und Rand.
+        val stacked = large || buttons.any { it.minIntrinsicWidth(Constraints.Infinity) > half }
+        val each = if (stacked) width else half
+        val placed = buttons.map { it.measure(Constraints(minWidth = each, maxWidth = each)) }
+        val height = if (stacked) placed.sumOf { it.height } + gap * (placed.size - 1) else placed.maxOf { it.height }
+        layout(width, height) {
+            var offset = 0
+            for (button in placed) {
+                if (stacked) button.placeRelative(0, offset) else button.placeRelative(offset, (height - button.height) / 2)
+                offset += (if (stacked) button.height else button.width) + gap
+            }
+        }
+    }
+}
+
 /** Eine Zahl mit ihrer Beschriftung darüber. */
 @Composable
 fun StatValue(

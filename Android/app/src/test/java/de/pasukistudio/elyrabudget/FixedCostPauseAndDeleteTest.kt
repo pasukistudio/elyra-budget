@@ -92,25 +92,4 @@ class FixedCostPauseAndDeleteTest {
         assertEquals("Der Termin wird nicht erneut gebucht.", fixedCostBookingDeletionText(true))
         assertEquals("Die Fixkosten werden wieder fällig.", fixedCostBookingDeletionText(false))
     }
-
-    /** Der Hinweis beim Pausieren erscheint nur, wenn dadurch wirklich Termine entfallen (#501). */
-    @Test
-    fun overdueDatesAreRecognisedBeforePausing() {
-        val store = MemoryStore()
-        val repo = de.pasukistudio.elyrabudget.data.Repository(store) { java.time.ZoneId.of("Europe/Berlin") }
-        repo.ensureDefaultHousehold()
-        val household = repo.snapshot().households.single().id
-        val anchor = java.time.LocalDate.of(2026, 10, 1)
-        repo.saveFixedCost(
-            null, household, null, "Miete", java.math.BigDecimal("100"), de.pasukistudio.elyrabudget.data.Frequency.MONTHLY,
-            de.pasukistudio.elyrabudget.data.Schedule.FIXED_DAY, anchor, false, "",
-        )
-        fun overdue(today: java.time.LocalDate) = repo.snapshot().let { it.fixedCosts.single().hasOverdue(it.transactions, today) }
-        // Am Fälligkeitstag selbst ist noch nichts überfällig.
-        assertEquals(false, overdue(anchor))
-        assertEquals(true, overdue(anchor.plusDays(1)))
-        repo.bookFixedCostNow(repo.snapshot().fixedCosts.single(), anchor)
-        assertEquals(false, overdue(anchor.plusDays(1)))
-        assertEquals(true, overdue(anchor.plusMonths(1).plusDays(1)))
-    }
 }

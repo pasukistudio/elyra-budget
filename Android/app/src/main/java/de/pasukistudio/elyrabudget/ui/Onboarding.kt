@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import de.pasukistudio.elyrabudget.AppViewModel
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.Texts
+import de.pasukistudio.elyrabudget.data.Repository
 import de.pasukistudio.elyrabudget.data.Currencies
 import de.pasukistudio.elyrabudget.data.Frequency
 import de.pasukistudio.elyrabudget.data.Schedule
@@ -214,10 +215,7 @@ private fun saveStart(vm: AppViewModel, monthly: BigDecimal?, chosen: List<Strin
     }
     for (example in savingsExamples.filter { it.id in savings }) {
         val target = if (example.id == "notgroschen") 3000 else 1200
-        repo.saveGoal(
-            null, area.id, Texts.s(example.title), false, BigDecimal(target), null, BigDecimal(example.amount),
-            example.icon, example.color, false, LocalDate.now(), Frequency.MONTHLY, Schedule.FIXED_DAY,
-        )
+        saveExampleGoal(repo, area.id, Texts.s(example.title), BigDecimal(target), BigDecimal(example.amount), example.icon, example.color)
     }
     for (example in fixedExamples.filter { it.id in fixed }) {
         repo.saveFixedCost(
@@ -225,6 +223,14 @@ private fun saveStart(vm: AppViewModel, monthly: BigDecimal?, chosen: List<Strin
             Schedule.FIRST, LocalDate.now(), true, "",
         )
     }
+}
+
+/** Automatisch, denn nur so hat das Sparziel eine Rate. Gebucht wird wie bei den Fixkosten-Beispielen am nächsten Monatsersten (#491). */
+internal fun saveExampleGoal(
+    repo: Repository, area: String, name: String, target: BigDecimal, amount: BigDecimal, icon: String, color: String,
+    today: LocalDate = LocalDate.now(),
+) {
+    repo.saveGoal(null, area, name, false, target, null, amount, icon, color, true, today, Frequency.MONTHLY, Schedule.FIRST)
 }
 
 /** Betrag und Beschreibung eines Beispiels, mit der Währung der Einstellungen (ohne Nachkommastellen). */

@@ -37,6 +37,19 @@ class SavingsBookingTest {
         return repo.snapshot().budgets.single().id
     }
 
+    /** Ein Sparziel aus der Einführung hat die gezeigte Rate und bucht erst am Monatsersten (#491). */
+    @Test
+    fun exampleGoalFromOnboardingSavesMonthly() {
+        repo.ensureDefaultHousehold()
+        val area = repo.snapshot().households.single().id
+        de.pasukistudio.elyrabudget.ui.saveExampleGoal(repo, area, "Notgroschen", BigDecimal(3000), BigDecimal(100), "banknote", "#34C759", day)
+        val goal = repo.snapshot().goals.single()
+        assertTrue(goal.automatic)
+        assertEquals(0, BigDecimal(100).compareTo(goal.contributionAmount))
+        assertEquals(Schedule.FIRST, goal.schedule)
+        assertTrue(store.all(Table.CONTRIBUTIONS).isEmpty())
+    }
+
     @Test
     fun depositBooksAnExpenseInTheChosenBudget() {
         val goal = goal()

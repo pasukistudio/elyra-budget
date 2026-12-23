@@ -81,7 +81,7 @@
     <string name="editors_pause_plan">Ratenzahlung pausieren</string>
     <string name="editors_pause_fixed">Fixkosten pausieren</string>
     <string name="editors_paused_until">Pausiert bis</string>
-    <string name="editors_pause_drops_overdue">Überfällige, noch nicht gebuchte Termine entfallen durch die Pause.</string>
+    <string name="editors_pause_no_catch_up">Nicht gebuchte Termine aus der Pause und davor werden nicht nachgeholt.</string>
     <string name="editors_pause_plan_footer">Nach diesem Datum werden die Raten wieder fällig. Das Ende rückt nach hinten.</string>
     <string name="editors_pause_fixed_footer">Nach diesem Datum wird die Fixkostenbuchung wieder fällig.</string>
     <string name="editors_reserve">Rücklage</string>

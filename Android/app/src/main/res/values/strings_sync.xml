@@ -41,4 +41,5 @@
     <string name="sync_leave_unsent">Your changes couldn’t be sent yet. Check your internet connection and try again. The area stays as it is.</string>
     <string name="sync_already_member">You’re already in this area.</string>
     <string name="sync_download_incomplete">The download from your account is incomplete. Please try again.</string>
+    <string name="sync_leave_held">Some deletions in this area are still on hold. First choose “Also Delete from Account” or “Restore from Account”. The area stays as it is.</string>
 </resources>

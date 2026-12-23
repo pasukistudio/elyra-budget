@@ -68,9 +68,9 @@ fun SavingsScreen(
     archiving?.let { ArchiveGoalDialog(it, { archiving = null }) { onArchive(it.id) } }
     deleting?.let { DeleteGoalDialog(it, { deleting = null }) { onDelete(it.id) } }
     val addButtons: @Composable () -> Unit = {
-        AdaptiveStack {
-            DesignButton(stringResource(R.string.shell_goal), { onEdit(Editor.Saving(null, selected, null, false)) }, Modifier.fill(), symbol = "plus")
-            DesignButton(stringResource(R.string.shell_free_reserve), { onEdit(Editor.Saving(null, selected, null, true)) }, Modifier.fill(), symbol = "plus")
+        ButtonPair {
+            DesignButton(stringResource(R.string.shell_goal), { onEdit(Editor.Saving(null, selected, null, false)) }, symbol = "plus")
+            DesignButton(stringResource(R.string.shell_free_reserve), { onEdit(Editor.Saving(null, selected, null, true)) }, symbol = "plus")
         }
     }
     if (items.isEmpty()) {

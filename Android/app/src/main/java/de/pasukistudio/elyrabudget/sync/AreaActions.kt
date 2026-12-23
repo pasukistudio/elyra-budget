@@ -188,12 +188,17 @@ suspend fun leaveArea(
     paused: suspend () -> Boolean,
     remove: suspend () -> Unit,
 ) {
-    val report = sync()
+    fun SyncReport.held() = heldDeletions.any { it.id == household }
+    fun SyncReport.completed() = household !in failedAreas && !held() && household !in pausedAreas
+    var report = sync()
+    // Das Holen am Ende kann selbst etwas zu senden hinterlassen, etwa den Termin einer anderswo gelöschten
+    // Rate. Ein weiterer Abgleich schickt es; mehr als einer wird es nicht.
+    if (report?.completed() == true && lock.withLock { unsent() }) report = sync()
     lock.withLock {
-        val sent = report != null && household !in report.failedAreas &&
-            report.heldDeletions.none { it.id == household } && !unsent()
+        val sent = report != null && report.completed() && !unsent()
         if (!sent && report?.pausedAreas?.containsKey(household) != true && !paused()) {
-            throw SyncException(Texts.s(R.string.sync_leave_unsent))
+            val held = report?.held() == true
+            throw SyncException(Texts.s(if (held) R.string.sync_leave_held else R.string.sync_leave_unsent))
         }
         remove()
     }
