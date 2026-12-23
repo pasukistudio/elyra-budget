@@ -77,7 +77,7 @@ struct AnalyticsPage: View {
 
     private var content: some View {
         let area = areaTransactions
-        let month = area.filter { $0.date.isInSameMonth(as: selectedDate) }
+        let month = area.filter { $0.isInMonth(of: selectedDate) }
         let summary = AnalyticsSummary(transactions: month)
         let roundedUp = RoundUpSavings(transactions: transactions, month: selectedDate, group: selectedGroup)
 

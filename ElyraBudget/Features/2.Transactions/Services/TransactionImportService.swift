@@ -14,6 +14,14 @@ struct CSVImportRow: Identifiable, Hashable {
     var currencyCode: String? = nil
 }
 
+/// The area a row would be booked in, for the preview.
+struct CSVImportTarget: Hashable {
+    let areaID: UUID?
+    /// Nil if the row goes into no area.
+    let name: String?
+    let isArchived: Bool
+}
+
 struct CSVImportResult {
     let rows: [CSVImportRow]
     /// Zeilen, die nicht erkannt wurden (Datum, Titel oder Betrag fehlen).
@@ -92,6 +100,18 @@ enum TransactionImportService {
         return CSVImportResult(rows: rows, skippedCount: invalidRowCount)
     }
 
+    /// The area a row names, an active one before an archived one of the same
+    /// name; if it names none that exists, the one on screen.
+    static func targetGroup(
+        named name: String?,
+        in groups: [BudgetGroup],
+        fallback: BudgetGroup?
+    ) -> BudgetGroup? {
+        guard let name else { return fallback }
+        let matches = groups.filter { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+        return matches.first { !$0.isArchived } ?? matches.first ?? fallback
+    }
+
     /// Rows whose currency is not the one of the area they would go into. They
     /// are left out, never converted. A row without a currency (an older file)
     /// takes the one of its area. `currencyOfArea` answers for the area of a row;
@@ -130,10 +150,10 @@ enum TransactionImportService {
             return "\(day.year ?? 0)-\(day.month ?? 0)-\(day.day ?? 0)|\(name)|\(abs(amount))|\(type.rawValue)"
         }
         // A rounded-up booking is also known by the amount that was typed in.
-        var known = Set(existing.map { key($0.date, $0.title, $0.amount, $0.type) })
+        var known = Set(existing.map { key($0.localDate(in: calendar), $0.title, $0.amount, $0.type) })
         for transaction in existing {
             if let original = transaction.roundUpOriginalAmount {
-                known.insert(key(transaction.date, transaction.title, original, transaction.type))
+                known.insert(key(transaction.localDate(in: calendar), transaction.title, original, transaction.type))
             }
         }
         return Set(rows.filter { known.contains(key($0.date, $0.title, $0.amount, $0.type)) }.map(\.id))
@@ -205,8 +225,15 @@ enum TransactionImportService {
                 if quoted, index + 1 < characters.count, characters[index + 1] == "\"" {
                     field.append("\"")
                     index += 1
+                } else if quoted {
+                    quoted = false
+                } else if field.allSatisfy(\.isWhitespace),
+                          closesQuotedField(characters, openedAt: index, separator: separator) {
+                    quoted = true
                 } else {
-                    quoted.toggle()
+                    // A lone quote, as in 12" Pizza, is part of the text. Read
+                    // as an opening one it would swallow the following rows.
+                    field.append("\"")
                 }
             } else if character == separator && !quoted {
                 row.append(field)
@@ -222,6 +249,33 @@ enum TransactionImportService {
             index += 1
         }
         return rows
+    }
+
+    /// A quote opens a quoted field only if the next single quote ends that
+    /// field: nothing but spaces up to a separator or the end of the line.
+    private nonisolated static func closesQuotedField(
+        _ characters: [Character],
+        openedAt start: Int,
+        separator: Character
+    ) -> Bool {
+        var index = start + 1
+        while index < characters.count {
+            guard characters[index] == "\"" else {
+                index += 1
+                continue
+            }
+            var next = index + 1
+            if next < characters.count, characters[next] == "\"" {
+                index += 2
+                continue
+            }
+            while next < characters.count, characters[next] != separator,
+                  characters[next] != "\n", characters[next].isWhitespace {
+                next += 1
+            }
+            return next == characters.count || characters[next] == separator || characters[next] == "\n"
+        }
+        return false
     }
 
     private nonisolated static func normalize(_ value: String) -> String {

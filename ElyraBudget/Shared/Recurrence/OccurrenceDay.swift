@@ -21,6 +21,30 @@ nonisolated enum OccurrenceDay {
             ?? calendar.startOfDay(for: date)
     }
 
+    /// The date a booking counts and is shown with. Automatic bookings carry
+    /// the midnight of their occurrence, which west of the zone they were made
+    /// in is the evening before, for the first of a month even the month
+    /// before. `date` is moved to its occurrence's day only if it is that
+    /// midnight; a day someone chose stays as it is.
+    static func bookingDate(_ date: Date, occurrence: Date?, calendar: Calendar) -> Date {
+        guard let occurrence else { return date }
+        let day = start(of: date, calendar: calendar)
+        guard day > date, day == start(of: occurrence, calendar: calendar) else { return date }
+        return day
+    }
+
+    /// The date to store when the day of a booking with an occurrence was
+    /// chosen by hand. The same day keeps the stored date. Another day is
+    /// stored as one second past noon: it stays that day up to eleven hours
+    /// east or west, and unlike midnight or noon it is a full hour in no zone,
+    /// so `bookingDate` never takes it for an occurrence. Android does the same.
+    static func storedDate(choosing day: Date, insteadOf date: Date, occurrence: Date?, calendar: Calendar) -> Date {
+        guard let occurrence else { return day }
+        let shown = bookingDate(date, occurrence: occurrence, calendar: calendar)
+        if calendar.isDate(day, inSameDayAs: shown) { return date }
+        return calendar.date(bySettingHour: 12, minute: 0, second: 1, of: day) ?? day
+    }
+
     static func components(for date: Date, calendar: Calendar) -> (year: Int, month: Int, day: Int) {
         let parts = calendar.dateComponents(
             [.year, .month, .day, .hour, .minute, .second, .nanosecond],

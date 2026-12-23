@@ -73,6 +73,46 @@ extension ElyraBudgetTests {
         }
     }
 
+    /// A long title wraps in its column. In one line it pushed type and
+    /// amount over the edge of the page.
+    @Test func exportedPDFKeepsTypeAndAmountOfALongTitleOnThePage() throws {
+        let container = try ModelContainer(
+            for: Schema([
+                UserSettings.self, BudgetGroup.self, BudgetGroupMonthlyAllocation.self,
+                Budget.self, Transaction.self, FixedCost.self, SavingsGoal.self,
+                SavingsContribution.self, SharedBudgetAreaTombstoneRecord.self
+            ]),
+            configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
+        )
+        let long = String(repeating: "Wocheneinkauf im Supermarkt ", count: 8) + "Schluss"
+        let unbroken = String(repeating: "X", count: 150)
+        let transactions = (0..<40).map { index in
+            Transaction(
+                title: index.isMultiple(of: 2) ? long : unbroken,
+                amount: Decimal(string: "987654321.99")!,
+                type: .refund
+            )
+        }
+        transactions.forEach(container.mainContext.insert)
+
+        let url = try TransactionExportService.write(
+            transactions: transactions, month: .now, currencyCode: "CHF", format: .pdf
+        )
+        let document = try #require(PDFDocument(url: url))
+
+        let amount = TransactionExportService.formatAmount(Decimal(string: "987654321.99")!, currencyCode: "CHF")
+        // The number without the currency: the PDF text has another kind of space.
+        let number = String(try #require(amount.split(whereSeparator: \.isWhitespace).max { $0.count < $1.count }))
+        for text in [number, TransactionType.refund.title, "Schluss"] {
+            let matches = document.findString(text, withOptions: [])
+            #expect(matches.count >= 20, "\(text) fehlt")
+            for match in matches {
+                let page = try #require(match.pages.first)
+                #expect(page.bounds(for: .mediaBox).contains(match.bounds(for: page)), "\(text) liegt außerhalb der Seite")
+            }
+        }
+    }
+
     @Test func exportedPDFOfNoTransactionsIsStillAValidFile() throws {
         let url = try TransactionExportService.write(
             transactions: [], month: .now, currencyCode: "EUR", format: .pdf

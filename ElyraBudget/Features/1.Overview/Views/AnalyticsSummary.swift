@@ -38,8 +38,8 @@ struct AnalyticsMonth: Identifiable, Equatable {
             calendar.date(byAdding: .month, value: -$0, to: start(date))
         }
         let wanted = Set(months)
-        let byMonth = Dictionary(grouping: transactions.filter { wanted.contains(start($0.date)) }) {
-            start($0.date)
+        let byMonth = Dictionary(grouping: transactions.filter { wanted.contains(start($0.localDate(in: calendar))) }) {
+            start($0.localDate(in: calendar))
         }
         return months.map { month in
             let summary = AnalyticsSummary(transactions: byMonth[month] ?? [])
@@ -117,7 +117,7 @@ struct RoundUpSavings: Equatable {
             guard difference > 0 else { continue }
             any = true
             total += difference
-            if transaction.date.isInSameMonth(as: date) { month += difference }
+            if transaction.isInMonth(of: date) { month += difference }
         }
         self.month = month
         self.total = total

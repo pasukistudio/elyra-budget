@@ -98,6 +98,13 @@ final class SavingsGoal {
             .reduce(.zero) { $0 + $1.amount }
     }
 
+    /// What a fixed cost due on `date` can take: what was saved by then, but
+    /// not what has been paid out since. Booked late, it would otherwise take
+    /// the same money twice.
+    func availableAmount(on date: Date, calendar: Calendar = .autoupdatingCurrent) -> Decimal {
+        max(min(savedAmount(asOf: date, calendar: calendar), savedAmount), 0)
+    }
+
     var remainingAmount: Decimal? {
         guard let targetAmount, targetAmount > 0 else { return nil }
         return max(targetAmount - savedAmount, 0)
@@ -150,7 +157,7 @@ final class SavingsGoal {
         guard type == .goal, let targetAmount, targetAmount > 0 else { return nil }
         let today = calendar.startOfDay(for: date)
         let days = Dictionary(grouping: (contributions ?? []).filter { !$0.isDeleted }) {
-            calendar.startOfDay(for: $0.date)
+            calendar.startOfDay(for: $0.localDate(in: calendar))
         }
         var saved = Decimal.zero
         var isFull = false
@@ -169,7 +176,7 @@ final class SavingsGoal {
         guard let resume = resumeDate(asOf: date, calendar: calendar) else { return }
         let booked = Set(
             (contributions ?? []).filter { $0.amount > 0 }.compactMap { contribution in
-                contribution.occurrenceDate.map(calendar.startOfDay(for:))
+                contribution.occurrenceDate.map { OccurrenceDay.start(of: $0, calendar: calendar) }
             }
         )
         var skipped = skippedOccurrences

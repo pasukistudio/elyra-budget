@@ -1,24 +1,25 @@
 import SwiftData
 import SwiftUI
 
-private func recommendedSavingsContribution(
+/// The monthly amount that has the next payment together in time. Rounded up:
+/// a cent too little would take one month more, and the last one only books
+/// what is left.
+func recommendedSavingsContribution(
     for fixedCost: FixedCost,
+    now: Date = .now,
     calendar: Calendar = .autoupdatingCurrent
 ) -> Decimal {
-    guard let dueDate = fixedCost.nextDueDate(after: .now, calendar: calendar) else {
+    guard let dueDate = fixedCost.nextDueDate(after: now, calendar: calendar) else {
         return fixedCost.amount
     }
 
-    let startMonth = calendar.dateInterval(of: .month, for: .now)?.start ?? .now
+    let startMonth = calendar.dateInterval(of: .month, for: now)?.start ?? now
     let dueMonth = calendar.dateInterval(of: .month, for: dueDate)?.start ?? dueDate
     let months = max(
         1,
         calendar.dateComponents([.month], from: startMonth, to: dueMonth).month ?? 1
     )
-    var rawRecommendation = fixedCost.amount / Decimal(months)
-    var roundedRecommendation = rawRecommendation
-    NSDecimalRound(&roundedRecommendation, &rawRecommendation, 2, .plain)
-    return roundedRecommendation
+    return InstallmentSchedule.rate(total: fixedCost.amount, count: months)
 }
 
 struct SavingsGoalEditorView: View {

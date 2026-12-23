@@ -10,7 +10,8 @@ extension TransactionsView {
         _ transaction: Transaction
     ) {
         do {
-            try SwiftDataTransactionRepository(modelContext: modelContext).delete(transaction)
+            let repository = SwiftDataTransactionRepository(modelContext: modelContext)
+            bookingUndo?.offer(try repository.delete(transaction))
         } catch TransactionRepositoryError.linkedContributionsUnavailable(let error) {
             AppLogger.persistence.error(
                 "Zugehöriger Sparbeitrag konnte nicht geladen werden: \(error)"

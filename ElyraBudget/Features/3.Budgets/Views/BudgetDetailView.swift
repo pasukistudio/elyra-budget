@@ -41,7 +41,7 @@ struct BudgetDetailView: View {
 
     var body: some View {
         let transactions = budgetTransactions
-        let monthTransactions = transactions.filter { $0.date.isInSameMonth(as: selectedMonth) }
+        let monthTransactions = transactions.filter { $0.isInMonth(of: selectedMonth) }
 
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -261,7 +261,8 @@ struct BudgetDetailView: View {
         _ transaction: Transaction
     ) {
         do {
-            try SwiftDataTransactionRepository(modelContext: modelContext).delete(transaction)
+            let repository = SwiftDataTransactionRepository(modelContext: modelContext)
+            bookingUndo?.offer(try repository.delete(transaction))
         } catch TransactionRepositoryError.linkedContributionsUnavailable(let error) {
             AppLogger.persistence.error(
                 "Zugehöriger Sparbeitrag konnte nicht geladen werden: \(error)"

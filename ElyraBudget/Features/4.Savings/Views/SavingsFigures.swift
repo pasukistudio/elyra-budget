@@ -50,7 +50,7 @@ enum SavingsFigures {
         calendar: Calendar = .autoupdatingCurrent
     ) -> [Point] {
         let contributions = goal.contributions ?? []
-        guard let first = contributions.map(\.date).min(),
+        guard let first = contributions.map({ $0.localDate(in: calendar) }).min(),
               let current = calendar.dateInterval(of: .month, for: now)?.start,
               let firstMonth = calendar.dateInterval(of: .month, for: first)?.start,
               let before = calendar.date(byAdding: .month, value: -1, to: min(firstMonth, current)),
@@ -62,7 +62,7 @@ enum SavingsFigures {
         while month <= current {
             guard let next = calendar.date(byAdding: .month, value: 1, to: month) else { break }
             let total = contributions
-                .filter { month == current || $0.date < next }
+                .filter { month == current || $0.localDate(in: calendar) < next }
                 .reduce(Decimal.zero) { $0 + $1.amount }
             points.append(Point(month: month, total: total))
             month = next
