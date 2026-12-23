@@ -283,8 +283,9 @@ struct LimitverlaufTests {
         server.tables[.budgets]?[key]?["spending_limit"] = .number(0)
         server.tables[.budgets]?[key]?["limit_history"] = .string("")
 
+        let areas = try SyncEngine.areaKeys(in: first.context)
         try ElyraBudgetBackupService.importData(data, into: first.context)
-        first.state.noteImport(try SyncEngine.rowKeys(in: first.context), at: first.clock)
+        first.state.noteImport(try SyncEngine.rowKeys(in: first.context), replacing: areas, at: first.clock)
         try await first.sync()
         try await first.sync()
         #expect(server.tables[.budgets]?[key]?.isDeleted == false)
