@@ -74,10 +74,14 @@ class Repository(
 
     private fun startOfDay(day: LocalDate): Instant = day.atStartOfDay(zone()).toInstant()
 
-    /** Der Zeitpunkt einer von Hand eingetragenen Buchung: heute mit Uhrzeit, sonst mittags. */
-    private fun bookingInstant(day: LocalDate): Instant =
+    /**
+     * Der Zeitpunkt einer von Hand eingetragenen Buchung: heute mit Uhrzeit, sonst mittags. Trägt sie einen Termin
+     * ([hasOccurrence]), eine Sekunde nach zwölf: Weiter östlich ist der Mittag eine volle Stunde am Nachmittag und
+     * zählte sonst als Folgetag, siehe [OccurrenceDay.of].
+     */
+    private fun bookingInstant(day: LocalDate, hasOccurrence: Boolean = false): Instant =
         if (day == LocalDate.now(zone())) day.atTime(java.time.LocalTime.now(zone())).atZone(zone()).toInstant()
-        else day.atTime(12, 0).atZone(zone()).toInstant()
+        else day.atTime(12, 0, if (hasOccurrence) 1 else 0).atZone(zone()).toInstant()
 
     // MARK: - Bereiche
 
@@ -344,7 +348,10 @@ class Repository(
         // wieder der echte Betrag (wie iOS `move`); der neue Bereich rundet nach seinen Regeln neu.
         val storedAmount = stored?.dec("round_up_original_amount")
             ?.takeIf { moved && stored.dec("amount")?.compareTo(amount.abs()) == 0 } ?: amount.abs()
-        val bookedAt = if (existing != null && existing.date(zone()) == date) existing.bookedAt else bookingInstant(date)
+        val bookedAt = if (existing != null && existing.date(zone()) == date) existing.bookedAt else bookingInstant(
+            date,
+            hasOccurrence = old?.str("fixed_cost_occurrence_date") != null || old?.str("savings_goal_occurrence_date") != null,
+        )
         store.transaction {
         if (moved && stored != null) {
             stored.str("round_up_contribution_id")?.let { store.delete(Table.CONTRIBUTIONS, it.lowercase()) }
