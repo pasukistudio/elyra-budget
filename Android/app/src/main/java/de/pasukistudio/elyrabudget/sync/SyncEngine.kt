@@ -307,6 +307,13 @@ class SyncEngine(
             throw TooManyDeletions(household, store.get(Table.HOUSEHOLDS, household)?.str("name") ?: "", deletionCount)
         }
 
+        // In einer Pause lehnt `household_seq` ab. Gefragt wird, bevor etwas gesendet oder
+        // als gesendet gemerkt wird: ein pausierter Bereich bleibt, wie er ist.
+        val hasChanges = Table.entries.any { table ->
+            current[table].orEmpty().any { (rowKey, row) -> known.fingerprints["${table.raw}/$rowKey"] != fingerprint(row) }
+        }
+        if (existsRemotely && (deletionCount > 0 || hasChanges)) backend.sequence(household)
+
         var exists = existsRemotely
         for (table in Table.entries) {
             val pending = (current[table] ?: emptyMap()).filter { (rowKey, row) ->
@@ -360,7 +367,7 @@ class SyncEngine(
             if (table == Table.HOUSEHOLDS) outgoing.values.forEach { row -> (PERSONAL_AREA_COLUMNS + CURRENCY_COLUMN).forEach(row::remove) }
             val obsoleteFiles = mutableListOf<String>()
             if (table == Table.TRANSACTIONS) {
-                uploadReceipts(outgoing, known, report)
+                uploadReceipts(household, outgoing, known, report)
                 for ((rowKey, row) in outgoing) {
                     if (!row.containsKey(ReceiptPath.COLUMN)) continue
                     val path = row.str(ReceiptPath.COLUMN)
@@ -418,6 +425,9 @@ class SyncEngine(
             // Die IDs stehen in der Anfrage, also in Portionen; jede fertige wird gemerkt.
             for (portion in rowKeys.sorted().chunked(DELETION_PORTION)) {
                 backend.markDeleted(portion, table)
+                // In einer Pause ändert der Server nichts und sagt es nicht. Nur in einem
+                // offenen Bereich gilt die Löschung als gesendet.
+                backend.sequence(household)
                 for (rowKey in portion) {
                     known.fingerprints.remove("${table.raw}/$rowKey")
                     known.versions.remove("${table.raw}/$rowKey")
@@ -442,6 +452,7 @@ class SyncEngine(
      * entfernt ihn nicht bei anderen.
      */
     private suspend fun uploadReceipts(
+        household: String,
         rows: MutableMap<String, MutableMap<String, kotlinx.serialization.json.JsonElement>>,
         known: SyncState.HouseholdState,
         report: SyncReport,
@@ -460,6 +471,8 @@ class SyncEngine(
                     backend.uploadReceipt(data, path)
                     continue
                 } catch (_: ReceiptRefused) {
+                    // Eine Pause lehnt jede Datei ab; diese darf dafür nicht aufgegeben werden.
+                    backend.sequence(household)
                     // Die Buchung muss trotzdem ankommen.
                 }
             }
@@ -553,13 +566,19 @@ class SyncEngine(
                             clean = clean + (ReceiptPath.COLUMN to JsonNull)
                         }
                     }
+                    // Ein Beleg, den der Server nicht genommen hat (abgelehnt, Speicher voll), bleibt auf
+                    // diesem Gerät. Hatte der Server einen und jetzt keinen, wurde er anderswo entfernt.
+                    val serverReceipt = if (table == Table.TRANSACTIONS) clean.str(ReceiptPath.COLUMN) else null
+                    if (table == Table.TRANSACTIONS && row.str(ReceiptPath.COLUMN) == null && known.receipts[row.id()] == null) {
+                        before[table]?.get(row.id())?.str(ReceiptPath.COLUMN)?.takeIf { it in known.unsendable }
+                            ?.let { clean = clean + (ReceiptPath.COLUMN to F.s(it)) }
+                    }
                     store.put(table, clean)
                     // Was gespeichert ist, gilt als abgeglichen und geht nicht zurück.
                     known.fingerprints["${table.raw}/${row.id()}"] = fingerprint(clean)
                     row.str("updated_at")?.let { known.versions["${table.raw}/${row.id()}"] = it }
                     if (table == Table.TRANSACTIONS) {
-                        val path = clean.str(ReceiptPath.COLUMN)
-                        if (path != null) known.receipts[row.id()] = path else known.receipts.remove(row.id())
+                        if (serverReceipt != null) known.receipts[row.id()] = serverReceipt else known.receipts.remove(row.id())
                     }
                 }
             }

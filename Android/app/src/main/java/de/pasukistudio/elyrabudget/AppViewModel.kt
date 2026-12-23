@@ -283,8 +283,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 val engine = SyncEngine(store, backend, settings, receipts, loadState(user)) { saveState(user, it) }
                 var report = engine.sync()
+                var skippedReceipts = report.skippedReceipts
                 // Neue Buchungen entstehen erst mit dem Stand des Servers, sonst doppelt.
-                if (repo.runAutomations() > 0) report = engine.sync()
+                if (repo.runAutomations() > 0) {
+                    report = engine.sync()
+                    skippedReceipts += report.skippedReceipts
+                }
                 repo.ensureDefaultHousehold()
                 repo.ensureAtLeastOneActiveHousehold()
                 pruneReceipts()
@@ -296,7 +300,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 status.value = SyncStatus(
                     running = false,
                     lastSuccess = if (report.problems.isEmpty()) System.currentTimeMillis() else status.value.lastSuccess,
-                    problems = report.problems,
+                    problems = listOfNotNull(
+                        skippedReceipts.takeIf { it > 0 }?.let { Texts.n(R.plurals.sync_receipts_skipped, it) },
+                    ) + report.problems,
                     lostAreas = report.lostAreas.map { it.name },
                     lostAreaList = report.lostAreas.toList(),
                     heldDeletions = report.heldDeletions.toList(),

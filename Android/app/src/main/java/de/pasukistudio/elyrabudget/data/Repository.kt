@@ -1148,7 +1148,9 @@ class Repository(
         val bookingId = DeterministicId.uuid("fixedcost-booking|$key").toString().lowercase()
         var redemptionId: String? = null
         if (linked != null && covered.signum() > 0) {
-            skipPassedOccurrences(linked.id())
+            // Nur beim Buchen von Hand, wie iOS: In einem Lauf der Automatik bucht die Sparrate
+            // danach selbst, was bis heute fällig ist.
+            if (!automatic) skipPassedOccurrences(linked.id())
             redemptionId = DeterministicId.uuid("fixedcost-redemption|$key").toString().lowercase()
             store.put(
                 Table.CONTRIBUTIONS,

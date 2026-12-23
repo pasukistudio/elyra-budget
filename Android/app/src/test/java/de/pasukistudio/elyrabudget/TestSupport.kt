@@ -123,7 +123,11 @@ class FakeServer {
     fun backend(user: String) = object : SyncBackend {
         override suspend fun householdIds() = members.filterValues { user in it }.keys.toList()
         override suspend fun sharedHouseholds() = members.filterValues { user in it && it.size > 1 }.keys.toSet()
-        override suspend fun sequence(household: String) = counters[household] ?: 0
+        override suspend fun sequence(household: String): Long {
+            // Wie `household_seq` in der Pause.
+            if (household in pausedHouseholds) throw de.pasukistudio.elyrabudget.sync.HttpFailure(403, "42501", "sharing paused")
+            return counters[household] ?: 0
+        }
         override suspend fun rows(table: Table, household: String, after: Long, upTo: Long) =
             tables.getValue(table).values.filter {
                 it[table.householdColumn]?.let { v -> (v as JsonPrimitive).content } == household &&
@@ -149,6 +153,8 @@ class FakeServer {
         override suspend fun markDeleted(ids: List<String>, table: Table) {
             for (id in ids) {
                 val existing = tables.getValue(table)[id] ?: continue
+                // In der Pause sieht die Regel des Servers die Zeile nicht: nichts passiert, ohne Fehler.
+                if (existing.str(table.householdColumn) in pausedHouseholds) continue
                 stamp(table, mapOf("id" to JsonPrimitive(id), "deleted_at" to JsonPrimitive(clock.toString())), existing.str(table.householdColumn)!!)
                     .also { }
             }
