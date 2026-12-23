@@ -47,6 +47,7 @@ class SavingsBookingTest {
         assertTrue(goal.automatic)
         assertEquals(0, BigDecimal(100).compareTo(goal.contributionAmount))
         assertEquals(Schedule.FIRST, goal.schedule)
+        assertEquals(day.plusMonths(1).withDayOfMonth(1), goal.anchorDate)
         assertTrue(store.all(Table.CONTRIBUTIONS).isEmpty())
     }
 
