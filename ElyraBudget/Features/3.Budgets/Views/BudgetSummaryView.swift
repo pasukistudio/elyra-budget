@@ -106,16 +106,26 @@ struct BudgetSummaryView: View {
     }
 }
 
-/// Bars for the months up to the chosen one, with today's limit as a line.
+/// Bars for the months up to the chosen one, with the limit of each month as a line.
 struct BudgetHistoryCard: View {
     let history: [BudgetMonthAmount]
-    let limit: Decimal
     let currencyCode: String
-    /// The state of each month, in the order of `history`.
-    let status: (Decimal) -> MonthlyBudgetStatus
+    /// The state of a month.
+    let status: (BudgetMonthAmount) -> MonthlyBudgetStatus
     let accent: Color
 
+    /// The limit if it is the same in every month shown.
+    private var commonLimit: Decimal? {
+        guard let limit = history.first?.limit, limit > 0,
+              history.allSatisfy({ $0.limit == limit }) else { return nil }
+        return limit
+    }
+
     @ScaledMetric(relativeTo: .caption) private var scaledHeight = 160.0
+
+    private func money(_ amount: Decimal) -> String {
+        amount.formatted(.currency(code: currencyCode))
+    }
 
     var body: some View {
         DesignCard {
@@ -130,12 +140,12 @@ struct BudgetHistoryCard: View {
                             y: .value("Ausgaben", max(entry.used, 0)),
                             width: .ratio(0.45)
                         )
-                        .foregroundStyle((limit > 0 ? status(entry.used).color : accent).gradient)
+                        .foregroundStyle((entry.limit > 0 ? status(entry).color : accent).gradient)
                         .cornerRadius(5)
                         .accessibilityLabel(entry.month.formatted(.dateTime.month(.wide).year()))
                         .accessibilityValue(entry.used.formatted(.currency(code: currencyCode)))
                     }
-                    if limit > 0 {
+                    if let limit = commonLimit {
                         RuleMark(y: .value("Limit", limit))
                             .lineStyle(StrokeStyle(lineWidth: 1, dash: [4]))
                             .foregroundStyle(.secondary)
@@ -144,6 +154,18 @@ struct BudgetHistoryCard: View {
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                             }
+                    } else {
+                        ForEach(history.filter { $0.limit > 0 }) { entry in
+                            RectangleMark(
+                                x: .value("Monat", entry.month.formatted(.dateTime.month(.abbreviated))),
+                                y: .value("Limit", entry.limit),
+                                width: .ratio(0.8),
+                                height: .fixed(2)
+                            )
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("Limit")
+                            .accessibilityValue(Text(verbatim: "\(entry.month.formatted(.dateTime.month(.wide).year())): \(money(entry.limit))"))
+                        }
                     }
                 }
                 .chartXAxis {

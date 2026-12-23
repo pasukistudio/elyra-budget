@@ -239,6 +239,36 @@ final class FakeSyncServer: SyncBackend {
         return .saved
     }
 
+    /// False: a database without the column `budgets.limit_history`.
+    var supportsLimitHistory = true
+    var limitHistoryRequests = 0
+    var limitHistoryWrites = 0
+
+    func limitHistories() async throws -> [SyncRow]? {
+        limitHistoryRequests += 1
+        guard supportsLimitHistory else { return nil }
+        return (tables[.budgets] ?? [:]).values.filter {
+            let household = $0.string("household_id") ?? ""
+            return mayWrite(household) && !paused.contains(household)
+        }.map { row in
+            row.filter { ["id", "spending_limit"].contains($0.key) }
+                .merging(["limit_history": row["limit_history"] ?? .string("")]) { _, new in new }
+        }
+    }
+
+    /// As the trigger does: `updated_at` stays, the counter moves on.
+    func saveLimitHistory(_ history: String, budget: String) async throws {
+        guard supportsLimitHistory, let household = tables[.budgets]?[budget]?.string("household_id"),
+              mayWrite(household), !paused.contains(household) else { return }
+        counters[household, default: 0] += 1
+        tables[.budgets]?[budget]?["limit_history"] = .string(history)
+        tables[.budgets]?[budget]?["change_seq"] = .int(counters[household]!)
+        limitHistoryWrites += 1
+    }
+
+    /// The month the server's clock shows, for the limits it records.
+    var limitMonth = BudgetPauses.monthNumber(of: .now)
+
     func markDeleted(_ ids: [String], in table: SyncTable) async throws {
         beforeDeletion?()
         beforeDeletion = nil
@@ -268,6 +298,13 @@ final class FakeSyncServer: SyncBackend {
             } else if old?.bool("is_archived") != true && merged["archived_at"] == old?["archived_at"] {
                 merged["archived_at"] = SyncFormat.timestamp(time)
             }
+        }
+        // As the trigger `zz_keep_budget_limit_history` does.
+        if table == .budgets, supportsLimitHistory, let before = old?.decimal("spending_limit"),
+           let after = merged.decimal("spending_limit"), before != after, row["limit_history"] == nil {
+            merged["limit_history"] = .string(BudgetLimits.recording(
+                after, instead: before, month: limitMonth, in: old?.string("limit_history") ?? ""
+            ))
         }
         if roundsAmounts {
             for (key, value) in merged {

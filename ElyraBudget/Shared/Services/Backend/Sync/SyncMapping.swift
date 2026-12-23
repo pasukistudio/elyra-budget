@@ -249,12 +249,20 @@ struct SyncMapping {
             value.roundUpTransactionsEnabled = row.bool("round_up_enabled") ?? false
             value.roundUpReserveID = row.uuid("round_up_reserve_id")
         case .budgets:
-            let value = try budget(id) ?? insert(Budget(name: "")) { $0.id = id }
+            let existing = try budget(id)
+            let value = existing ?? insert(Budget(name: "")) { $0.id = id }
             value.group = owner
             value.name = row.string("name") ?? ""
             value.iconName = row.string("icon_name") ?? value.iconName
             value.iconColorHex = row.string("icon_color_hex") ?? value.iconColorHex
-            value.limit = row.decimal("spending_limit") ?? 0
+            let limit = row.decimal("spending_limit") ?? 0
+            if existing == nil {
+                value.limit = limit
+            } else {
+                // Changed elsewhere: the months before keep the old one. The
+                // server's own record is taken by `syncLimitHistories`.
+                value.changeLimit(to: limit, on: min(F.date(fromTimestamp: row.string("updated_at")) ?? .now, .now))
+            }
             value.includesFixedCosts = row.bool("includes_fixed_costs") ?? true
             value.sortOrder = row.int("sort_order") ?? 0
             value.isArchived = row.bool("is_archived") ?? false

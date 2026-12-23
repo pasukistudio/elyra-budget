@@ -113,7 +113,7 @@ struct BudgetsView: View {
     }
 
     private func budgetLink(_ budget: Budget, spent: Decimal) -> some View {
-        let status = MonthlyBudgetStatus.of(budget, spent: spent, settings: userSettings.first)
+        let status = MonthlyBudgetStatus.of(budget, spent: spent, month: selectedDate, settings: userSettings.first)
 
         return NavigationLink {
             BudgetDetailView(
@@ -124,6 +124,7 @@ struct BudgetsView: View {
             BudgetCardView(
                 budget: budget,
                 currencyCode: currencyCode,
+                limit: budget.limit(in: selectedDate),
                 spent: spent,
                 status: status,
                 showsGroupContext: selectedGroup == nil
@@ -150,8 +151,9 @@ struct BudgetsView: View {
         spent: Decimal,
         status: MonthlyBudgetStatus
     ) -> String {
-        guard budget.limit > 0 else { return "" }
-        let percentage = Int((spent.progress(of: budget.limit) * 100).rounded())
+        let limit = budget.limit(in: selectedDate)
+        guard limit > 0 else { return "" }
+        let percentage = Int((spent.progress(of: limit) * 100).rounded())
         return "\(String(localized: "\(percentage) % verwendet")), \(status.budgetTitle)"
     }
 
@@ -164,7 +166,7 @@ struct BudgetsView: View {
         let figures = BudgetPlanFigures(
             visibleBudgets
                 .filter { AreaScope.contains($0.group, selected: selectedGroup, currencyCode: currencyCode) }
-                .map { ($0.limit, spent[$0.persistentModelID] ?? 0) }
+                .map { ($0.limit(in: selectedDate), spent[$0.persistentModelID] ?? 0) }
         )
 
         if figures.planned > 0 || selectedGroup != nil {

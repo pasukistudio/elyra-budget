@@ -167,10 +167,12 @@ extension OverviewView {
         Array(visibleBudgets.sorted { lhs, rhs in
             let lhsUsage = usage[lhs.id] ?? 0
             let rhsUsage = usage[rhs.id] ?? 0
-            let lhsIsOverLimit = lhs.limit > 0 && lhsUsage >= lhs.limit
-            let rhsIsOverLimit = rhs.limit > 0 && rhsUsage >= rhs.limit
-            let lhsProgress = lhsUsage.progress(of: lhs.limit)
-            let rhsProgress = rhsUsage.progress(of: rhs.limit)
+            let lhsLimit = lhs.limit(in: selectedDate)
+            let rhsLimit = rhs.limit(in: selectedDate)
+            let lhsIsOverLimit = lhsLimit > 0 && lhsUsage >= lhsLimit
+            let rhsIsOverLimit = rhsLimit > 0 && rhsUsage >= rhsLimit
+            let lhsProgress = lhsUsage.progress(of: lhsLimit)
+            let rhsProgress = rhsUsage.progress(of: rhsLimit)
 
             if lhsIsOverLimit != rhsIsOverLimit {
                 return lhsIsOverLimit

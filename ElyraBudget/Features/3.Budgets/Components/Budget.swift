@@ -44,6 +44,10 @@ final class Budget {
     )
     var savingsGoals: [SavingsGoal]? = []
 
+    /// The limits of earlier months, see `BudgetLimits`. Empty while the limit
+    /// has never changed since this is recorded: then `limit` goes for all.
+    var limitHistory: String = ""
+
     // MARK: - Organisation
 
     var sortOrder: Int = 0
@@ -119,13 +123,30 @@ final class Budget {
     /// with its bookings, and again from the month it was restarted in. A
     /// budget ended without a booking in the current month counts only up to
     /// the month before (`archivedAt` is then the end of that month). Without
-    /// an archive date the last change stands in for it.
+    /// an archive date the last change stands in for it. A new budget counts
+    /// from the month it was made in.
     func countsTowardsLimit(in month: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
         guard let monthInterval = calendar.dateInterval(of: .month, for: month) else { return false }
         if (transactions ?? []).contains(where: { monthInterval.contains($0.date) }) { return true }
+        if !BudgetLimits.exists(in: month, history: limitHistory, calendar: calendar) { return false }
         if BudgetPauses.contains(monthStart: monthInterval.start, in: pausedPeriods, calendar: calendar) { return false }
         guard isArchived else { return true }
         return monthInterval.start <= (archivedAt ?? updatedAt)
+    }
+
+    /// The limit a month had. The running month and later ones have the
+    /// current limit; before a budget was made it had none.
+    func limit(in month: Date, now: Date = .now, calendar: Calendar = .autoupdatingCurrent) -> Decimal {
+        BudgetLimits.limit(in: month, history: limitHistory, current: limit, now: now, calendar: calendar)
+    }
+
+    /// Changes the limit from the month of `date` on. Earlier months keep theirs.
+    func changeLimit(to new: Decimal, on date: Date = .now, calendar: Calendar = .autoupdatingCurrent) {
+        guard new != limit else { return }
+        limitHistory = BudgetLimits.recording(
+            new, instead: limit, month: BudgetPauses.monthNumber(of: date, calendar: calendar), in: limitHistory
+        )
+        limit = new
     }
 
     /// Fixes the end date of a budget ended before it was recorded, so a later

@@ -40,6 +40,11 @@ protocol SyncBackend {
     func areaCurrencies() async throws -> [String: String]?
     /// Writes the currency of an area; only its owner may.
     func saveAreaCurrency(_ code: String, household: UUID) async throws -> AreaCurrencyWrite
+    /// `id`, `spending_limit` and `limit_history` of the budgets of the
+    /// account's areas. Nil if the server has no column for the history yet.
+    func limitHistories() async throws -> [SyncRow]?
+    /// Writes only that column of a budget.
+    func saveLimitHistory(_ history: String, budget: String) async throws
 }
 
 /// What this device knows the server has.
@@ -97,6 +102,9 @@ struct SyncState: Codable, Equatable {
     var areaCurrencies: [String: String]?
     /// The server had no column for it; not asked again before this time.
     var areaCurrencyRetry: Date?
+    /// The server had no column for the limits of earlier months; not asked
+    /// again before this time.
+    var limitHistoryRetry: Date?
     /// The server had no place for `areaPrefs`; not asked again before this time.
     var areaPrefsRetry: Date?
     /// "table/rowKey" of entries the user chose to keep on this device only.
@@ -363,6 +371,13 @@ struct SyncEngine {
             throw error
         } catch {
             report.problems.append(String(localized: "Währung der Bereiche: \(ServerMessage.german(error))"))
+        }
+        do {
+            try await syncLimitHistories(paused: Set(report.pausedAreas.keys), state: &state)
+        } catch let error as CancellationError {
+            throw error
+        } catch {
+            report.problems.append(String(localized: "Limits früherer Monate: \(ServerMessage.german(error))"))
         }
         do {
             try await syncSettings(state: &state)

@@ -59,12 +59,18 @@ struct SwiftDataBudgetRepository: BudgetRepository {
             value.name = draft.name
             value.iconName = draft.iconName
             value.iconColorHex = draft.iconColorHex
-            value.limit = draft.limit
+            value.changeLimit(to: draft.limit)
             value.includesFixedCosts = draft.includesFixedCosts
             value.updatedAt = .now
         }
         value.group = draft.group
-        if existing == nil { modelContext.insert(value) }
+        if existing == nil {
+            // It has no limit in the months before it was made.
+            value.limitHistory = BudgetLimits.starting(
+                with: draft.limit, month: BudgetPauses.monthNumber(of: .now)
+            )
+            modelContext.insert(value)
+        }
         try modelContext.saveOrRollback()
     }
 
