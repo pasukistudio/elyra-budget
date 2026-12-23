@@ -269,6 +269,20 @@ class LimitverlaufTest {
         assertEquals(amounts(100, 200, 200, 200), first.limits())
     }
 
+    /** Östlich des Servers, früh am Ersten: Es zählt der Monat des Geräts, nicht der des Triggers (#538). */
+    @Test
+    fun theDevicesMonthCountsWhenTheServerIsStillInTheOldOne() = runTest {
+        val server = server()
+        val first = device(server)
+        first.sync()
+        first.save("150")
+        first.sync()
+        server.limitMonth = number(-1)
+        first.save("200")
+        first.sync()
+        assertEquals("0:100;${number(0)}:200", serverHistory(server))
+    }
+
     @Test
     fun aPausedAreaIsLeftAlone() = runTest {
         val server = server()
@@ -278,6 +292,8 @@ class LimitverlaufTest {
         val status = SharingStatus(State.PAUSED, canSync = false)
         val backend = server.backend("anna")
         val refusing = object : SyncBackend by backend {
+            // Wie der Server in der Pause: `household_seq` lehnt ab, bevor etwas gesendet wird.
+            override suspend fun sequence(household: String): Long = throw HttpFailure(403, "42501", "sharing paused")
             override suspend fun upsert(rows: List<Row>, table: Table) = throw HttpFailure(403, "42501", "row-level security")
             override suspend fun sharingStatus(household: String) = status
         }

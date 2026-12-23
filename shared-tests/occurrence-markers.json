@@ -261,12 +261,12 @@
     {
       "description": "gespeichert und gelesen in derselben Zone",
       "expected": {
-        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
-        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
-        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
-        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
-        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
-        "skippedKey": "2026-12-02"
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
       },
       "input": {
         "createdIn": "Asia/Tokyo",
@@ -274,18 +274,17 @@
         "local": "2026-12-01T13:00:00",
         "readIn": "Asia/Tokyo"
       },
-      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
       "name": "Asia/Tokyo 13:00"
     },
     {
       "description": "gespeichert und gelesen in derselben Zone",
       "expected": {
-        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
-        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
-        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
-        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
-        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
-        "skippedKey": "2026-12-02"
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
       },
       "input": {
         "createdIn": "Asia/Tokyo",
@@ -293,7 +292,6 @@
         "local": "2026-12-01T18:00:00",
         "readIn": "Asia/Tokyo"
       },
-      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
       "name": "Asia/Tokyo 18:00"
     },
     {
@@ -519,12 +517,12 @@
     {
       "description": "Zonenwechsel: gespeichert um Mitternacht in createdIn, gelesen in readIn",
       "expected": {
-        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
-        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
-        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
-        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
-        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
-        "skippedKey": "2026-12-02"
+        "fixedCostBookingID": "D0216800-1568-5F3D-B3C7-701A5524ECE4",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "savingsBookingID": "5964D4DA-4DAA-55D5-A62A-C875A0AAD52D",
+        "savingsContributionID": "DFA44E1F-5DD6-5841-B3A7-82E7CF161A08",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-1",
+        "skippedKey": "2026-12-01"
       },
       "input": {
         "createdIn": "America/New_York",
@@ -532,7 +530,6 @@
         "local": "2026-12-01T00:00:00",
         "readIn": "Asia/Tokyo"
       },
-      "knownIssue": "Echter Fall (Mitternacht): Der Zonenunterschied beträgt mehr als 12 Stunden, die Regel aus PR 138 liest den falschen Tag. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
       "name": "Mitternacht America/New_York gelesen in Asia/Tokyo"
     },
     {
@@ -999,12 +996,12 @@
     {
       "description": "Zonenwechsel zu einer Uhrzeit",
       "expected": {
-        "fixedCostBookingID": "86BEE595-BD07-5B96-ACB4-C8A0E91DBB1F",
-        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-3",
-        "savingsBookingID": "878076A5-5DDE-5A29-9C4A-94118D35FE5B",
-        "savingsContributionID": "76F9C625-E54F-5DDF-AEA6-33E147CE58A7",
-        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-3",
-        "skippedKey": "2026-12-03"
+        "fixedCostBookingID": "F777DD53-B51D-5CBF-81E5-2318F01A1AFA",
+        "fixedCostMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "savingsBookingID": "B75FF4AE-ABB1-5A80-AFC1-D916BDFCEE74",
+        "savingsContributionID": "F24F704C-AD4D-5C6D-B4A2-9299B2882BFE",
+        "savingsMarker": "11111111-2222-3333-4444-555555555555-2026-12-2",
+        "skippedKey": "2026-12-02"
       },
       "input": {
         "createdIn": "America/New_York",
@@ -1012,7 +1009,7 @@
         "local": "2026-12-01T23:00:00",
         "readIn": "Asia/Tokyo"
       },
-      "knownIssue": "Uhrzeit ohne Mitternacht (z. B. von Hand geänderte Buchungszeit). Die Regel liest volle Abendstunden (13 bis 23 Uhr) als Folgetag, auch in derselben Zone. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
+      "knownIssue": "Volle Abendstunde in New York, in Tokio schon der nächste Tag. Gewollt wäre der Tag von 'local'. 'expected' ist das heutige iOS-Verhalten.",
       "name": "23:00 America/New_York gelesen in Asia/Tokyo"
     },
     {
@@ -1406,6 +1403,6 @@
       "name": "23:00 UTC gelesen in Asia/Tokyo"
     }
   ],
-  "description": "Kennung eines Termins aus dem gespeicherten Zeitpunkt. 'local' ist die Ortszeit in 'createdIn' (daraus ergibt sich der gespeicherte Zeitpunkt); gelesen wird in 'readIn'. Ausgabe: Marker (Fixkosten und Sparen), Überspringen-Schlüssel und die daraus abgeleiteten Buchungs-IDs. Die Regel: Zeitpunkte auf voller Stunde zwischen 13:00 und 23:00 zählen als Mitternacht des Folgetags, alles andere behält seinen Tag. Fälle mit 'knownIssue' zeigen heutiges iOS-Verhalten, das vom gewollten Tag abweicht; sie sind nicht als Vorbild für Android gedacht, bis die Regel entschieden ist.",
+  "description": "Kennung eines Termins aus dem gespeicherten Zeitpunkt. 'local' ist die Ortszeit in 'createdIn' (daraus ergibt sich der gespeicherte Zeitpunkt); gelesen wird in 'readIn'. Ausgabe: Marker (Fixkosten und Sparen), Überspringen-Schlüssel und die daraus abgeleiteten Buchungs-IDs. Die Regel: Zeitpunkte auf voller Stunde zwischen 13:00 und 23:00 zählen als Mitternacht des Folgetags, wenn die Zone, in der das Mitternacht war, höchstens UTC+13 ist (UTC-Versatz der lesenden Zone plus die Stunden bis Mitternacht); alles andere behält seinen Tag. Fälle mit 'knownIssue' zeigen heutiges iOS-Verhalten, das vom gewollten Tag abweicht; sie sind nicht als Vorbild für Android gedacht, bis die Regel entschieden ist.",
   "version": 1
 }

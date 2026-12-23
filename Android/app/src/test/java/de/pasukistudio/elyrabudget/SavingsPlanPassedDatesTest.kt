@@ -68,7 +68,8 @@ class SavingsPlanPassedDatesTest {
         repo.processAutomaticBookings()
         assertEquals("die Fixkosten sind aus dem Ziel bezahlt", 1, goal().contributions.count { it.amount.signum() < 0 })
         repo.processAutomaticBookings()
-        assertEquals(5 + dueToday, deposits().size)
+        // Wie iOS (#554): In der Automatik wird nichts gestrichen; der Termin am Tag der Auszahlung wird gebucht.
+        assertEquals((-10L..-6L).map(::month) + month(0), deposits())
     }
 
     @Test

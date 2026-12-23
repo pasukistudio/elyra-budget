@@ -99,7 +99,8 @@ object Skipped {
  *
  * Termine liegen auf iOS als Zeitpunkt der Mitternacht in der Zone, in der sie angelegt wurden. In einer
  * Zone weiter westlich fällt dieser Zeitpunkt auf den Vorabend. Ein Zeitpunkt genau auf einer vollen
- * Stunde zwischen 13 und 23 Uhr zählt deshalb als die folgende Mitternacht. Alles andere behält seinen
+ * Stunde zwischen 13 und 23 Uhr zählt deshalb als die folgende Mitternacht, wenn eine Zone ihn so angelegt
+ * haben kann. Alles andere behält seinen
  * Tag: Mitternacht der eigenen Zone, Vormittag, Mittag und Zeiten mit Minuten oder Sekunden.
  * Marker und IDs ändern sich dadurch für keinen dieser Fälle.
  */
@@ -107,8 +108,14 @@ object OccurrenceDay {
     fun of(instant: java.time.Instant, zone: java.time.ZoneId): LocalDate {
         val local = instant.atZone(zone)
         val wholeHour = local.minute == 0 && local.second == 0 && local.nano < 1_000_000
-        return if (local.hour >= 13 && wholeHour) local.toLocalDate().plusDays(1) else local.toLocalDate()
+        // Nur wenn es eine Zone gibt, in der dieser Zeitpunkt die folgende Mitternacht war (höchstens UTC+13): Weit
+        // nach Osten gereist ist ein Abend die Mitternacht einer Zone weit dahinter und zeigt schon den richtigen Tag.
+        val madeElsewhere = local.offset.totalSeconds + (24 - local.hour) * 3600 <= EASTERNMOST_OFFSET
+        return if (local.hour >= 13 && wholeHour && madeElsewhere) local.toLocalDate().plusDays(1) else local.toLocalDate()
     }
+
+    /** UTC+13, Neuseeland im Sommer. Weiter östlich liegen nur wenige Inseln. */
+    private const val EASTERNMOST_OFFSET = 13 * 3600
 
     /**
      * Der Tag, unter dem eine Buchung oder Einzahlung zählt: der Termin [occurrences], wenn [bookedAt] nach [of]

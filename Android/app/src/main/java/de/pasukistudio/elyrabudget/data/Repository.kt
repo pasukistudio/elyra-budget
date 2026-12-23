@@ -1020,14 +1020,16 @@ class Repository(
                 for (due in dates) {
                     val marker = DeterministicId.marker(goalRow.id(), due)
                     if (marker in goalMarkers || Skipped.contains(skipped, due) || resume != null && due < resume) continue
+                    val contribution = DeterministicId.uuid("savings-contribution|$marker").toString().lowercase()
+                    val booking = DeterministicId.uuid("savings-booking|$marker").toString().lowercase()
+                    // Eine vorhandene Buchung wird nie neu geschrieben, auch wenn ihr Termin verschoben ankam (#537).
+                    if (store.get(Table.TRANSACTIONS, booking) != null) continue
                     var amount = rawAmount
                     remaining?.let { left ->
                         if (left.signum() <= 0) break
                         amount = amount.min(left)
                         remaining = left - amount
                     }
-                    val contribution = DeterministicId.uuid("savings-contribution|$marker").toString().lowercase()
-                    val booking = DeterministicId.uuid("savings-booking|$marker").toString().lowercase()
                     val note = goalRow.str("note").orEmpty()
                     store.put(
                         Table.CONTRIBUTIONS,
@@ -1065,6 +1067,8 @@ class Repository(
                 for ((due, amount) in cost.plannedPayments(through, transactions)) {
                     val marker = DeterministicId.marker(cost.id, due)
                     if (marker in existing) continue
+                    // Wie bei den Sparraten: Die Buchung dieses Termins gibt es schon (#537).
+                    if (store.get(Table.TRANSACTIONS, fixedCostBookingId(marker)) != null) continue
                     bookFixedCost(cost, due, automatic = true, amount)
                     existing += marker
                     created++
@@ -1131,6 +1135,8 @@ class Repository(
         *extra,
     )
 
+    private fun fixedCostBookingId(marker: String) = DeterministicId.uuid("fixedcost-booking|$marker").toString().lowercase()
+
     private fun bookFixedCost(cost: FixedCost, due: LocalDate, automatic: Boolean, amount: BigDecimal): String {
         val key = DeterministicId.marker(cost.id, due)
         // Frisch gelesen: Ein früherer Termin im selben Lauf hat den Sparstand schon verändert.
@@ -1145,10 +1151,12 @@ class Repository(
         } ?: BigDecimal.ZERO
         val covered = available.min(amount)
 
-        val bookingId = DeterministicId.uuid("fixedcost-booking|$key").toString().lowercase()
+        val bookingId = fixedCostBookingId(key)
         var redemptionId: String? = null
         if (linked != null && covered.signum() > 0) {
-            skipPassedOccurrences(linked.id())
+            // Nur beim Buchen von Hand, wie iOS: In einem Lauf der Automatik bucht die Sparrate
+            // danach selbst, was bis heute fällig ist.
+            if (!automatic) skipPassedOccurrences(linked.id())
             redemptionId = DeterministicId.uuid("fixedcost-redemption|$key").toString().lowercase()
             store.put(
                 Table.CONTRIBUTIONS,

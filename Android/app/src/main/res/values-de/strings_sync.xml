@@ -42,4 +42,8 @@
     <string name="sync_already_member">Du bist schon in diesem Bereich.</string>
     <string name="sync_download_incomplete">Der Abruf aus dem Konto ist unvollständig. Versuche es noch einmal.</string>
     <string name="sync_leave_held">In diesem Bereich sind noch Löschungen angehalten. Wähle zuerst „Auch im Konto löschen“ oder „Aus dem Konto wiederherstellen“. Der Bereich bleibt, wie er ist.</string>
+    <plurals name="sync_receipts_skipped">
+        <item quantity="one">%1$d Beleg ist zu groß oder der Speicher ist voll.</item>
+        <item quantity="other">%1$d Belege sind zu groß oder der Speicher ist voll.</item>
+    </plurals>
 </resources>

@@ -37,4 +37,28 @@ class FixedCostBookingOrderTest {
         assertEquals(listOf(50, 50, 50), covered)
         assertEquals(0, BigDecimal.ZERO.compareTo(repo.snapshot().goals.single().saved))
     }
+
+    /** Die Deckung in einem Lauf der Automatik streicht keine Sparrate, die erst danach fällig war (#554). */
+    @Test
+    fun coveringDuringTheAutomationKeepsTheLaterRate() {
+        val store = MemoryStore()
+        val repo = Repository(store) { ZoneId.of("Europe/Berlin") }
+        repo.ensureDefaultHousehold()
+        val household = repo.snapshot().households.single().id
+        val first = LocalDate.now(ZoneId.of("Europe/Berlin")).minusMonths(1).withDayOfMonth(1)
+        repo.saveFixedCost(null, household, null, "Miete", BigDecimal("100"), Frequency.MONTHLY, Schedule.FIXED_DAY, first, true, "")
+        val cost = repo.snapshot().fixedCosts.single()
+        repo.saveGoal(
+            null, household, "Miete sparen", false, BigDecimal("100"), null, BigDecimal("20"), "banknote", "#34C759",
+            false, first, Frequency.MONTHLY, Schedule.FIXED_DAY, cost.id, setFixedCost = true,
+        )
+        val goal = repo.snapshot().goals.single()
+        repo.addContribution(goal, BigDecimal("100"), first.minusDays(1), "", booking = false)
+        val row = store.all(Table.SAVINGS_GOALS).single()
+        // Der Plan spart seit dem Vormonat jeweils am 15.; bis zum 1. war das Ziel voll.
+        store.put(Table.SAVINGS_GOALS, row + ("automatic_booking" to F.b(true)) + ("anchor_date" to F.day(first.plusDays(14))) + ("day_of_month" to F.i(15)))
+        repo.processAutomaticBookings(first.plusDays(20))
+        repo.processAutomaticBookings(first.plusDays(20))
+        assertEquals(0, BigDecimal("20").compareTo(repo.snapshot().goals.single().saved))
+    }
 }
