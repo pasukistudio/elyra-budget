@@ -78,14 +78,14 @@ struct MacTransactionEditor: View {
 
     private func load() {
         guard let transaction else {
-            // In einem anderen Monat beginnt die neue Buchung dort.
-            if !model.isCurrentMonth { date = model.month }
+            // Heute, in einem anderen Monat dessen letzter oder erster Tag.
+            date = DayBudget.bookingDate(inMonth: model.month)
             budgetID = lastUsedBudgetID
             return
         }
         title = transaction.title
         amountText = MacAmount.text(transaction.amount)
-        date = transaction.date
+        date = transaction.localDate()
         type = transaction.type
         budgetID = transaction.budget?.id
         note = transaction.note

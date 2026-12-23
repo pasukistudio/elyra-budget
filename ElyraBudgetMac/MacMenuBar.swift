@@ -18,6 +18,7 @@ struct MacMenuBar: View {
     @Query private var fixedCosts: [FixedCost]
     @Query private var savingsGoals: [SavingsGoal]
     @State private var failed = false
+    @State private var booking = false
 
     var body: some View {
         let area = model.area(in: groups)
@@ -72,6 +73,7 @@ struct MacMenuBar: View {
                         Spacer()
                         Text(money(item.amount, currency)).monospacedDigit()
                         Button("Buchen") { book(item) }
+                            .disabled(booking)
                     }
                 }
                 if due.count > 3 {
@@ -85,6 +87,8 @@ struct MacMenuBar: View {
             Divider()
             HStack {
                 Button("Neue Buchung …", systemImage: "plus") {
+                    // Die Menüleiste zeigt heute, also auch die neue Buchung.
+                    model.month = .now
                     open()
                     model.sheet = .transaction(nil)
                 }
@@ -99,7 +103,12 @@ struct MacMenuBar: View {
         .padding(16)
         .frame(width: 320)
         // Das Fenster kann zu sein; Fälliges trotzdem aktuell halten.
-        .onAppear { if !MacModel.isDemo { MacMaintenance.run(context) } }
+        .onAppear {
+            model.refreshToday()
+            guard !MacModel.isDemo else { return }
+            MacMaintenance.run(context)
+            Task { await SyncCoordinator.shared.syncAutomatically(context) }
+        }
     }
 
     private func open() {
@@ -108,11 +117,28 @@ struct MacMenuBar: View {
         dismiss()
     }
 
+    /// Erst abgleichen: was inzwischen anderswo gebucht oder geändert wurde,
+    /// darf dieser Klick nicht überschreiben.
     private func book(_ item: FixedCostDueItem) {
-        do {
-            try MacUndo.book([item], savingsGoals: savingsGoals, context: context, undo: nil)
-        } catch {
-            failed = true
+        guard !booking else { return }
+        booking = true
+        failed = false
+        Task {
+            defer { booking = false }
+            if !MacModel.isDemo { await SyncCoordinator.shared.syncAutomatically(context) }
+            do {
+                let current = FixedCostScheduler.pendingManualBookings(
+                    fixedCosts: try context.fetch(FetchDescriptor<FixedCost>()),
+                    transactions: try context.fetch(FetchDescriptor<Transaction>())
+                )
+                guard let due = current.first(where: { $0.id == item.id }) else { return }
+                try MacUndo.book(
+                    [due], savingsGoals: try context.fetch(FetchDescriptor<SavingsGoal>()),
+                    context: context, undo: nil
+                )
+            } catch {
+                failed = true
+            }
         }
     }
 }

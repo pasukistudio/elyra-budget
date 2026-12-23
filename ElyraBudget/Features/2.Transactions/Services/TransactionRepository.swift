@@ -84,6 +84,13 @@ struct SwiftDataTransactionRepository: TransactionRepository {
             removeReceiptFileIfUnused(previousReceipt, keeping: draft.receiptFilename)
             return
         }
+        var draft = draft
+        draft.date = OccurrenceDay.storedDate(
+            choosing: draft.date,
+            insteadOf: transaction.date,
+            occurrence: transaction.fixedCostOccurrenceDate ?? transaction.savingsGoalOccurrenceDate,
+            calendar: .autoupdatingCurrent
+        )
         let receiptChanged = transaction.receiptFilename != draft.receiptFilename
             || transaction.receiptData != draft.receiptData
         let amountChanged = transaction.amount != draft.amount

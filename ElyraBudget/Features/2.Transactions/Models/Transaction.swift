@@ -148,6 +148,20 @@ final class Transaction {
         group ?? budget?.group
     }
 
+    /// `date` for everything that asks for the day or the month, see
+    /// `OccurrenceDay.bookingDate`.
+    func localDate(in calendar: Calendar = .autoupdatingCurrent) -> Date {
+        OccurrenceDay.bookingDate(
+            date,
+            occurrence: fixedCostOccurrenceDate ?? savingsGoalOccurrenceDate,
+            calendar: calendar
+        )
+    }
+
+    func isInMonth(of month: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
+        localDate(in: calendar).isInSameMonth(as: month, calendar: calendar)
+    }
+
     private var absoluteAmount: Decimal {
         amount < 0
             ? -amount

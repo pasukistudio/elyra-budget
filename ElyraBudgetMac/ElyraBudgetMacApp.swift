@@ -24,6 +24,8 @@ struct ElyraBudgetMacApp: App {
             AccountState.startAccountOnly()
         }
         container = MacStore.makeContainer(inMemory: inMemory)
+        // Am Programm, nicht am Fenster: die Menüleiste läuft ohne Fenster weiter.
+        if !inMemory { MacBackgroundSync.shared.start(container.mainContext) }
         #if DEBUG
         MacSnapshot.scheduleIfRequested(container: container)
         #endif
@@ -41,11 +43,15 @@ struct ElyraBudgetMacApp: App {
                 .frame(minWidth: 900, minHeight: 560)
                 .environment(model)
                 .modifier(MacAppearance())
-                .backendSync()
                 .accountTakeover()
                 .onAppear { MacMaintenance.run(container.mainContext) }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { MacMaintenance.run(container.mainContext) }
+                    guard phase == .active else { return }
+                    model.refreshToday()
+                    MacMaintenance.run(container.mainContext)
+                }
+                .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+                    model.refreshToday()
                 }
         }
         .modelContainer(container)

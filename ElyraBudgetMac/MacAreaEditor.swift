@@ -22,6 +22,10 @@ struct MacAreaEditor: View {
     @State private var roundUp = false
     @State private var message: String?
     @State private var confirmsDelete = false
+    @State private var confirmsLeave = false
+    /// Was mit dem Bereich im Konto geschehen darf.
+    @State private var status = AccountAreaStatus.checking
+    @State private var isRemoving = false
     /// Der Monat beim Öffnen: ein Monatswechsel im Fenster ändert nicht,
     /// wohin gespeichert wird.
     @State private var month = Date()
@@ -89,17 +93,26 @@ struct MacAreaEditor: View {
                     Button("Bereich archivieren") {
                         perform { try $0.archive(area) }
                     }
-                    Button("Bereich löschen …", role: .destructive) { confirmsDelete = true }
+                    removalRow(area)
                 }
             }
         }
         .onAppear(perform: load)
-        .confirmationDialog(String(localized: "„\(area?.name ?? "")“ löschen?"), isPresented: $confirmsDelete) {
-            Button("Mit allen Inhalten löschen", role: .destructive) {
-                if let area { perform { try $0.delete(area) } }
+        .task { await checkAccount() }
+        .interactiveDismissDisabled(isRemoving)
+        .confirmationDialog("\(removalText?.button ?? "")?", isPresented: $confirmsDelete) {
+            Button(removalText?.confirm ?? "", role: .destructive) {
+                if let area { delete(area) }
             }
         } message: {
-            Text("Budgets, Buchungen, Fixkosten und Sparziele dieses Bereichs werden endgültig gelöscht.")
+            Text(removalText?.message ?? "")
+        }
+        .confirmationDialog("Bereich verlassen?", isPresented: $confirmsLeave) {
+            Button("Verlassen", role: .destructive) {
+                if let area { leave(area) }
+            }
+        } message: {
+            Text("„\(area?.name ?? "")“ verschwindet von diesem Mac. Die anderen behalten alles.")
         }
         .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {}
     }
@@ -139,6 +152,72 @@ struct MacAreaEditor: View {
                 saved.sortOrder = position
                 try context.save()
                 model.areaID = saved.id
+            }
+        }
+    }
+
+    private var removalText: AccountRemovalText? {
+        area.flatMap { AccountRemovalText(status: status, name: $0.name, contents: $0.contentsSummary) }
+    }
+
+    @ViewBuilder
+    private func removalRow(_ area: BudgetGroup) -> some View {
+        if status == .checking {
+            LabeledContent("Konto wird geprüft") { ProgressView().controlSize(.small) }
+        } else if status == .member {
+            Button("Bereich verlassen", role: .destructive) { confirmsLeave = true }
+                .disabled(isRemoving)
+        } else if let removalText {
+            Button(removalText.button, role: .destructive) { confirmsDelete = true }
+                .disabled(isRemoving)
+        }
+    }
+
+    private func checkAccount() async {
+        guard let area, !isPermanent else { return }
+        // Der Demo-Stand fragt kein Konto.
+        status = MacModel.isDemo ? .signedOut : await AreaOwnership.status(of: area.id)
+    }
+
+    /// Wer den Bereich verwaltet, löscht ihn auch im Konto. Sonst geht nur
+    /// die Kopie auf diesem Mac.
+    private func delete(_ area: BudgetGroup) {
+        guard case .owner = status else {
+            perform { try $0.delete(area) }
+            return
+        }
+        remove(area) { try await AreaOwnership.deleteInAccount(area, context: context) }
+    }
+
+    private func leave(_ area: BudgetGroup) {
+        remove(area) {
+            guard let me = try await AreaMembers.list(of: area.id).first(where: \.isMe) else {
+                throw AreaMemberError.notRemoved
+            }
+            // Erst Ungesendetes schicken, danach gibt es keinen Zugriff mehr.
+            try await AreaMembers.leave(
+                me.id, area: area.id,
+                sync: { await SyncCoordinator.shared.syncAndWait(context) },
+                remove: { try await AreaMembers.remove($0, from: $1) }
+            )
+        }
+    }
+
+    /// Erst das Konto; nur wenn das klappt, verschwindet die Kopie hier.
+    private func remove(_ area: BudgetGroup, inAccount: @escaping () async throws -> Void) {
+        isRemoving = true
+        Task {
+            defer { isRemoving = false }
+            do {
+                try await inAccount()
+                let store = SyncStateStore(user: try await BackendClient.shared.auth.session.user.id)
+                // Das Blatt schließt zuerst, dann geht die Kopie.
+                dismiss()
+                try await SyncCoordinator.shared.exclusively {
+                    try AreaMembers.forget(area, context: context, loadState: store.load, saveState: store.save)
+                }
+            } catch {
+                message = ServerMessage.german(error)
             }
         }
     }

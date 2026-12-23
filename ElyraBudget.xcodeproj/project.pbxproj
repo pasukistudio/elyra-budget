@@ -113,6 +113,7 @@
 		6D41C031000000000000003A /* AccountTakeoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000003A /* AccountTakeoverView.swift */; };
 		6D41C031000000000000003B /* DayBudget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000003B /* DayBudget.swift */; };
 		6D41C031000000000000003C /* SyncImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000003C /* SyncImport.swift */; };
+		6D41C031000000000000003D /* AccountAreaRemoval.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D41C030000000000000003D /* AccountAreaRemoval.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -292,6 +293,7 @@
 		6D41C030000000000000003A /* AccountTakeoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AccountTakeoverView.swift; path = ElyraBudget/Features/Migration/Views/AccountTakeoverView.swift; sourceTree = SOURCE_ROOT; };
 		6D41C030000000000000003B /* DayBudget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DayBudget.swift; path = ElyraBudget/Features/6.Days/DayBudget.swift; sourceTree = SOURCE_ROOT; };
 		6D41C030000000000000003C /* SyncImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SyncImport.swift; path = ElyraBudget/Shared/Services/Backend/Sync/SyncImport.swift; sourceTree = SOURCE_ROOT; };
+		6D41C030000000000000003D /* AccountAreaRemoval.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AccountAreaRemoval.swift; path = ElyraBudget/Features/3.Budgets/Views/AccountAreaRemoval.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -537,6 +539,7 @@
 				6D41C030000000000000003A /* AccountTakeoverView.swift */,
 				6D41C030000000000000003B /* DayBudget.swift */,
 				6D41C030000000000000003C /* SyncImport.swift */,
+				6D41C030000000000000003D /* AccountAreaRemoval.swift */,
 				6D41C0300000000000000000 /* BudgetRepository.swift */,
 				6D41C0140000000000000016 /* SharedBudgetAreaTombstoneRecord.swift */,
 				6D41C0140000000000000018 /* SavingsContribution.swift */,
@@ -956,6 +959,7 @@
 				6D41C031000000000000003A /* AccountTakeoverView.swift in Sources */,
 				6D41C031000000000000003B /* DayBudget.swift in Sources */,
 				6D41C031000000000000003C /* SyncImport.swift in Sources */,
+				6D41C031000000000000003D /* AccountAreaRemoval.swift in Sources */,
 				6D41C0310000000000000000 /* BudgetRepository.swift in Sources */,
 				6D41C0150000000000000017 /* SharedBudgetAreaTombstoneRecord.swift in Sources */,
 				6D41C0150000000000000019 /* SavingsContribution.swift in Sources */,

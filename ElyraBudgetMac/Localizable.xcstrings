@@ -6596,6 +6596,400 @@
           }
         }
       }
+    },
+    "%@?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@?"
+          }
+        }
+      }
+    },
+    "%lld Beiträge": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Beitrag"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Beiträge"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld contribution"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld contributions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Budgets": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Budget"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Budgets"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld budget"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld budgets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Fixkosten": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Fixkosten"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Fixkosten"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld fixed cost"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld fixed costs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Sparziele": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Sparziel"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Sparziele"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld savings goal"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld savings goals"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Bereich löschen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereich löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Area"
+          }
+        }
+      }
+    },
+    "Bereich verlassen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereich verlassen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave Area"
+          }
+        }
+      }
+    },
+    "Bereich verlassen?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereich verlassen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave Area?"
+          }
+        }
+      }
+    },
+    "Bereich überall löschen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereich überall löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Area Everywhere"
+          }
+        }
+      }
+    },
+    "Konto wird geprüft": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konto wird geprüft"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking Account"
+          }
+        }
+      }
+    },
+    "Ob „%@“ in deinem Konto liegt, lässt sich gerade nicht prüfen. Von diesem Gerät werden gelöscht: %@. Was nicht abgeglichen wurde, ist dann verloren. Im Konto ändert sich nichts.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ob „%@“ in deinem Konto liegt, lässt sich gerade nicht prüfen. Von diesem Gerät werden gelöscht: %@. Was nicht abgeglichen wurde, ist dann verloren. Im Konto ändert sich nichts."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t check right now whether “%@” is in your account. These will be deleted from this device: %@. Anything that wasn’t synced will be lost. Nothing changes in your account."
+          }
+        }
+      }
+    },
+    "Verlassen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlassen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave"
+          }
+        }
+      }
+    },
+    "Von diesem Gerät löschen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von diesem Gerät löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete from This Device"
+          }
+        }
+      }
+    },
+    "Von diesem Gerät werden endgültig gelöscht: %@. Das lässt sich nicht rückgängig machen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von diesem Gerät werden endgültig gelöscht: %@. Das lässt sich nicht rückgängig machen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These will be permanently deleted from this device: %@. This can’t be undone."
+          }
+        }
+      }
+    },
+    "Überall löschen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überall löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Everywhere"
+          }
+        }
+      }
+    },
+    "„%@“ ist nicht in deinem Konto. Von diesem Gerät werden endgültig gelöscht: %@. Das lässt sich nicht rückgängig machen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ ist nicht in deinem Konto. Von diesem Gerät werden endgültig gelöscht: %@. Das lässt sich nicht rückgängig machen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” isn’t in your account. These will be permanently deleted from this device: %@. This can’t be undone."
+          }
+        }
+      }
+    },
+    "„%@“ wird aus deinem Konto und von diesem Gerät gelöscht, samt Belegen: %@. Das lässt sich nicht rückgängig machen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ wird aus deinem Konto und von diesem Gerät gelöscht, samt Belegen: %@. Das lässt sich nicht rückgängig machen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” will be deleted from your account and from this device, including receipts: %@. This can’t be undone."
+          }
+        }
+      }
+    },
+    "„%@“ wird aus deinem Konto und von diesem Gerät gelöscht, samt Belegen: %@. Die anderen Mitglieder (%lld) verlieren den Zugang; was schon auf ihren Geräten liegt, bleibt dort. Das lässt sich nicht rückgängig machen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ wird aus deinem Konto und von diesem Gerät gelöscht, samt Belegen: %@. Die anderen Mitglieder (%lld) verlieren den Zugang; was schon auf ihren Geräten liegt, bleibt dort. Das lässt sich nicht rückgängig machen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” will be deleted from your account and from this device, including receipts: %@. The other members (%lld) will lose access; what’s already on their devices stays there. This can’t be undone."
+          }
+        }
+      }
+    },
+    "„%@“ verschwindet von diesem Mac. Die anderen behalten alles.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” disappears from this Mac. The others keep everything."
+          }
+        }
+      }
     }
   },
   "version": "1.2"

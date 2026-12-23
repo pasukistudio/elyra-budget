@@ -56,8 +56,19 @@ enum MacSheet: Identifiable {
 final class MacModel {
     var section: MacSection = .overview
     var sheet: MacSheet?
-    /// Ein Datum im angezeigten Monat.
-    var month: Date = .now
+    /// Ein Datum im angezeigten Monat. Ohne eigene Wahl ist es heute, auch
+    /// wenn die App seit Tagen läuft.
+    var month: Date {
+        get { chosenMonth ?? today }
+        set { chosenMonth = Calendar.current.isDate(newValue, equalTo: .now, toGranularity: .month) ? nil : newValue }
+    }
+    private var chosenMonth: Date?
+    private var today = Date.now
+
+    /// Nach Mitternacht und beim Zurückkommen.
+    func refreshToday() {
+        today = .now
+    }
     var areaID: UUID? = MacModel.isDemo
         ? nil : UserDefaults.standard.string(forKey: "mac.areaID").flatMap(UUID.init) {
         didSet {

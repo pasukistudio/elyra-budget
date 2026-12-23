@@ -18,15 +18,35 @@ enum MacDataActions {
                 button: String(localized: "Ersetzen"),
                 destructive: true
               ) else { return }
-        attempt {
+        do {
             let data = try Data(contentsOf: url)
             let folder = URL.applicationSupportDirectory.appending(path: "ElyraBudgetMac")
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try ElyraBudgetBackupService.exportData(from: context)
                 .write(to: folder.appending(path: "Vor der Wiederherstellung.json"), options: .atomic)
-            try ElyraBudgetBackupService.importData(data, into: context)
-            // Ältere Sicherungen brauchen dieselben Schritte wie beim Start.
-            MacMaintenance.run(context)
+            Task { await restore(data, into: context) }
+        } catch {
+            NSAlert(error: error).runModal()
+        }
+    }
+
+    private static func restore(_ data: Data, into context: ModelContext) async {
+        do {
+            // Ein laufender Abgleich schriebe seinen Stand ohne den Vermerk zurück.
+            try await SyncCoordinator.shared.exclusively {
+                try ElyraBudgetBackupService.importData(data, into: context)
+                do {
+                    try SyncEngine.noteImport(in: context)
+                } catch {
+                    // Der Import selbst ist durch.
+                    AppLogger.persistence.error("Import nicht für den Abgleich vermerkt: \(error.localizedDescription)")
+                }
+                // Ältere Sicherungen brauchen dieselben Schritte wie beim Start.
+                MacMaintenance.run(context)
+            }
+            await SyncCoordinator.shared.syncAutomatically(context)
+        } catch {
+            NSAlert(error: error).runModal()
         }
     }
 
