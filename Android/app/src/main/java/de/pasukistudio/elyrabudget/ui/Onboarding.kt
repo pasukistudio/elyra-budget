@@ -225,12 +225,12 @@ private fun saveStart(vm: AppViewModel, monthly: BigDecimal?, chosen: List<Strin
     }
 }
 
-/** Automatisch, denn nur so hat das Sparziel eine Rate. Gebucht wird wie bei den Fixkosten-Beispielen am nächsten Monatsersten (#491). */
+/** Automatisch, denn nur so hat das Sparziel eine Rate. Erste Buchung am Ersten des nächsten Monats, nie sofort (#491). */
 internal fun saveExampleGoal(
     repo: Repository, area: String, name: String, target: BigDecimal, amount: BigDecimal, icon: String, color: String,
     today: LocalDate = LocalDate.now(),
 ) {
-    repo.saveGoal(null, area, name, false, target, null, amount, icon, color, true, today, Frequency.MONTHLY, Schedule.FIRST)
+    repo.saveGoal(null, area, name, false, target, null, amount, icon, color, true, today.plusMonths(1).withDayOfMonth(1), Frequency.MONTHLY, Schedule.FIRST)
 }
 
 /** Betrag und Beschreibung eines Beispiels, mit der Währung der Einstellungen (ohne Nachkommastellen). */
