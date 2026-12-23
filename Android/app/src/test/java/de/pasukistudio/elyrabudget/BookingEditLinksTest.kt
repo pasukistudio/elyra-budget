@@ -13,6 +13,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -96,5 +97,65 @@ class BookingEditLinksTest {
         assertNull(tx.str("fixed_cost_occurrence_date"))
         repo.processAutomaticBookings(start)
         assertEquals("Der Termin wird nicht neu gebucht", 1, store.all(Table.TRANSACTIONS).size)
+    }
+
+    /** Ein Sparziel mit 50 eingezahlt und 20 wieder ausgezahlt; gibt die Buchung der Auszahlung zurück. */
+    private fun withdrawal(): Tx {
+        repo.saveGoal(
+            null, household, "Urlaub", false, BigDecimal("600"), null, BigDecimal.ZERO, "airplane", "#34C759",
+            false, start, Frequency.MONTHLY, Schedule.FIXED_DAY,
+        )
+        repo.addContribution(repo.snapshot().goals.single(), BigDecimal("50"), start, "")
+        repo.addContribution(repo.snapshot().goals.single(), BigDecimal("-20"), start.plusDays(5), "")
+        assertEquals(0, BigDecimal("30").compareTo(saved()))
+        return repo.snapshot().transactions.single { it.type == TransactionType.REFUND }
+    }
+
+    @Test
+    fun savingAWithdrawalUnchangedKeepsItInTheGoal() {
+        val tx = withdrawal()
+        edit(tx, "20")
+        assertEquals(0, BigDecimal("30").compareTo(saved()))
+        val after = store.get(Table.TRANSACTIONS, tx.id)!!
+        assertNotNull(after.str("savings_contribution_id"))
+        assertNotNull(after.str("savings_goal_id"))
+    }
+
+    @Test
+    fun changingAWithdrawalMovesAmountAndDateInTheGoal() {
+        val tx = withdrawal()
+        edit(tx, "35", date = start.plusDays(2))
+        assertEquals(0, BigDecimal("15").compareTo(saved()))
+        val after = store.get(Table.TRANSACTIONS, tx.id)!!
+        val contribution = store.get(Table.CONTRIBUTIONS, after.str("savings_contribution_id")!!)!!
+        assertEquals(0, BigDecimal("-35").compareTo(contribution.dec("amount")))
+        assertEquals(after.str("booked_at"), contribution.str("booked_at"))
+    }
+
+    @Test
+    fun convertingAWithdrawalTakesItOutOfTheGoal() {
+        for (type in listOf(TransactionType.INCOME, TransactionType.EXPENSE)) {
+            store.clearAll()
+            repo.saveHousehold(null, "Test", "house.fill", "#34C759", BigDecimal.ZERO)
+            val area = repo.snapshot().households.single().id
+            repo.saveGoal(
+                null, area, "Urlaub", false, BigDecimal("600"), null, BigDecimal.ZERO, "airplane", "#34C759",
+                false, start, Frequency.MONTHLY, Schedule.FIXED_DAY,
+            )
+            repo.addContribution(repo.snapshot().goals.single(), BigDecimal("50"), start, "")
+            repo.addContribution(repo.snapshot().goals.single(), BigDecimal("-20"), start, "")
+            val tx = repo.snapshot().transactions.single { it.type == TransactionType.REFUND }
+            repo.saveTransaction(tx, area, null, tx.title, tx.amount, tx.date, tx.note, type)
+            assertEquals("$type", 0, BigDecimal("50").compareTo(saved()))
+            assertNull(store.get(Table.TRANSACTIONS, tx.id)!!.str("savings_contribution_id"))
+        }
+    }
+
+    @Test
+    fun convertingADepositIntoARefundTakesItOutOfTheGoal() {
+        plan()
+        edit(booking(), "50", TransactionType.REFUND)
+        assertEquals(0, BigDecimal.ZERO.compareTo(saved()))
+        assertNull(store.all(Table.TRANSACTIONS).single().str("savings_contribution_id"))
     }
 }

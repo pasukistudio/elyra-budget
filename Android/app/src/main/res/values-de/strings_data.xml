@@ -59,4 +59,6 @@
     <string name="data_demo_summer_trip">Sommerurlaub</string>
     <string name="data_demo_new_bike">Neues Fahrrad</string>
     <string name="data_demo_emergency_fund">Notgroschen</string>
+    <string name="data_move_linked">Diese Buchung gehört zu Fixkosten oder einem Sparziel und bleibt in ihrem Bereich.</string>
+    <string name="data_move_receipt_missing">Der Beleg ist noch nicht auf diesem Gerät. Gleiche zuerst ab oder entferne den Beleg, dann kannst du die Buchung verschieben.</string>
 </resources>
