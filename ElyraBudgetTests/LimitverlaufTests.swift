@@ -337,3 +337,44 @@ struct LimitverlaufTests {
         }
     }
 }
+
+/// The server counts the month in its own time zone (#538).
+@MainActor
+struct LimitverlaufZeitzoneTests {
+    private func month(_ offset: Int) -> Date {
+        let calendar = Calendar.autoupdatingCurrent
+        let start = calendar.dateInterval(of: .month, for: .now)!.start
+        return calendar.date(byAdding: .month, value: offset, to: start)!.addingTimeInterval(12 * 3600)
+    }
+
+    /// East of the server a new month has begun here and not yet there.
+    @Test(arguments: [false, true])
+    func aNewLimitStaysInTheMonthOfTheDevice(hadEntry: Bool) async throws {
+        let server = FakeSyncServer()
+        server.limitMonth = BudgetLimits.monthNumber(month(-1))
+        let device = try FakeDevice(server: server)
+        let group = BudgetGroup(name: "Haushalt")
+        let budget = Budget(name: "Essen", limit: 100, group: group)
+        if hadEntry {
+            budget.limit = 120
+            budget.limitHistory = "0:100;\(BudgetLimits.monthNumber(month(-1))):120"
+        }
+        device.context.insert(group)
+        device.context.insert(budget)
+        try await device.sync()
+        try await device.sync()
+        let before = hadEntry ? Decimal(120) : 100
+
+        budget.changeLimit(to: 150)
+        try await device.sync()
+        try await device.sync()
+
+        #expect(budget.limit(in: month(-1)) == before)
+        #expect(budget.limit(in: month(0)) == 150)
+        let other = try FakeDevice(server: server)
+        try await other.sync()
+        let copy = try #require(other.all(Budget.self).first)
+        #expect(copy.limit(in: month(-1)) == before)
+        #expect(copy.limit == 150)
+    }
+}

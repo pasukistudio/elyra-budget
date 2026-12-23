@@ -65,6 +65,39 @@ extension SyncEngine {
             try await backend.saveLimitHistory(entry.history, budget: entry.budget)
         }
     }
+
+    /// Sends the history of the budgets whose new limit is about to be
+    /// uploaded, before the limit itself. The server's trigger counts the month
+    /// in its own time zone: east of it, a change early on a first would become
+    /// the limit of the month that just ended. With the history already naming
+    /// the new limit, the trigger has nothing to add.
+    func sendHistories(ofNewLimits budgets: [Budget], state: SyncState) async throws {
+        let changed = budgets.filter { !$0.limitHistory.isEmpty }
+        if changed.isEmpty { return }
+        if let retry = state.limitHistoryRetry, now() < retry { return }
+        guard let rows = try await backend.limitHistories() else { return }
+        let theirs = Dictionary(
+            rows.compactMap { row in row.string("id").map { ($0, row) } }, uniquingKeysWith: { _, last in last }
+        )
+        for budget in changed {
+            let key = SyncFormat.key(budget.id)
+            let limit = SwiftDataSavingsRepository.cents(budget.limit)
+            guard let row = theirs[key], row.decimal("spending_limit") != limit else { continue }
+            let server = row.string("limit_history") ?? ""
+            var history = BudgetLimits.merged(server: server, local: budget.limitHistory)
+            if let last = BudgetLimits.entries(in: history).last, last.limit != limit {
+                // From the month this device noted the change in, also when it
+                // is only uploaded later.
+                let noted = BudgetLimits.entries(in: budget.limitHistory).last
+                history = BudgetLimits.recording(
+                    limit, instead: last.limit,
+                    month: noted?.limit == limit ? noted?.from ?? 0 : BudgetLimits.monthNumber(now()),
+                    in: history
+                )
+            }
+            if server != history { try await backend.saveLimitHistory(history, budget: key) }
+        }
+    }
 }
 
 extension SupabaseSyncBackend {

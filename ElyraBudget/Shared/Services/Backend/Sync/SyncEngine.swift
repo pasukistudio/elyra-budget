@@ -579,6 +579,15 @@ struct SyncEngine {
                     outgoing[rowKey]?[SyncReceipt.column] = .null
                 }
             }
+            // Only budgets the server already has: a new one has no trigger to
+            // get ahead of.
+            if table == .budgets {
+                let changed = (group.budgets ?? []).filter {
+                    let key = SyncFormat.key($0.id)
+                    return outgoing[key] != nil && known.fingerprints["\(table.rawValue)/\(key)"] != nil
+                }
+                try await sendHistories(ofNewLimits: changed, state: state)
+            }
             let rows = outgoing.sorted { $0.key < $1.key }.map(\.value)
             if table == .households && !exists {
                 // The currency is chosen when the area is made; later changes
