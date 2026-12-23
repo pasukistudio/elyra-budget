@@ -4,14 +4,21 @@ import SwiftData
 
 /// Nimmt eine Ausgabe von der Uhr an und bucht sie wie eine eigene Buchung
 /// (gleiches Repository, gleiche Aufrundung). Die UUID von der Uhr wird zur
-/// ID der Buchung: kommt dieselbe Ausgabe zweimal, wird nichts doppelt angelegt.
+/// ID der Buchung: kommt dieselbe Ausgabe zweimal, wird nichts doppelt angelegt,
+/// auch nicht, wenn die Buchung inzwischen gelöscht oder verschoben wurde.
 @MainActor
 enum WatchExpenseIntake {
-    static func book(_ request: WatchExpenseRequest, in context: ModelContext) -> WatchExpenseReply {
+    static func book(
+        _ request: WatchExpenseRequest, in context: ModelContext,
+        alreadyBooked: Set<UUID> = [],
+        repository: TransactionRepository? = nil
+    ) -> WatchExpenseReply {
         func reply(_ outcome: WatchExpenseReply.Outcome) -> WatchExpenseReply {
             WatchExpenseReply(id: request.id, outcome: outcome)
         }
         guard request.isValid else { return reply(.rejected) }
+        // Verschieben vergibt eine neue ID, die Buchung allein reicht nicht.
+        if alreadyBooked.contains(request.id) { return reply(.duplicate) }
 
         let requestID = request.id
         let existing = (try? context.fetchCount(
@@ -22,7 +29,7 @@ enum WatchExpenseIntake {
         guard let areas = try? context.fetch(FetchDescriptor<BudgetGroup>(
             predicate: #Predicate { !$0.isArchived }
         )), let budgets = try? context.fetch(FetchDescriptor<Budget>()) else {
-            return reply(.rejected)
+            return reply(.later)
         }
 
         let area = request.areaID.flatMap { id in areas.first { $0.id == id } }
@@ -52,7 +59,7 @@ enum WatchExpenseIntake {
         )
         let goals = (try? context.fetch(FetchDescriptor<SavingsGoal>())) ?? []
         let contributions = (try? context.fetch(FetchDescriptor<SavingsContribution>())) ?? []
-        let repository = SwiftDataTransactionRepository(modelContext: context)
+        let repository = repository ?? SwiftDataTransactionRepository(modelContext: context)
         do {
             try repository.create(
                 draft, roundUp: RoundUpContext(savingsGoals: goals, contributions: contributions)
@@ -60,7 +67,7 @@ enum WatchExpenseIntake {
             return reply(.booked)
         } catch {
             AppLogger.persistence.error("Ausgabe von der Uhr nicht gebucht: \(error.localizedDescription)")
-            return reply(.rejected)
+            return reply(.later)
         }
     }
 }

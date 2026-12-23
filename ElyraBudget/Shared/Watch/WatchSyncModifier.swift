@@ -41,7 +41,7 @@ struct WatchSyncModifier: ViewModifier {
 final class WatchSyncModel {
     /// Der in der Hauptansicht gewählte Bereich.
     static let areaKey = "elyraBudget.selectedBudgetGroupID"
-    /// Die zuletzt von der Uhr gebuchten Ausgaben.
+    /// Die von der Uhr gebuchten Ausgaben.
     static let bookedKey = "elyraBudget.watchBookedExpenses"
 
     private let transport: WatchSessionTransport
@@ -147,8 +147,8 @@ final class WatchSyncModel {
         let requests = waitingExpenses
         waitingExpenses = []
         for (request, answer) in requests {
-            let reply = WatchExpenseIntake.book(request, in: context)
-            if reply.outcome != .rejected { remember(reply.id) }
+            let reply = WatchExpenseIntake.book(request, in: context, alreadyBooked: Set(bookedIDs))
+            if reply.outcome == .booked || reply.outcome == .duplicate { remember(reply.id) }
             answer(reply)
             if let userInfo = try? WatchMessage.userInfo(for: reply) {
                 transport.send(reply: userInfo)
@@ -157,13 +157,18 @@ final class WatchSyncModel {
         return true
     }
 
+    /// So viele bleiben gemerkt, damit „Erneut senden“ auch spät nichts
+    /// zweimal bucht. Der Stand für die Uhr nennt nur die letzten.
+    private static let rememberedIDs = 500
+    private static let namedIDs = 30
+
     private var bookedIDs: [UUID] {
         (defaults.stringArray(forKey: Self.bookedKey) ?? []).compactMap(UUID.init)
     }
 
     private func remember(_ id: UUID) {
         let ids = bookedIDs.filter { $0 != id } + [id]
-        defaults.set(ids.suffix(30).map(\.uuidString), forKey: Self.bookedKey)
+        defaults.set(ids.suffix(Self.rememberedIDs).map(\.uuidString), forKey: Self.bookedKey)
     }
 
     /// How many states were calculated; the tests look at it.
@@ -178,7 +183,7 @@ final class WatchSyncModel {
             context: context, hasPro: hasPro,
             persistedAreaID: defaults.string(forKey: Self.areaKey) ?? ""
         ) else { return }
-        if snapshot.hasPro, !bookedIDs.isEmpty { snapshot.bookedExpenseIDs = bookedIDs }
+        if snapshot.hasPro, !bookedIDs.isEmpty { snapshot.bookedExpenseIDs = bookedIDs.suffix(Self.namedIDs) }
         service.push(snapshot, force: force)
     }
 }
