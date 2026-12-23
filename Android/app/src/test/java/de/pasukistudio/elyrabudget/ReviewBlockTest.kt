@@ -104,4 +104,28 @@ class ReviewBlockTest {
         assertEquals("CHF", area(device).currency)
         assertEquals("CHF", server.tables.getValue(Table.HOUSEHOLDS).values.single().str("currency"))
     }
+
+    /** Bricht die App ab, nachdem das importierte „Persönlich“ die ID bekam, darf im Konto nichts gelöscht werden. */
+    @Test
+    fun anAbortRightAfterTheAdoptionDeletesNothingInTheAccount() = runTest {
+        val server = FakeServer()
+        val device = Device(server, "anna")
+        device.repo.ensureDefaultHousehold()
+        device.book("Konto")
+        device.sync()
+        val account = area(device).id
+
+        device.store.clearAll()
+        device.state = de.pasukistudio.elyrabudget.sync.AccountTakeover.forgetting(device.state, emptySet())
+        device.repo.ensureDefaultHousehold()
+        device.book("Sicherung")
+        // Nur die ID wechselt, der Stand des Bereichs wird nicht mehr angepasst.
+        de.pasukistudio.elyrabudget.sync.mergeLocalPersonalIntoAccount(device.store, server.backend("anna"), device.receiptFiles, listOf(account))
+        assertEquals(account, area(device).id)
+        device.sync()
+        device.sync()
+
+        assertEquals(0, server.tables.getValue(Table.TRANSACTIONS).values.count { it.str("deleted_at") != null })
+        assertEquals(listOf("Konto", "Sicherung"), device.repo.snapshot().transactions.map { it.title }.sorted())
+    }
 }
