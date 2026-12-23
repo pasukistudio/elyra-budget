@@ -20,6 +20,66 @@ struct EditorFokusTests {
         return condition()
     }
 
+    /// As a slow machine does: no timer gets its turn during this time.
+    private func keepMainThreadBusy(seconds: Double) {
+        Thread.sleep(forTimeInterval: seconds)
+    }
+
+    private func keyWindow(_ controller: UIViewController) async throws -> UIWindow {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        try #require(await wait { window.isKeyWindow })
+        return window
+    }
+
+    /// The keyboard was there long enough and is closed before the request has
+    /// had its turns to notice. It must stay closed.
+    @Test func closedKeyboardStaysClosedOnASlowDevice() async throws {
+        try await WindowGate.shared.run {
+            let window = try await keyWindow(UIViewController())
+            defer {
+                window.endEditing(true)
+                window.isHidden = true
+            }
+            let field = FocusingTextField(frame: CGRect(x: 0, y: 40, width: 100, height: 40))
+            field.focusesOnAppear = true
+            window.rootViewController?.view.addSubview(field)
+            try #require(await wait { field.isFirstResponder })
+
+            keepMainThreadBusy(seconds: 0.6)
+            window.endEditing(true)
+            try await Task.sleep(for: .seconds(1))
+            #expect(!field.isFirstResponder)
+        }
+    }
+
+    private struct OneField: View {
+        @State private var text = ""
+
+        var body: some View {
+            TextField("Eins", text: $text).focused(onAppear: true)
+        }
+    }
+
+    @Test func closedKeyboardStaysClosedForASwiftUIFieldOnASlowDevice() async throws {
+        try await WindowGate.shared.run {
+            let window = try await keyWindow(UIHostingController(rootView: OneField()))
+            defer {
+                window.endEditing(true)
+                window.isHidden = true
+            }
+            try #require(await wait { views(UITextField.self, in: window).first?.isFirstResponder == true })
+            let field = try #require(views(UITextField.self, in: window).first)
+
+            keepMainThreadBusy(seconds: 0.6)
+            window.endEditing(true)
+            try await Task.sleep(for: .seconds(1))
+            #expect(!field.isFirstResponder)
+        }
+    }
+
     /// The amount row of a form is made again after scrolling away and back.
     /// It must not take the focus a second time.
     @Test func scrollingBackUpKeepsTheFocusWhereItIs() async throws {
@@ -46,9 +106,17 @@ struct EditorFokusTests {
                 window.endEditing(true)
                 window.isHidden = true
             }
+            // CI prints this when the test fails: it shows who took the focus.
+            let trace = FocusTrace(window: window, names: [])
+            trace.startSampling()
+            defer {
+                trace.stop()
+                Attachment.record(trace.report, named: "focus-trace-scrolling.txt")
+            }
             #expect(await wait { UIResponder.focusedTextInput is FocusingTextField })
             // Past the whole initial request, then the keyboard is closed.
             try await Task.sleep(for: .seconds(1))
+            trace.note("close keyboard")
             window.endEditing(true)
             #expect(await wait { UIResponder.focusedTextInput == nil })
 
@@ -67,7 +135,7 @@ struct EditorFokusTests {
             }
             list.setContentOffset(top, animated: false)
             #expect(await wait { !views(FocusingTextField.self, in: window).isEmpty })
-            print("FOKUS rows", first, views(FocusingTextField.self, in: window).map(ObjectIdentifier.init), list.contentSize.height)
+            trace.note("back at the top, field made again: \(first != views(FocusingTextField.self, in: window).map(ObjectIdentifier.init))")
             try await Task.sleep(for: .seconds(1))
             #expect(!(UIResponder.focusedTextInput is FocusingTextField))
         }
