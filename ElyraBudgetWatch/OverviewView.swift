@@ -262,14 +262,15 @@ private struct OutdatedBanner: View {
 }
 
 /// Was die Übersicht in einer Zeile meldet; die Einzelheiten stehen im Blatt.
-private struct Notice {
+struct Notice {
     let text: String
     let color: Color
 
     init?(queue: WatchExpenseQueue, snapshot: WatchSnapshot, now: Date) {
         let rejected = queue.rejectedEntries
         let undelivered = queue.undelivered(now: now)
-        let outdated = snapshot.isOutdated(now: now)
+        // Ohne Pro hat der Stand keine Zahlen, die veralten könnten.
+        let outdated = snapshot.hasPro && snapshot.isOutdated(now: now)
         let count = rejected.count + undelivered.count + (outdated ? 1 : 0)
         guard count > 0 else { return nil }
         color = rejected.isEmpty ? .orange : .red
@@ -289,7 +290,7 @@ private extension WatchExpenseQueue.Entry {
     var amountText: String { WatchText.money(request.amount, currencyCode ?? "EUR") }
 }
 
-private struct NoticeLine: View {
+struct NoticeLine: View {
     let notice: Notice
     let action: () -> Void
 
@@ -316,7 +317,7 @@ private struct NoticeLine: View {
 }
 
 /// Alle Hinweise in voller Länge, mit dem, was man tun kann.
-private struct NoticesView: View {
+struct NoticesView: View {
     let snapshot: WatchSnapshot
     let onDone: () -> Void
     @Environment(WatchStore.self) private var store
@@ -332,7 +333,7 @@ private struct NoticesView: View {
                         ForEach(store.queue.rejectedEntries) { entry in
                             RejectedNotice(entry: entry)
                         }
-                        if snapshot.isOutdated(now: context.date) {
+                        if snapshot.hasPro, snapshot.isOutdated(now: context.date) {
                             OutdatedBanner(snapshot: snapshot, now: context.date)
                         }
                     }
