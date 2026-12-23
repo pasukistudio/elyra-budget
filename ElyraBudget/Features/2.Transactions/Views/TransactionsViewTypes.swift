@@ -35,8 +35,8 @@ struct TransactionListFilter {
         let query = Self.normalized(searchText)
         return transactions.filter { transaction in
             if query.isEmpty {
-                guard transaction.date.isInSameMonth(as: month, calendar: calendar) else { return false }
-                if let day, !calendar.isDate(transaction.date, inSameDayAs: day) { return false }
+                guard transaction.isInMonth(of: month, calendar: calendar) else { return false }
+                if let day, !calendar.isDate(transaction.localDate(in: calendar), inSameDayAs: day) { return false }
             } else if !Self.normalized(Self.searchableText(of: transaction)).contains(query) {
                 return false
             }
@@ -89,7 +89,7 @@ struct TransactionDayGroup {
         of transactions: [Transaction],
         calendar: Calendar = .current
     ) -> [TransactionDayGroup] {
-        Dictionary(grouping: transactions) { calendar.startOfDay(for: $0.date) }
+        Dictionary(grouping: transactions) { calendar.startOfDay(for: $0.localDate(in: calendar)) }
             .map { date, transactions in
                 TransactionDayGroup(
                     date: date,

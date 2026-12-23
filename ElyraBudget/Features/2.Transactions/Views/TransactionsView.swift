@@ -61,7 +61,7 @@ struct TransactionsView: View {
     /// All bookings of the month in the chosen area, before search and
     /// filters. The export takes these, as its file name promises.
     var monthTransactions: [Transaction] {
-        areaTransactions.filter { $0.date.isInSameMonth(as: selectedDate) }
+        areaTransactions.filter { $0.isInMonth(of: selectedDate) }
     }
 
     var listFilter: TransactionListFilter {

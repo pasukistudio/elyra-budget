@@ -242,7 +242,7 @@ extension OverviewView {
         case .income: DesignColor.income
         case .refund: DesignColor.refund
         }
-        let date = transaction.date.formatted(.dateTime.day().month(.abbreviated))
+        let date = transaction.localDate().formatted(.dateTime.day().month(.abbreviated))
 
         return MoneyRow(
             symbol: transaction.budget?.iconName ?? transaction.type.systemImage,

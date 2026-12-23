@@ -64,9 +64,9 @@ struct DayBudget {
         var savings = Decimal.zero
 
         for transaction in transactions
-        where calendar.isDate(transaction.date, equalTo: interval.start, toGranularity: .month)
+        where transaction.isInMonth(of: interval.start, calendar: calendar)
             && inArea(transaction.effectiveGroup) {
-            let number = calendar.component(.day, from: transaction.date)
+            let number = calendar.component(.day, from: transaction.localDate(in: calendar))
             var day = days[number] ?? Day()
             let impact = transaction.effectiveBudgetImpact
             day.bookingCount += 1
@@ -118,7 +118,8 @@ struct DayBudget {
         let bookings = FixedCostBookings(transactions, calendar: calendar)
         var total = Decimal.zero
         for cost in fixedCosts {
-            guard cost.budget?.includesFixedCosts ?? true else { continue }
+            // An ended budget has no say: the booking goes without it.
+            guard cost.budget?.ifActive?.includesFixedCosts ?? true else { continue }
             let goal = savingsGoals.first { !$0.isArchived && $0.type == .goal && $0.fixedCost === cost }
             var used = Decimal.zero
             let payments = cost.openPayments(
@@ -127,7 +128,7 @@ struct DayBudget {
                 bookings: bookings
             )
             for payment in payments {
-                let saved = (goal?.savedAmount(asOf: payment.date) ?? 0) - used
+                let saved = (goal?.availableAmount(on: payment.date, calendar: calendar) ?? 0) - used
                 let covered = min(max(saved, 0), payment.amount)
                 used += covered
                 total += payment.amount - covered
@@ -183,7 +184,7 @@ struct DayBudget {
     /// now in the running month, else the last day of a past month or the
     /// first of a coming one.
     static func bookingDate(inMonth month: Date, now: Date = .now, calendar: Calendar = .autoupdatingCurrent) -> Date {
-        guard let interval = calendar.dateInterval(of: .month, for: month), !interval.contains(now) else { return now }
+        guard let interval = calendar.dateInterval(of: .month, for: month), !now.isInSameMonth(as: month, calendar: calendar) else { return now }
         let day = now < interval.start
             ? interval.start
             : calendar.date(byAdding: .day, value: -1, to: interval.end) ?? interval.start

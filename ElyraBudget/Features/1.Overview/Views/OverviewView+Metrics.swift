@@ -84,7 +84,7 @@ extension OverviewView {
     /// Newest first.
     var transactionsOfMonth: [Transaction] {
         visibleTransactions
-            .filter { $0.date.isInSameMonth(as: selectedDate) }
+            .filter { $0.isInMonth(of: selectedDate) }
             .sorted { $0.date > $1.date }
     }
 

@@ -119,7 +119,7 @@ enum TransactionExportService {
             .sorted { $0.date < $1.date }
             .map { transaction in
                 [
-                    exportDate(transaction.date, dialect: dialect),
+                    exportDate(transaction.localDate(), dialect: dialect),
                     protectFromFormulaInjection(transaction.title),
                     protectFromFormulaInjection(transaction.type.title),
                     exportAmount(transaction.amount, dialect: dialect),
@@ -183,7 +183,7 @@ enum TransactionExportService {
             if y < 42 {
                 beginNextPage()
             }
-            let line = "\(exportDate(transaction.date))   \(transaction.title)   \(transaction.type.title)   \(formatAmount(transaction.amount, currencyCode: CurrencyTotals.code(of: transaction, fallback: currencyCode)))"
+            let line = "\(exportDate(transaction.localDate()))   \(transaction.title)   \(transaction.type.title)   \(formatAmount(transaction.amount, currencyCode: CurrencyTotals.code(of: transaction, fallback: currencyCode)))"
             draw(line)
         }
 

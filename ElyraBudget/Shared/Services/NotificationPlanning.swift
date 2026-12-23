@@ -182,7 +182,7 @@ enum NotificationPlanning {
             }
             thresholds.sort()
             let spent = transactions
-                .filter { $0.budget === budget && $0.date.isInSameMonth(as: now, calendar: calendar) }
+                .filter { $0.budget === budget && $0.isInMonth(of: now, calendar: calendar) }
                 .reduce(Decimal.zero) { $0 + budget.budgetImpact(for: $1) }
 
             // Crossing two thresholds at once gives one warning, the higher one.

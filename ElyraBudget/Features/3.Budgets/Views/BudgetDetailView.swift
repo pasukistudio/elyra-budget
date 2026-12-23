@@ -41,7 +41,7 @@ struct BudgetDetailView: View {
 
     var body: some View {
         let transactions = budgetTransactions
-        let monthTransactions = transactions.filter { $0.date.isInSameMonth(as: selectedMonth) }
+        let monthTransactions = transactions.filter { $0.isInMonth(of: selectedMonth) }
 
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {

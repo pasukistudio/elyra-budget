@@ -93,7 +93,7 @@ final class Budget {
 
     func transactions(in month: Date, calendar: Calendar = .autoupdatingCurrent) -> [Transaction] {
         return (transactions ?? []).filter {
-            $0.date.isInSameMonth(as: month, calendar: calendar)
+            $0.isInMonth(of: month, calendar: calendar)
         }
     }
 
@@ -122,7 +122,7 @@ final class Budget {
     /// an archive date the last change stands in for it.
     func countsTowardsLimit(in month: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
         guard let monthInterval = calendar.dateInterval(of: .month, for: month) else { return false }
-        if (transactions ?? []).contains(where: { monthInterval.contains($0.date) }) { return true }
+        if (transactions ?? []).contains(where: { $0.isInMonth(of: month, calendar: calendar) }) { return true }
         if BudgetPauses.contains(monthStart: monthInterval.start, in: pausedPeriods, calendar: calendar) { return false }
         guard isArchived else { return true }
         return monthInterval.start <= (archivedAt ?? updatedAt)

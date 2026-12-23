@@ -130,10 +130,10 @@ enum TransactionImportService {
             return "\(day.year ?? 0)-\(day.month ?? 0)-\(day.day ?? 0)|\(name)|\(abs(amount))|\(type.rawValue)"
         }
         // A rounded-up booking is also known by the amount that was typed in.
-        var known = Set(existing.map { key($0.date, $0.title, $0.amount, $0.type) })
+        var known = Set(existing.map { key($0.localDate(in: calendar), $0.title, $0.amount, $0.type) })
         for transaction in existing {
             if let original = transaction.roundUpOriginalAmount {
-                known.insert(key(transaction.date, transaction.title, original, transaction.type))
+                known.insert(key(transaction.localDate(in: calendar), transaction.title, original, transaction.type))
             }
         }
         return Set(rows.filter { known.contains(key($0.date, $0.title, $0.amount, $0.type)) }.map(\.id))

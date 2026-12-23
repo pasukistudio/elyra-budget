@@ -69,7 +69,7 @@ struct BudgetMonthAmount: Identifiable, Equatable {
         }
         var used: [Date: Decimal] = [:]
         for transaction in transactions {
-            let start = MonthStripWindow.start(of: transaction.date, calendar: calendar)
+            let start = MonthStripWindow.start(of: transaction.localDate(in: calendar), calendar: calendar)
             used[start, default: 0] += budget.budgetImpact(for: transaction)
         }
         return months.map { BudgetMonthAmount(month: $0, used: used[$0] ?? 0) }
