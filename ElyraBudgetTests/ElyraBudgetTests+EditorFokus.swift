@@ -20,6 +20,7 @@ struct EditorFokusTests {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         window.rootViewController = controller
+        WindowGate.shared.closeWhenDone(window)
         window.makeKeyAndVisible()
         try #require(await wait { window.isKeyWindow })
         return window
@@ -30,10 +31,6 @@ struct EditorFokusTests {
     @Test func closedKeyboardStaysClosedOnASlowDevice() async throws {
         try await WindowGate.shared.run {
             let window = try await keyWindow(UIViewController())
-            defer {
-                window.endEditing(true)
-                window.isHidden = true
-            }
             let field = FocusingTextField(frame: CGRect(x: 0, y: 40, width: 100, height: 40))
             field.focusesOnAppear = true
             window.rootViewController?.view.addSubview(field)
@@ -57,10 +54,6 @@ struct EditorFokusTests {
     @Test func closedKeyboardStaysClosedForASwiftUIFieldOnASlowDevice() async throws {
         try await WindowGate.shared.run {
             let window = try await keyWindow(UIHostingController(rootView: OneField()))
-            defer {
-                window.endEditing(true)
-                window.isHidden = true
-            }
             try #require(await wait { views(UITextField.self, in: window).first?.isFirstResponder == true })
             let field = try #require(views(UITextField.self, in: window).first)
 
@@ -92,11 +85,8 @@ struct EditorFokusTests {
             let window = UIWindow(windowScene: scene)
             window.frame = CGRect(x: 0, y: 0, width: 375, height: 320)
             window.rootViewController = controller
+            WindowGate.shared.closeWhenDone(window)
             window.makeKeyAndVisible()
-            defer {
-                window.endEditing(true)
-                window.isHidden = true
-            }
             // CI prints this when the test fails: it shows who took the focus.
             let trace = FocusTrace(window: window, names: [])
             trace.startSampling()

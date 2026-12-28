@@ -30,7 +30,24 @@ final class FocusTrace {
                 MainActor.assumeIsolated {
                     guard let self else { return }
                     self.note("\(self.name(object as? UIResponder)) \(event)")
+                    // Sent while the focus is being given up: the calls
+                    // that led here say who took it.
+                    if event == "ended" {
+                        self.lines += Thread.callStackSymbols.prefix(40).map { "    \($0)" }
+                    }
                 }
+            })
+        }
+        for (event, notification) in [
+            ("keyboard will show", UIResponder.keyboardWillShowNotification),
+            ("keyboard did show", UIResponder.keyboardDidShowNotification),
+            ("keyboard will hide", UIResponder.keyboardWillHideNotification),
+            ("keyboard did hide", UIResponder.keyboardDidHideNotification),
+        ] {
+            observers.append(NotificationCenter.default.addObserver(
+                forName: notification, object: nil, queue: nil
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.note(event) }
             })
         }
     }

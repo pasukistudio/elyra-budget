@@ -1,4 +1,5 @@
-import Foundation
+import UIKit
+@testable import ElyraBudget
 
 /// The windows, the key window and the keyboard are shared by the whole test
 /// process. Tests that open a window or move the focus take turns here, also
@@ -10,6 +11,15 @@ final class WindowGate {
 
     private var isBusy = false
     private var waiting: [CheckedContinuation<Void, Never>] = []
+    private var windows: [UIWindow] = []
+    private let keyboard = KeyboardState()
+
+    /// Closes the window when the running test is over, together with its
+    /// keyboard. Hiding it is not enough: its keyboard may only come up, and
+    /// be put away again, while the next test is already running.
+    func closeWhenDone(_ window: UIWindow) {
+        windows.append(window)
+    }
 
     func run<T>(_ body: () async throws -> T) async rethrows -> T {
         if isBusy {
@@ -24,7 +34,53 @@ final class WindowGate {
                 waiting.removeFirst().resume()
             }
         }
-        return try await body()
+        do {
+            let result = try await body()
+            await cleanUp()
+            return result
+        } catch {
+            await cleanUp()
+            throw error
+        }
+    }
+
+    /// The next test starts with the keyboard at rest. A keyboard still on its
+    /// way up is waited for first, as one closed that early may come up late.
+    /// Without a keyboard on the screen (hardware keyboard) the waits just end.
+    private func cleanUp() async {
+        if UIResponder.focusedTextInput != nil {
+            _ = await wait(upTo: 5) { keyboard.phase == .up }
+        }
+        for window in windows.reversed() {
+            window.endEditing(true)
+        }
+        _ = await wait(upTo: 5) { keyboard.phase == .down }
+        for window in windows.reversed() {
+            window.isHidden = true
+        }
+        windows = []
+    }
+}
+
+/// Where the keyboard on the screen is, as the system reports it.
+@MainActor
+private final class KeyboardState {
+    enum Phase { case down, moving, up }
+
+    private(set) var phase = Phase.down
+
+    init() {
+        for (name, phase) in [
+            (UIResponder.keyboardWillShowNotification, Phase.moving),
+            (UIResponder.keyboardDidShowNotification, .up),
+            (UIResponder.keyboardWillHideNotification, .moving),
+            (UIResponder.keyboardDidHideNotification, .down),
+        ] {
+            // Never removed: the gate lives as long as the test process.
+            _ = NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
+                MainActor.assumeIsolated { self?.phase = phase }
+            }
+        }
     }
 }
 
