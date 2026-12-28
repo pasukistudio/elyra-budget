@@ -269,7 +269,12 @@ enum ElyraBudgetBackupService {
             throw ElyraBudgetBackupError.cleanupFailed(error)
         }
 
+        // A backup made without a receipt (it was not on that device yet, or
+        // attached later) must not remove it: the next sync would delete the
+        // file in the account. Android keeps it the same way.
+        let receipts: [UUID: KeptReceipt]
         do {
+            receipts = try keptReceipts(in: modelContext)
             try deleteCurrentData(from: modelContext)
         } catch {
             throw ElyraBudgetBackupError.cleanupFailed(error)
@@ -385,7 +390,8 @@ enum ElyraBudgetBackupService {
             return (item.id, goal)
         }, uniquingKeysWith: { _, last in last })
 
-        for item in backup.contributions {
+        // A contribution to a goal that is gone went with the goal.
+        for item in backup.contributions where item.goalID.map({ savingsGoals[$0] != nil }) ?? true {
             let contribution = SavingsContribution(
                 amount: item.amount,
                 date: item.date,
@@ -415,6 +421,11 @@ enum ElyraBudgetBackupService {
             transaction.receiptFilename = item.receiptFilename.map(TransactionReceiptService.safeFilename)
             transaction.receiptRecordName = item.receiptRecordName
             transaction.receiptData = item.receiptData
+            if item.receiptData == nil, let kept = receipts[item.id] {
+                transaction.receiptFilename = kept.filename
+                transaction.receiptRecordName = kept.recordName
+                transaction.receiptData = kept.data
+            }
             transaction.fixedCostID = item.fixedCostID
             transaction.fixedCostOccurrenceDate = item.fixedCostOccurrenceDate
             transaction.fixedCostBookingAutomatic = item.fixedCostBookingAutomatic
@@ -488,6 +499,19 @@ enum ElyraBudgetBackupService {
             }
     }
 
+    private struct KeptReceipt {
+        let filename: String?
+        let recordName: String?
+        let data: Data?
+    }
+
+    private static func keptReceipts(in modelContext: ModelContext) throws -> [UUID: KeptReceipt] {
+        Dictionary(try modelContext.fetch(FetchDescriptor<Transaction>())
+            .filter { $0.receiptFilename != nil || $0.receiptData != nil }
+            .map { ($0.id, KeptReceipt(filename: $0.receiptFilename, recordName: $0.receiptRecordName, data: $0.receiptData)) },
+            uniquingKeysWith: { _, last in last })
+    }
+
     private static func deleteCurrentData(from modelContext: ModelContext) throws {
         // Fetch everything before staging any deletion so a failed fetch cannot
         // leave a partial destructive restore pending in the context.
@@ -518,9 +542,6 @@ enum ElyraBudgetBackupService {
 
     private static func validateReferences(in backup: ElyraBudgetBackup) throws {
         let groupIDs = Set(backup.groups.map(\.id))
-        let budgetIDs = Set(backup.budgets.map(\.id))
-        let fixedCostIDs = Set(backup.fixedCosts.map(\.id))
-        let savingsGoalIDs = Set(backup.savingsGoals.map(\.id))
         var allocationKeys = Set<String>()
         for allocation in backup.allocations {
             let key = "\(allocation.groupID.uuidString)|\(AllocationMonthKey.storedMonthKey(for: allocation.monthStart))"
@@ -529,29 +550,18 @@ enum ElyraBudgetBackupService {
             }
         }
 
-        // Only real relationships are validated. The plain UUIDs on transactions
-        // and contributions (fixed cost, savings goal, contribution, booking)
-        // are history links that legitimately outlive their target, for example
-        // after a fixed cost is deleted. Rejecting them would make the app's own
-        // backups unrestorable.
+        // Only the area is required. A budget, fixed cost or savings goal may
+        // have been deleted on another device while something booked on it was
+        // still waiting here: such a reference is dropped on import. The plain
+        // UUIDs on transactions and contributions are history links that
+        // legitimately outlive their target.
         guard backup.allocations.allSatisfy({ groupIDs.contains($0.groupID) }),
               backup.budgets.allSatisfy({ $0.groupID.map(groupIDs.contains) ?? true }),
               (backup.fixedCosts + (backup.installmentPlans ?? [])).allSatisfy({
-                  ($0.groupID.map(groupIDs.contains) ?? true)
-                      && ($0.budgetID.map(budgetIDs.contains) ?? true)
+                  $0.groupID.map(groupIDs.contains) ?? true
               }),
-              backup.savingsGoals.allSatisfy({
-                  ($0.groupID.map(groupIDs.contains) ?? true)
-                      && ($0.budgetID.map(budgetIDs.contains) ?? true)
-                      && ($0.fixedCostID.map(fixedCostIDs.contains) ?? true)
-              }),
-              backup.contributions.allSatisfy({
-                  $0.goalID.map(savingsGoalIDs.contains) ?? true
-              }),
-              backup.transactions.allSatisfy({
-                  ($0.groupID.map(groupIDs.contains) ?? true)
-                      && ($0.budgetID.map(budgetIDs.contains) ?? true)
-              }) else {
+              backup.savingsGoals.allSatisfy({ $0.groupID.map(groupIDs.contains) ?? true }),
+              backup.transactions.allSatisfy({ $0.groupID.map(groupIDs.contains) ?? true }) else {
             throw ElyraBudgetBackupError.invalidFile
         }
     }
