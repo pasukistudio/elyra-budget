@@ -11,7 +11,9 @@ extension ElyraBudgetTests {
     /// Saving behind a sheet used to crash inside Charts while it animated the
     /// overview's donut ("Double value cannot be converted to Int"). A crash
     /// ends the test run, so getting through is the check.
-    @Test(.timeLimit(.minutes(3)))
+    /// The limit also counts the wait for the other window tests: on a slow
+    /// build machine that alone took more than two minutes.
+    @Test(.timeLimit(.minutes(10)))
     func overviewSurvivesBudgetsComingAndGoingBehindASheet() async throws {
         // Its window becomes the key window: not while a focus test watches.
         try await WindowGate.shared.run { try await checkOverviewSurvivesBudgetsComingAndGoing() }
