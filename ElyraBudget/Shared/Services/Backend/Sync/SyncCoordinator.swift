@@ -147,9 +147,12 @@ final class SyncCoordinator {
         lostAreas.removeAll { $0.id == area }
     }
 
-    func syncAutomatically(_ context: ModelContext) async {
-        guard UserDefaults.standard.bool(forKey: Self.automaticKey),
-              (try? await BackendClient.shared.auth.session) != nil else { return }
+    /// For when nobody waits in front of the app: leaving it, or a booking
+    /// from the watch in the background. True when a run went through.
+    @discardableResult
+    func syncAutomatically(_ context: ModelContext) async -> Bool {
+        guard UserDefaults.standard.bool(forKey: Self.automaticKey) else { return false }
+        var synced = false
         // Leaving the app must not cut off the last upload. When iOS ends the
         // extra time early, the sync stops (each finished step is remembered)
         // and the time is handed back, or iOS would end the app.
@@ -158,8 +161,19 @@ final class SyncCoordinator {
                 UIApplication.shared.beginBackgroundTask(withName: "backend-sync", expirationHandler: expired).rawValue
             },
             end: { UIApplication.shared.endBackgroundTask(UIBackgroundTaskIdentifier(rawValue: $0)) },
-            work: { await self.sync(context) }
+            work: {
+                // The session may be renewed over the network: within the time.
+                guard (try? await BackendClient.shared.auth.session) != nil else { return }
+                await self.sync(context)
+                // Another run took the request over: hold the time until it is
+                // done. A cancelled sleep returns at once, so stop then.
+                while self.isRunning, !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(200))
+                }
+                synced = self.lastRunSucceeded && !self.isRunning
+            }
         )
+        return synced
     }
 
     /// Runs `operation` while no sync does, and keeps one from starting.
@@ -244,6 +258,9 @@ final class SyncCoordinator {
                     .joined(separator: "\n")
             } catch {
                 plan.retry()
+                // The extra time ran out: not a failure to report, the next
+                // run takes it up again.
+                if Task.isCancelled { return }
                 AppLogger.persistence.error("Abgleich fehlgeschlagen: \(error.localizedDescription)")
                 lastSummary = String(localized: "Abgleich fehlgeschlagen: \(ServerMessage.german(error))")
                 problems = [String(localized: "Der Abgleich ist fehlgeschlagen. Prüfe deine Internetverbindung.")]

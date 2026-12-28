@@ -54,11 +54,14 @@ final class WatchSyncModel {
     private let checkPro: @MainActor () async -> Bool
     private let replanNotifications: @MainActor (ModelContext) async -> Void
     private let bookDue: @MainActor (ModelContext) -> Void
+    private let syncAccount: @MainActor (ModelContext) async -> Bool
     private var interfaceHasPro: Bool?
     private var pending: Task<Void, Never>?
     private var waitingExpenses: [(WatchExpenseRequest, (WatchExpenseReply) -> Void)] = []
     /// Die laufende Antwort an die Uhr.
     private(set) var answering: Task<Void, Never>?
+    /// The running sync after a booking from the watch.
+    private(set) var syncing: Task<Void, Never>?
 
     init(
         context: ModelContext?,
@@ -74,7 +77,10 @@ final class WatchSyncModel {
             // Prognosen kommen mit der Oberfläche, sie kennt den Pro-Stand.
             await AppNotificationScheduler.replan(from: $0, includesForecasts: false)
         },
-        bookDue: @escaping @MainActor (ModelContext) -> Void = WatchSyncModel.bookDueOccurrences
+        bookDue: @escaping @MainActor (ModelContext) -> Void = WatchSyncModel.bookDueOccurrences,
+        syncAccount: @escaping @MainActor (ModelContext) async -> Bool = {
+            await SyncCoordinator.shared.syncAutomatically($0)
+        }
     ) {
         self.context = context
         self.transport = transport ?? WCSessionTransport()
@@ -82,6 +88,7 @@ final class WatchSyncModel {
         self.checkPro = checkPro
         self.replanNotifications = replanNotifications
         self.bookDue = bookDue
+        self.syncAccount = syncAccount
     }
 
     /// The automatic bookings that are due. Without an interface nobody else
@@ -182,17 +189,32 @@ final class WatchSyncModel {
         guard let context = readyContext, !waitingExpenses.isEmpty else { return false }
         let requests = waitingExpenses
         waitingExpenses = []
+        var reachedStore = false
         for (request, answer) in requests {
             let reply = WatchExpenseIntake.book(
                 request, in: context, alreadyBooked: Set(bookedIDs), renamed: RenamedIDs(defaults: defaults)
             )
-            if reply.outcome == .booked || reply.outcome == .duplicate { remember(reply.id) }
+            if reply.outcome == .booked || reply.outcome == .duplicate {
+                remember(reply.id)
+                reachedStore = true
+            }
             answer(reply)
             if let userInfo = try? WatchMessage.userInfo(for: reply) {
                 transport.send(reply: userInfo)
             }
         }
+        if reachedStore { syncAfterBooking(context) }
         return true
+    }
+
+    /// Without an interface nothing else syncs: the booking would reach the
+    /// account only when the app is opened. After a sync the watch gets what
+    /// came from the account, and the notifications are planned with it.
+    private func syncAfterBooking(_ context: ModelContext) {
+        syncing = Task { [weak self, syncAccount] in
+            guard await syncAccount(context) else { return }
+            self?.answerWatch(replanning: true)
+        }
     }
 
     /// So viele bleiben gemerkt, damit „Erneut senden“ auch spät nichts

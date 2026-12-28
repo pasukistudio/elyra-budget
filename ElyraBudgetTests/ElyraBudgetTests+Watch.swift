@@ -315,7 +315,12 @@ extension ElyraBudgetTests {
         /// Die Buchungen bei jedem neuen Planen der Mitteilungen.
         let replans = Replans()
 
-        final class Replans { var bookings: [Int] = [] }
+        final class Replans {
+            var bookings: [Int] = []
+            var brings: Decimal = 0
+        }
+        /// The bookings on the phone at each sync with the account.
+        let syncs = Replans()
 
         init(container: ModelContainer, pro: Bool) throws {
             self.container = container
@@ -337,6 +342,16 @@ extension ElyraBudgetTests {
                 checkPro: { pro },
                 replanNotifications: { [replans] context in
                     replans.bookings.append((try? context.fetchCount(FetchDescriptor<Transaction>())) ?? -1)
+                },
+                syncAccount: { [syncs] context in
+                    syncs.bookings.append((try? context.fetchCount(FetchDescriptor<Transaction>())) ?? -1)
+                    guard syncs.brings > 0, let area = try? context.fetch(FetchDescriptor<Budget>()).first else {
+                        return false
+                    }
+                    // What another device booked arrives with the sync.
+                    context.insert(Transaction(title: "Konto", amount: syncs.brings, budget: area, group: area.group))
+                    try? context.save()
+                    return true
                 }
             )
             model.start()
@@ -468,6 +483,29 @@ extension ElyraBudgetTests {
         #expect(renamed.current(second) == first)
         #expect(renamed.current(first) == first)
         #expect(renamed.former(of: first) == [second])
+    }
+
+    @Test @MainActor func watchBookingSyncsWithTheAccountWithoutInterface() async throws {
+        let phone = try Background(container: try watchContainer(), pro: true)
+        phone.syncs.brings = 8
+        phone.transport.onExpense?(WatchExpenseRequest(amount: 12, budgetID: phone.food.id)) { _ in }
+        await phone.model.syncing?.value
+        await phone.model.answering?.value
+
+        #expect(phone.syncs.bookings == [1])
+        #expect(phone.replans.bookings.last == 2)
+        #expect(phone.transport.lastSnapshot?.remaining == 280)
+    }
+
+    @Test @MainActor func watchDoesNotSyncWhenNothingWasBooked() async throws {
+        let phone = try Background(container: try watchContainer(), pro: true)
+        await phone.ask()
+        phone.transport.onExpense?(WatchExpenseRequest(amount: 12, budgetID: UUID())) { _ in }
+        phone.defaults.set(true, forKey: SwitchMemory.restorePendingKey)
+        phone.transport.onExpense?(WatchExpenseRequest(amount: 12, budgetID: phone.food.id)) { _ in }
+        await phone.model.answering?.value
+
+        #expect(phone.model.syncing == nil)
     }
 
     private func sampleSnapshot(
