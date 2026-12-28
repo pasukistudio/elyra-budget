@@ -67,6 +67,7 @@ struct AccountRemovalText: Equatable {
     }
 }
 
+#if os(iOS)
 /// Removing an area, at the end of its page, once the app syncs with the account.
 struct AccountAreaRemovalRows: View {
     let group: BudgetGroup
@@ -132,3 +133,4 @@ struct AccountAreaRemovalRows: View {
         }
     }
 }
+#endif

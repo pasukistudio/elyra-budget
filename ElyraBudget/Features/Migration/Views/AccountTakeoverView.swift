@@ -133,5 +133,8 @@ private struct BackupSavedView: View {
             .padding(24)
         }
         .presentationDetents([.medium])
+        #if os(macOS)
+        .frame(width: 420, height: 340)
+        #endif
     }
 }
