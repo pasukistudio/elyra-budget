@@ -12,7 +12,7 @@ extension ElyraBudgetTests {
     /// overview's donut ("Double value cannot be converted to Int"). A crash
     /// ends the test run, so getting through is the check.
     /// The limit also counts the wait for the other window tests: on a slow
-    /// build machine that alone took more than two minutes.
+    /// build machine a good run took up to two and a half minutes in all.
     @Test(.timeLimit(.minutes(10)))
     func overviewSurvivesBudgetsComingAndGoingBehindASheet() async throws {
         // Its window becomes the key window: not while a focus test watches.
