@@ -11,15 +11,6 @@ struct EditorFokusTests {
         ((view as? T).map { [$0] } ?? []) + view.subviews.flatMap { views(type, in: $0) }
     }
 
-    private func wait(upTo seconds: Double = 10, _ condition: () -> Bool) async -> Bool {
-        let end = ContinuousClock.now + .seconds(seconds)
-        while ContinuousClock.now < end {
-            if condition() { return true }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return condition()
-    }
-
     /// As a slow machine does: no timer gets its turn during this time.
     private func keepMainThreadBusy(seconds: Double) {
         Thread.sleep(forTimeInterval: seconds)

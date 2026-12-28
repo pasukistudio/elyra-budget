@@ -49,17 +49,6 @@ struct BedienungTests {
         return window
     }
 
-    /// Waits for a condition, but not longer than the limit. A fixed sleep is
-    /// too short on a slow machine and too long on a fast one.
-    private func wait(upTo seconds: Double = 10, _ condition: () -> Bool) async -> Bool {
-        let end = ContinuousClock.now + .seconds(seconds)
-        while !condition() {
-            if ContinuousClock.now > end { return false }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return true
-    }
-
     /// A window that is the key window of its scene, so that the keyboard and
     /// the responder chain are its own.
     private func readyWindow(_ controller: UIViewController) async throws -> UIWindow {
