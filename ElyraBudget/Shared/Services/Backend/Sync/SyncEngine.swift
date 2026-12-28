@@ -213,6 +213,7 @@ struct SyncEngine {
     /// The signed-in account and where copies made for accounts are noted.
     var account: UUID?
     var origins: CopyOrigins = .standard
+    var renamed: RenamedIDs = .standard
     /// The sync memory of the other accounts this device has synced with.
     var otherStates: () -> [SyncState] = { [] }
 
@@ -268,8 +269,10 @@ struct SyncEngine {
             group.currencyRawValue = currency
         }
         try willTake(target)
+        let former = group.id
         group.id = target
         try context.save()
+        renamed.record([former: target])
     }
 
     /// Whether the area on the server has anything an amount was entered for,

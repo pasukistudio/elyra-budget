@@ -80,7 +80,7 @@ struct WatchComplicationContent: Equatable {
         now: Date = Date(), calendar: Calendar = .autoupdatingCurrent
     ) {
         let areas = snapshot?.areas ?? []
-        let shown = areas.contains { $0.id == areaID } ? areaID : areas.first?.id
+        let shown = (areas.first { $0.matches(areaID) } ?? areas.first)?.id
         self.init(
             snapshot: snapshot?.applying(pending, calendar: calendar).showing(areaID: shown),
             now: now, calendar: calendar

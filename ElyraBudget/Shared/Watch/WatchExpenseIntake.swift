@@ -11,6 +11,7 @@ enum WatchExpenseIntake {
     static func book(
         _ request: WatchExpenseRequest, in context: ModelContext,
         alreadyBooked: Set<UUID> = [],
+        renamed: RenamedIDs = .standard,
         repository: TransactionRepository? = nil
     ) -> WatchExpenseReply {
         func reply(_ outcome: WatchExpenseReply.Outcome) -> WatchExpenseReply {
@@ -32,12 +33,16 @@ enum WatchExpenseIntake {
             return reply(.later)
         }
 
-        let area = request.areaID.flatMap { id in areas.first { $0.id == id } }
+        // An area or budget may have got a new ID since the watch saw it.
+        func named<T>(_ id: UUID, in list: [T], _ key: (T) -> UUID) -> T? {
+            list.first { key($0) == id } ?? list.first { key($0) == renamed.current(id) }
+        }
+        let area = request.areaID.flatMap { id in named(id, in: areas, \.id) }
         if request.areaID != nil, area == nil { return reply(.rejected) }
 
         var chosen: Budget?
         if let budgetID = request.budgetID {
-            chosen = budgets.first { $0.id == budgetID }
+            chosen = named(budgetID, in: budgets, \.id)
             guard let found = chosen, area == nil || found.group === area else {
                 return reply(.rejected)
             }

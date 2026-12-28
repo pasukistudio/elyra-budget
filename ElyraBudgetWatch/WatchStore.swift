@@ -268,8 +268,13 @@ final class WatchStore: NSObject, WCSessionDelegate {
             snapshot = received
             needsAppUpdate = false
             UserDefaults.standard.set(data, forKey: Self.storedKey)
-            if let selectedAreaID, received.dropsSelection(selectedAreaID) {
-                storeSelection(nil)
+            if let selectedAreaID {
+                if received.dropsSelection(selectedAreaID) {
+                    storeSelection(nil)
+                } else if let area = received.areas.first(where: { $0.matches(selectedAreaID) }),
+                          area.id != selectedAreaID {
+                    storeSelection(area.id)
+                }
             }
             // Stand und Abzug zusammen an die Komplikation, sonst springt
             // der Betrag kurz zurück.

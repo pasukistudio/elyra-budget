@@ -1,3 +1,4 @@
+import OSLog
 import SwiftData
 import SwiftUI
 import UIKit
@@ -52,6 +53,7 @@ final class WatchSyncModel {
     private let defaults: UserDefaults
     private let checkPro: @MainActor () async -> Bool
     private let replanNotifications: @MainActor (ModelContext) async -> Void
+    private let bookDue: @MainActor (ModelContext) -> Void
     private var interfaceHasPro: Bool?
     private var pending: Task<Void, Never>?
     private var waitingExpenses: [(WatchExpenseRequest, (WatchExpenseReply) -> Void)] = []
@@ -71,13 +73,36 @@ final class WatchSyncModel {
         replanNotifications: @escaping @MainActor (ModelContext) async -> Void = {
             // Prognosen kommen mit der Oberfläche, sie kennt den Pro-Stand.
             await AppNotificationScheduler.replan(from: $0, includesForecasts: false)
-        }
+        },
+        bookDue: @escaping @MainActor (ModelContext) -> Void = WatchSyncModel.bookDueOccurrences
     ) {
         self.context = context
         self.transport = transport ?? WCSessionTransport()
         self.defaults = defaults
         self.checkPro = checkPro
         self.replanNotifications = replanNotifications
+        self.bookDue = bookDue
+    }
+
+    /// The automatic bookings that are due. Without an interface nobody else
+    /// books them, and the watch would show too much as still free.
+    static func bookDueOccurrences(in context: ModelContext) {
+        do {
+            let goals = try context.fetch(FetchDescriptor<SavingsGoal>())
+            try SavingsGoalScheduler.processAutomaticBookings(
+                goals: goals,
+                transactions: try context.fetch(FetchDescriptor<Transaction>()),
+                modelContext: context
+            )
+            try FixedCostScheduler.processAutomaticBookings(
+                fixedCosts: try context.fetch(FetchDescriptor<FixedCost>()),
+                savingsGoals: goals,
+                transactions: try context.fetch(FetchDescriptor<Transaction>()),
+                modelContext: context
+            )
+        } catch {
+            AppLogger.persistence.error("Fällige Buchungen für die Uhr nicht angelegt: \(error.localizedDescription)")
+        }
     }
 
     func start() {
@@ -134,6 +159,7 @@ final class WatchSyncModel {
     }
 
     private func sendCurrent() async {
+        if let context = readyContext { bookDue(context) }
         bookWaitingExpenses()
         let checked = interfaceHasPro == nil ? await checkPro() : false
         // Die Oberfläche kann sich während der Prüfung gemeldet haben.
@@ -157,7 +183,9 @@ final class WatchSyncModel {
         let requests = waitingExpenses
         waitingExpenses = []
         for (request, answer) in requests {
-            let reply = WatchExpenseIntake.book(request, in: context, alreadyBooked: Set(bookedIDs))
+            let reply = WatchExpenseIntake.book(
+                request, in: context, alreadyBooked: Set(bookedIDs), renamed: RenamedIDs(defaults: defaults)
+            )
             if reply.outcome == .booked || reply.outcome == .duplicate { remember(reply.id) }
             answer(reply)
             if let userInfo = try? WatchMessage.userInfo(for: reply) {
@@ -191,7 +219,8 @@ final class WatchSyncModel {
         snapshotsBuilt += 1
         guard let context = readyContext, var snapshot = try? WatchSyncService.makeSnapshot(
             context: context, hasPro: hasPro,
-            persistedAreaID: defaults.string(forKey: Self.areaKey) ?? ""
+            persistedAreaID: defaults.string(forKey: Self.areaKey) ?? "",
+            renamed: RenamedIDs(defaults: defaults)
         ) else { return }
         if snapshot.hasPro, !bookedIDs.isEmpty { snapshot.bookedExpenseIDs = bookedIDs.suffix(Self.namedIDs) }
         service.push(snapshot, force: force)

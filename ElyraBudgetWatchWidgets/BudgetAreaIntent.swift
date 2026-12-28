@@ -38,8 +38,10 @@ nonisolated struct BudgetAreaQuery: EntityQuery {
     /// eingespielt). Angezeigt wird dann der erste Bereich.
     func entities(for identifiers: [UUID]) async throws -> [BudgetAreaEntity] {
         let known = Self.areas()
+        let stored = WatchSharedStore().load()?.areas ?? []
         return identifiers.map { id in
-            known.first { $0.id == id }
+            // The ID chosen for the complication may be a former one.
+            stored.first { $0.matches(id) }.map { BudgetAreaEntity(id: id, name: $0.name) }
                 ?? BudgetAreaEntity(id: id, name: known.first?.name ?? String(localized: "Rest im Monat"))
         }
     }
