@@ -30,7 +30,6 @@ struct BedienungTests {
 
     private func checkFieldTakesTheFocusWhenItComesOnScreenLate() async throws {
         let window = try await readyWindow(UIViewController())
-        defer { window.isHidden = true }
 
         let field = FocusingTextField()
         field.focusesOnAppear = true
@@ -45,6 +44,7 @@ struct BedienungTests {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         window.rootViewController = controller
+        WindowGate.shared.closeWhenDone(window)
         window.makeKeyAndVisible()
         return window
     }
@@ -74,7 +74,6 @@ struct BedienungTests {
 
     private func checkFieldLeavesTheFocusToAFieldChosenMeanwhile() async throws {
         let window = try await readyWindow(UIViewController())
-        defer { window.isHidden = true }
         let view = try #require(window.rootViewController?.view)
         let other = UITextField(frame: CGRect(x: 0, y: 100, width: 100, height: 40))
         view.addSubview(other)
@@ -111,14 +110,12 @@ struct BedienungTests {
     /// own window.
     private func checkFieldWaitsWhileAnotherWindowIsKey() async throws {
         let window = try await readyWindow(UIViewController())
-        defer { window.isHidden = true }
         let view = try #require(window.rootViewController?.view)
         let other = UITextField(frame: CGRect(x: 0, y: 100, width: 100, height: 40))
         view.addSubview(other)
         try #require(await focus(other))
 
         let front = try self.window(UIViewController())
-        defer { front.isHidden = true }
         try #require(await wait { front.isKeyWindow })
 
         let field = FocusingTextField(frame: CGRect(x: 0, y: 40, width: 100, height: 40))
@@ -177,7 +174,6 @@ struct BedienungTests {
 
     private func checkSwiftUIFieldLeavesTheFocusToAFieldChosenMeanwhile() async throws {
         let window = try await readyWindow(UIHostingController(rootView: TwoFields()))
-        defer { window.isHidden = true }
         try #require(await wait {
             let fields = textFields(in: window)
             return fields.count == 2 && fields[0].isFirstResponder
