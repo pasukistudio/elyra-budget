@@ -173,18 +173,27 @@ final class Budget {
 }
 
 /// The months a budget did not count between ending and restarting it, kept
-/// as `from:until;from:until` with month numbers (year * 12 + month - 1), so
-/// devices in other time zones agree. A month is in a gap from `from` up to
+/// as `from:until;from:until` with month numbers (Gregorian year * 12 + month
+/// - 1), so devices in other time zones and calendars agree. A month is in a gap from `from` up to
 /// but not including `until`. A budget can come back several times.
 enum BudgetPauses {
     static func monthNumber(of date: Date, calendar: Calendar = .autoupdatingCurrent) -> Int {
+        number(of: date, in: OccurrenceDay.gregorian(calendar))
+    }
+
+    private static func number(of date: Date, in calendar: Calendar) -> Int {
         let parts = calendar.dateComponents([.year, .month], from: date)
         return (parts.year ?? 0) * 12 + (parts.month ?? 1) - 1
     }
 
     static func contains(monthStart: Date, in stored: String, calendar: Calendar = .autoupdatingCurrent) -> Bool {
-        let number = monthNumber(of: monthStart, calendar: calendar)
-        return periods(in: stored).contains { number >= $0.from && number < $0.until }
+        let month = monthNumber(of: monthStart, calendar: calendar)
+        // Earlier versions counted in the device's calendar, see
+        // `SkippedOccurrences`.
+        let numbers = [month, month + 543 * 12, number(of: monthStart, in: calendar)]
+        return periods(in: stored).contains { period in
+            numbers.contains { $0 >= period.from && $0 < period.until }
+        }
     }
 
     static func adding(from: Int, until: Int, to stored: String) -> String {

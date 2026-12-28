@@ -522,22 +522,30 @@ enum AccountCopy {
         for item in transactions {
             if let cost = item.fixedCostID, let day = item.fixedCostOccurrenceDate, let names = renamed(cost) {
                 let new = FixedCostScheduler.marker(for: names.new, date: day)
-                for candidate in names.old {
-                    let old = FixedCostScheduler.marker(for: candidate, date: day)
+                for old in names.old.flatMap({ markers(for: $0, date: day) }) {
                     note(item.id, kind: "fixedcost-booking|", old: old, new: new)
                     note(item.savingsContributionID, kind: "fixedcost-redemption|", old: old, new: new)
                 }
             }
             if let goal = item.savingsGoalID, let day = item.savingsGoalOccurrenceDate, let names = renamed(goal) {
                 let new = SavingsGoalScheduler.marker(for: names.new, date: day)
-                for candidate in names.old {
-                    let old = SavingsGoalScheduler.marker(for: candidate, date: day)
+                for old in names.old.flatMap({ markers(for: $0, date: day) }) {
                     note(item.id, kind: "savings-booking|", old: old, new: new)
                     note(item.savingsContributionID, kind: "savings-contribution|", old: old, new: new)
                 }
             }
         }
         return result
+    }
+
+    /// What a derived ID may have been made from: the marker, and the one
+    /// earlier versions wrote on a device with another calendar.
+    private static func markers(for id: UUID, date: Date) -> Set<String> {
+        let calendar = Calendar.autoupdatingCurrent
+        return [
+            OccurrenceDay.marker(id: id, date: date, calendar: calendar),
+            OccurrenceDay.legacyMarker(id: id, date: date, calendar: calendar),
+        ]
     }
 
     /// Changes the IDs by `map` and the references to them.
