@@ -3270,6 +3270,246 @@
         }
       }
     },
+    "Änderst du das Limit eines Budgets, gilt es ab dem laufenden Monat. Frühere Monate behalten ihres." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderst du das Limit eines Budgets, gilt es ab dem laufenden Monat. Frühere Monate behalten ihres."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you change a budget’s limit, it applies from the current month on. Earlier months keep theirs."
+          }
+        }
+      }
+    },
+    "Buchungen von der Uhr gleicht das iPhone auch bei geschlossener App mit deinem Konto ab. Fällige automatische Buchungen sind eingerechnet, und nichts wird doppelt gebucht." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buchungen von der Uhr gleicht das iPhone auch bei geschlossener App mit deinem Konto ab. Fällige automatische Buchungen sind eingerechnet, und nichts wird doppelt gebucht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The iPhone syncs what you record on the watch with your account even while the app is closed. Due automatic transactions are counted, and nothing is booked twice."
+          }
+        }
+      }
+    },
+    "Konto und geteilte Bereiche" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto und geteilte Bereiche"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account and shared areas"
+          }
+        }
+      }
+    },
+    "Abmelden gilt nur noch für dieses Gerät. Fehler beim Beitreten, Verlassen und beim Kontowechsel sind behoben, durch die Einträge fehlen konnten." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abmelden gilt nur noch für dieses Gerät. Fehler beim Beitreten, Verlassen und beim Kontowechsel sind behoben, durch die Einträge fehlen konnten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing out now applies to this device only. Fixed problems when joining, leaving or switching accounts that could make entries go missing."
+          }
+        }
+      }
+    },
+    "Sicherungen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backups"
+          }
+        }
+      }
+    },
+    "Beim Einspielen bleiben Belege erhalten, auch inzwischen Gelöschtes kommt zurück, und ältere Sicherungen lassen sich wieder lesen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Einspielen bleiben Belege erhalten, auch inzwischen Gelöschtes kommt zurück, und ältere Sicherungen lassen sich wieder lesen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restoring a backup keeps your receipts, brings back what was deleted since, and older backups can be read again."
+          }
+        }
+      }
+    },
+    "Rückgängig und Verwerfen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückgängig und Verwerfen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo and discard"
+          }
+        }
+      }
+    },
+    "„Rückgängig“ gibt es jetzt auch beim Löschen aus der Buchungsliste und aus einem Budget. Vor dem Verwerfen einer vorgemerkten Zahlung oder eines geteilten Belegs fragt die App nach." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Rückgängig“ gibt es jetzt auch beim Löschen aus der Buchungsliste und aus einem Budget. Vor dem Verwerfen einer vorgemerkten Zahlung oder eines geteilten Belegs fragt die App nach."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Undo” now also works when you delete from the transaction list or a budget. The app asks before discarding a noted payment or a shared receipt."
+          }
+        }
+      }
+    },
+    "Ein Sparplan bucht ausgelassene Termine nicht mehr nachträglich, Auszahlungen bleiben mit dem Sparziel verbunden, und neue Ziele aus der Einführung sparen monatlich." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Sparplan bucht ausgelassene Termine nicht mehr nachträglich, Auszahlungen bleiben mit dem Sparziel verbunden, und neue Ziele aus der Einführung sparen monatlich."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A savings plan no longer books skipped dates afterwards, payouts stay linked to their goal, and new goals from the setup save every month."
+          }
+        }
+      }
+    },
+    "Tage und Mitteilungen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tage und Mitteilungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days and notifications"
+          }
+        }
+      }
+    },
+    "Automatische Buchungen erscheinen auch in anderen Zeitzonen am Tag ihrer Fälligkeit. Mitteilungen beachten Monatsgrenze, Ruhezeit und Währung besser." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatische Buchungen erscheinen auch in anderen Zeitzonen am Tag ihrer Fälligkeit. Mitteilungen beachten Monatsgrenze, Ruhezeit und Währung besser."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic transactions show on their due day in other time zones too. Notifications handle the turn of the month, quiet hours and currencies better."
+          }
+        }
+      }
+    },
+    "Export und Import" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export und Import"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export and import"
+          }
+        }
+      }
+    },
+    "Im PDF fehlen Titel und Buchungen nicht mehr, und alles steht in Spalten. Der CSV-Import zeigt vorher, in welchen Bereich er bucht." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im PDF fehlen Titel und Buchungen nicht mehr, und alles steht in Spalten. Der CSV-Import zeigt vorher, in welchen Bereich er bucht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The PDF no longer drops the title or transactions, and everything is in columns. CSV import shows the target area before you import."
+          }
+        }
+      }
+    },
+    "Eingabe und große Schrift" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingabe und große Schrift"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Input and large text"
+          }
+        }
+      }
+    },
+    "Der Cursor springt nicht mehr ungefragt ins Betragsfeld. Einführung, Sparen und Kalender bleiben auch bei großer Schrift lesbar." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Cursor springt nicht mehr ungefragt ins Betragsfeld. Einführung, Sparen und Kalender bleiben auch bei großer Schrift lesbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The cursor no longer jumps into the amount field on its own. Setup, Savings and the calendar stay readable with large text."
+          }
+        }
+      }
+    },
     "Sparsamer im Hintergrund" : {
       "localizations" : {
         "de" : {

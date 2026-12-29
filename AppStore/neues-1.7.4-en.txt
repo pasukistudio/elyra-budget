@@ -1,0 +1,13 @@
+What's New in 1.7.4:
+• A limit for every month: a changed budget limit applies from the current month on, earlier months keep theirs. New budgets count from the month you create them
+• Apple Watch: the iPhone syncs what you record on the watch with your account in the background, even while the app is closed. Due automatic transactions are counted, nothing is booked twice or silently dropped
+• Signing out now applies to this device only
+• Account and shared areas: fixed problems when joining, leaving or switching accounts that could make entries go missing
+• Backups: receipts are kept when restoring, things deleted since come back, older backups can be read again
+• The app asks before discarding a noted payment or a shared receipt; “Undo” also works when you delete from the transaction list or a budget
+• Savings goals: skipped dates are no longer booked afterwards, payouts stay linked to their goal, new goals from the setup save every month
+• Automatic transactions show on their due day in other time zones too
+• Notifications handle the turn of the month, quiet hours and currencies better
+• PDF export in columns with no missing lines; CSV import shows the target area first
+• The cursor no longer jumps into the amount field on its own; large text improved in setup, Savings and the calendar
+• More bug fixes

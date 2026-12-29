@@ -1,0 +1,13 @@
+Neu in 1.7.4:
+• Limit je Monat: Ein geändertes Budgetlimit gilt ab dem laufenden Monat, frühere Monate behalten ihres. Neue Budgets zählen ab dem Monat, in dem du sie anlegst
+• Apple Watch: Buchungen von der Uhr gleicht das iPhone auch bei geschlossener App im Hintergrund mit deinem Konto ab. Fällige automatische Buchungen sind eingerechnet, nichts wird doppelt gebucht oder still verworfen
+• Abmelden gilt jetzt nur noch für dieses Gerät
+• Konto und geteilte Bereiche: Fehler beim Beitreten, Verlassen und beim Kontowechsel behoben, durch die Einträge fehlen konnten
+• Sicherungen: Belege bleiben beim Einspielen erhalten, auch inzwischen Gelöschtes kommt zurück, ältere Sicherungen lassen sich wieder lesen
+• Vor dem Verwerfen einer vorgemerkten Zahlung oder eines geteilten Belegs fragt die App nach; „Rückgängig“ gibt es auch beim Löschen aus der Buchungsliste und aus einem Budget
+• Sparziele: Ausgelassene Termine werden nicht mehr nachgebucht, Auszahlungen bleiben mit dem Sparziel verbunden, neue Ziele aus der Einführung sparen monatlich
+• Automatische Buchungen erscheinen auch in anderen Zeitzonen am Tag ihrer Fälligkeit
+• Mitteilungen beachten Monatsgrenze, Ruhezeit und Währung besser
+• PDF-Export mit Spalten und ohne fehlende Zeilen; der CSV-Import zeigt vorher den Zielbereich
+• Der Cursor springt nicht mehr ungefragt ins Betragsfeld; große Schrift in Einführung, Sparen und Kalender verbessert
+• Weitere Fehlerbehebungen
