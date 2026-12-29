@@ -87,6 +87,9 @@ struct SyncState: Codable, Equatable {
         /// with the next upload.
         var imported: Set<String>?
         var importedAt: Date?
+        /// The imported area became this one of the account and has not been
+        /// downloaded yet. That first download keeps what `imported` names.
+        var awaitsImportDownload: Bool?
         /// The area was taken off this device by a switch to another account
         /// ("Gerät zurücksetzen", "Daten übernehmen") or by importing a backup
         /// without it, not by the person removing it: it is fetched again.
@@ -308,9 +311,21 @@ struct SyncEngine {
         let unknown = BudgetGroup.personalAreas(in: try mapping.groups())
             .filter { !$0.isArchived && state.households[SyncFormat.key($0.id)] == nil }
         guard !removed.isEmpty, unknown.count == 1 else { return }
+        let rows = try Self.rowKeys(in: context)[SyncFormat.key(unknown[0].id)] ?? []
         try await adoptAccountPersonal(remote: remote, among: removed) { target in
             let key = SyncFormat.key(target)
+            let importedAt = state.households[key]?.importedAt
             state.households[key] = nil
+            if let importedAt {
+                // Still "removed here": if the run ends before the ID changes,
+                // the next one tries again.
+                var imported = SyncState.Household()
+                imported.removedHere = true
+                imported.imported = rows
+                imported.importedAt = importedAt
+                imported.awaitsImportDownload = true
+                state.households[key] = imported
+            }
             // What was noted about the area is not about the imported one.
             state.areaPrefs?[key] = nil
             state.areaCurrencies?[key] = nil
@@ -395,8 +410,9 @@ struct SyncEngine {
             do {
                 // First contact: take the server's rows first, so a stale
                 // local copy cannot overwrite them.
-                if state.households[key] == nil && remote.contains(id) {
-                    state.households[key] = restarting
+                if remote.contains(id),
+                   state.households[key] == nil || state.households[key]?.awaitsImportDownload == true {
+                    if state.households[key] == nil { state.households[key] = restarting }
                     try await pull(id, state: &state, report: &report, afterSwitch: restarting != nil)
                 }
                 if remote.contains(id), !listensOnly {
@@ -916,6 +932,9 @@ struct SyncEngine {
             for table in SyncTable.allCases.reversed() {
                 for row in incoming[table] ?? [] where row.isDeleted {
                     guard let rowKey = row.string("id") else { continue }
+                    // Brought back by a backup: stays, the next upload says so.
+                    if known.awaitsImportDownload == true,
+                       Self.isImportedDeletion(row, table: table, known: known) { continue }
                     if table == .transactions, let rate = try mapping.automaticRate(rowKey: rowKey) {
                         deletedRates.append(rate)
                     }
@@ -962,6 +981,7 @@ struct SyncEngine {
         // Without the column on the server, ask again next time.
         known.hasArchiveDates = (incoming[.budgets] ?? []).allSatisfy { $0[SyncMapping.archiveDateColumn] != nil }
         known.cursor = upTo
+        known.awaitsImportDownload = nil
         state.households[key] = known
         try saveState(state)
     }

@@ -156,6 +156,55 @@ extension ElyraBudgetTests {
 /// A backup from before the sign-in and the account (#539).
 @MainActor
 struct SicherungOhneKontoTests {
+    /// The same way, but something was deleted in between: the backup brings
+    /// it back, also into the account.
+    @Test(arguments: [false, true])
+    func itBringsBackWhatWasDeletedSince(connectionLost: Bool) async throws {
+        let server = FakeSyncServer()
+        let other = try FakeDevice(server: server)
+        let account = BudgetGroup.personal()
+        other.context.insert(account)
+        other.context.insert(Transaction(title: "Konto", amount: 2, group: account))
+        try await other.sync()
+
+        let device = try FakeDevice(server: server)
+        let local = BudgetGroup.personal()
+        device.context.insert(local)
+        device.context.insert(Transaction(title: "Gerät", amount: 1, group: local))
+        try device.context.save()
+        let data = try ElyraBudgetBackupService.exportData(from: device.context)
+        try await device.sync()
+        let item = try #require(device.all(Transaction.self).first { $0.title == "Gerät" })
+        let id = item.id
+        device.context.delete(item)
+        try await device.sync()
+        #expect(server.tables[.transactions]?[SyncFormat.key(id)]?.isDeleted == true)
+
+        let areas = try SyncEngine.areaKeys(in: device.context)
+        try ElyraBudgetBackupService.importData(data, into: device.context)
+        device.state.noteImport(try SyncEngine.rowKeys(in: device.context), replacing: areas, at: device.clock)
+        if connectionLost {
+            var stored: SyncState?
+            server.offlineWhen = {
+                guard try device.all(BudgetGroup.self).map(\.id) == [account.id] else { return false }
+                if stored == nil { stored = device.state }
+                return true
+            }
+            _ = try? await device.sync()
+            server.offlineWhen = nil
+            device.state = try #require(stored)
+        }
+        let report = try await device.sync()
+        try await device.sync()
+
+        #expect(report.problems.isEmpty)
+        #expect(try device.all(BudgetGroup.self).map(\.id) == [account.id])
+        #expect(Set(try device.all(Transaction.self).map(\.title)) == ["Konto", "Gerät"])
+        #expect(server.tables[.transactions]?[SyncFormat.key(id)]?.isDeleted == false)
+        try await other.sync()
+        #expect(Set(try other.all(Transaction.self).map(\.title)) == ["Konto", "Gerät"])
+    }
+
     @Test(arguments: [false, true])
     func importingItKeepsOnePersonalArea(connectionLost: Bool) async throws {
         let server = FakeSyncServer()

@@ -135,7 +135,17 @@ extension OverviewView {
                     )
                 }
                 if visibleBudgets.isEmpty {
-                    OverviewEmptyRow(text: "Noch keine Budgets angelegt.")
+                    switch BudgetMonthHint.of(
+                        budgets.filter { AreaScope.contains($0.group, selected: selectedGroup, currencyCode: currencyCode) },
+                        in: selectedDate
+                    ) {
+                    case .noBudgets:
+                        OverviewEmptyRow(text: "Noch keine Budgets angelegt.")
+                    case .startsLater(let start):
+                        OverviewEmptyRow(text: "Deine Budgets gelten ab \(BudgetMonthHint.monthName(start)).")
+                    case .noneThisMonth:
+                        OverviewEmptyRow(text: "Keine Budgets in diesem Monat")
+                    }
                 } else {
                     ForEach(overviewBudgets(usage), id: \.persistentModelID) { budget in
                         NavigationLink {
