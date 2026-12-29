@@ -4,7 +4,7 @@ import SwiftUI
 enum WhatsNew {
     /// The version the list below describes. Change both together; builds
     /// without anything new to tell keep it, so the page does not come back.
-    static let version = "1.7.2"
+    static let version = "1.7.4"
     static let seenKey = "elyraBudget.whatsNew.seenVersion"
 
     struct Item: Identifiable {
@@ -17,59 +17,49 @@ enum WhatsNew {
 
     static let items = [
         Item(
-            systemImage: "calendar",
-            title: String(localized: "Monat wählen"),
-            text: String(localized: "Der Monat steht jetzt unter dem Titel; der Kalender-Knopf oben öffnet alle Monate. Die Wochenleiste ist entfallen, einzelne Tage findest du in den Buchungen unter „Tage“.")
-        ),
-        Item(
-            systemImage: "rectangle.3.group",
-            title: String(localized: "Übersicht anpassen"),
-            text: String(localized: "Unten auf der Übersicht sortierst du die Karten und blendest aus, was du nicht brauchst.")
-        ),
-        Item(
-            systemImage: "creditcard.fill",
-            title: String(localized: "Apple-Pay-Zahlungen"),
-            text: String(localized: "Der Kurzbefehl merkt Zahlungen auch bei gesperrtem iPhone vor. Erlaubst du Mitteilungen, sagt die App Bescheid; speichern tust du selbst. Das Vormerken klappt auch, wenn du mit der Apple Watch bezahlst.")
-        ),
-        Item(
-            systemImage: "link",
-            title: String(localized: "Einladung per Link"),
-            text: String(localized: "Wer eine Einladung in einen Bereich bekommt, tippt einfach auf den Link: Die App öffnet „Bereich beitreten“ mit eingetragenem Code.")
-        ),
-        Item(
-            systemImage: "arrow.uturn.backward",
-            title: String(localized: "Löschen und Verwerfen"),
-            text: String(localized: "Eine gelöschte Buchung holst du direkt danach mit „Rückgängig“ zurück. Schließt du einen Editor für Buchungen, Budgets, Fixkosten oder Sparziele mit ungespeicherten Änderungen, fragt die App vorher nach.")
-        ),
-        Item(
-            systemImage: "archivebox.fill",
-            title: String(localized: "Archivieren statt Beenden"),
-            text: String(localized: "Budgets werden jetzt archiviert. Frühere Monate bleiben, wie sie waren; archivierte Budgets findest du im Menü oben im Budgets-Tab.")
-        ),
-        Item(
-            systemImage: "calendar.badge.clock",
-            title: String(localized: "Ein Editor für das Monatsbudget"),
-            text: String(localized: "Standard und Monatswert stellst du an einer Stelle ein. Bleibt ein Monat leer, gilt der Standard.")
-        ),
-        Item(
-            systemImage: "hand.draw.fill",
-            title: String(localized: "Bedienung"),
-            text: String(localized: "Budgets sortierst du mit der Liste des iPhones. VoiceOver und große Schrift funktionieren in den Editoren besser, und die Begriffe sind auf iPhone und Uhr gleich.")
-        ),
-        Item(
-            systemImage: "repeat",
-            title: String(localized: "Fixkosten und Raten"),
-            text: String(localized: "Wird ein Termin übersprungen, stimmen der nächste Termin und die empfohlene Sparrate wieder.")
+            systemImage: "calendar.badge.checkmark",
+            title: String(localized: "Limit je Monat"),
+            text: String(localized: "Änderst du das Limit eines Budgets, gilt es ab dem laufenden Monat. Frühere Monate behalten ihres.")
         ),
         Item(
             systemImage: "applewatch",
             title: String(localized: "Apple Watch"),
-            text: String(localized: "„Rückgängig“ meldet jetzt, wenn es nicht klappt. Wartende Ausgaben kannst du wiederholen oder verwerfen, und die Hinweise sind klarer.")
+            text: String(localized: "Buchungen von der Uhr gleicht das iPhone auch bei geschlossener App mit deinem Konto ab. Fällige automatische Buchungen sind eingerechnet, und nichts wird doppelt gebucht.")
         ),
         Item(
-            systemImage: "battery.100percent",
-            title: String(localized: "Sparsamer im Hintergrund"),
-            text: String(localized: "Der Abgleich zwischen Geräten rechnet im Leerlauf weniger, und die App räumt Belegdateien besser auf.")
+            systemImage: "person.2.fill",
+            title: String(localized: "Konto und geteilte Bereiche"),
+            text: String(localized: "Abmelden gilt nur noch für dieses Gerät. Fehler beim Beitreten, Verlassen und beim Kontowechsel sind behoben, durch die Einträge fehlen konnten.")
+        ),
+        Item(
+            systemImage: "externaldrive.fill",
+            title: String(localized: "Sicherungen"),
+            text: String(localized: "Beim Einspielen bleiben Belege erhalten, auch inzwischen Gelöschtes kommt zurück, und ältere Sicherungen lassen sich wieder lesen.")
+        ),
+        Item(
+            systemImage: "arrow.uturn.backward",
+            title: String(localized: "Rückgängig und Verwerfen"),
+            text: String(localized: "„Rückgängig“ gibt es jetzt auch beim Löschen aus der Buchungsliste und aus einem Budget. Vor dem Verwerfen einer vorgemerkten Zahlung oder eines geteilten Belegs fragt die App nach.")
+        ),
+        Item(
+            systemImage: "banknote.fill",
+            title: String(localized: "Sparziele"),
+            text: String(localized: "Ein Sparplan bucht ausgelassene Termine nicht mehr nachträglich, Auszahlungen bleiben mit dem Sparziel verbunden, und neue Ziele aus der Einführung sparen monatlich.")
+        ),
+        Item(
+            systemImage: "calendar",
+            title: String(localized: "Tage und Mitteilungen"),
+            text: String(localized: "Automatische Buchungen erscheinen auch in anderen Zeitzonen am Tag ihrer Fälligkeit. Mitteilungen beachten Monatsgrenze, Ruhezeit und Währung besser.")
+        ),
+        Item(
+            systemImage: "doc.richtext",
+            title: String(localized: "Export und Import"),
+            text: String(localized: "Im PDF fehlen Titel und Buchungen nicht mehr, und alles steht in Spalten. Der CSV-Import zeigt vorher, in welchen Bereich er bucht.")
+        ),
+        Item(
+            systemImage: "textformat.size",
+            title: String(localized: "Eingabe und große Schrift"),
+            text: String(localized: "Der Cursor springt nicht mehr ungefragt ins Betragsfeld. Einführung, Sparen und Kalender bleiben auch bei großer Schrift lesbar.")
         )
     ]
 
