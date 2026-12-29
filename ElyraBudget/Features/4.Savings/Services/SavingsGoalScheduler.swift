@@ -9,8 +9,13 @@ enum SavingsGoalScheduler {
         through date: Date = .now,
         calendar: Calendar = .autoupdatingCurrent
     ) throws {
+        // The list of the interface can be older than the store: the watch may
+        // have booked since. So the store is asked as well.
+        let stored = try modelContext.fetch(
+            FetchDescriptor<Transaction>(predicate: #Predicate { $0.savingsGoalID != nil })
+        )
         var existing = Set(
-            transactions.compactMap { transactionMarker(for: $0, calendar: calendar) }
+            (transactions + stored).compactMap { transactionMarker(for: $0, calendar: calendar) }
         )
 
         for goal in goals where !goal.isArchived && goal.automaticBooking && goal.contributionAmount > 0 {

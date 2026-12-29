@@ -103,7 +103,9 @@ extension OnboardingView {
         // Automatic, as only such a goal has a rate. It starts next month, so
         // nothing is booked on the day of the setup, not even on a first.
         let nextMonth = calendar.dateInterval(of: .month, for: now)?.end ?? now
-        let start = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: nextMonth) ?? nextMonth
+        // The midnight of that day, as the editor saves it: noon would be read
+        // as the next day further east.
+        let start = OccurrenceDay.start(of: nextMonth, calendar: calendar)
         let goal = SavingsGoal(
             name: example.title,
             type: .goal,
