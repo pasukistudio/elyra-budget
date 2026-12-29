@@ -25,4 +25,19 @@ struct EinfuehrungTests {
             #expect(goal.occurrenceDates(through: first, calendar: calendar) == [first])
         }
     }
+
+    /// Set up in Berlin, opened further east: the first rate must not be lost.
+    @Test func savingsExampleKeepsItsFirstRateAfterTravellingEast() throws {
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = try #require(TimeZone(identifier: "Europe/Berlin"))
+        var athens = berlin
+        athens.timeZone = try #require(TimeZone(identifier: "Europe/Athens"))
+        let now = try #require(berlin.date(from: DateComponents(year: 2026, month: 12, day: 23, hour: 12)))
+        let first = try #require(athens.date(from: DateComponents(year: 2027, month: 1, day: 1)))
+        let example = try #require(OnboardingView.savingsExamples.first)
+
+        let goal = OnboardingView.savingsGoal(for: example, group: BudgetGroup.personal(), now: now, calendar: berlin)
+
+        #expect(goal.occurrenceDates(through: first, calendar: athens) == [first])
+    }
 }
