@@ -12,6 +12,9 @@ extension SyncState {
     mutating func noteImport(_ rows: [String: Set<String>], replacing areas: Set<String>, at date: Date) {
         for key in areas where rows[key] == nil && households[key]?.detached != true {
             households[key]?.removedHere = true
+            // Should it turn out to be the account's "Persönlich", the backup
+            // brought another one: its rows are noted when the two become one.
+            households[key]?.importedAt = date
         }
         for (key, imported) in rows where households[key] != nil && households[key]?.detached != true {
             households[key]?.imported = imported
@@ -52,18 +55,26 @@ extension SyncEngine {
         }
     }
 
+    /// A row the backup held and the account deleted before the import.
+    static func isImportedDeletion(_ row: SyncRow, table: SyncTable, known: SyncState.Household) -> Bool {
+        guard let rowKey = row.string("id"), known.imported?.contains("\(table.rawValue)/\(rowKey)") == true,
+              let importedAt = known.importedAt,
+              let deleted = row.string("deleted_at"),
+              let date = SyncFormat.date(fromTimestamp: deleted) else { return false }
+        // The device clock and the server's may differ a little.
+        return date <= importedAt.addingTimeInterval(300)
+    }
+
     /// The imported rows of this area that the account deleted before the
     /// import. They count as new to the server again. Also in a shared area,
     /// whoever deleted them: a backup is a backup.
     func reviveImported(in household: UUID, state: inout SyncState) async throws -> Set<String> {
         let key = SyncFormat.key(household)
-        guard var known = state.households[key], let imported = known.imported,
-              let importedAt = known.importedAt else { return [] }
+        guard var known = state.households[key], known.imported != nil,
+              known.importedAt != nil else { return [] }
         guard let group = try SyncMapping(context: context).groups().first(where: { $0.id == household }) else { return [] }
         let current = SyncMapping(context: context).rows(for: group)
         let upTo = try await backend.sequence(of: household)
-        // The device clock and the server's may differ a little.
-        let latest = importedAt.addingTimeInterval(300)
         var revived = Set<String>()
         for table in SyncTable.allCases where table != .households {
             let rows: [SyncRow]
@@ -74,9 +85,7 @@ extension SyncEngine {
             }
             for row in rows {
                 guard let rowKey = row.string("id"), current[table]?[rowKey] != nil,
-                      imported.contains("\(table.rawValue)/\(rowKey)"),
-                      let deleted = row.string("deleted_at"),
-                      let date = SyncFormat.date(fromTimestamp: deleted), date <= latest else { continue }
+                      Self.isImportedDeletion(row, table: table, known: known) else { continue }
                 let fingerprintKey = "\(table.rawValue)/\(rowKey)"
                 known.fingerprints[fingerprintKey] = nil
                 known.versions?[fingerprintKey] = nil

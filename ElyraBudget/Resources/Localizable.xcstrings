@@ -13618,6 +13618,54 @@
         }
       }
     },
+    "Keine Budgets in diesem Monat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Budgets in diesem Monat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No budgets this month"
+          }
+        }
+      }
+    },
+    "Deine Budgets gelten ab %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Budgets gelten ab %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your budgets start in %@."
+          }
+        }
+      }
+    },
+    "Neue Budgets gelten ab dem laufenden Monat." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Budgets gelten ab dem laufenden Monat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New budgets apply from the current month."
+          }
+        }
+      }
+    },
     "Noch keine Budgets angelegt." : {
       "localizations" : {
         "de" : {

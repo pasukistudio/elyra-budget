@@ -253,6 +253,11 @@ struct BudgetsView: View {
                         .frame(maxWidth: .infinity)
                 }
             }
+            if BudgetMonthHint.isPast(selectedDate) {
+                Text("Neue Budgets gelten ab dem laufenden Monat.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         }
         .designButtonStyle()
         .controlSize(.large)
@@ -260,26 +265,48 @@ struct BudgetsView: View {
 
     // MARK: - Leere Ansicht
 
+    private var monthHint: BudgetMonthHint {
+        BudgetMonthHint.of(Budget.inArea(selectedGroup, of: allBudgets), in: selectedDate)
+    }
+
     private var emptyState: some View {
-        ContentUnavailableView {
+        let hint = monthHint
+        return ContentUnavailableView {
             Label(
-                "Noch keine Budgets",
+                hint == .noBudgets ? "Noch keine Budgets" : "Keine Budgets in diesem Monat",
                 systemImage: "chart.pie"
             )
         } description: {
-            Text(
-                "Erstelle Budgets für Lebensmittel, Wohnen, Mobilität und mehr."
-            )
-        } actions: {
-            // The same button as below a list of budgets.
-            Button {
-                showingBudgetEditor = true
-            } label: {
-                Label("Budget erstellen", systemImage: "plus")
-                    .frame(maxWidth: .infinity)
+            switch hint {
+            case .noBudgets:
+                Text("Erstelle Budgets für Lebensmittel, Wohnen, Mobilität und mehr.")
+            case .startsLater(let start):
+                Text("Deine Budgets gelten ab \(BudgetMonthHint.monthName(start)).")
+            case .noneThisMonth:
+                Text("Neue Budgets gelten ab dem laufenden Monat.")
             }
-            .designButtonStyle()
-            .controlSize(.large)
+        } actions: {
+            if case .startsLater = hint {
+                // Creating another one here would make a second of the same.
+                Button {
+                    selectedDate = .now
+                } label: {
+                    Text("Aktueller Monat")
+                        .frame(maxWidth: .infinity)
+                }
+                .designButtonStyle()
+                .controlSize(.large)
+            } else {
+                // The same button as below a list of budgets.
+                Button {
+                    showingBudgetEditor = true
+                } label: {
+                    Label("Budget erstellen", systemImage: "plus")
+                        .frame(maxWidth: .infinity)
+                }
+                .designButtonStyle()
+                .controlSize(.large)
+            }
         }
     }
 
