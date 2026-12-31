@@ -81,9 +81,8 @@ Stand unklar, nicht geraten.
       Str. 41, 35410 Hungen umgestellt, Nachweise hochgeladen, Status "In
       Prüfung". Danach prüfen, ob die Produktseite die neue Adresse zeigt.
 - [ ] Store-Seite: zweite Keyword-Liste über "Englisch (UK)" prüfen; Bild zum
-      gemeinsamen Haushalt fehlt (braucht echtes Teilen); Beschreibung
-      (`AppStore/beschreibung.txt`) mit der Umstellung anpassen (iCloud),
-      **zu prüfen**, ob noch nötig.
+      gemeinsamen Haushalt fehlt (braucht echtes Teilen). Die Beschreibung
+      (`AppStore/beschreibung.txt`) nennt iCloud nicht mehr, hier ist nichts zu tun.
 - [ ] Beobachten: einmaliger Absturz in der Test-App beim Teilen
       (01.12.2026), ohne Absturzbericht.
 

@@ -19,7 +19,7 @@ final class ElyraBudgetScreenshotTests: XCTestCase {
             "-elyraBudget.demoData.wholeMonth", "YES",
             "-elyraBudget.demoData.store", "YES",
             "-elyraBudget.debug.proEnabled", "YES",
-            // A fresh install would otherwise wait for iCloud.
+            // Marks the first-start setup as done, as on an existing install.
             "-elyraBudget.cloudKitBootstrapCompleted", "YES",
             "-AppleLanguages", english ? "(en)" : "(de)",
             "-AppleLocale", english ? "en_US" : "de_DE"
