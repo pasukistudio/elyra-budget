@@ -144,7 +144,7 @@ private class RoundUpRun(val repo: Repository, val householdId: String) {
                     Table.CONTRIBUTIONS,
                     existing + ("amount" to F.n(difference)) + ("booked_at" to (tx["booked_at"] ?: F.nul)) +
                         ("note" to F.s(note)) + ("savings_goal_id" to F.s(reserveKey)) +
-                        // Zieht die Buchung in einen anderen Bereich um, geht die Einzahlung mit.
+                        // Die Einzahlung liegt immer im Bereich der Buchung (frühere Versionen ließen sie beim Umzug zurück).
                         ("household_id" to F.s(householdId)),
                 )
                 changed++
@@ -172,8 +172,7 @@ private class RoundUpRun(val repo: Repository, val householdId: String) {
  * Wurde der gerundete Betrag unverändert übernommen, bleibt der Originalbetrag die Grundlage.
  */
 internal fun Repository.roundUpSavedTransaction(
-    id: String, previousAmount: BigDecimal?, previousOriginal: BigDecimal?,
-    previousType: String? = null, previousHousehold: String? = null,
+    id: String, previousAmount: BigDecimal?, previousOriginal: BigDecimal?, previousType: String? = null,
 ) {
     val tx = store.get(Table.TRANSACTIONS, id) ?: return
     if (tx.str("fixed_cost_id") != null || tx.str("savings_goal_id") != null) return
@@ -184,8 +183,8 @@ internal fun Repository.roundUpSavedTransaction(
     if (household.bool("round_up_enabled") == true) {
         RoundUpRun(this, householdId).apply(tx, if (unchanged) previousOriginal else amount)
     } else if (tx.wasRoundedUp() && (!unchanged || tx.str("type") != (previousType ?: tx.str("type")) ||
-            !householdId.equals(previousHousehold ?: householdId, ignoreCase = true) || tx.str("type") != "expense")) {
-        // Auch ohne neuen Betrag: Art- oder Bereichswechsel in einen Bereich ohne Aufrunden lässt die alte Differenz nicht stehen.
+            tx.str("type") != "expense")) {
+        // Auch ohne neuen Betrag: Ein Artwechsel in einem Bereich ohne Aufrunden lässt die alte Differenz nicht stehen.
         val run = RoundUpRun(this, householdId)
         run.removeContribution(tx)
         store.get(Table.TRANSACTIONS, id)?.let { store.put(Table.TRANSACTIONS, it + ("round_up_original_amount" to F.nul)) }

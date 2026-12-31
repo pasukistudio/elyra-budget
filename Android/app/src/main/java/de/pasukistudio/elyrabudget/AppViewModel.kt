@@ -67,9 +67,17 @@ data class SyncStatus(
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     val store = LocalStore(app)
     val settings = AppSettings(app)
-    val repo = Repository(store, newAreaCurrency = { settings.values.value.currency })
-    val auth = AuthService(app)
     val receipts = ReceiptStore(app)
+    /** Für Belege, die mit ihrer Buchung umziehen: Bis die Buchung sie nennt, räumt sie niemand weg. */
+    private val movedReceipts = object : de.pasukistudio.elyrabudget.sync.ReceiptFiles {
+        override fun read(path: String) = receipts.read(path)
+        override fun write(path: String, data: ByteArray) {
+            pendingReceipts.add(path)
+            receipts.write(path, data)
+        }
+    }
+    val repo = Repository(store, newAreaCurrency = { settings.values.value.currency }, receipts = movedReceipts)
+    val auth = AuthService(app)
     internal val backend = SupabaseBackend(auth)
     internal val syncLock = Mutex()
     private val json = Json { ignoreUnknownKeys = true }

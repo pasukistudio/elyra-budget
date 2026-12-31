@@ -173,7 +173,7 @@ class Device(val server: FakeServer, val user: String) {
     /** Die Belegdateien dieses Geräts, auch zum Schreiben. */
     val receiptFiles: de.pasukistudio.elyrabudget.sync.AccountTakeover.ReceiptWriter get() = fileSource
     val store = MemoryStore()
-    val repo = de.pasukistudio.elyrabudget.data.Repository(store) { java.time.ZoneId.of("Europe/Berlin") }
+    val repo = de.pasukistudio.elyrabudget.data.Repository(store, receipts = fileSource) { java.time.ZoneId.of("Europe/Berlin") }
     val settings = FakeSettings()
     var state = SyncState()
     /** Die Uhr dieses Geräts; wann eine lokale Änderung entstand. */

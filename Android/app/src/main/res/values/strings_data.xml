@@ -59,4 +59,6 @@
     <string name="data_demo_summer_trip">Summer Vacation</string>
     <string name="data_demo_new_bike">New Bike</string>
     <string name="data_demo_emergency_fund">Emergency Fund</string>
+    <string name="data_move_linked">This transaction belongs to a fixed cost or savings goal and stays in its area.</string>
+    <string name="data_move_receipt_missing">The receipt isn’t on this device yet. Sync first, or remove the receipt, then move the transaction.</string>
 </resources>
