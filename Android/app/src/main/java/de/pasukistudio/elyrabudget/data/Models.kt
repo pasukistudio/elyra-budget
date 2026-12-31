@@ -95,6 +95,13 @@ data class Budget(
     val sortOrder: Int,
     val isArchived: Boolean,
     val archivedAt: java.time.Instant? = null,
+    /** Lücken zwischen Beenden und Wiederherstellen, siehe [BudgetPauses]; leer, wenn es nie zurückkam. */
+    val pausedPeriods: String = "",
+    /**
+     * Von der Person gelöscht: weg aus Archiv und Angeboten, aber behalten, solange noch etwas darauf zeigt,
+     * damit frühere Monate es zeigen wie zuvor.
+     */
+    val isHidden: Boolean = false,
 ) {
     companion object {
         fun of(row: Row) = Budget(
@@ -108,8 +115,35 @@ data class Budget(
             sortOrder = row.int("sort_order") ?: 0,
             isArchived = row.bool("is_archived") ?: false,
             archivedAt = F.instant(row.str("archived_at")),
+            pausedPeriods = row.str("paused_periods").orEmpty(),
+            isHidden = row.bool("is_hidden") ?: false,
         )
     }
+}
+
+/**
+ * Die Monate, in denen ein Budget zwischen Beenden und Wiederherstellen nicht zählte, wie `BudgetPauses` in iOS:
+ * `von:bis;von:bis` mit Monatsnummern (Jahr * 12 + Monat - 1), `bis` ausgenommen.
+ */
+object BudgetPauses {
+    fun number(month: YearMonth): Int = month.year * 12 + month.monthValue - 1
+
+    fun contains(stored: String, month: YearMonth): Boolean = number(month).let { n -> periods(stored).any { n in it } }
+
+    /** Hängt eine Lücke an; eine leere (`from >= until`) ändert nichts. */
+    fun adding(stored: String, from: Int, until: Int): String =
+        if (from >= until) stored else text(periods(stored) + listOf(from until until))
+
+    /** Die Lücken beider Seiten, jede einmal. */
+    fun merging(first: String, second: String): String = text((periods(first) + periods(second)).distinct())
+
+    /** Unlesbare Teile fallen weg. */
+    fun periods(stored: String): List<IntRange> = stored.split(";").mapNotNull { part ->
+        val bounds = part.split(":").mapNotNull { it.toIntOrNull() }
+        if (bounds.size == 2) bounds[0] until bounds[1] else null
+    }
+
+    private fun text(periods: List<IntRange>) = periods.joinToString(";") { "${it.first}:${it.last + 1}" }
 }
 
 enum class TransactionType(val raw: String, @StringRes private val titleRes: Int) {
@@ -260,11 +294,15 @@ data class FixedCost(
         return null
     }
 
-    /** Der nächste Termin ab `after` wie `nextDueDate` in iOS: Gebuchte und übersprungene Termine zählen mit. */
+    /**
+     * Der nächste Termin ab `after` wie `nextDueDate` in iOS: Gebuchte zählen mit, übersprungene und solche vor dem
+     * Wirksamkeitsdatum nicht.
+     */
     fun nextDueDate(after: LocalDate): LocalDate? {
         var occurrence = Recurrence.first(anchorDate, frequency, schedule, dayOfMonth)
+        val lower = maxOf(after, anchorDate, effectiveDate ?: anchorDate)
         repeat(5000) {
-            if (occurrence >= after && isActive(occurrence)) return occurrence
+            if (occurrence >= lower && isActive(occurrence) && !Skipped.contains(skipped, occurrence)) return occurrence
             occurrence = Recurrence.next(occurrence, frequency, schedule, dayOfMonth)
         }
         return null
@@ -366,8 +404,8 @@ data class Goal(
 ) {
     val saved: BigDecimal get() = contributions.fold(BigDecimal.ZERO) { sum, c -> sum + c.amount }
 
-    fun saved(asOf: LocalDate): BigDecimal =
-        contributions.filter { it.bookedAt.localDate() <= asOf }.fold(BigDecimal.ZERO) { sum, c -> sum + c.amount }
+    fun saved(asOf: LocalDate, zone: ZoneId = ZoneId.systemDefault()): BigDecimal =
+        contributions.filter { it.bookedAt.localDate(zone) <= asOf }.fold(BigDecimal.ZERO) { sum, c -> sum + c.amount }
 
     val progress: Double
         get() = targetAmount?.takeIf { it.signum() > 0 }?.let { (saved.toDouble() / it.toDouble()).coerceIn(0.0, 1.0) } ?: 0.0
@@ -426,14 +464,34 @@ data class Snapshot(
     }
 
     /**
-     * Ob das Limit eines Budgets in den Monat zählt. Ein archiviertes Budget zählt weiter bis
-     * zu dem Monat, in dem es archiviert wurde, und in Monaten mit eigenen Buchungen, damit das
-     * Archivieren die Vergangenheit nicht verschiebt. Ohne Datum zählen nur die Buchungen.
+     * Ob das Limit eines Budgets in den Monat zählt. Das Beenden ändert die Vergangenheit nicht: Es zählt in Monaten
+     * mit eigenen Buchungen, sonst bis zu dem Monat, in dem es beendet wurde, und nach dem Wiederherstellen nicht in
+     * der Lücke dazwischen. Ohne Archivdatum zählen nur die Buchungen.
      */
-    fun countsTowardsLimit(budget: Budget, month: YearMonth, zone: ZoneId = ZoneId.systemDefault()): Boolean =
-        !budget.isArchived ||
-            budget.archivedAt?.let { month <= YearMonth.from(it.atZone(zone)) } == true ||
-            transactions.any { it.budgetId == budget.id && YearMonth.from(it.date) == month }
+    fun countsTowardsLimit(budget: Budget, month: YearMonth, zone: ZoneId = ZoneId.systemDefault()): Boolean {
+        val paused = BudgetPauses.contains(budget.pausedPeriods, month)
+        if (!budget.isArchived && !paused) return true
+        if (hasBookings(budget.id, month, zone)) return true
+        if (paused) return false
+        return budget.archivedAt?.let { month <= YearMonth.from(it.atZone(zone)) } == true
+    }
+
+    /** Hat das Budget Buchungen in diesem Monat? Davon hängt ab, ab wann ein beendetes fehlt. */
+    fun hasBookings(budgetId: String, month: YearMonth, zone: ZoneId = ZoneId.systemDefault()): Boolean =
+        transactions.any { it.budgetId == budgetId && YearMonth.from(it.bookedAt.atZone(zone)) == month }
+
+    /** Zeigt eine Buchung, Fixkoste, Ratenzahlung oder ein Sparziel auf das Budget? Nur ein unbenutztes wird ganz gelöscht. */
+    fun isBudgetUsed(budgetId: String): Boolean =
+        transactions.any { it.budgetId == budgetId } || fixedCosts.any { it.budgetId == budgetId } || goals.any { it.budgetId == budgetId }
+
+    /** Die Budgets eines Monats, in früheren also auch beendete und gelöschte; ohne [household] alle Bereiche. */
+    fun budgetsIn(month: YearMonth, household: String? = null, zone: ZoneId = ZoneId.systemDefault()): List<Budget> =
+        budgets.filter { (household == null || it.householdId == household) && countsTowardsLimit(it, month, zone) }
+
+    /** Das Archiv: beendete Budgets ohne die gelöschten, zuletzt beendete zuerst. */
+    fun archivedBudgets(household: String? = null): List<Budget> =
+        budgets.filter { it.isArchived && !it.isHidden && (household == null || it.householdId == household) }
+            .sortedByDescending { it.archivedAt ?: Instant.EPOCH }
 
     fun used(householdId: String?, month: YearMonth): BigDecimal =
         transactions.filter { (householdId == null || it.householdId == householdId) && YearMonth.from(it.date) == month }

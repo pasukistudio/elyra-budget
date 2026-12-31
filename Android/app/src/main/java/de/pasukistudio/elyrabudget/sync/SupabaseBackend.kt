@@ -204,10 +204,17 @@ class SupabaseBackend(private val auth: AuthService) : SyncBackend {
     }
 
     override suspend fun upsert(rows: List<Row>, table: Table) {
-        call {
+        suspend fun send(rows: List<Row>) = call {
             Request.Builder().url(url("/rest/v1/${table.raw}"))
                 .header("Prefer", "resolution=merge-duplicates,return=minimal")
                 .post(body(JsonArray(rows.map { JsonObject(it) }))).build()
+        }
+        try {
+            send(rows)
+        } catch (error: HttpFailure) {
+            if (table != Table.BUDGETS || SyncEngine.BUDGET_END_COLUMNS.none { lacksColumn(it, error) }) throw error
+            // Ein Server ohne diese Spalten: Alles andere geht trotzdem hoch.
+            send(rows.map { it - SyncEngine.BUDGET_END_COLUMNS })
         }
     }
 
@@ -383,6 +390,13 @@ class SupabaseBackend(private val auth: AuthService) : SyncBackend {
     // MARK: - Teilen
 
     /** Tritt mit einem Einladungscode einem Haushalt bei; gibt dessen ID zurück. */
+    override suspend fun sharingStatus(household: String): SharingStatus? = parseRows(
+        call {
+            Request.Builder().url(url("/rest/v1/rpc/sharing_status"))
+                .post(body(buildJsonObject { put("household", JsonPrimitive(household.lowercase())) })).build()
+        },
+    ).firstOrNull()?.let(SharingStatus::of)
+
     suspend fun acceptInvitation(code: String): String {
         val text = call {
             Request.Builder().url(url("/rest/v1/rpc/accept_invitation"))

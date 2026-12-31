@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overview_status_no_budget">Kein Monatsbudget</string>
+    <string name="overview_still_available">noch verfügbar</string>
+    <string name="overview_over_monthly_budget">über dem Monatsbudget</string>
+    <string name="overview_spent_this_month">ausgegeben in diesem Monat</string>
+    <string name="overview_per_remaining_day">%1$s je Resttag ohne Fixkosten</string>
+    <string name="overview_nothing_left">Nach den Fixkosten bleibt für die restlichen Tage nichts übrig</string>
+    <string name="overview_ring">Verwendeter Anteil des Monatsbudgets</string>
+    <string name="overview_monthly_budget">Monatsbudget</string>
+    <string name="overview_adjust_monthly_budget">Monatsbudget anpassen</string>
+    <string name="overview_set_monthly_budget">Monatsbudget festlegen</string>
+    <string name="overview_spent">Ausgegeben</string>
+    <string name="overview_due_fixed">Fällige Fixkosten</string>
+    <string name="overview_due_count">%1$d offen</string>
+    <string name="overview_on_date">am %1$s</string>
+    <string name="overview_due_today">heute fällig</string>
+    <string name="overview_amount_overdue">%1$s · überfällig</string>
+    <string name="overview_book_on">Am %1$s buchen</string>
+    <string name="overview_book_spoken">%1$s am %2$s buchen</string>
+    <string name="overview_all_count">Alle %1$d</string>
+    <string name="overview_all">Alle</string>
+    <string name="overview_amount_left">%1$s frei</string>
+    <string name="overview_amount_over">%1$s drüber</string>
+    <string name="overview_amount_spent">%1$s ausgegeben</string>
+    <string name="overview_recent">Letzte Buchungen</string>
+    <string name="overview_open_transaction">Buchung öffnen</string>
+    <string name="overview_statistics">Statistik</string>
+    <string name="overview_statistics_text">Verlauf, Ausgaben nach Budget und Monatsbericht als PDF.</string>
+    <string name="overview_history_spoken">Ausgaben der letzten vier Monate</string>
+    <string name="overview_start_title">So geht’s los</string>
+    <string name="overview_start_with_budget">Erfasse deine erste Ausgabe. Mit einem Budget siehst du, wie viel noch übrig ist.</string>
+    <string name="overview_start_text">Erfasse deine erste Ausgabe, dann füllt sich die Übersicht.</string>
+    <string name="overview_first_expense">Erste Ausgabe erfassen</string>
+    <string name="overview_create_budget">Budget anlegen</string>
+    <string name="overview_all_hidden">Alle Karten sind ausgeblendet.</string>
+    <string name="overview_customize">Karten anpassen</string>
+    <string name="overview_drag_to_sort">Ziehen zum Sortieren</string>
+    <string name="overview_cards_footer">Solange in einem Bereich noch nichts angelegt ist, fehlen die leeren Karten.</string>
+    <string name="overview_restore_default">Standard wiederherstellen</string>
+    <string name="overview_left_over">Übrig geblieben</string>
+    <string name="overview_income_and_expenses">Einnahmen und Ausgaben</string>
+    <string name="overview_month_spoken">%1$s: Einnahmen %2$s, Ausgaben %3$s</string>
+</resources>

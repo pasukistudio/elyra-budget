@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="design_discard_title">Änderungen verwerfen?</string>
+    <string name="design_discard">Verwerfen</string>
+    <string name="design_keep_editing">Weiter bearbeiten</string>
+</resources>

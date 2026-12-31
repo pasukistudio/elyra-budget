@@ -40,6 +40,14 @@ class AreaActions(private val vm: AppViewModel) {
         Invitation.afterUpload(household, sync = { vm.syncNow() }, households = { vm.backend.householdIds() }, create = vm.backend::createInvitation)
     }
 
+    /**
+     * Wie [invite], aber null, wenn der Server dafür Pro im Konto verlangt: kein Fehler, sondern der Anlass für
+     * den Hinweis auf Pro.
+     */
+    suspend fun inviteUnlessProIsNeeded(household: String): String? = unlessProIsNeeded(
+        create = { invite(household) }, status = { vm.backend.sharingStatus(household) },
+    )
+
     suspend fun revokeInvitations(household: String) = withContext(Dispatchers.IO) {
         vm.backend.revokeInvitations(household)
     }
@@ -126,4 +134,19 @@ val archivedNotShareable: String get() = Texts.s(R.string.sync_archived_not_shar
 fun SyncState.forgettingHousehold(household: String): SyncState {
     households.remove(household.lowercase())
     return this
+}
+
+/** Null heißt: Der Server verlangt Pro (iOS `HouseholdInvitation.unlessProIsNeeded`). */
+suspend fun unlessProIsNeeded(create: suspend () -> String, status: suspend () -> SharingStatus?): String? = try {
+    create()
+} catch (refusal: HttpFailure) {
+    if (!refusal.isAccessRefusal) throw refusal
+    val known = try {
+        status()
+    } catch (error: kotlinx.coroutines.CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        null
+    }
+    if (known?.refusesInvitations() == true) null else throw refusal
 }

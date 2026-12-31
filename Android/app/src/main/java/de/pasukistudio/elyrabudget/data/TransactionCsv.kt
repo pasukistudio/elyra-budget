@@ -417,7 +417,9 @@ object TransactionCsv {
         rows.map { row ->
             val household = targetHousehold(row, snapshot, fallbackHousehold) ?: fallbackHousehold
             val budget = row.budgetName?.let { name ->
-                snapshot.budgets.firstOrNull { it.name.equals(name, ignoreCase = true) && it.householdId == household }?.id
+                // Ein aktives geht vor; ein gelöschtes, das nur für frühere Monate bleibt, bekommt nichts Neues.
+                snapshot.budgets.filter { !it.isHidden && it.name.equals(name, ignoreCase = true) && it.householdId == household }
+                    .minByOrNull { it.isArchived }?.id
             }
             ImportedTransaction(household, budget, row.title, row.amount, row.bookedAt, row.note, row.type)
         }

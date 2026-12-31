@@ -37,6 +37,9 @@ enum class Table(val raw: String, val columns: List<String>) {
             "includes_fixed_costs", "sort_order", "is_archived",
             // Wann archiviert wurde; leer bei aktiven Budgets und bei früher archivierten ohne Angabe.
             "archived_at",
+            // Lücken zwischen Beenden und Wiederherstellen (`BudgetPauses`) und „von der Person gelöscht“. Beide sind
+            // auf dem Server `not null`: Leer heißt hier „noch nicht geholt“ und geht nie hoch, siehe `SyncEngine`.
+            "paused_periods", "is_hidden",
             "created_at",
         ),
     ),
@@ -146,6 +149,15 @@ object F {
     fun date(text: String?): LocalDate? = text?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 }
 
+/**
+ * Wann ein ohne Datum archiviertes Budget spätestens noch in Gebrauch war: seine letzte Buchung, sonst seine
+ * Anlagezeit. Fehlt beides, ein Datum vor allem anderen.
+ */
+internal fun budgetArchiveStandIn(budget: Row, transactions: Collection<Row>, now: Instant): Instant {
+    val lastBooking = transactions.filter { it.str("budget_id") == budget.id() }.mapNotNull { F.instant(it.str("booked_at")) }.maxOrNull()
+    return (lastBooking ?: F.instant(budget.str("created_at")) ?: Instant.EPOCH).coerceAtMost(now)
+}
+
 /** Das Datum eines Zeitpunkts in der Zeitzone des Geräts. */
 fun Instant.localDate(zone: ZoneId = ZoneId.systemDefault()): LocalDate = atZone(zone).toLocalDate()
 
@@ -172,6 +184,9 @@ object DeterministicId {
     /** ID der Rücklagen-Einzahlung einer aufgerundeten Buchung, wie `TransactionRoundUpService.contributionID`. */
     fun roundUpContribution(transactionId: String): String =
         uuid("roundup-contribution|${transactionId.uppercase()}").toString().lowercase()
+
+    /** Neue ID einer zurückgeholten Buchung, wie `restore` in iOS; ein zweiter Aufruf findet sie so wieder. */
+    fun restored(transactionId: String): String = uuid("restored|${transactionId.uppercase()}").toString().lowercase()
 
     /** Name der Markierung einer Fixkosten-Buchung, wie `FixedCostScheduler.marker`. */
     fun marker(fixedCostId: String, date: LocalDate): String =

@@ -20,6 +20,8 @@ import de.pasukistudio.elyrabudget.data.Snapshot
 import de.pasukistudio.elyrabudget.data.BackupService
 import de.pasukistudio.elyrabudget.sync.AccountSwitch
 import de.pasukistudio.elyrabudget.sync.AuthService
+import de.pasukistudio.elyrabudget.sync.SharingMemory
+import de.pasukistudio.elyrabudget.sync.SharingStatusStore
 import de.pasukistudio.elyrabudget.sync.SupabaseBackend
 import de.pasukistudio.elyrabudget.sync.SyncEngine
 import de.pasukistudio.elyrabudget.sync.SyncReport
@@ -27,9 +29,9 @@ import de.pasukistudio.elyrabudget.sync.SyncState
 import de.pasukistudio.elyrabudget.sync.deleteAccountWithFiles
 import de.pasukistudio.elyrabudget.sync.forgettingHousehold
 import de.pasukistudio.elyrabudget.sync.leaveDeletedAccount
+import de.pasukistudio.elyrabudget.sync.noteImport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -67,10 +69,23 @@ data class SyncStatus(
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     val store = LocalStore(app)
     val settings = AppSettings(app)
-    val repo = Repository(store, newAreaCurrency = { settings.values.value.currency })
-    val auth = AuthService(app)
     val receipts = ReceiptStore(app)
+    /** Für Belege, die mit ihrer Buchung umziehen: Bis die Buchung sie nennt, räumt sie niemand weg. */
+    private val movedReceipts = object : de.pasukistudio.elyrabudget.sync.ReceiptFiles {
+        override fun read(path: String) = receipts.read(path)
+        override fun write(path: String, data: ByteArray) {
+            pendingReceipts.add(path)
+            receipts.write(path, data)
+        }
+    }
+    val repo = Repository(store, newAreaCurrency = { settings.values.value.currency }, receipts = movedReceipts)
+    val auth = AuthService(app)
     internal val backend = SupabaseBackend(auth)
+    /** Der Stand der geteilten Bereiche für die Hinweise zu Pro und Pause. */
+    internal val sharing = SharingStatusStore(
+        account = { auth.session?.userId }, sharedHouseholds = { backend.sharedHouseholds() },
+        status = { backend.sharingStatus(it) }, memory = SharingMemory(app),
+    )
     internal val syncLock = Mutex()
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -88,8 +103,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Null heißt: alle Bereiche. */
     val selectedHousehold = MutableStateFlow<String?>(null)
     val month = MutableStateFlow(YearMonth.now())
+    /** Der einzelne Tag, den die Buchungen zeigen; er liegt immer in `month`. */
+    val selectedDay = MutableStateFlow<java.time.LocalDate?>(null)
+
+    /** Zeigt einen Monat; ein gewählter Tag in einem anderen Monat fällt weg. */
+    fun showMonth(value: YearMonth) = show(shownPeriod.withMonth(value))
+
+    /** Wählt einen Tag (und seinen Monat) oder hebt die Wahl auf. */
+    fun showDay(value: java.time.LocalDate?) = show(shownPeriod.withDay(value))
+
+    private val shownPeriod get() = de.pasukistudio.elyrabudget.ui.ShownPeriod(month.value, selectedDay.value)
+    private fun show(period: de.pasukistudio.elyrabudget.ui.ShownPeriod) {
+        selectedDay.value = period.day
+        month.value = period.month
+    }
     val session = MutableStateFlow(auth.session)
-    val status = MutableStateFlow(SyncStatus())
+    val status = MutableStateFlow(SyncStatus(lastSuccess = settings.lastSync.takeIf { auth.session != null }))
     val message = MutableStateFlow<String?>(null)
 
     /**
@@ -102,6 +131,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Google Play: Käufe, Wiederherstellen und der Stand, der `isPro` setzt. */
     val billing = de.pasukistudio.elyrabudget.pro.ProBilling(app, viewModelScope, isPro)
+
+    /** Eben Gelöschtes oder von Hand Gebuchtes, kurz zum Zurücknehmen angeboten. */
+    val undo = de.pasukistudio.elyrabudget.ui.BookingUndo(viewModelScope, staysOpen = {
+        app.getSystemService(android.view.accessibility.AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
+    })
 
     /** Teilen, Verlassen und Löschen von Bereichen. */
     val areas = de.pasukistudio.elyrabudget.sync.AreaActions(this)
@@ -267,6 +301,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     lostAreaList = report.lostAreas.toList(),
                     heldDeletions = report.heldDeletions.toList(),
                 )
+                settings.lastSync = status.value.lastSuccess
+                sharing.note(report.pausedAreas)
+                // Fragt selten, siehe dort. Der Abgleich wartet nicht darauf.
+                viewModelScope.launch { sharing.refresh() }
                 report
             } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
@@ -319,9 +357,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * die Sicherung nicht enthält, gelten sonst als „hier gelöscht“ und kämen nie zurück; sie kommen aus dem Konto
      * neu (wie beim Übernehmen). Stammt die Sicherung aus einem anderen Konto, hat sie ein eigenes „Persönlich“,
      * und das Konto hat schon eins: Beide werden eins, sonst läge danach ein zweites im Konto.
+     * Danach wird der Import vermerkt, damit der nächste Abgleich auch Gelöschtes zurückholt; für jedes Konto, das
+     * dieses Gerät kennt, denn auch abgemeldet lässt sich eine Sicherung einspielen.
      */
     internal suspend fun settleAfterRestore() {
-        val user = auth.session?.userId ?: return
+        auth.session?.userId?.let { joinRestoredAreas(it) }
+        val now = System.currentTimeMillis()
+        for (account in syncedAccounts()) {
+            // Der Import selbst ist gelungen, ein Fehler hier meldet ihn nicht als gescheitert.
+            runCatching { saveState(account, loadState(account).apply { noteImport(store, now) }) }
+                .onFailure { android.util.Log.e("Backup", "Import nicht für den Abgleich vermerkt", it) }
+        }
+    }
+
+    private suspend fun joinRestoredAreas(user: String) {
         if (stateFile(user).exists()) {
             val local = store.all(Table.HOUSEHOLDS).map { it.str("id").orEmpty() }.toSet()
             saveState(user, de.pasukistudio.elyrabudget.sync.AccountTakeover.forgetting(loadState(user), local))
@@ -469,7 +518,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Löscht die Belegdatei, sobald kein Abgleich mehr läuft, der sie noch hochladen könnte. */
     fun releaseReceipt(path: String?) {
         if (path == null) return
-        viewModelScope.launch(Dispatchers.IO) { syncLock.withLock { receipts.remove(path) } }
+        viewModelScope.launch(Dispatchers.IO) {
+            syncLock.withLock {
+                // Eine zurückgeholte Buchung kann ihn inzwischen wieder nennen.
+                if (store.all(Table.TRANSACTIONS).none { it.str("receipt_path") == path }) receipts.remove(path)
+            }
+        }
     }
 
     /** Ein Beleg, der nicht gespeichert wurde (ersetzt, entfernt oder Editor ohne Speichern verlassen). */
@@ -483,11 +537,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (path != null) pendingReceipts.remove(path)
     }
 
-    /** Löscht eine Buchung samt Belegdatei. */
-    fun deleteTransaction(id: String) {
-        val path = store.get(Table.TRANSACTIONS, id)?.str("receipt_path")
-        repo.deleteTransaction(id)
-        releaseReceipt(path)
+    /** Löscht eine Buchung samt Belegdatei; das Ergebnis holt `repo.restoreTransaction` zurück. */
+    fun deleteTransaction(id: String): de.pasukistudio.elyrabudget.data.DeletedTransaction? {
+        val deleted = repo.deleteTransaction(id)
+        releaseReceipt(deleted?.row?.str("receipt_path"))
+        return deleted
     }
 
     /** Räumt Belegdateien auf, die keine Buchung mehr nennt. Der Aufrufer hält den Abgleichsschloss. */
@@ -497,7 +551,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Legt einen neuen Beleg lokal ab und gibt den Serverpfad zurück; hochgeladen wird beim Abgleich. */
-    fun addReceipt(household: String, transaction: String, raw: ByteArray): String? {
+    fun addReceipt(household: String, transaction: String, raw: ByteArray, name: String? = null): String? {
         val data = ReceiptStore.prepare(raw) ?: return null
         val extension = when (de.pasukistudio.elyrabudget.sync.ReceiptPath.contentType(data)) {
             "application/pdf" -> "pdf"
@@ -505,7 +559,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             else -> "jpg"
         }
         val path = de.pasukistudio.elyrabudget.sync.ReceiptPath.make(
-            household, transaction, "${java.util.UUID.randomUUID()}.$extension",
+            household, transaction, de.pasukistudio.elyrabudget.data.ReceiptName.make(name, extension),
         )
         receipts.write(path, data)
         pendingReceipts.add(path)
@@ -550,8 +604,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             auth.signOut()
             session.value = null
+            sharing.clear()
             switchQuestion.value = null
             status.value = SyncStatus()
+            settings.lastSync = null
         }
     }
 
@@ -585,7 +641,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     forgetDataOwner = { settings.dataOwner = null },
                 )
                 session.value = null
+                sharing.clear()
                 status.value = SyncStatus()
+            settings.lastSync = null
             }.mapFailure()
             done(result)
         }

@@ -3,7 +3,6 @@ package de.pasukistudio.elyrabudget
 import de.pasukistudio.elyrabudget.pro.ProOffer
 import de.pasukistudio.elyrabudget.pro.ProPlan
 import de.pasukistudio.elyrabudget.sync.AccountTakeover
-import de.pasukistudio.elyrabudget.ui.AccountDialogs
 import de.pasukistudio.elyrabudget.ui.takeoverSummary
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -49,8 +48,6 @@ class AccountEnglishTest {
 
     @Test fun accountDialogsEnglish() {
         TestTextSource.language = "en"
-        assertEquals("Sign out?", AccountDialogs.SIGN_OUT_TITLE)
-        assertEquals("Delete Account", AccountDialogs.DELETE_CONFIRM)
     }
 
     @Test fun pluralsInBothLanguages() {

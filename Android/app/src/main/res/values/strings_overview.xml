@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overview_status_no_budget">No Monthly Budget</string>
+    <string name="overview_still_available">still available</string>
+    <string name="overview_over_monthly_budget">over the monthly budget</string>
+    <string name="overview_spent_this_month">spent this month</string>
+    <string name="overview_per_remaining_day">%1$s per remaining day without fixed costs</string>
+    <string name="overview_nothing_left">After fixed costs nothing is left for the remaining days</string>
+    <string name="overview_ring">Share of the monthly budget used</string>
+    <string name="overview_monthly_budget">Monthly Budget</string>
+    <string name="overview_adjust_monthly_budget">Adjust monthly budget</string>
+    <string name="overview_set_monthly_budget">Set Monthly Budget</string>
+    <string name="overview_spent">Spent</string>
+    <string name="overview_due_fixed">Due Fixed Costs</string>
+    <string name="overview_due_count">%1$d due</string>
+    <string name="overview_on_date">on %1$s</string>
+    <string name="overview_due_today">due today</string>
+    <string name="overview_amount_overdue">%1$s · overdue</string>
+    <string name="overview_book_on">Book on %1$s</string>
+    <string name="overview_book_spoken">Book %1$s on %2$s</string>
+    <string name="overview_all_count">All %1$d</string>
+    <string name="overview_all">All</string>
+    <string name="overview_amount_left">%1$s left</string>
+    <string name="overview_amount_over">%1$s over</string>
+    <string name="overview_amount_spent">%1$s spent</string>
+    <string name="overview_recent">Recent Transactions</string>
+    <string name="overview_open_transaction">Open transaction</string>
+    <string name="overview_statistics">Statistics</string>
+    <string name="overview_statistics_text">History, spending by budget, and a monthly report as PDF.</string>
+    <string name="overview_history_spoken">Spending over the last four months</string>
+    <string name="overview_start_title">Getting Started</string>
+    <string name="overview_start_with_budget">Add your first expense. With a budget you can see how much is left.</string>
+    <string name="overview_start_text">Add your first expense and the overview will fill up.</string>
+    <string name="overview_first_expense">Add First Expense</string>
+    <string name="overview_create_budget">Create Budget</string>
+    <string name="overview_all_hidden">All cards are hidden.</string>
+    <string name="overview_customize">Customize Cards</string>
+    <string name="overview_drag_to_sort">Drag to reorder</string>
+    <string name="overview_cards_footer">While nothing has been added to an area yet, empty cards are left out.</string>
+    <string name="overview_restore_default">Restore Default</string>
+    <string name="overview_left_over">Left Over</string>
+    <string name="overview_income_and_expenses">Income and Expenses</string>
+    <string name="overview_month_spoken">%1$s: income %2$s, expenses %3$s</string>
+</resources>

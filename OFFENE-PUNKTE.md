@@ -126,7 +126,7 @@ bleiben iCloud-Fähigkeit und Container bewusst eingeschaltet (Rückweg).
 - [ ] Dass "Persönlich" privat bleibt, prüft nur die App, nicht der Server.
 - [ ] Ein eingespieltes Backup holt Gelöschtes auch in geteilten Bereichen für
       alle zurück (Entscheidung 22.12.2026). Nicht aber bei der ersten
-      Anmeldung eines Geräts in einem Konto. Android holt es nicht zurück.
+      Anmeldung eines Geräts in einem Konto.
 - [ ] Wer vor 1.7.3 nach einem leeren zweiten Konto schon "Gerät zurücksetzen"
       gewählt hat, bekommt die Bereiche des ersten Kontos erst nach einer
       Neuinstallation wieder.

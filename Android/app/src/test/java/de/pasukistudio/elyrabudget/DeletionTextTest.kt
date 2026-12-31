@@ -6,6 +6,7 @@ import de.pasukistudio.elyrabudget.data.Table
 import de.pasukistudio.elyrabudget.data.Tx
 import de.pasukistudio.elyrabudget.data.saveAreaOptions
 import de.pasukistudio.elyrabudget.data.TransactionType
+import de.pasukistudio.elyrabudget.ui.budgetArchiveText
 import de.pasukistudio.elyrabudget.ui.budgetDeletionText
 import de.pasukistudio.elyrabudget.ui.roundUpLine
 import de.pasukistudio.elyrabudget.ui.transactionDeletionText
@@ -28,8 +29,13 @@ class DeletionTextTest {
     }
 
     @Test
-    fun budgetTextSaysBookingsStayWithoutBudget() {
-        assertEquals("Das Budget „Alltag“ wird dauerhaft gelöscht. Die Buchungen bleiben erhalten, ohne Budget.", budgetDeletionText("Alltag"))
+    fun budgetTextSaysWhatHappensToEarlierMonths() {
+        assertTrue(budgetDeletionText("Alltag", used = false, bookedThisMonth = false).startsWith("Das Budget „Alltag“ wurde nie benutzt"))
+        val gone = budgetDeletionText("Alltag", used = true, bookedThisMonth = false)
+        assertTrue(gone.startsWith("„Alltag“ wird gelöscht und ist ab sofort weg, auch in diesem Monat. In früheren Monaten bleibt es sichtbar"))
+        assertTrue(budgetDeletionText("Alltag", used = true, bookedThisMonth = true).startsWith("„Alltag“ wird gelöscht. Es zählt noch bis zum Ende dieses Monats"))
+        assertTrue(budgetArchiveText("Alltag", false).startsWith("„Alltag“ ist ab sofort weg"))
+        assertTrue(budgetArchiveText("Alltag", true).startsWith("„Alltag“ zählt noch bis zum Ende dieses Monats"))
     }
 
     @Test

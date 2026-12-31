@@ -36,7 +36,9 @@ class TranslationTest {
     @Test
     fun englishIsTranslated() {
         // Ein Text, der in beiden Sprachen gleich ist, ist selten richtig (Namen, Zeichen und Einheiten ausgenommen).
-        val same = english.strings.filter { (name, text) -> text == german.strings[name] && text.any { it.isLetter() } && text.length > 12 }
+        // „in Haushalt · EUR“ schreibt sich in beiden Sprachen gleich.
+        val allowed = setOf("shell_capture_area")
+        val same = english.strings.filter { (name, text) -> text == german.strings[name] && text.any { it.isLetter() } && text.length > 12 && name !in allowed }
         assertTrue("Unübersetzt: ${same.keys}", same.isEmpty())
     }
 }

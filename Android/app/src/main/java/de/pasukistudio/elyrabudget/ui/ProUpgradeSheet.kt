@@ -4,18 +4,18 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -27,22 +27,17 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,18 +47,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.unit.sp
 import de.pasukistudio.elyrabudget.AppViewModel
 import de.pasukistudio.elyrabudget.R
 import de.pasukistudio.elyrabudget.pro.BillingState
 import de.pasukistudio.elyrabudget.pro.ProOfferState
 import de.pasukistudio.elyrabudget.pro.ProPlan
 import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
 
 private const val PRIVACY_URL = "https://pasukistudio.de/datenschutz/"
 private const val TERMS_URL = "https://play.google.com/about/play-terms/"
@@ -81,7 +75,6 @@ private fun Context.findActivity(): Activity? {
  * Das Fenster zum Kaufen von Pro (`ProUpgradeView`). Es erscheint, sobald
  * `vm.paywallFeature` einen Funktionsnamen trägt, und schließt, indem es ihn löscht.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProUpgradeSheet(vm: AppViewModel) {
     val feature by vm.paywallFeature.collectAsState()
@@ -94,36 +87,22 @@ fun ProUpgradeSheet(vm: AppViewModel) {
 
     LaunchedEffect(Unit) { billing.loadProducts() }
 
-    Dialog(
-        onDismissRequest = { vm.paywallFeature.value = null },
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Scaffold(
-                containerColor = MaterialTheme.colorScheme.background,
-                topBar = {
-                    TopAppBar(
-                        title = { Text("Elyra Budget Pro") },
-                        navigationIcon = { TextButton(onClick = { vm.paywallFeature.value = null }) { Text(stringResource(R.string.pro_close)) } },
-                    )
-                },
-            ) { padding ->
-                Column(
-                    Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(24.dp),
-                ) {
-                    Hero(name)
-                    Benefits()
-                    PlanSelection(state, billing::select)
-                    PurchaseAction(
-                        state = state,
-                        onRetry = { scope.launch { billing.loadProducts() } },
-                        hasPro = hasPro,
-                        onPurchase = { context.findActivity()?.let { billing.purchase(it) } },
-                        onRestore = { scope.launch { billing.restorePurchases() } },
-                    )
-                }
-            }
+    AppSheet({ vm.paywallFeature.value = null }, full = true) { dismiss ->
+        SheetHeader("Elyra Budget Pro", dismiss, closeTitle = stringResource(R.string.pro_close))
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            Hero(name)
+            Benefits()
+            PlanSelection(state, billing::select)
+            PurchaseAction(
+                state = state,
+                onRetry = { scope.launch { billing.loadProducts() } },
+                hasPro = hasPro,
+                onPurchase = { context.findActivity()?.let { billing.purchase(it) } },
+                onRestore = { scope.launch { billing.restorePurchases() } },
+            )
         }
     }
 
@@ -157,7 +136,7 @@ private fun Hero(feature: String) {
         ) {
             Icon(Icons.Filled.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(42.dp))
         }
-        Text(stringResource(R.string.pro_hero_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.pro_hero_title), style = DesignType.largeTitle.copy(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold), textAlign = TextAlign.Center)
         Text(
             stringResource(R.string.pro_hero_feature, feature),
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
@@ -172,9 +151,9 @@ private fun Benefits() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.pro_whats_included), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Text(stringResource(R.string.pro_column_free), Modifier.width(44.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(R.string.pro_column_pro), Modifier.width(44.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.pro_whats_included), style = DesignType.headline, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.pro_column_free), Modifier.width(44.dp), textAlign = TextAlign.Center, style = DesignType.subheadline)
+            Text(stringResource(R.string.pro_column_pro), Modifier.width(44.dp), textAlign = TextAlign.Center, style = DesignType.subheadline, fontWeight = FontWeight.Bold)
         }
         Comparison(stringResource(R.string.pro_benefit_basics), free = true)
         Comparison(stringResource(R.string.pro_benefit_backup), free = true)
@@ -194,9 +173,9 @@ private fun Benefits() {
 private fun Comparison(title: String, detail: String? = null, free: Boolean = false) {
     Row(verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(title, style = DesignType.subheadline)
             if (detail != null) {
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(detail, style = DesignType.footnote, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) {
@@ -216,14 +195,14 @@ private fun Comparison(title: String, detail: String? = null, free: Boolean = fa
 @Composable
 private fun PlanSelection(state: BillingState, onSelect: (ProPlan) -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(R.string.pro_choose_plan), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.pro_choose_plan), style = DesignType.headline)
         for (plan in ProPlan.entries) {
             val selected = state.selected == plan
             val shape = RoundedCornerShape(14.dp)
             Row(
                 Modifier.fillMaxWidth().clip(shape)
                     .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-                    .clickable { onSelect(plan) }.padding(12.dp),
+                    .selectable(selected, role = Role.RadioButton) { onSelect(plan) }.padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -232,14 +211,14 @@ private fun PlanSelection(state: BillingState, onSelect: (ProPlan) -> Unit) {
                     tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(plan.title, style = MaterialTheme.typography.titleMedium)
-                    Text(plan.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(plan.title, style = DesignType.headline)
+                    Text(plan.subtitle, style = DesignType.footnote, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 val product = state.products[plan]
                 when {
-                    product != null -> Text(product.price, style = MaterialTheme.typography.titleMedium)
+                    product != null -> Text(product.price, style = DesignType.headline)
                     state.isLoading -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else -> Text(stringResource(R.string.pro_unavailable), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    else -> Text(stringResource(R.string.pro_unavailable), style = DesignType.footnote, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -253,14 +232,15 @@ private fun PurchaseAction(state: BillingState, onRetry: () -> Unit, hasPro: Boo
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         when {
             hasPro -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Filled.Verified, null, tint = Color(0xFF34C759))
-                Text(stringResource(R.string.pro_already_unlocked), color = Color(0xFF34C759))
+                Icon(Icons.Filled.Verified, null, tint = DesignColor.ok)
+                Text(stringResource(R.string.pro_already_unlocked), color = DesignColor.ok.readable())
             }
             else -> when (val offer = state.offerState) {
                 ProOfferState.Available -> if (product != null) {
-                    Button(onClick = onPurchase, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (product.trialDays != null) pluralStringResource(R.plurals.pro_trial_button, product.trialDays, product.trialDays) else stringResource(R.string.pro_buy, product.price))
-                    }
+                    DesignButton(
+                        if (product.trialDays != null) pluralStringResource(R.plurals.pro_trial_button, product.trialDays, product.trialDays) else stringResource(R.string.pro_buy, product.price),
+                        onPurchase, Modifier.fillMaxWidth(), prominent = true,
+                    )
                 }
                 ProOfferState.Loading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -268,7 +248,7 @@ private fun PurchaseAction(state: BillingState, onRetry: () -> Unit, hasPro: Boo
                 }
                 is ProOfferState.Failed -> {
                     Hint(offer.message)
-                    OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.pro_try_again)) }
+                    DesignButton(stringResource(R.string.pro_try_again), onRetry)
                 }
             }
         }
@@ -280,12 +260,12 @@ private fun PurchaseAction(state: BillingState, onRetry: () -> Unit, hasPro: Boo
         if (product?.trialDays != null) {
             Text(
                 pluralStringResource(R.plurals.pro_trial_note, product.trialDays, product.trialDays, product.price),
-                style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
+                style = DesignType.footnote, textAlign = TextAlign.Center,
             )
         }
         Text(
             stringResource(R.string.pro_manage_later),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+            style = DesignType.footnote, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
         Text(
             if (state.selected == ProPlan.LIFETIME) {
@@ -293,7 +273,7 @@ private fun PurchaseAction(state: BillingState, onRetry: () -> Unit, hasPro: Boo
             } else {
                 stringResource(R.string.pro_subscription_note)
             },
-            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+            style = DesignType.caption2, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             TextButton(onClick = { uri.openUri(PRIVACY_URL) }) { Text(stringResource(R.string.account_privacy)) }
@@ -307,6 +287,6 @@ private fun PurchaseAction(state: BillingState, onRetry: () -> Unit, hasPro: Boo
 private fun Hint(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(Icons.Filled.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(text, style = DesignType.footnote, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }

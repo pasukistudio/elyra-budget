@@ -19,13 +19,19 @@ object TransactionPdf {
     private const val MARGIN = 40f
     private const val TOP = 42f
     private const val BOTTOM = HEIGHT - 42f
+    private const val TEXT_WIDTH = WIDTH - 2 * MARGIN
+    private const val BOOKING_SIZE = 10f
 
-    /** Setzt die Zeilen auf Seiten; eine neue Seite beginnt, wenn der Platz unten nicht reicht. */
+    /**
+     * Setzt die Zeilen auf Seiten; eine neue Seite beginnt, wenn der Platz unten nicht reicht. [measure] nennt die
+     * Breite eines Textes in der Schrift der Buchungen; damit werden lange Titel gekürzt.
+     */
     fun layout(
         transactions: List<Tx>,
         monthTitle: String,
         zone: ZoneId = ZoneId.systemDefault(),
         currency: String = "EUR",
+        measure: ((String) -> Float)? = null,
         currencyOf: (String) -> String? = { null },
     ): List<List<PdfLine>> {
         // Eine Summe je Währung; Beträge verschiedener Währungen werden nie addiert (iOS `CurrencyTotals`).
@@ -39,7 +45,8 @@ object TransactionPdf {
         )
         for (t in transactions.sortedBy { it.bookedAt }) {
             val code = CurrencyTotals.code(t, currency, currencyOf)
-            entries += Triple("${TransactionCsv.exportDate(t.bookedAt.atZone(zone).toLocalDate())}   ${t.title}   ${t.type.title}   ${amount(t.amount, code)}", false, 10f)
+            val date = TransactionCsv.exportDate(t.bookedAt.atZone(zone).toLocalDate())
+            entries += Triple(bookingLine("$date   ", t.title, "   ${t.type.title}   ${amount(t.amount, code)}", measure), false, BOOKING_SIZE)
         }
         val pages = mutableListOf<MutableList<PdfLine>>(mutableListOf())
         var y = TOP + 10f
@@ -56,6 +63,22 @@ object TransactionPdf {
         return pages
     }
 
+    /** Kürzt nur den Titel, damit Art und Betrag dahinter auf der Seite bleiben. */
+    private fun bookingLine(start: String, title: String, end: String, measure: ((String) -> Float)?): String {
+        fun fits(line: String) = measure == null || measure(line) <= TEXT_WIDTH
+        val whole = start + title + end
+        if (fits(whole)) return whole
+        // Gesucht ist die größte Zahl ganzer Zeichen, die mit „…“ noch passt.
+        fun shortened(count: Int) = start + title.take(title.offsetByCodePoints(0, count)).trimEnd() + "…" + end
+        var low = 0
+        var high = title.codePointCount(0, title.length)
+        while (low < high) {
+            val middle = (low + high + 1) / 2
+            if (fits(shortened(middle))) low = middle else high = middle - 1
+        }
+        return shortened(low)
+    }
+
     /** Betrag mit Währung in der Sprache der App, z. B. „1.234,50 €“ oder „€1,234.50“ (iOS `formatAmount`). */
     private fun amount(value: BigDecimal, currency: String): String = CurrencyTotals.format(value, currency)
 
@@ -69,15 +92,15 @@ object TransactionPdf {
         val document = PdfDocument()
         val regular = Paint().apply { isAntiAlias = true; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL); color = 0xFF000000.toInt() }
         val bold = Paint(regular).apply { typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) }
-        val pages = layout(transactions, monthTitle, zone, currency, currencyOf)
+        val pages = layout(transactions, monthTitle, zone, currency, { regular.textSize = BOOKING_SIZE; regular.measureText(it) }, currencyOf)
         for ((number, lines) in pages.withIndex()) {
             val page = document.startPage(PdfDocument.PageInfo.Builder(WIDTH, HEIGHT, number + 1).create())
             for (line in lines) {
                 val paint = if (line.bold) bold else regular
                 paint.textSize = line.size
-                // Lange Titel würden über den Rand laufen.
-                val fitting = paint.breakText(line.text, true, WIDTH - 2 * MARGIN, null)
-                val text = if (fitting < line.text.length) line.text.take(maxOf(fitting - 1, 0)) + "…" else line.text
+                // Lange Titel sind schon gekürzt; dies trifft nur noch den Kopf, etwa Summen in vielen Währungen.
+                val text = if (paint.measureText(line.text) <= TEXT_WIDTH) line.text
+                else line.text.take(maxOf(paint.breakText(line.text, true, TEXT_WIDTH, null) - 1, 0)) + "…"
                 page.canvas.drawText(text, MARGIN, line.y, paint)
             }
             document.finishPage(page)

@@ -6,7 +6,6 @@
     <string name="sync_archived_not_shareable">An archived area can’t be shared or invited to. Restore it first.</string>
     <string name="sync_no_name">No Name</string>
     <string name="sync_member_you">%1$s (you)</string>
-    <string name="sync_invitation">I’m inviting you to the area “%1$s” in Elyra Budget. In the app, open Areas, tap “Join Area”, and enter this code: %2$s (valid for seven days).</string>
     <string name="sync_problem_invite_owner">Only whoever manages the area can invite people.</string>
     <string name="sync_problem_server_missing">The server can’t do this yet.</string>
     <string name="sync_problem_code_invalid">The code is incorrect or has expired. Ask for a new one.</string>

@@ -43,6 +43,9 @@ object Backend {
 
 class HttpFailure(val status: Int, val code: String?, message: String) : Exception(message)
 
+/** Die Zugriffsregeln der Datenbank haben abgelehnt. */
+val Throwable.isAccessRefusal: Boolean get() = this is HttpFailure && code == "42501"
+
 data class Session(
     val accessToken: String,
     val refreshToken: String,

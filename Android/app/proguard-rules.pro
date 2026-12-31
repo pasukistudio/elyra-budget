@@ -21,6 +21,10 @@
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
 
+# ML Kit erzeugt seine Bausteine über den Klassennamen aus dem Manifest. Die mitgelieferte Regel behält nur die Klassen,
+# nicht ihre Konstruktoren; ohne sie liest die Release-Fassung keinen Beleg.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
+
 # Für lesbare Stacktraces in der Play Console (zusammen mit mapping.txt).
 -keepattributes SourceFile, LineNumberTable
 -renamesourcefileattribute SourceFile

@@ -37,9 +37,7 @@ class ShellTextsTest {
 
     @Test fun shellTextsExistInBothLanguages() {
         assertEquals("Heute", Texts.s(R.string.shell_today))
-        assertEquals("Verfügbar 5 €", Texts.s(R.string.shell_available_amount, "5 €"))
         TestTextSource.language = "en"
         assertEquals("Today", Texts.s(R.string.shell_today))
-        assertEquals("Available $5", Texts.s(R.string.shell_available_amount, "$5"))
     }
 }

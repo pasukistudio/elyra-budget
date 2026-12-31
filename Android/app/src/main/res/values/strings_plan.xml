@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sparen -->
+    <string name="plan_saving_rate">Savings per Month</string>
+    <string name="plan_no_fixed_target">No fixed target</string>
+    <string name="plan_with_target">With a target amount</string>
+    <string name="plan_monthly_amount">%1$s monthly</string>
+    <string name="plan_deposit_manually">Deposit Manually</string>
+    <string name="plan_deposit_into">Deposit into %1$s</string>
+    <string name="plan_open_goal">Open Savings Goal</string>
+    <string name="plan_goal_exists">An active savings goal already exists for this fixed cost.</string>
+    <!-- Sparziel-Detail -->
+    <string name="plan_saved">saved</string>
+    <string name="plan_to_go">%1$s to go</string>
+    <string name="plan_withdraw">Withdraw</string>
+    <string name="plan_outlook">Outlook</string>
+    <string name="plan_on_track">on track</string>
+    <string name="plan_month_placeholder">Month 0000</string>
+    <string name="plan_actions">Actions</string>
+    <!-- Fixkosten -->
+    <string name="plan_next_twelve_months">Next 12 Months</string>
+    <string name="plan_book_on">Book on %1$s</string>
+    <string name="plan_book_all">Book All on Their Due Dates</string>
+    <string name="plan_due_today">%1$s · due today</string>
+    <string name="plan_installments">Installment Plans</string>
+    <string name="plan_per_installment">per installment</string>
+    <string name="plan_installments_next">%1$d of %2$d installments · on %3$s</string>
+    <string name="plan_special_payment_for">Special payment for %1$s</string>
+    <string name="plan_add_fixed_cost">Add Fixed Cost / Installment</string>
+    <string name="plan_edit_fixed_cost">Edit Fixed Cost</string>
+    <string name="plan_edit_installment">Edit Installment Plan</string>
+    <string name="plan_paid">Paid</string>
+    <string name="plan_no_occurrences">No Occurrences Yet</string>
+</resources>

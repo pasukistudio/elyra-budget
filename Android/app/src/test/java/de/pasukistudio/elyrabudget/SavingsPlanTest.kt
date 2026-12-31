@@ -72,16 +72,16 @@ class SavingsPlanTest {
     @Test
     fun existingContributionsCountTowardTheTarget() {
         val (store, repo, household) = setup()
-        // erst von Hand anlegen und 90 einzahlen, dann den Plan einschalten: er bucht beim Speichern nur den Rest
+        // erst von Hand anlegen und 90 einzahlen, dann den Plan einschalten: er bucht beim Speichern den heutigen Termin, aber nur den Rest
         repo.saveGoal(
             null, household, "Urlaub", false, BigDecimal(100), null, BigDecimal(40), "banknote", "#34C759",
-            false, today.minusMonths(6), Frequency.MONTHLY, Schedule.FIXED_DAY,
+            false, today.minusWeeks(6), Frequency.WEEKLY, Schedule.FIXED_DAY,
         )
         val goal = repo.snapshot().goals.single()
         repo.addContribution(goal, BigDecimal(90), today.minusMonths(7), "")
         repo.saveGoal(
             goal, household, goal.name, false, BigDecimal(100), null, BigDecimal(40), "banknote", "#34C759",
-            true, today.minusMonths(6), Frequency.MONTHLY, Schedule.FIXED_DAY,
+            true, today.minusWeeks(6), Frequency.WEEKLY, Schedule.FIXED_DAY,
         )
         repo.processAutomaticBookings()
         assertEquals(0, BigDecimal(100).compareTo(repo.booked(store)))

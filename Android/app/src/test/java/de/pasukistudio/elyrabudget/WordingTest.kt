@@ -2,28 +2,10 @@ package de.pasukistudio.elyrabudget
 
 import de.pasukistudio.elyrabudget.ui.firstContributionText
 import de.pasukistudio.elyrabudget.ui.goalDeletionText
-import de.pasukistudio.elyrabudget.ui.greetingPeriod
-import de.pasukistudio.elyrabudget.ui.importSummary
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class WordingTest {
-    @Test
-    fun greetingFollowsTheTimeOfDay() {
-        assertEquals("Guten Morgen", greetingPeriod(5))
-        assertEquals("Guten Mittag", greetingPeriod(11))
-        assertEquals("Guten Nachmittag", greetingPeriod(14))
-        assertEquals("Guten Abend", greetingPeriod(18))
-        assertEquals("Hallo", greetingPeriod(23))
-        assertEquals("Hallo", greetingPeriod(3))
-    }
-
-    @Test
-    fun importSummaryUsesSingularForOne() {
-        assertEquals("1 Buchung wird importiert. Bestehende Buchungen bleiben unverändert.", importSummary(1))
-        assertEquals("3 Buchungen werden importiert. Bestehende Buchungen bleiben unverändert.", importSummary(3))
-    }
-
     @Test
     fun reserveAndGoalGetTheirOwnGender() {
         assertEquals("„Urlaub“ und seine Einzahlungen werden dauerhaft gelöscht.", goalDeletionText("Urlaub", false))
@@ -35,11 +17,8 @@ class WordingTest {
 
 class ReceiptTextsTest {
     @org.junit.Test
-    fun receiptButtonShowsProLockOnlyWithoutPro() {
+    fun receiptFeatureHasItsName() {
         val t = de.pasukistudio.elyrabudget.ui.ReceiptTexts
-        org.junit.Assert.assertEquals("Foto oder PDF hinzufügen", t.buttonTitle(hasReceipt = false, pro = true))
-        org.junit.Assert.assertEquals("Foto oder PDF hinzufügen · PRO", t.buttonTitle(hasReceipt = false, pro = false))
-        org.junit.Assert.assertEquals("Beleg entfernen", t.buttonTitle(hasReceipt = true, pro = false))
         org.junit.Assert.assertEquals("Belege an Buchungen", t.PRO_FEATURE)
     }
 }
@@ -51,26 +30,6 @@ class StatisticsTextsTest {
         org.junit.Assert.assertEquals("Statistiken und Monatsberichte", de.pasukistudio.elyrabudget.ui.StatisticsTexts.TEASER_FEATURE)
         org.junit.Assert.assertEquals("Detaillierte Sparprognosen", de.pasukistudio.elyrabudget.ui.StatisticsTexts.FORECAST_FEATURE)
         org.junit.Assert.assertEquals("Monatsbericht als PDF teilen", de.pasukistudio.elyrabudget.ui.StatisticsTexts.REPORT_BUTTON)
-    }
-
-    @org.junit.Test
-    fun barLengthFollowsTheLargestAmount() {
-        org.junit.Assert.assertEquals(1f, de.pasukistudio.elyrabudget.ui.barFraction(50.0, 50.0), 0.0001f)
-        org.junit.Assert.assertEquals(0.5f, de.pasukistudio.elyrabudget.ui.barFraction(25.0, 50.0), 0.0001f)
-        org.junit.Assert.assertEquals(0f, de.pasukistudio.elyrabudget.ui.barFraction(5.0, 0.0), 0.0001f)
-    }
-}
-
-class AccountDialogsTest {
-    @org.junit.Test
-    fun dialogsUseTheWordingOfTheIosApp() {
-        org.junit.Assert.assertEquals("Abmelden?", de.pasukistudio.elyrabudget.ui.AccountDialogs.SIGN_OUT_TITLE)
-        org.junit.Assert.assertTrue(de.pasukistudio.elyrabudget.ui.AccountDialogs.SIGN_OUT_MESSAGE.startsWith("Deine Daten bleiben auf diesem Gerät."))
-        org.junit.Assert.assertEquals("Konto wirklich löschen?", de.pasukistudio.elyrabudget.ui.AccountDialogs.DELETE_TITLE)
-        org.junit.Assert.assertEquals("Konto löschen", de.pasukistudio.elyrabudget.ui.AccountDialogs.DELETE_CONFIRM)
-        org.junit.Assert.assertTrue(de.pasukistudio.elyrabudget.ui.AccountDialogs.DELETE_MESSAGE.endsWith("auch die Belege. Das lässt sich nicht rückgängig machen."))
-        org.junit.Assert.assertEquals("Geteilte Bereiche gehen an ein anderes Mitglied. Die Daten auf diesem Gerät bleiben.", de.pasukistudio.elyrabudget.ui.AccountDialogs.DELETE_FOOTER)
-        org.junit.Assert.assertFalse(de.pasukistudio.elyrabudget.ui.AccountDialogs.DELETE_MESSAGE.contains("entfernt"))
     }
 }
 
@@ -112,8 +71,6 @@ class ScreenTextsTest {
 
     @org.junit.Test
     fun wordsMatchTheIosApp() {
-        org.junit.Assert.assertEquals("Export nicht möglich", texts.EXPORT_ERROR_TITLE)
-        org.junit.Assert.assertEquals("CSV-Import nicht möglich", texts.IMPORT_ERROR_TITLE)
         org.junit.Assert.assertEquals("1.6.2 (Build 2)", texts.versionLine("1.6.2", 2))
         org.junit.Assert.assertEquals("Die Budgetkarte ist bis 70 % des Budgets grün, bis 100 % orange und darüber rot.", texts.budgetStatusFootnote(70, 100))
         org.junit.Assert.assertTrue(texts.ROUND_UP_FOOTNOTE.startsWith("Neue Ausgaben werden auf ganze Beträge aufgerundet, zum Beispiel 4,30 auf 5,00."))

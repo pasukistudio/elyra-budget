@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transactions_search_all_months">Alle Monate durchsuchen</string>
+    <string name="transactions_clear_search">Suche schließen</string>
+    <string name="transactions_results">Treffer in allen Monaten</string>
+    <string name="transactions_all">Alle</string>
+    <string name="transactions_edit_hint">Buchung bearbeiten</string>
+    <string name="transactions_add_on">Buchung am %1$s</string>
+    <string name="transactions_nothing_booked">Nichts gebucht</string>
+    <string name="transactions_nothing_booked_text">Am %1$s gibt es noch keine Buchung.</string>
+    <string name="transactions_possible_duplicate">Mögliche Doppelbuchung</string>
+    <string name="transactions_choose_date">Datum wählen</string>
+    <string name="transactions_whole_month">Ganzer Monat</string>
+    <string name="transactions_legend">Zahl: Ausgaben in %1$s · Punkt: Buchungen ohne Ausgaben</string>
+    <string name="transactions_legend_large">Punkt: Tag mit Buchungen</string>
+    <string name="transactions_legend_tinted">Getönt: über dem Tagesbudget</string>
+    <string name="transactions_day_spent">%1$s ausgegeben</string>
+    <string name="transactions_day_received">%1$s eingenommen</string>
+    <string name="transactions_day_over">Über dem Tagesbudget</string>
+    <string name="transactions_fmt_group">EEE d. MMMM</string>
+    <string name="transactions_fmt_group_year">EEE d. MMMM yyyy</string>
+    <string name="transactions_fmt_day_long">d. MMMM</string>
+</resources>

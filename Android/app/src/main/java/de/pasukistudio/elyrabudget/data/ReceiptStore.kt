@@ -3,7 +3,8 @@ package de.pasukistudio.elyrabudget.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import de.pasukistudio.elyrabudget.sync.ReceiptFiles
+import android.graphics.Matrix
+import android.media.ExifInterface
 import de.pasukistudio.elyrabudget.sync.ReceiptPath
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -56,6 +57,32 @@ class ReceiptStore(context: Context) : de.pasukistudio.elyrabudget.sync.AccountT
         }
 
         /**
+         * Ein Bild, höchstens [side] Pixel lang und aufrecht: Kameras speichern Fotos liegend und vermerken nur, wo
+         * oben ist; beim Neuschreiben ginge der Vermerk verloren. Null, wenn es kein Bild ist.
+         */
+        fun decode(data: ByteArray, side: Int): Bitmap? {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+            if (bounds.outWidth <= 0) return null
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / sample > side * 2) sample *= 2
+            val decoded = BitmapFactory.decodeByteArray(data, 0, data.size, BitmapFactory.Options().apply { inSampleSize = sample })
+                ?: return null
+            val degrees = runCatching {
+                when (ExifInterface(data.inputStream()).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                    else -> 0f
+                }
+            }.getOrDefault(0f)
+            val scale = minOf(1f, side.toFloat() / maxOf(decoded.width, decoded.height))
+            if (scale == 1f && degrees == 0f) return decoded
+            val matrix = Matrix().apply { postScale(scale, scale); postRotate(degrees) }
+            return Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+        }
+
+        /**
          * Verkleinert ein Foto auf höchstens 2000 Pixel Kantenlänge und senkt die Qualität,
          * bis es in die Grenze von 2 MB passt. PDFs gehen unverändert durch.
          */
@@ -63,17 +90,7 @@ class ReceiptStore(context: Context) : de.pasukistudio.elyrabudget.sync.AccountT
             if (ReceiptPath.contentType(data) == "application/pdf") {
                 return data.takeIf { it.size <= ReceiptPath.SIZE_LIMIT }
             }
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
-            if (bounds.outWidth <= 0) return null
-            var sample = 1
-            while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 4000) sample *= 2
-            val decoded = BitmapFactory.decodeByteArray(data, 0, data.size, BitmapFactory.Options().apply { inSampleSize = sample })
-                ?: return null
-            val scale = 2000f / maxOf(decoded.width, decoded.height)
-            val bitmap = if (scale < 1f) {
-                Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt(), (decoded.height * scale).toInt(), true)
-            } else decoded
+            val bitmap = decode(data, 2000) ?: return null
             for (quality in listOf(80, 65, 50, 35)) {
                 val out = ByteArrayOutputStream()
                 bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)

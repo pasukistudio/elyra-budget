@@ -16,7 +16,6 @@ import androidx.annotation.StringRes
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
-import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.YearMonth
@@ -231,9 +230,11 @@ object NotificationPlanner {
             if (goal.isArchived || !goal.automatic || goal.contributionAmount.signum() <= 0) continue
             val dates = Recurrence.dates(goal.anchorDate, goal.frequency, goal.schedule, goal.dayOfMonth, goal.anchorDate, horizon)
             // Wie die Buchung: ist das Ziel gedeckt, kommt nichts mehr; der letzte Beitrag deckt den Rest.
+            val resume = SavingsPlan.resumeDate(goal, now.toLocalDate(), ZoneId.systemDefault())
             var remaining = SavingsPlan.remaining(goal.isReserve, goal.targetAmount, goal.saved)
             for (occurrence in dates) {
-                // Übersprungene Termine bucht die App nicht; also keine Meldung.
+                // Übersprungene und bei vollem Ziel ausgelassene Termine bucht die App nicht; also keine Meldung.
+                if (resume != null && occurrence < resume) continue
                 if (DeterministicId.marker(goal.id, occurrence) in booked || Skipped.contains(goal.skipped, occurrence)) continue
                 remaining?.let { left ->
                     if (left.signum() <= 0) break

@@ -201,6 +201,15 @@ class NotificationPlannerTest {
         assertEquals(at(2026, 12, 3, 9), items.first().at)
     }
 
+    @Test fun savingsReminderIgnoresDatesPassedWhileTheGoalWasFull() {
+        // Voll seit dem 1. Juni, am 1. Dezember ausgezahlt: Die Termine dazwischen zählen nicht auf den Rest.
+        val full = goal(target = 200, saved = 200, automatic = true, amount = 50, anchor = LocalDate.of(2026, 6, 10))
+        val paid = Contribution("aus", "h", "g1", BigDecimal(-200), LocalDate.of(2026, 12, 1).atStartOfDay(zone).toInstant(), "", false)
+        val s = Snapshot(households = listOf(area), goals = listOf(full.copy(contributions = full.contributions + paid)))
+        val items = plan(s, at(2026, 12, 2)).titled("Sparbeitrag steht an")
+        assertEquals((0L..3L).map { at(2026, 12, 10, 9).plusMonths(it) }, items.map { it.at })
+    }
+
     @Test fun savingsReminderStopsAtTheTarget() {
         val now = at(2026, 12, 2)
         fun reminders(target: Int?, saved: Int) = plan(

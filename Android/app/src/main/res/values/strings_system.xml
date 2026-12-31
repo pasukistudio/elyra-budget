@@ -119,10 +119,6 @@
     <string name="system_onboarding_welcome_title">Your Finances at a Glance</string>
     <string name="system_onboarding_welcome_text">Budgets, transactions, fixed costs, and savings goals in one place.</string>
     <string name="system_onboarding_name">Your Name (optional)</string>
-    <string name="system_onboarding_name_hint">It appears in the greeting.</string>
-    <string name="system_onboarding_frame_title">Your Monthly Limit</string>
-    <string name="system_onboarding_frame_text">The Total Budget is your monthly limit. Budgets show you what you spend it on.</string>
-    <string name="system_onboarding_total_budget">Total Budget per Month</string>
     <string name="system_onboarding_amount_example">For example, %1$s</string>
     <string name="system_onboarding_amount_hint">You can adjust the amount for each month later.</string>
     <string name="system_onboarding_starter_budgets">Starter Budgets (optional)</string>
@@ -136,10 +132,7 @@
     <string name="system_onboarding_fixed_hint">What repeats every month.</string>
     <string name="system_onboarding_ready_title">All Set</string>
     <string name="system_onboarding_ready_text">Three things to make getting started easier.\n\nMultiple devices? With an account (Settings › Account), they stay in sync, including with the iPhone app. Without an account, everything stays on this device.</string>
-    <string name="system_onboarding_top_right">Top Right</string>
     <string name="system_onboarding_top_right_text">New transaction, budget, fixed cost, or savings goal.</string>
-    <string name="system_onboarding_top_left">Top Left</string>
-    <string name="system_onboarding_top_left_text">Areas and settings.</string>
     <string name="system_onboarding_hold">Press and Hold</string>
     <string name="system_onboarding_hold_text">Edit, archive, or delete entries.</string>
     <string name="system_back">Back</string>
@@ -148,19 +141,12 @@
 
     <!-- What's new -->
     <string name="system_whatsnew_title">New in Elyra Budget</string>
-    <string name="system_whatsnew_android_title">Elyra Budget for Android</string>
-    <string name="system_whatsnew_android_text">With an account, Android and iPhone stay in sync. Without an account, everything stays on this device.</string>
-    <string name="system_whatsnew_sharing_title">Share Areas</string>
-    <string name="system_whatsnew_sharing_text">Invite others to an area with a code and manage the members.</string>
-    <string name="system_whatsnew_reminders_title">Reminders</string>
-    <string name="system_whatsnew_reminders_text">Budget warnings, fixed costs that are due, and savings contributions let you know in good time.</string>
 
     <!-- Export and import -->
     <string name="system_feature_csv_export">CSV Export</string>
     <string name="system_feature_pdf_export">PDF Export</string>
     <string name="system_feature_csv_import">CSV Import</string>
     <string name="system_feature_recurring">Recurring Transactions</string>
-    <string name="system_menu_new_transaction">New Transaction</string>
     <string name="system_menu_export_csv">Export CSV</string>
     <string name="system_menu_export_pdf">Export PDF</string>
     <string name="system_menu_import_csv">Import CSV</string>
@@ -192,7 +178,6 @@
         <item quantity="other">%1$d rows were skipped because their date, title, or amount wasn’t recognized.</item>
     </plurals>
     <string name="system_import_preview">Preview</string>
-    <string name="system_import_duplicate_flag">Duplicate?</string>
     <string name="system_recurring_title">Recurring Transactions</string>
     <string name="system_recurring_none">No Patterns Found</string>
     <string name="system_recurring_none_text">Once an expense recurs regularly, it will be suggested here.</string>
@@ -210,7 +195,7 @@
     <string name="system_backup_import">Import Backup</string>
     <string name="system_backup_share_latest">Share Latest Backup</string>
     <string name="system_backup_import_title">Import backup?</string>
-    <string name="system_backup_import_text">The data on this device will be replaced by the backup. Name, appearance, currency, and notifications are also taken from the backup. If an account is signed in, the app also syncs the new state with the server at the next sync. Areas in your account that are missing from the backup will then come back to the device.</string>
+    <string name="system_backup_import_text">The data on this device will be replaced by the backup. Name, appearance, currency, and notifications are also taken from the backup. If an account is signed in, the app also syncs the new state with the server at the next sync, which may also change or remove entries in the account or bring deleted ones back. In shared areas this applies to all members: they will see restored entries again. Areas in your account that are missing from the backup will then come back to the device.</string>
     <string name="system_backup_replace">Replace Existing Data</string>
     <string name="system_backup_export_failed">The backup couldn’t be exported: %1$s</string>
     <string name="system_backup_unreadable">The backup file couldn’t be read.</string>
